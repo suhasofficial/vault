@@ -224,7 +224,11 @@ fun AddTransactionDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BasicTextField(
                             value = amount,
-                            onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it },
+                            onValueChange = { 
+                                if (it.isEmpty() || it.replace(",", ".").toDoubleOrNull() != null) {
+                                    amount = it.replace(",", ".")
+                                }
+                            },
                             textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
                             modifier = Modifier.weight(1f),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -393,10 +397,11 @@ fun AddTransactionDialog(
                 Button(
                     onClick = {
                         if (isSaveEnabled) {
+                            val amountVal = amount.replace(",", ".").toDoubleOrNull() ?: 0.0
                             if (type == "transfer") {
                                 onAdd(
                                     name.ifEmpty { "Transfer" },
-                                    amount.toDoubleOrNull() ?: 0.0,
+                                    amountVal,
                                     "transfer",
                                     "Transfer",
                                     "$selectedAccountId->$targetAccountId",
@@ -405,7 +410,7 @@ fun AddTransactionDialog(
                             } else {
                                 onAdd(
                                     name,
-                                    amount.toDoubleOrNull() ?: 0.0,
+                                    amountVal,
                                     type,
                                     selectedCategory?.name ?: "Other",
                                     selectedAccountId,

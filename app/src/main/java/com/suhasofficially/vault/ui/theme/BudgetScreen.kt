@@ -20,6 +20,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Budget
+import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.viewmodel.MainViewModel
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -101,13 +102,13 @@ fun BudgetScreen(viewModel: MainViewModel) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            "$currencySymbol${String.format("%.0f", totalSpent)}",
+                            "$currencySymbol${formatCurrency(totalSpent)}",
                             color = textColor,
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            " / $currencySymbol${String.format("%.0f", totalBudget)}",
+                            " / $currencySymbol${formatCurrency(totalBudget)}",
                             color = TextSecondary,
                             fontSize = 18.sp,
                             modifier = Modifier.padding(bottom = 4.dp, start = 4.dp)
@@ -200,7 +201,7 @@ fun BudgetScreen(viewModel: MainViewModel) {
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                "$currencySymbol${String.format("%.0f", categorySpent)} spent  •  $currencySymbol${String.format("%.0f", budget.limit)} limit  •  $currencySymbol${String.format("%.0f", (budget.limit - categorySpent).coerceAtLeast(0.0))} left",
+                                "$currencySymbol${formatCurrency(categorySpent)} spent  •  $currencySymbol${formatCurrency(budget.limit)} limit  •  $currencySymbol${formatCurrency((budget.limit - categorySpent).coerceAtLeast(0.0))} left",
                                 color = TextSecondary,
                                 fontSize = 12.sp
                             )
@@ -253,7 +254,7 @@ fun BudgetScreen(viewModel: MainViewModel) {
                         value = limit,
                         onValueChange = { limit = it },
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = accentColor,
                             unfocusedBorderColor = Color.Gray,

@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Transaction
+import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.TransactionDetailsDialog
 import com.suhasofficially.vault.ui.AddTransactionDialog
 import com.suhasofficially.vault.viewmodel.MainViewModel
@@ -107,11 +108,11 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                         horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        SummaryItem("Income", "$currencySymbol${String.format("%.1f", totalIncome)}", LimeGreen)
+                        SummaryItem("Income", "$currencySymbol${formatCurrency(totalIncome)}", LimeGreen)
                         VerticalDivider(modifier = Modifier.height(40.dp), color = if (isDarkMode) Color.DarkGray else Color.LightGray)
-                        SummaryItem("Expense", "$currencySymbol${String.format("%.0f", totalExpense)}", RedBalance)
+                        SummaryItem("Expense", "$currencySymbol${formatCurrency(totalExpense)}", RedBalance)
                         VerticalDivider(modifier = Modifier.height(40.dp), color = if (isDarkMode) Color.DarkGray else Color.LightGray)
-                        SummaryItem("Net Balance", "${if (netBalance < 0) "-" else ""}$currencySymbol${String.format("%.0f", Math.abs(netBalance))}", if (netBalance >= 0) accentColor else Color(0xFF448AFF))
+                        SummaryItem("Net Balance", "${if (netBalance < 0) "-" else ""}$currencySymbol${formatCurrency(Math.abs(netBalance))}", if (netBalance >= 0) accentColor else Color(0xFF448AFF))
                     }
                 }
 
