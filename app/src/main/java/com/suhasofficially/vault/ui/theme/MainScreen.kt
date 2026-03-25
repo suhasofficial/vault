@@ -11,15 +11,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.suhasofficially.vault.ui.theme.*
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun MainScreen(viewModel: MainViewModel) {
-    var selectedTab by remember { mutableStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(0) }
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
 
     val navBarColor = if (isDarkMode) Black else Color.White
     val unselectedColor = if (isDarkMode) TextSecondary else Color.Gray
+
+    var exceededCategory by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        viewModel.budgetExceededEvent.collectLatest { category ->
+            exceededCategory = category
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -87,8 +96,24 @@ fun MainScreen(viewModel: MainViewModel) {
                 0 -> HomeScreen(viewModel)
                 1 -> StatsScreen(viewModel)
                 2 -> SearchTransactionsScreen(viewModel)
-                3 -> AccountsScreen(viewModel)
+                3 -> BudgetScreen(viewModel)
             }
         }
+    }
+
+    if (exceededCategory != null) {
+        AlertDialog(
+            onDismissRequest = { exceededCategory = null },
+            title = { Text("Budget Warning", color = RedBalance) },
+            text = { Text("You have exceeded your budget for $exceededCategory!") },
+            confirmButton = {
+                TextButton(onClick = { exceededCategory = null }) {
+                    Text("OK", color = accentColor)
+                }
+            },
+            containerColor = if (isDarkMode) CardGrey else Color.White,
+            titleContentColor = if (isDarkMode) Color.White else Color.Black,
+            textContentColor = if (isDarkMode) Color.White else Color.Black
+        )
     }
 }

@@ -52,7 +52,6 @@ fun GlassCard(
 
     Box(
         modifier = modifier
-            .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(backgroundColor)
             .border(

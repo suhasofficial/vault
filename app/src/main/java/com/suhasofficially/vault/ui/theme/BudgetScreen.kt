@@ -1,0 +1,284 @@
+package com.suhasofficially.vault.ui.theme
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.data.model.Budget
+import com.suhasofficially.vault.viewmodel.MainViewModel
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun BudgetScreen(viewModel: MainViewModel) {
+    val budgets by viewModel.budgets.collectAsState(initial = emptyList())
+    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
+    val categories by viewModel.categories.collectAsState(initial = emptyList())
+    val currencySymbol by viewModel.currencySymbol.collectAsState()
+    val accentColor by viewModel.accentColor.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    val backgroundColor = if (isDarkMode) Black else Color(0xFFF5F5F5)
+    val cardColor = if (isDarkMode) CardGrey else Color.White
+    val textColor = if (isDarkMode) Color.White else Color.Black
+
+    Scaffold(
+        containerColor = backgroundColor,
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { showAddDialog = true },
+                containerColor = accentColor,
+                contentColor = Color.Black
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Add Budget")
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp)
+        ) {
+            Text(
+                "Budget",
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = textColor
+                )
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Monthly Total Card
+            val totalBudget = budgets.sumOf { it.limit }
+            val currentMonthTransactions = transactions.filter {
+                it.type == "expense"
+            }
+            val totalSpent = currentMonthTransactions.sumOf { it.amount }
+            val totalPercent = if (totalBudget > 0) (totalSpent / totalBudget).coerceAtMost(1.0) else 0.0
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = cardColor),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Monthly total", color = TextSecondary, fontSize = 14.sp)
+                        Surface(
+                            color = accentColor.copy(alpha = 0.2f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                "${(totalPercent * 100).toInt()}% used",
+                                color = accentColor,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            "$currencySymbol${String.format("%.0f", totalSpent)}",
+                            color = textColor,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            " / $currencySymbol${String.format("%.0f", totalBudget)}",
+                            color = TextSecondary,
+                            fontSize = 18.sp,
+                            modifier = Modifier.padding(bottom = 4.dp, start = 4.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    LinearProgressIndicator(
+                        progress = { totalPercent.toFloat() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp)),
+                        color = accentColor,
+                        trackColor = if (isDarkMode) Color.DarkGray else Color.LightGray,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(budgets) { budget ->
+                    val categorySpent = currentMonthTransactions
+                        .filter { it.category == budget.category }
+                        .sumOf { it.amount }
+                    
+                    val percent = if (budget.limit > 0) (categorySpent / budget.limit) else 0.0
+                    val isOver = categorySpent > budget.limit
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = cardColor),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    val cat = categories.find { it.name == budget.category }
+                                    Text(cat?.icon ?: "📁", fontSize = 20.sp)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(budget.category, color = textColor, fontWeight = FontWeight.Medium)
+                                }
+                                
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (isOver) {
+                                        Surface(
+                                            color = Color.Red.copy(alpha = 0.2f),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) {
+                                            Text(
+                                                "OVER",
+                                                color = Color.Red,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    } else {
+                                        Surface(
+                                            color = accentColor.copy(alpha = 0.2f),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) {
+                                            Text(
+                                                "${(percent * 100).toInt()}%",
+                                                color = accentColor,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                    IconButton(onClick = { viewModel.deleteBudget(budget) }) {
+                                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = TextSecondary, modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            LinearProgressIndicator(
+                                progress = { percent.toFloat().coerceAtMost(1f) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp)),
+                                color = if (isOver) Color.Red else accentColor,
+                                trackColor = if (isDarkMode) Color.DarkGray else Color.LightGray,
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                "$currencySymbol${String.format("%.0f", categorySpent)} spent  •  $currencySymbol${String.format("%.0f", budget.limit)} limit  •  $currencySymbol${String.format("%.0f", (budget.limit - categorySpent).coerceAtLeast(0.0))} left",
+                                color = TextSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddDialog) {
+        var selectedCategory by remember { mutableStateOf("") }
+        var limit by remember { mutableStateOf("") }
+        
+        AlertDialog(
+            onDismissRequest = { showAddDialog = false },
+            containerColor = cardColor,
+            title = { Text("New Budget", color = textColor) },
+            text = {
+                Column {
+                    Text("CATEGORY", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    val expenseCategories = categories.filter { it.type == "expense" }
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        expenseCategories.forEach { cat ->
+                            val isSelected = selectedCategory == cat.name
+                            Surface(
+                                modifier = Modifier.clickable { selectedCategory = cat.name },
+                                color = if (isSelected) accentColor.copy(alpha = 0.2f) else if (isDarkMode) Color.Transparent else Color(0xFFEEEEEE),
+                                shape = RoundedCornerShape(8.dp),
+                                border = if (isSelected) androidx.compose.foundation.BorderStroke(1.dp, accentColor) else null
+                            ) {
+                                Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(cat.icon)
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(cat.name, color = if (isSelected) accentColor else textColor, fontSize = 14.sp)
+                                }
+                            }
+                        }
+                    }
+                    
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("MONTHLY LIMIT ($currencySymbol)", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = limit,
+                        onValueChange = { limit = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = accentColor,
+                            unfocusedBorderColor = Color.Gray,
+                            focusedTextColor = textColor,
+                            unfocusedTextColor = textColor
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (selectedCategory.isNotEmpty() && limit.isNotEmpty()) {
+                            viewModel.addBudget(selectedCategory, limit.toDoubleOrNull() ?: 0.0)
+                            showAddDialog = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Set Budget", fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+}

@@ -14,8 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Account
-import com.suhasofficially.vault.ui.theme.BorderGrey
-import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.RedBalance
 
 @Composable
@@ -31,6 +29,8 @@ fun AddAccountDialog(
     var selectedIcon by remember { mutableStateOf(account?.icon ?: "🏦") }
 
     val icons = listOf("🏦", "💳", "👛", "💰", "💵", "📈", "📉", "🏠", "🚗", "💼")
+    val accentColor = MaterialTheme.colorScheme.primary
+    val textColor = MaterialTheme.colorScheme.onSurface
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -42,9 +42,12 @@ fun AddAccountDialog(
                         onAdd(name, type, bal, selectedIcon)
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = LimeGreen)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accentColor,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
-                Text(if (account == null) "Add" else "Update", color = Color.Black)
+                Text(if (account == null) "Add" else "Update")
             }
         },
         dismissButton = {
@@ -55,12 +58,12 @@ fun AddAccountDialog(
                     }
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("Cancel", color = LimeGreen)
+                    Text("Cancel", color = accentColor)
                 }
             }
         },
         title = {
-            Text(if (account == null) "New Account" else "Edit Account", color = Color.White)
+            Text(if (account == null) "New Account" else "Edit Account", color = textColor)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -70,8 +73,10 @@ fun AddAccountDialog(
                     label = { Text("Account Name") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = LimeGreen,
-                        focusedLabelColor = LimeGreen
+                        focusedBorderColor = accentColor,
+                        focusedLabelColor = accentColor,
+                        unfocusedTextColor = textColor,
+                        focusedTextColor = textColor
                     )
                 )
 
@@ -81,8 +86,10 @@ fun AddAccountDialog(
                     label = { Text("Type (Savings, Credit, etc)") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = LimeGreen,
-                        focusedLabelColor = LimeGreen
+                        focusedBorderColor = accentColor,
+                        focusedLabelColor = accentColor,
+                        unfocusedTextColor = textColor,
+                        focusedTextColor = textColor
                     )
                 )
 
@@ -92,47 +99,51 @@ fun AddAccountDialog(
                     label = { Text("Balance") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = LimeGreen,
-                        focusedLabelColor = LimeGreen
+                        focusedBorderColor = accentColor,
+                        focusedLabelColor = accentColor,
+                        unfocusedTextColor = textColor,
+                        focusedTextColor = textColor
                     )
                 )
 
-                Text("Select Icon", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    icons.take(5).forEach { icon ->
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .background(
-                                    if (selectedIcon == icon) LimeGreen.copy(alpha = 0.2f) else BorderGrey.copy(alpha = 0.3f),
-                                    RoundedCornerShape(12.dp)
-                                )
-                                .clickable { selectedIcon = icon },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(icon, fontSize = 24.sp)
+                Text("Select Icon", style = MaterialTheme.typography.labelSmall, color = textColor.copy(alpha = 0.6f))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        icons.take(5).forEach { icon ->
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .background(
+                                        if (selectedIcon == icon) accentColor.copy(alpha = 0.2f) else textColor.copy(alpha = 0.05f),
+                                        RoundedCornerShape(12.dp)
+                                    )
+                                    .clickable { selectedIcon = icon },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(icon, fontSize = 24.sp)
+                            }
                         }
                     }
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    icons.drop(5).forEach { icon ->
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .background(
-                                    if (selectedIcon == icon) LimeGreen.copy(alpha = 0.2f) else BorderGrey.copy(alpha = 0.3f),
-                                    RoundedCornerShape(12.dp)
-                                )
-                                .clickable { selectedIcon = icon },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(icon, fontSize = 24.sp)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        icons.drop(5).forEach { icon ->
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .background(
+                                        if (selectedIcon == icon) accentColor.copy(alpha = 0.2f) else textColor.copy(alpha = 0.05f),
+                                        RoundedCornerShape(12.dp)
+                                    )
+                                    .clickable { selectedIcon = icon },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(icon, fontSize = 24.sp)
+                            }
                         }
                     }
                 }

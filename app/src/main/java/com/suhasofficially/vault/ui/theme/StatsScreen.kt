@@ -1,7 +1,5 @@
-package com.suhasofficially.vault.ui
+package com.suhasofficially.vault.ui.theme
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,21 +14,21 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Transaction
-import com.suhasofficially.vault.ui.theme.*
+import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.GlassCard
 import com.suhasofficially.vault.viewmodel.MainViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsScreen(viewModel: MainViewModel) {
     val accentColor by viewModel.accentColor.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
     val categories by viewModel.categories.collectAsState(initial = emptyList())
@@ -39,6 +37,7 @@ fun StatsScreen(viewModel: MainViewModel) {
     var selectedType by remember { mutableStateOf("expense") }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -62,7 +61,11 @@ fun StatsScreen(viewModel: MainViewModel) {
                 .padding(horizontal = 16.dp)
         ) {
             if (transactions.isEmpty()) {
-                Text("No transactions yet", color = TextSecondary, modifier = Modifier.padding(top = 20.dp))
+                Text(
+                    "No transactions yet", 
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, 
+                    modifier = Modifier.padding(top = 20.dp)
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -74,7 +77,8 @@ fun StatsScreen(viewModel: MainViewModel) {
                             selectedType = selectedType,
                             onTypeChange = { selectedType = it },
                             accentColor = accentColor,
-                            currencySymbol = currencySymbol
+                            currencySymbol = currencySymbol,
+                            isDarkMode = isDarkMode
                         )
                     }
 
@@ -90,7 +94,7 @@ fun StatsScreen(viewModel: MainViewModel) {
                     items(transactions.sortedByDescending { it.date.toLongOrNull() ?: 0L }) { transaction ->
                         val category = categories.find { it.name == transaction.category }
                         val account = accounts.find { it.id == transaction.accountId }
-                        TransactionListItem(transaction, category, account, currencySymbol)
+                        TransactionListItem(transaction, category, account, currencySymbol, isDarkMode)
                     }
                     
                     item { Spacer(modifier = Modifier.height(80.dp)) }
@@ -106,31 +110,33 @@ fun TransactionSummaryCard(
     selectedType: String,
     onTypeChange: (String) -> Unit,
     accentColor: Color,
-    currencySymbol: String
+    currencySymbol: String,
+    isDarkMode: Boolean
 ) {
     val totalIncome = transactions.filter { it.type == "income" }.sumOf { it.amount }
     val totalExpense = transactions.filter { it.type == "expense" }.sumOf { it.amount }
+    val textColor = MaterialTheme.colorScheme.onSurface
 
-    GlassCard {
+    GlassCard(isDarkMode = isDarkMode) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 TabButton(
                     label = "EXPENSES",
                     isSelected = selectedType == "expense",
-                    activeColor = RedBalance,
+                    activeColor = MaterialTheme.colorScheme.error,
                     modifier = Modifier.weight(1f),
                     onClick = { onTypeChange("expense") }
                 )
                 TabButton(
                     label = "INCOME",
                     isSelected = selectedType == "income",
-                    activeColor = LimeGreen,
+                    activeColor = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.weight(1f),
                     onClick = { onTypeChange("income") }
                 )
@@ -152,7 +158,7 @@ fun TransactionSummaryCard(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .border(8.dp, Color.White.copy(alpha = 0.05f), CircleShape)
+                            .border(8.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f), CircleShape)
                     )
                 }
                 
@@ -160,12 +166,12 @@ fun TransactionSummaryCard(
                     Text(
                         if (selectedType == "expense") "Spent" else "Earned",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.5f)
+                        color = textColor.copy(alpha = 0.5f)
                     )
                     Text(
                         "$currencySymbol${formatCurrency(total)}",
                         style = MaterialTheme.typography.titleLarge,
-                        color = Color.White,
+                        color = textColor,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -187,11 +193,11 @@ fun TransactionSummaryCard(
                                 .background(getCategoryColor(category), CircleShape)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(category, color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                        Text(category, color = textColor.copy(alpha = 0.7f), fontSize = 14.sp)
                     }
                     Text(
                         "$currencySymbol${formatCurrency(amount)}",
-                        color = Color.White,
+                        color = textColor,
                         fontWeight = FontWeight.Medium,
                         fontSize = 14.sp
                     )
@@ -238,7 +244,7 @@ fun TabButton(
     ) {
         Text(
             text = label,
-            color = if (isSelected) activeColor else Color.White.copy(alpha = 0.4f),
+            color = if (isSelected) activeColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
             fontWeight = FontWeight.Bold,
             fontSize = 12.sp
         )

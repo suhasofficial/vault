@@ -14,8 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Category
-import com.suhasofficially.vault.ui.theme.BorderGrey
-import com.suhasofficially.vault.ui.theme.LimeGreen
 
 @Composable
 fun AddCategoryDialog(
@@ -41,6 +39,9 @@ fun AddCategoryDialog(
         "🐶", "🐱", "🌱", "☀️", "🌙"
     )
 
+    val accentColor = MaterialTheme.colorScheme.primary
+    val textColor = MaterialTheme.colorScheme.onSurface
+
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -57,18 +58,21 @@ fun AddCategoryDialog(
                         )
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = LimeGreen)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accentColor,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
-                Text(if (category == null) "Add" else "Update", color = MaterialTheme.colorScheme.onPrimary)
+                Text(if (category == null) "Add" else "Update")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = LimeGreen)
+                Text("Cancel", color = accentColor)
             }
         },
         title = {
-            Text(if (category == null) "Add Category" else "Edit Category")
+            Text(if (category == null) "Add Category" else "Edit Category", color = textColor)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -78,8 +82,10 @@ fun AddCategoryDialog(
                     label = { Text("Category Name") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = LimeGreen,
-                        focusedLabelColor = LimeGreen
+                        focusedBorderColor = accentColor,
+                        focusedLabelColor = accentColor,
+                        unfocusedTextColor = textColor,
+                        focusedTextColor = textColor
                     )
                 )
 
@@ -87,24 +93,26 @@ fun AddCategoryDialog(
                     Button(
                         onClick = { type = "expense" },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (type == "expense") LimeGreen else MaterialTheme.colorScheme.surfaceVariant
+                            containerColor = if (type == "expense") accentColor else MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = if (type == "expense") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Expense", color = if (type == "expense") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Expense")
                     }
                     Button(
                         onClick = { type = "income" },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (type == "income") LimeGreen else MaterialTheme.colorScheme.surfaceVariant
+                            containerColor = if (type == "income") accentColor else MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = if (type == "income") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Income", color = if (type == "income") LimeGreen else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Income")
                     }
                 }
 
-                Text("Pick Icon", style = MaterialTheme.typography.labelSmall)
+                Text("Pick Icon", style = MaterialTheme.typography.labelSmall, color = textColor.copy(alpha = 0.6f))
                 
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(44.dp),
@@ -117,7 +125,7 @@ fun AddCategoryDialog(
                             modifier = Modifier
                                 .size(44.dp)
                                 .background(
-                                    if (selectedIcon == icon) LimeGreen.copy(alpha = 0.3f) else BorderGrey.copy(alpha = 0.5f),
+                                    if (selectedIcon == icon) accentColor.copy(alpha = 0.2f) else textColor.copy(alpha = 0.05f),
                                     RoundedCornerShape(12.dp)
                                 )
                                 .clickable { selectedIcon = icon },

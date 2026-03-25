@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.luminance
 
 private fun darkColorScheme(accent: Color) = darkColorScheme(
     primary = accent,
-    onPrimary = Color.Black,
+    onPrimary = if (accent.luminance() > 0.5f) Color.Black else Color.White,
     primaryContainer = accent.copy(alpha = 0.2f),
     onPrimaryContainer = accent,
     background = Color.Black,
@@ -19,13 +19,15 @@ private fun darkColorScheme(accent: Color) = darkColorScheme(
     surfaceVariant = Color(0xFF1A1A1A),
     secondary = CardGrey,
     onSecondary = Color.White,
-    error = RedBalance
+    tertiary = LimeGreen,
+    onTertiary = Color.Black,
+    error = RedBalance,
+    onError = Color.White
 )
 
 private fun lightColorScheme(accent: Color): ColorScheme {
-    // If accent is too light, darken it significantly for light theme visibility
-    val adjustedAccent = if (accent.luminance() > 0.5f) {
-        // Darken more aggressively for better contrast on white background
+    // Darken the accent color for light theme to ensure good contrast on white background
+    val adjustedAccent = if (accent.luminance() > 0.3f) {
         Color(
             red = (accent.red * 0.4f),
             green = (accent.green * 0.4f),
@@ -49,7 +51,10 @@ private fun lightColorScheme(accent: Color): ColorScheme {
         surfaceVariant = Color(0xFFF0F0F0),
         secondary = Color(0xFFEEEEEE),
         onSecondary = Color.Black,
-        error = RedBalance
+        tertiary = Color(0xFF1B5E20), // Dark Green for Income in Light Mode
+        onTertiary = Color.White,
+        error = Color(0xFFB71C1C), // Dark Red for Expense in Light Mode
+        onError = Color.White
     )
 }
 

@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -46,11 +47,36 @@ fun AccountCard(
     GlassCard(
         modifier = Modifier
             .width(160.dp)
+            .height(160.dp)
             .clickable { onClick() },
         isDarkMode = isDarkMode
     ) {
-        Text(account.icon, fontSize = 24.sp)
-        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(account.icon, fontSize = 18.sp)
+            }
+            
+            // Small status dot like in reference
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(if (account.balance >= 0) LimeGreen else Color(0xFFFF5252))
+            )
+        }
+        
+        Spacer(modifier = Modifier.weight(1f))
+        
         Text(
             account.name,
             style = MaterialTheme.typography.bodyMedium,
@@ -58,12 +84,22 @@ fun AccountCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Text(
-            "$currencySymbol${formatCurrency(account.balance)}",
-            style = MaterialTheme.typography.titleMedium,
-            color = textColor,
-            fontWeight = FontWeight.Bold
-        )
+        
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                currencySymbol,
+                style = MaterialTheme.typography.titleMedium,
+                color = textColor,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                formatCurrency(account.balance),
+                style = MaterialTheme.typography.headlineSmall,
+                color = textColor,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        
         Text(
             account.type,
             style = MaterialTheme.typography.labelSmall,
@@ -74,17 +110,26 @@ fun AccountCard(
 
 @Composable
 fun AddAccountCard(isDarkMode: Boolean, onClick: () -> Unit) {
-    val borderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
     val iconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+    val borderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
     
     Box(
         modifier = Modifier
-            .width(160.dp)
-            .height(140.dp)
+            .width(80.dp)
+            .height(160.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
             .clickable { onClick() }
-            .border(1.dp, borderColor, RoundedCornerShape(24.dp)),
+            .drawBehind {
+                val stroke = Stroke(
+                    width = 1.5.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+                )
+                drawRoundRect(
+                    color = borderColor,
+                    style = stroke,
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(24.dp.toPx())
+                )
+            },
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -92,13 +137,14 @@ fun AddAccountCard(isDarkMode: Boolean, onClick: () -> Unit) {
                 Icons.Default.Add,
                 contentDescription = null,
                 tint = iconColor,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(20.dp)
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
-                "Add Account",
+                "Add",
                 style = MaterialTheme.typography.labelSmall,
-                color = iconColor
+                color = iconColor,
+                fontSize = 10.sp
             )
         }
     }

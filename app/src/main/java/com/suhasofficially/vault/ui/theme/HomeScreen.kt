@@ -34,11 +34,14 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Category
+import com.suhasofficially.vault.data.model.Transaction
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.AddAccountDialog
 import com.suhasofficially.vault.ui.AddTransactionDialog
 import com.suhasofficially.vault.ui.AddCategoryDialog
+import com.suhasofficially.vault.ui.TransactionDetailsDialog
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.util.*
 
 enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT }
 
@@ -62,7 +65,12 @@ fun HomeScreen(
     var accountToDelete by remember { mutableStateOf<Account?>(null) }
     
     var showTxDialog by remember { mutableStateOf(false) }
+    var txTypeForDialog by remember { mutableStateOf("expense") }
     var currentSettingsScreen by remember { mutableStateOf(SettingsScreenType.NONE) }
+    
+    var selectedTransaction by remember { mutableStateOf<Transaction?>(null) }
+    var showEditTxDialog by remember { mutableStateOf(false) }
+    var transactionToEdit by remember { mutableStateOf<Transaction?>(null) }
 
     val context = LocalContext.current
     val totalBalance = accounts.sumOf { it.balance }
@@ -74,7 +82,7 @@ fun HomeScreen(
             SettingsScreenType.PERSONALISATION -> SettingsScreenType.SETTINGS
             SettingsScreenType.BACKUP -> SettingsScreenType.SETTINGS
             SettingsScreenType.CURRENCY -> SettingsScreenType.SETTINGS
-            SettingsScreenType.CATEGORIES -> SettingsScreenType.SETTINGS
+            SettingsScreenType.CATEGORIES -> SettingsScreenType.MANAGE_ACCOUNTS
             SettingsScreenType.MANAGE_ACCOUNTS -> SettingsScreenType.NONE
             else -> SettingsScreenType.NONE
         }
@@ -124,7 +132,10 @@ fun HomeScreen(
             },
             floatingActionButton = {
                 FloatingActionButton(
-                    onClick = { showTxDialog = true },
+                    onClick = { 
+                        txTypeForDialog = "expense"
+                        showTxDialog = true 
+                    },
                     containerColor = accentColor,
                     contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                     shape = CircleShape,
@@ -195,9 +206,18 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        QuickActionItem("💸", "Expense", isDarkMode, Modifier.weight(1f)) { showTxDialog = true }
-                        QuickActionItem("💰", "Income", isDarkMode, Modifier.weight(1f)) { showTxDialog = true }
-                        QuickActionItem("🔁", "Transfer", isDarkMode, Modifier.weight(1f)) { /* TODO */ }
+                        QuickActionItem("💸", "Expense", isDarkMode, Modifier.weight(1f)) { 
+                            txTypeForDialog = "expense"
+                            showTxDialog = true 
+                        }
+                        QuickActionItem("💰", "Income", isDarkMode, Modifier.weight(1f)) { 
+                            txTypeForDialog = "income"
+                            showTxDialog = true 
+                        }
+                        QuickActionItem("🔁", "Transfer", isDarkMode, Modifier.weight(1f)) { 
+                            txTypeForDialog = "transfer"
+                            showTxDialog = true 
+                        }
                         Spacer(modifier = Modifier.weight(1f))
                     }
                     Spacer(modifier = Modifier.height(24.dp))
@@ -222,7 +242,9 @@ fun HomeScreen(
                 items(transactions.sortedByDescending { it.date.toLongOrNull() ?: 0L }.take(10)) { transaction ->
                     val category = categories.find { it.name == transaction.category }
                     val account = accounts.find { it.id == transaction.accountId }
-                    TransactionListItem(transaction, category, account, currencySymbol, isDarkMode)
+                    Box(modifier = Modifier.clickable { selectedTransaction = transaction }) {
+                        TransactionListItem(transaction, category, account, currencySymbol, isDarkMode)
+                    }
                 }
                 
                 item {
@@ -246,10 +268,7 @@ fun HomeScreen(
                         onBack = { currentSettingsScreen = SettingsScreenType.NONE },
                         onSettingsClick = { currentSettingsScreen = SettingsScreenType.SETTINGS },
                         onProfileEditClick = { currentSettingsScreen = SettingsScreenType.PROFILE_EDIT },
-                        onAddAccountClick = {
-                            currentSettingsScreen = SettingsScreenType.NONE
-                            showAccountDialog = true
-                        }
+                        onCategoriesClick = { currentSettingsScreen = SettingsScreenType.CATEGORIES }
                     )
                     SettingsScreenType.SETTINGS -> SettingsDetailsScreen(
                         onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS },
@@ -257,7 +276,6 @@ fun HomeScreen(
                         onPersonalisationClick = { currentSettingsScreen = SettingsScreenType.PERSONALISATION },
                         onBackupClick = { currentSettingsScreen = SettingsScreenType.BACKUP },
                         onCurrencyClick = { currentSettingsScreen = SettingsScreenType.CURRENCY },
-                        onCategoriesClick = { currentSettingsScreen = SettingsScreenType.CATEGORIES },
                         onFeedbackClick = {
                             val intent = Intent(Intent.ACTION_SENDTO).apply {
                                 data = Uri.parse("mailto:suhaskuthnikar0p@gmail.com")
@@ -291,7 +309,7 @@ fun HomeScreen(
                     )
                     SettingsScreenType.CATEGORIES -> CategoriesManagementScreen(
                         viewModel = viewModel,
-                        onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS }
+                        onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS }
                     )
                     else -> {}
                 }
@@ -352,10 +370,54 @@ fun HomeScreen(
         AddTransactionDialog(
             viewModel = viewModel,
             accounts = accounts,
+            initialType = txTypeForDialog,
             onDismiss = { showTxDialog = false },
             onAdd = { name, amount, type, category, accId, date ->
                 viewModel.addTransaction(name, amount, type, category, accId, date)
                 showTxDialog = false
+            }
+        )
+    }
+
+    if (selectedTransaction != null) {
+        TransactionDetailsDialog(
+            transaction = selectedTransaction!!,
+            category = categories.find { it.name == selectedTransaction?.category },
+            account = accounts.find { it.id == selectedTransaction?.accountId },
+            currencySymbol = currencySymbol,
+            onDismiss = { selectedTransaction = null },
+            onDelete = {
+                viewModel.deleteTransaction(it)
+                selectedTransaction = null
+            },
+            onEdit = {
+                transactionToEdit = it
+                showEditTxDialog = true
+                selectedTransaction = null
+            },
+            onCopy = {
+                viewModel.addTransaction(it.name, it.amount, it.type, it.category, it.accountId, System.currentTimeMillis().toString())
+                selectedTransaction = null
+            }
+        )
+    }
+
+    if (showEditTxDialog && transactionToEdit != null) {
+        AddTransactionDialog(
+            viewModel = viewModel,
+            accounts = accounts,
+            initialType = transactionToEdit!!.type,
+            transaction = transactionToEdit,
+            onDismiss = { 
+                showEditTxDialog = false
+                transactionToEdit = null
+            },
+            onAdd = { name, amount, type, category, accId, date ->
+                viewModel.updateTransaction(transactionToEdit!!.copy(
+                    name = name, amount = amount, type = type, category = category, accountId = accId, date = date
+                ))
+                showEditTxDialog = false
+                transactionToEdit = null
             }
         )
     }
@@ -371,7 +433,7 @@ fun ManageProfileScreen(
     onBack: () -> Unit,
     onSettingsClick: () -> Unit,
     onProfileEditClick: () -> Unit,
-    onAddAccountClick: () -> Unit
+    onCategoriesClick: () -> Unit
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
     val placeholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
@@ -393,7 +455,8 @@ fun ManageProfileScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp),
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(modifier = Modifier.height(24.dp))
@@ -438,10 +501,48 @@ fun ManageProfileScreen(
             Spacer(modifier = Modifier.height(32.dp))
             
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ManageItem(Icons.Default.Add, "Add another account", isDarkMode, onClick = onAddAccountClick)
+                ManageItem(Icons.Default.Category, "Categories", isDarkMode, onClick = onCategoriesClick)
                 ManageItem(Icons.Default.Settings, "Settings", isDarkMode, onClick = onSettingsClick)
             }
+
+            Spacer(modifier = Modifier.height(48.dp))
+            
+            // Developer Details Section
+            DeveloperInfo(accentColor)
         }
+    }
+}
+
+@Composable
+fun DeveloperInfo(accentColor: Color) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            Icons.Default.AccountBalanceWallet, 
+            contentDescription = null, 
+            modifier = Modifier.size(60.dp),
+            tint = accentColor
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            "Vault",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            "Designed and Developed by",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+        )
+        Text(
+            "Suhas Kuthnikar",
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 
@@ -565,7 +666,6 @@ fun SettingsDetailsScreen(
     onPersonalisationClick: () -> Unit,
     onBackupClick: () -> Unit,
     onCurrencyClick: () -> Unit,
-    onCategoriesClick: () -> Unit,
     onFeedbackClick: () -> Unit
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
@@ -591,7 +691,6 @@ fun SettingsDetailsScreen(
             SettingsDetailItem(Icons.Default.Palette, "Personalisation", "Manage themes and accent colors", onClick = onPersonalisationClick)
             SettingsDetailItem(Icons.Default.Backup, "Backup & Restore", "Import or export your data", onClick = onBackupClick)
             SettingsDetailItem(Icons.Default.Language, "Currency", "Change currency symbol", onClick = onCurrencyClick)
-            SettingsDetailItem(Icons.Default.Category, "Categories", "Add, edit or remove categories", onClick = onCategoriesClick)
             SettingsDetailItem(Icons.Default.Shield, "Privacy & Policy", "App information and version")
             SettingsDetailItem(Icons.Default.Feedback, "Feedback & Beta", "Send us your feedback!", onClick = onFeedbackClick)
             SettingsDetailItem(Icons.Default.Share, "Share Vault", "")
@@ -605,35 +704,7 @@ fun SettingsDetailsScreen(
             Spacer(modifier = Modifier.height(48.dp))
             
             // Developer Details Section
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    Icons.Default.AccountBalanceWallet, 
-                    contentDescription = null, 
-                    modifier = Modifier.size(60.dp),
-                    tint = accentColor
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "Vault",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    "Designed and Developed by",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
-                Text(
-                    "Suhas Kuthnikar",
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+            DeveloperInfo(accentColor)
         }
     }
 }
@@ -786,6 +857,8 @@ fun BackupRestoreScreen(
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val textColor = MaterialTheme.colorScheme.onSurface
 
+    var showClearDataDialog by remember { mutableStateOf(false) }
+
     val backupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
         onResult = { uri -> uri?.let { viewModel.backupData(it, context) } }
@@ -796,10 +869,39 @@ fun BackupRestoreScreen(
         onResult = { uri -> uri?.let { viewModel.restoreData(it, context) } }
     )
 
+    val csvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv"),
+        onResult = { uri -> uri?.let { viewModel.exportToCsv(it, context) } }
+    )
+
+    if (showClearDataDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDataDialog = false },
+            title = { Text("Clear all data?") },
+            text = { Text("Permanently delete all your data from the app. This action cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.clearAllData()
+                        showClearDataDialog = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)
+                ) {
+                    Text("CLEAR ALL")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearDataDialog = false }) {
+                    Text("CANCEL")
+                }
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Backup & Restore", color = textColor) },
+                title = { Text("Data & Backup", color = textColor) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
@@ -809,36 +911,92 @@ fun BackupRestoreScreen(
             )
         }
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).padding(16.dp)) {
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable { backupLauncher.launch("vault_backup_${System.currentTimeMillis()}.vault") },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = textColor.copy(alpha = 0.05f))
-            ) {
-                Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Backup, contentDescription = null, tint = accentColor)
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column {
-                        Text("Export Data", color = textColor, style = MaterialTheme.typography.titleMedium)
-                        Text("Create a .vault file to save your data", color = textColor.copy(alpha = 0.4f), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
+        LazyColumn(modifier = Modifier.padding(padding).padding(horizontal = 16.dp)) {
+            item {
+                Text("Cloud Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor, modifier = Modifier.padding(vertical = 16.dp))
+                
+                DataBackupItem(
+                    icon = Icons.Default.CloudUpload,
+                    title = "Google Drive Backup 🔒",
+                    description = "Backup and restore your data to Google Drive",
+                    onClick = { /* Not fully implemented without API keys, but could trigger backupLauncher */ backupLauncher.launch("vault_backup_${System.currentTimeMillis()}.vault") }
+                )
+                
+                Spacer(modifier = Modifier.height(24.dp))
+                
+                Text("New Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor, modifier = Modifier.padding(bottom = 16.dp))
+                
+                DataBackupItem(
+                    icon = Icons.Default.Inventory,
+                    title = "Create Local Backup",
+                    description = "Save all your data to a backup file",
+                    onClick = { backupLauncher.launch("vault_backup_${System.currentTimeMillis()}.vault") }
+                )
+                
+                DataBackupItem(
+                    icon = Icons.Default.Restore,
+                    title = "Restore Local Backup",
+                    description = "Restore your data from a backup file",
+                    onClick = { restoreLauncher.launch(arrayOf("*/*")) }
+                )
+                
+                DataBackupItem(
+                    icon = Icons.Default.TableChart,
+                    title = "Export to CSV 🔒",
+                    description = "Export your data to a CSV file, Not intended for backup purposes",
+                    onClick = { csvLauncher.launch("vault_transactions_${System.currentTimeMillis()}.csv") }
+                )
+
+                DataBackupItem(
+                    icon = Icons.Default.UploadFile,
+                    title = "Import from CSV",
+                    description = "Migrate your data from other apps using a standardized CSV template",
+                    onClick = { /* TODO: Implement CSV import */ }
+                )
+                
+                DataBackupItem(
+                    icon = Icons.Default.DeleteForever,
+                    title = "Clear all data",
+                    description = "Permanently delete all your data from the app. This action cannot be undone.",
+                    onClick = { showClearDataDialog = true }
+                )
+
+                DataBackupItem(
+                    icon = Icons.Default.History,
+                    title = "History",
+                    description = "",
+                    onClick = { }
+                )
             }
-            
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable { restoreLauncher.launch(arrayOf("*/*")) },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = textColor.copy(alpha = 0.05f))
-            ) {
-                Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Restore, contentDescription = null, tint = accentColor)
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column {
-                        Text("Restore Data", color = textColor, style = MaterialTheme.typography.titleMedium)
-                        Text("Select a .vault file to restore all your data", color = textColor.copy(alpha = 0.4f), style = MaterialTheme.typography.bodySmall)
-                    }
+        }
+    }
+}
+
+@Composable
+fun DataBackupItem(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                if (description.isNotEmpty()) {
+                    Text(description, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
