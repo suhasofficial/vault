@@ -1,0 +1,495 @@
+package com.suhasofficially.vault.ui.theme
+
+import android.graphics.Paint
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.data.model.Account
+import com.suhasofficially.vault.data.model.Category
+import com.suhasofficially.vault.data.model.Transaction
+import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.theme.*
+import com.suhasofficially.vault.ui.GlassCard
+import java.text.SimpleDateFormat
+import java.util.*
+
+enum class TimeFrame { WEEK, MONTH, YEAR }
+
+@Composable
+fun AccountCard(
+    account: Account,
+    isDarkMode: Boolean,
+    currencySymbol: String,
+    onClick: () -> Unit
+) {
+    val textColor = MaterialTheme.colorScheme.onSurface
+    
+    GlassCard(
+        modifier = Modifier
+            .width(160.dp)
+            .clickable { onClick() },
+        isDarkMode = isDarkMode
+    ) {
+        Text(account.icon, fontSize = 24.sp)
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            account.name,
+            style = MaterialTheme.typography.bodyMedium,
+            color = textColor.copy(alpha = 0.7f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            "$currencySymbol${formatCurrency(account.balance)}",
+            style = MaterialTheme.typography.titleMedium,
+            color = textColor,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            account.type,
+            style = MaterialTheme.typography.labelSmall,
+            color = textColor.copy(alpha = 0.4f)
+        )
+    }
+}
+
+@Composable
+fun AddAccountCard(isDarkMode: Boolean, onClick: () -> Unit) {
+    val borderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    val iconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+    
+    Box(
+        modifier = Modifier
+            .width(160.dp)
+            .height(140.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+            .clickable { onClick() }
+            .border(1.dp, borderColor, RoundedCornerShape(24.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                Icons.Default.Add,
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(32.dp)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                "Add Account",
+                style = MaterialTheme.typography.labelSmall,
+                color = iconColor
+            )
+        }
+    }
+}
+
+@Composable
+fun QuickActionItem(
+    icon: String,
+    label: String,
+    isDarkMode: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val textColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+    val bgColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+    
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(bgColor)
+            .clickable { onClick() }
+            .padding(vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(icon, fontSize = 24.sp)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = textColor
+        )
+    }
+}
+
+@Composable
+fun SpendingOverviewCard(
+    transactions: List<Transaction>,
+    currencySymbol: String,
+    isDarkMode: Boolean,
+    accentColor: Color
+) {
+    var selectedTimeFrame by remember { mutableStateOf(TimeFrame.WEEK) }
+    
+    val totalExpense = transactions.filter { it.type == "expense" }.sumOf { it.amount }
+    val totalIncome = transactions.filter { it.type == "income" }.sumOf { it.amount }
+    val textColor = MaterialTheme.colorScheme.onSurface
+
+    GlassCard(isDarkMode = isDarkMode) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "SPENDING OVERVIEW",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accentColor
+                )
+                
+                Row(
+                    modifier = Modifier
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    TimeFrameButton("W", selectedTimeFrame == TimeFrame.WEEK, accentColor) { selectedTimeFrame = TimeFrame.WEEK }
+                    TimeFrameButton("M", selectedTimeFrame == TimeFrame.MONTH, accentColor) { selectedTimeFrame = TimeFrame.MONTH }
+                    TimeFrameButton("Y", selectedTimeFrame == TimeFrame.YEAR, accentColor) { selectedTimeFrame = TimeFrame.YEAR }
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            LineChart(
+                transactions = transactions,
+                timeFrame = selectedTimeFrame,
+                currencySymbol = currencySymbol,
+                isDarkMode = isDarkMode,
+                accentColor = accentColor
+            )
+            
+            Spacer(modifier = Modifier.height(24.dp))
+            
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text("Total Spent", style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.5f))
+                    Text(
+                        "$currencySymbol${formatCurrency(totalExpense)}",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = textColor,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("Total Income", style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.5f))
+                    Text(
+                        "$currencySymbol${formatCurrency(totalIncome)}",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = accentColor,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TimeFrameButton(label: String, isSelected: Boolean, accentColor: Color, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(if (isSelected) accentColor else Color.Transparent)
+            .clickable { onClick() }
+            .border(1.dp, if (isSelected) accentColor else Color.Gray.copy(alpha = 0.2f), CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        val textColor = if (isSelected) {
+            if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+        } else {
+            Color.Gray
+        }
+        Text(
+            label,
+            color = textColor,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+fun LineChart(
+    transactions: List<Transaction>,
+    timeFrame: TimeFrame,
+    currencySymbol: String,
+    isDarkMode: Boolean,
+    accentColor: Color
+) {
+    val dataPoints = remember(transactions, timeFrame) {
+        processTransactionData(transactions, timeFrame)
+    }
+
+    val textColor = MaterialTheme.colorScheme.onSurface
+
+    if (dataPoints.isEmpty()) {
+        Box(modifier = Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
+            Text("No data available", color = textColor.copy(alpha = 0.3f))
+        }
+        return
+    }
+
+    val maxAmount = dataPoints.maxOf { it.second }.coerceAtLeast(100.0)
+    
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(180.dp)
+            .padding(top = 10.dp, bottom = 20.dp, start = 45.dp, end = 10.dp)
+    ) {
+        val width = size.width
+        val height = size.height
+        val spacing = width / (dataPoints.size - 1).coerceAtLeast(1)
+        
+        // Draw grid lines and Y-axis labels
+        val gridLines = 4
+        for (i in 0..gridLines) {
+            val y = height - (i * height / gridLines)
+            drawLine(
+                color = textColor.copy(alpha = 0.05f),
+                start = Offset(0f, y),
+                end = Offset(width, y),
+                strokeWidth = 1.dp.toPx()
+            )
+            
+            drawIntoCanvas { canvas ->
+                val paint = Paint().apply {
+                    color = if (isDarkMode) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+                    alpha = 60
+                    textSize = 9.sp.toPx()
+                    textAlign = Paint.Align.RIGHT
+                }
+                val label = "${currencySymbol}${formatCurrency(i * maxAmount / gridLines)}"
+                canvas.nativeCanvas.drawText(label, -8.dp.toPx(), y + 3.dp.toPx(), paint)
+            }
+        }
+        
+        // Draw path
+        val path = Path()
+        val points = mutableListOf<Offset>()
+        dataPoints.forEachIndexed { index, point ->
+            val x = index * spacing
+            val y = height - (point.second.toFloat() / maxAmount.toFloat() * height)
+            val offset = Offset(x, y)
+            points.add(offset)
+            if (index == 0) {
+                path.moveTo(x, y)
+            } else {
+                path.lineTo(x, y)
+            }
+        }
+        
+        drawPath(
+            path = path,
+            color = accentColor,
+            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+        
+        // Gradient fill
+        val fillPath = Path().apply {
+            addPath(path)
+            lineTo(width, height)
+            lineTo(0f, height)
+            close()
+        }
+        drawPath(
+            path = fillPath,
+            brush = Brush.verticalGradient(
+                colors = listOf(accentColor.copy(alpha = 0.2f), Color.Transparent)
+            )
+        )
+
+        // Draw dots at each point
+        points.forEach { point ->
+            drawCircle(
+                color = accentColor,
+                radius = 3.dp.toPx(),
+                center = point
+            )
+            drawCircle(
+                color = if (isDarkMode) Color.Black else Color.White,
+                radius = 1.dp.toPx(),
+                center = point
+            )
+        }
+        
+        // X-Axis Labels
+        dataPoints.forEachIndexed { index, point ->
+            val shouldShow = when (timeFrame) {
+                TimeFrame.WEEK -> true
+                TimeFrame.MONTH -> index % 6 == 0 || index == dataPoints.size - 1
+                TimeFrame.YEAR -> true
+            }
+            
+            if (shouldShow) {
+                val x = index * spacing
+                drawIntoCanvas { canvas ->
+                    val paint = Paint().apply {
+                        color = if (isDarkMode) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+                        alpha = 80
+                        textSize = 9.sp.toPx()
+                        textAlign = Paint.Align.CENTER
+                    }
+                    canvas.nativeCanvas.drawText(point.first, x, height + 18.dp.toPx(), paint)
+                }
+            }
+        }
+    }
+}
+
+private fun processTransactionData(transactions: List<Transaction>, timeFrame: TimeFrame): List<Pair<String, Double>> {
+    val calendar = Calendar.getInstance()
+    val now = calendar.timeInMillis
+    
+    return when (timeFrame) {
+        TimeFrame.WEEK -> {
+            (0..6).reversed().map { daysAgo ->
+                calendar.timeInMillis = now
+                calendar.add(Calendar.DAY_OF_YEAR, -daysAgo)
+                val dateStr = SimpleDateFormat("EEE", Locale.getDefault()).format(calendar.time)
+                
+                calendar.set(Calendar.HOUR_OF_DAY, 0)
+                calendar.set(Calendar.MINUTE, 0)
+                calendar.set(Calendar.SECOND, 0)
+                val dayStart = calendar.timeInMillis
+                
+                calendar.set(Calendar.HOUR_OF_DAY, 23)
+                calendar.set(Calendar.MINUTE, 59)
+                calendar.set(Calendar.SECOND, 59)
+                val dayEnd = calendar.timeInMillis
+                
+                val amount = transactions.filter { 
+                    val tDate = it.date.toLongOrNull() ?: 0L
+                    tDate in dayStart..dayEnd && it.type == "expense"
+                }.sumOf { it.amount }
+                
+                dateStr to amount
+            }
+        }
+        TimeFrame.MONTH -> {
+            (0..29).reversed().map { daysAgo ->
+                calendar.timeInMillis = now
+                calendar.add(Calendar.DAY_OF_YEAR, -daysAgo)
+                val dateStr = SimpleDateFormat("d", Locale.getDefault()).format(calendar.time)
+                
+                calendar.set(Calendar.HOUR_OF_DAY, 0)
+                calendar.set(Calendar.MINUTE, 0)
+                calendar.set(Calendar.SECOND, 0)
+                val dayStart = calendar.timeInMillis
+                
+                calendar.set(Calendar.HOUR_OF_DAY, 23)
+                calendar.set(Calendar.MINUTE, 59)
+                calendar.set(Calendar.SECOND, 59)
+                val dayEnd = calendar.timeInMillis
+                
+                val amount = transactions.filter { 
+                    val tDate = it.date.toLongOrNull() ?: 0L
+                    tDate in dayStart..dayEnd && it.type == "expense"
+                }.sumOf { it.amount }
+                
+                dateStr to amount
+            }
+        }
+        TimeFrame.YEAR -> {
+            (0..11).reversed().map { monthsAgo ->
+                calendar.timeInMillis = now
+                calendar.add(Calendar.MONTH, -monthsAgo)
+                val dateStr = SimpleDateFormat("MMM", Locale.getDefault()).format(calendar.time)
+                
+                calendar.set(Calendar.DAY_OF_MONTH, 1)
+                calendar.set(Calendar.HOUR_OF_DAY, 0)
+                calendar.set(Calendar.MINUTE, 0)
+                calendar.set(Calendar.SECOND, 0)
+                val monthStart = calendar.timeInMillis
+                
+                calendar.set(Calendar.DAY_OF_MONTH, calendar.getActualMaximum(Calendar.DAY_OF_MONTH))
+                calendar.set(Calendar.HOUR_OF_DAY, 23)
+                calendar.set(Calendar.MINUTE, 59)
+                calendar.set(Calendar.SECOND, 59)
+                val monthEnd = calendar.timeInMillis
+                
+                val amount = transactions.filter { 
+                    val tDate = it.date.toLongOrNull() ?: 0L
+                    tDate in monthStart..monthEnd && it.type == "expense"
+                }.sumOf { it.amount }
+                
+                dateStr to amount
+            }
+        }
+    }
+}
+
+@Composable
+fun TransactionListItem(
+    transaction: Transaction,
+    category: Category?,
+    account: Account?,
+    currencySymbol: String,
+    isDarkMode: Boolean
+) {
+    val textColor = MaterialTheme.colorScheme.onSurface
+    
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(category?.icon ?: "❓", fontSize = 20.sp)
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                transaction.name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = textColor,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                "${category?.name ?: "Unknown"} • ${account?.name ?: "Unknown"}",
+                style = MaterialTheme.typography.bodySmall,
+                color = textColor.copy(alpha = 0.4f)
+            )
+        }
+        Text(
+            text = (if (transaction.type == "expense") "-" else "+") + "$currencySymbol${formatCurrency(transaction.amount)}",
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (transaction.type == "expense") RedBalance else LimeGreen,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}

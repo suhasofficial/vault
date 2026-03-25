@@ -1,0 +1,94 @@
+package com.suhasofficially.vault.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.suhasofficially.vault.ui.theme.*
+import com.suhasofficially.vault.viewmodel.MainViewModel
+
+@Composable
+fun MainScreen(viewModel: MainViewModel) {
+    var selectedTab by remember { mutableStateOf(0) }
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val accentColor by viewModel.accentColor.collectAsState()
+
+    val navBarColor = if (isDarkMode) Black else Color.White
+    val unselectedColor = if (isDarkMode) TextSecondary else Color.Gray
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar(
+                containerColor = navBarColor,
+                tonalElevation = 8.dp
+            ) {
+                NavigationBarItem(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    label = { Text("HOME", style = MaterialTheme.typography.labelSmall) },
+                    icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = accentColor,
+                        selectedTextColor = accentColor,
+                        unselectedIconColor = unselectedColor,
+                        unselectedTextColor = unselectedColor,
+                        indicatorColor = Color.Transparent
+                    )
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    label = { Text("TXS", style = MaterialTheme.typography.labelSmall) },
+                    icon = { Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = "Transactions") },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = accentColor,
+                        selectedTextColor = accentColor,
+                        unselectedIconColor = unselectedColor,
+                        unselectedTextColor = unselectedColor,
+                        indicatorColor = Color.Transparent
+                    )
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    label = { Text("SEARCH", style = MaterialTheme.typography.labelSmall) },
+                    icon = { Icon(Icons.Default.Search, contentDescription = "Search") },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = accentColor,
+                        selectedTextColor = accentColor,
+                        unselectedIconColor = unselectedColor,
+                        unselectedTextColor = unselectedColor,
+                        indicatorColor = Color.Transparent
+                    )
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
+                    label = { Text("BUDGET", style = MaterialTheme.typography.labelSmall) },
+                    icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = "Budget") },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = accentColor,
+                        selectedTextColor = accentColor,
+                        unselectedIconColor = unselectedColor,
+                        unselectedTextColor = unselectedColor,
+                        indicatorColor = Color.Transparent
+                    )
+                )
+            }
+        }
+    ) { padding ->
+        Box(modifier = Modifier.padding(padding)) {
+            when (selectedTab) {
+                0 -> HomeScreen(viewModel)
+                1 -> StatsScreen(viewModel)
+                2 -> SearchTransactionsScreen(viewModel)
+                3 -> AccountsScreen(viewModel)
+            }
+        }
+    }
+}
