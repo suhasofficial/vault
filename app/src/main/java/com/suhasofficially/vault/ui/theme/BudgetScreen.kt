@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -102,13 +103,13 @@ fun BudgetScreen(viewModel: MainViewModel) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            "$currencySymbol${formatCurrency(totalSpent)}",
+                            text = formatCurrency(totalSpent, currencySymbol),
                             color = textColor,
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            " / $currencySymbol${formatCurrency(totalBudget)}",
+                            text = formatCurrency(totalBudget, currencySymbol, " / "),
                             color = TextSecondary,
                             fontSize = 18.sp,
                             modifier = Modifier.padding(bottom = 4.dp, start = 4.dp)
@@ -201,7 +202,14 @@ fun BudgetScreen(viewModel: MainViewModel) {
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                "$currencySymbol${formatCurrency(categorySpent)} spent  •  $currencySymbol${formatCurrency(budget.limit)} limit  •  $currencySymbol${formatCurrency((budget.limit - categorySpent).coerceAtLeast(0.0))} left",
+                                text = buildAnnotatedString {
+                                    append(formatCurrency(categorySpent, currencySymbol))
+                                    append(" spent  •  ")
+                                    append(formatCurrency(budget.limit, currencySymbol))
+                                    append(" limit  •  ")
+                                    append(formatCurrency((budget.limit - categorySpent).coerceAtLeast(0.0), currencySymbol))
+                                    append(" left")
+                                },
                                 color = TextSecondary,
                                 fontSize = 12.sp
                             )

@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,7 +29,6 @@ import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.Transaction
 import com.suhasofficially.vault.ui.formatCurrency
-import com.suhasofficially.vault.ui.theme.*
 import com.suhasofficially.vault.ui.GlassCard
 import java.text.SimpleDateFormat
 import java.util.*
@@ -36,20 +36,150 @@ import java.util.*
 enum class TimeFrame { WEEK, MONTH, YEAR }
 
 @Composable
+fun AccountSlidingCard(
+    account: Account,
+    isDarkMode: Boolean,
+    currencySymbol: String,
+    totalIncome: Double,
+    totalExpense: Double,
+    isVisible: Boolean = true,
+    onClick: () -> Unit
+) {
+    val textColor = Color.White
+    val accountColor = try {
+        Color(android.graphics.Color.parseColor(account.color))
+    } catch (e: Exception) {
+        Color(0xFF6B7335)
+    }
+    
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(220.dp)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.linearGradient(
+                        colors = listOf(accountColor, accountColor.copy(alpha = 0.7f))
+                    )
+                )
+                .padding(24.dp)
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column {
+                        Text(
+                            account.category.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = textColor.copy(alpha = 0.7f),
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            account.name,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = textColor.copy(alpha = 0.9f)
+                        )
+                    }
+                    
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.White.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(account.icon, fontSize = 24.sp)
+                    }
+                }
+                
+                Spacer(modifier = Modifier.height(32.dp))
+                
+                val displayNum = if (isVisible) {
+                    account.accountNumber?.let { 
+                        if (it.length >= 4) {
+                            it.chunked(4).joinToString(" ")
+                        } else it 
+                    } ?: ""
+                } else "•••• •••• •••• ••••"
+                
+                Text(
+                    displayNum,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = textColor,
+                    letterSpacing = 2.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                
+                Spacer(modifier = Modifier.weight(1f))
+                
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    Column {
+                        Text(
+                            "Total Balance",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = textColor.copy(alpha = 0.6f)
+                        )
+                        Text(
+                            text = formatCurrency(account.balance, currencySymbol, isVisible = isVisible),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = textColor,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            "Income ${formatCurrency(totalIncome, currencySymbol, isVisible = isVisible)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = textColor.copy(alpha = 0.8f)
+                        )
+                        Text(
+                            "Expense ${formatCurrency(totalExpense, currencySymbol, isVisible = isVisible)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = textColor.copy(alpha = 0.8f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun AccountCard(
     account: Account,
     isDarkMode: Boolean,
     currencySymbol: String,
+    isBalanceVisible: Boolean = true,
     onClick: () -> Unit
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
+    val accountColor = try {
+        Color(android.graphics.Color.parseColor(account.color))
+    } catch (e: Exception) {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    }
     
     GlassCard(
         modifier = Modifier
             .width(160.dp)
             .height(160.dp)
             .clickable { onClick() },
-        isDarkMode = isDarkMode
+        isDarkMode = isDarkMode,
+        tintColor = accountColor
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -60,13 +190,12 @@ fun AccountCard(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                    .background(accountColor.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(account.icon, fontSize = 18.sp)
             }
             
-            // Small status dot like in reference
             Box(
                 modifier = Modifier
                     .size(8.dp)
@@ -87,13 +216,7 @@ fun AccountCard(
         
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                currencySymbol,
-                style = MaterialTheme.typography.titleMedium,
-                color = textColor,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                formatCurrency(account.balance),
+                text = formatCurrency(account.balance, currencySymbol, isVisible = isBalanceVisible),
                 style = MaterialTheme.typography.headlineSmall,
                 color = textColor,
                 fontWeight = FontWeight.Bold
@@ -184,7 +307,8 @@ fun SpendingOverviewCard(
     transactions: List<Transaction>,
     currencySymbol: String,
     isDarkMode: Boolean,
-    accentColor: Color
+    accentColor: Color,
+    isVisible: Boolean = true
 ) {
     var selectedTimeFrame by remember { mutableStateOf(TimeFrame.WEEK) }
     
@@ -200,7 +324,7 @@ fun SpendingOverviewCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "SPENDING OVERVIEW",
+                    "OVERVIEW",
                     style = MaterialTheme.typography.labelSmall,
                     color = accentColor
                 )
@@ -236,18 +360,18 @@ fun SpendingOverviewCard(
                 Column {
                     Text("Total Spent", style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.5f))
                     Text(
-                        "$currencySymbol${formatCurrency(totalExpense)}",
+                        text = formatCurrency(totalExpense, currencySymbol, isVisible = isVisible),
                         style = MaterialTheme.typography.titleLarge,
-                        color = textColor,
+                        color = RedBalance,
                         fontWeight = FontWeight.Bold
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text("Total Income", style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.5f))
                     Text(
-                        "$currencySymbol${formatCurrency(totalIncome)}",
+                        text = formatCurrency(totalIncome, currencySymbol, isVisible = isVisible),
                         style = MaterialTheme.typography.titleLarge,
-                        color = accentColor,
+                        color = LimeGreen,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -302,7 +426,7 @@ fun LineChart(
         return
     }
 
-    val maxAmount = dataPoints.maxOf { it.second }.coerceAtLeast(100.0)
+    val maxAmount = dataPoints.maxOf { maxOf(it.expense, it.income) }.coerceAtLeast(100.0)
     
     Canvas(
         modifier = Modifier
@@ -314,7 +438,6 @@ fun LineChart(
         val height = size.height
         val spacing = width / (dataPoints.size - 1).coerceAtLeast(1)
         
-        // Draw grid lines and Y-axis labels
         val gridLines = 4
         for (i in 0..gridLines) {
             val y = height - (i * height / gridLines)
@@ -332,61 +455,75 @@ fun LineChart(
                     textSize = 9.sp.toPx()
                     textAlign = Paint.Align.RIGHT
                 }
-                val label = "${currencySymbol}${formatCurrency(i * maxAmount / gridLines)}"
+                val label = "${currencySymbol}${String.format(Locale.getDefault(), "%,.0f", i * maxAmount / gridLines)}"
                 canvas.nativeCanvas.drawText(label, -8.dp.toPx(), y + 3.dp.toPx(), paint)
             }
         }
         
-        // Draw path
-        val path = Path()
-        val points = mutableListOf<Offset>()
+        val expensePath = Path()
+        val incomePath = Path()
+        
         dataPoints.forEachIndexed { index, point ->
             val x = index * spacing
-            val y = height - (point.second.toFloat() / maxAmount.toFloat() * height)
-            val offset = Offset(x, y)
-            points.add(offset)
+            val yExp = height - (point.expense.toFloat() / maxAmount.toFloat() * height)
+            val yInc = height - (point.income.toFloat() / maxAmount.toFloat() * height)
+            
             if (index == 0) {
-                path.moveTo(x, y)
+                expensePath.moveTo(x, yExp)
+                incomePath.moveTo(x, yInc)
             } else {
-                path.lineTo(x, y)
+                expensePath.lineTo(x, yExp)
+                incomePath.lineTo(x, yInc)
             }
         }
         
         drawPath(
-            path = path,
-            color = accentColor,
+            path = incomePath,
+            color = LimeGreen,
             style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
         
-        // Gradient fill
-        val fillPath = Path().apply {
-            addPath(path)
+        drawPath(
+            path = expensePath,
+            color = RedBalance,
+            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+
+        val incomeFill = Path().apply {
+            addPath(incomePath)
             lineTo(width, height)
             lineTo(0f, height)
             close()
         }
         drawPath(
-            path = fillPath,
+            path = incomeFill,
             brush = Brush.verticalGradient(
-                colors = listOf(accentColor.copy(alpha = 0.2f), Color.Transparent)
+                colors = listOf(LimeGreen.copy(alpha = 0.15f), Color.Transparent)
             )
         )
 
-        // Draw dots at each point
-        points.forEach { point ->
-            drawCircle(
-                color = accentColor,
-                radius = 3.dp.toPx(),
-                center = point
+        val expenseFill = Path().apply {
+            addPath(expensePath)
+            lineTo(width, height)
+            lineTo(0f, height)
+            close()
+        }
+        drawPath(
+            path = expenseFill,
+            brush = Brush.verticalGradient(
+                colors = listOf(RedBalance.copy(alpha = 0.15f), Color.Transparent)
             )
-            drawCircle(
-                color = if (isDarkMode) Color.Black else Color.White,
-                radius = 1.dp.toPx(),
-                center = point
-            )
+        )
+        
+        dataPoints.forEachIndexed { index, point ->
+            val x = index * spacing
+            val yExp = height - (point.expense.toFloat() / maxAmount.toFloat() * height)
+            val yInc = height - (point.income.toFloat() / maxAmount.toFloat() * height)
+            
+            drawCircle(color = LimeGreen, radius = 2.5.dp.toPx(), center = Offset(x, yInc))
+            drawCircle(color = RedBalance, radius = 2.5.dp.toPx(), center = Offset(x, yExp))
         }
         
-        // X-Axis Labels
         dataPoints.forEachIndexed { index, point ->
             val shouldShow = when (timeFrame) {
                 TimeFrame.WEEK -> true
@@ -403,14 +540,16 @@ fun LineChart(
                         textSize = 9.sp.toPx()
                         textAlign = Paint.Align.CENTER
                     }
-                    canvas.nativeCanvas.drawText(point.first, x, height + 18.dp.toPx(), paint)
+                    canvas.nativeCanvas.drawText(point.label, x, height + 18.dp.toPx(), paint)
                 }
             }
         }
     }
 }
 
-private fun processTransactionData(transactions: List<Transaction>, timeFrame: TimeFrame): List<Pair<String, Double>> {
+data class GraphDataPoint(val label: String, val expense: Double, val income: Double)
+
+fun processTransactionData(transactions: List<Transaction>, timeFrame: TimeFrame): List<GraphDataPoint> {
     val calendar = Calendar.getInstance()
     val now = calendar.timeInMillis
     
@@ -431,12 +570,17 @@ private fun processTransactionData(transactions: List<Transaction>, timeFrame: T
                 calendar.set(Calendar.SECOND, 59)
                 val dayEnd = calendar.timeInMillis
                 
-                val amount = transactions.filter { 
+                val expense = transactions.filter { 
                     val tDate = it.date.toLongOrNull() ?: 0L
                     tDate in dayStart..dayEnd && it.type == "expense"
                 }.sumOf { it.amount }
                 
-                dateStr to amount
+                val income = transactions.filter { 
+                    val tDate = it.date.toLongOrNull() ?: 0L
+                    tDate in dayStart..dayEnd && it.type == "income"
+                }.sumOf { it.amount }
+                
+                GraphDataPoint(dateStr, expense, income)
             }
         }
         TimeFrame.MONTH -> {
@@ -455,12 +599,17 @@ private fun processTransactionData(transactions: List<Transaction>, timeFrame: T
                 calendar.set(Calendar.SECOND, 59)
                 val dayEnd = calendar.timeInMillis
                 
-                val amount = transactions.filter { 
+                val expense = transactions.filter { 
                     val tDate = it.date.toLongOrNull() ?: 0L
                     tDate in dayStart..dayEnd && it.type == "expense"
                 }.sumOf { it.amount }
                 
-                dateStr to amount
+                val income = transactions.filter { 
+                    val tDate = it.date.toLongOrNull() ?: 0L
+                    tDate in dayStart..dayEnd && it.type == "income"
+                }.sumOf { it.amount }
+                
+                GraphDataPoint(dateStr, expense, income)
             }
         }
         TimeFrame.YEAR -> {
@@ -481,12 +630,17 @@ private fun processTransactionData(transactions: List<Transaction>, timeFrame: T
                 calendar.set(Calendar.SECOND, 59)
                 val monthEnd = calendar.timeInMillis
                 
-                val amount = transactions.filter { 
+                val expense = transactions.filter { 
                     val tDate = it.date.toLongOrNull() ?: 0L
                     tDate in monthStart..monthEnd && it.type == "expense"
                 }.sumOf { it.amount }
                 
-                dateStr to amount
+                val income = transactions.filter { 
+                    val tDate = it.date.toLongOrNull() ?: 0L
+                    tDate in monthStart..monthEnd && it.type == "income"
+                }.sumOf { it.amount }
+                
+                GraphDataPoint(dateStr, expense, income)
             }
         }
     }
@@ -498,7 +652,8 @@ fun TransactionListItem(
     category: Category?,
     account: Account?,
     currencySymbol: String,
-    isDarkMode: Boolean
+    isDarkMode: Boolean,
+    isVisible: Boolean = true
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
     
@@ -532,7 +687,10 @@ fun TransactionListItem(
             )
         }
         Text(
-            text = (if (transaction.type == "expense") "-" else "+") + "$currencySymbol${formatCurrency(transaction.amount)}",
+            text = buildAnnotatedString {
+                val prefix = if (transaction.type == "expense") "-" else "+"
+                append(formatCurrency(transaction.amount, currencySymbol, prefix, isVisible = isVisible))
+            },
             style = MaterialTheme.typography.bodyLarge,
             color = if (transaction.type == "expense") RedBalance else LimeGreen,
             fontWeight = FontWeight.Bold

@@ -3,6 +3,7 @@ package com.suhasofficially.vault.ui.theme
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,14 +12,11 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.suhasofficially.vault.ui.theme.*
 import com.suhasofficially.vault.viewmodel.MainViewModel
 
 @Composable
@@ -123,7 +121,7 @@ fun BackupScreen(viewModel: MainViewModel) {
                 OutlinedButton(
                     onClick = { restoreLauncher.launch(arrayOf("*/*")) },
                     modifier = Modifier.fillMaxWidth(),
-                    border = ButtonDefaults.outlinedButtonBorder.copy(brush = androidx.compose.ui.graphics.SolidColor(accentColor)),
+                    border = BorderStroke(1.dp, accentColor),
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text("SELECT FILE TO RESTORE", color = accentColor)

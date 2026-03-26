@@ -11,8 +11,17 @@ import java.util.*
 fun formatCurrency(
     amount: Double,
     currencySymbol: String = "",
-    prefix: String = ""
+    prefix: String = "",
+    isVisible: Boolean = true
 ): AnnotatedString {
+    if (!isVisible) {
+        return buildAnnotatedString {
+            append(prefix)
+            append(currencySymbol)
+            append("••••")
+        }
+    }
+
     val symbols = DecimalFormatSymbols.getInstance(Locale.getDefault())
     val decimalSeparator = symbols.decimalSeparator
     

@@ -59,6 +59,7 @@ fun HomeScreen(
     val userPhoto by viewModel.userPhoto.collectAsState()
     val userName by viewModel.userName.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
+    val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
 
     var showAccountDialog by remember { mutableStateOf(false) }
     var accountToEdit by remember { mutableStateOf<Account?>(null) }
@@ -159,18 +160,38 @@ fun HomeScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = accentColor
                     )
-                    Row(verticalAlignment = Alignment.Top) {
-                        Text(
-                            currencySymbol,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 8.dp)
-                        )
-                        Text(
-                            formatCurrency(totalBalance),
-                            style = MaterialTheme.typography.headlineLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            Text(
+                                currencySymbol,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                            Text(
+                                formatCurrency(totalBalance, isVisible = isBalanceVisible),
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        
+                        IconButton(
+                            onClick = { viewModel.toggleBalanceVisibility() },
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                        ) {
+                            Icon(
+                                imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                contentDescription = "Toggle Visibility",
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                     Text(
                         "Across ${accounts.size} accounts",
@@ -194,6 +215,7 @@ fun HomeScreen(
                                 account = account, 
                                 isDarkMode = isDarkMode, 
                                 currencySymbol = currencySymbol,
+                                isBalanceVisible = isBalanceVisible,
                                 onClick = { accountToEdit = account }
                             )
                         }
@@ -225,7 +247,7 @@ fun HomeScreen(
 
                 // Spending Overview
                 item {
-                    SpendingOverviewCard(transactions, currencySymbol, isDarkMode, accentColor)
+                    SpendingOverviewCard(transactions, currencySymbol, isDarkMode, accentColor, isBalanceVisible)
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
@@ -243,7 +265,7 @@ fun HomeScreen(
                     val category = categories.find { it.name == transaction.category }
                     val account = accounts.find { it.id == transaction.accountId }
                     Box(modifier = Modifier.clickable { selectedTransaction = transaction }) {
-                        TransactionListItem(transaction, category, account, currencySymbol, isDarkMode)
+                        TransactionListItem(transaction, category, account, currencySymbol, isDarkMode, isBalanceVisible)
                     }
                 }
                 
@@ -320,8 +342,8 @@ fun HomeScreen(
     if (showAccountDialog) {
         AddAccountDialog(
             onDismiss = { showAccountDialog = false },
-            onAdd = { name, type, balance, icon ->
-                viewModel.addAccount(name, type, balance, icon)
+            onAdd = { name, type, balance, icon, color, category, accountNumber ->
+                viewModel.addAccount(name, type, balance, icon, color, category, accountNumber)
                 showAccountDialog = false
             }
         )
@@ -331,8 +353,11 @@ fun HomeScreen(
         AddAccountDialog(
             account = accountToEdit,
             onDismiss = { accountToEdit = null },
-            onAdd = { name, type, balance, icon ->
-                viewModel.updateAccount(accountToEdit!!.copy(name = name, type = type, balance = balance, icon = icon))
+            onAdd = { name, type, balance, icon, color, category, accountNumber ->
+                viewModel.updateAccount(accountToEdit!!.copy(
+                    name = name, type = type, balance = balance, icon = icon,
+                    color = color, category = category, accountNumber = accountNumber
+                ))
                 accountToEdit = null
             },
             onDelete = {
@@ -372,8 +397,8 @@ fun HomeScreen(
             accounts = accounts,
             initialType = txTypeForDialog,
             onDismiss = { showTxDialog = false },
-            onAdd = { name, amount, type, category, accId, date ->
-                viewModel.addTransaction(name, amount, type, category, accId, date)
+            onAdd = { name, description, amount, type, category, accId, date ->
+                viewModel.addTransaction(name, description, amount, type, category, accId, date)
                 showTxDialog = false
             }
         )
@@ -396,7 +421,7 @@ fun HomeScreen(
                 selectedTransaction = null
             },
             onCopy = {
-                viewModel.addTransaction(it.name, it.amount, it.type, it.category, it.accountId, System.currentTimeMillis().toString())
+                viewModel.addTransaction(it.name, it.description, it.amount, it.type, it.category, it.accountId, System.currentTimeMillis().toString())
                 selectedTransaction = null
             }
         )
@@ -412,9 +437,9 @@ fun HomeScreen(
                 showEditTxDialog = false
                 transactionToEdit = null
             },
-            onAdd = { name, amount, type, category, accId, date ->
+            onAdd = { name, description, amount, type, category, accId, date ->
                 viewModel.updateTransaction(transactionToEdit!!.copy(
-                    name = name, amount = amount, type = type, category = category, accountId = accId, date = date
+                    name = name, description = description, amount = amount, type = type, category = category, accountId = accId, date = date
                 ))
                 showEditTxDialog = false
                 transactionToEdit = null
@@ -450,11 +475,11 @@ fun ManageProfileScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
-    ) { paddingValues ->
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(padding)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -588,9 +613,9 @@ fun ProfileEditScreen(
                 }
             )
         }
-    ) { paddingValues ->
+    ) { padding ->
         Column(
-            modifier = Modifier.padding(paddingValues).padding(16.dp).fillMaxSize(),
+            modifier = Modifier.padding(padding).padding(16.dp).fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
@@ -681,11 +706,11 @@ fun SettingsDetailsScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
-    ) { paddingValues ->
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(padding)
                 .verticalScroll(rememberScrollState())
         ) {
             SettingsDetailItem(Icons.Default.Palette, "Personalisation", "Manage themes and accent colors", onClick = onPersonalisationClick)
@@ -789,8 +814,8 @@ fun PersonalisationScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
-    ) { paddingValues ->
-        Column(modifier = Modifier.padding(paddingValues).padding(16.dp)) {
+    ) { padding ->
+        Column(modifier = Modifier.padding(padding).padding(16.dp)) {
             Text("THEME", style = MaterialTheme.typography.labelSmall, color = accentColor)
             Spacer(modifier = Modifier.height(8.dp))
             Card(
@@ -910,8 +935,8 @@ fun BackupRestoreScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
-    ) { paddingValues ->
-        LazyColumn(modifier = Modifier.padding(paddingValues).padding(horizontal = 16.dp)) {
+    ) { padding ->
+        LazyColumn(modifier = Modifier.padding(padding).padding(horizontal = 16.dp)) {
             item {
                 Text("Cloud Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor, modifier = Modifier.padding(vertical = 16.dp))
                 
@@ -1037,8 +1062,8 @@ fun CurrencyPickerScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
-    ) { paddingValues ->
-        LazyColumn(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+    ) { padding ->
+        LazyColumn(modifier = Modifier.padding(padding).fillMaxSize()) {
             items(currencies) { (symbol, name) ->
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable { viewModel.setCurrency(symbol) },
@@ -1098,8 +1123,8 @@ fun CategoriesManagementScreen(
                 Icon(Icons.Default.Add, contentDescription = "Add Category", tint = if (accentColor.luminance() > 0.5f) Color.Black else Color.White)
             }
         }
-    ) { paddingValues ->
-        LazyColumn(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+    ) { padding ->
+        LazyColumn(modifier = Modifier.padding(padding).fillMaxSize()) {
             items(categories) { category ->
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),

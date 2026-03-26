@@ -16,19 +16,20 @@ import androidx.compose.ui.unit.dp
 fun GlassCard(
     modifier: Modifier = Modifier,
     isDarkMode: Boolean = true,
+    tintColor: Color? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val backgroundColor = if (isDarkMode) {
         Brush.verticalGradient(
             colors = listOf(
-                Color(0xFF2C2C2E).copy(alpha = 0.7f),
+                (tintColor?.copy(alpha = 0.3f) ?: Color(0xFF2C2C2E).copy(alpha = 0.7f)),
                 Color(0xFF1C1C1E).copy(alpha = 0.4f)
             )
         )
     } else {
         Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.9f),
+                (tintColor?.copy(alpha = 0.15f) ?: Color.White.copy(alpha = 0.9f)),
                 Color.White.copy(alpha = 0.7f)
             )
         )

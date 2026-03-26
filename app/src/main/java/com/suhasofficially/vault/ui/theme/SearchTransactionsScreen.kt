@@ -49,6 +49,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
         } else {
             transactions.filter { 
                 it.name.contains(searchQuery, ignoreCase = true) || 
+                it.description.contains(searchQuery, ignoreCase = true) ||
                 it.category.contains(searchQuery, ignoreCase = true)
             }
         }
@@ -240,7 +241,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                 selectedTransaction = null
             },
             onCopy = {
-                viewModel.addTransaction(it.name, it.amount, it.type, it.category, it.accountId, System.currentTimeMillis().toString())
+                viewModel.addTransaction(it.name, it.description, it.amount, it.type, it.category, it.accountId, System.currentTimeMillis().toString())
                 selectedTransaction = null
             }
         )
@@ -256,9 +257,9 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                 showEditDialog = false
                 transactionToEdit = null
             },
-            onAdd = { name, amount, type, category, accId, date ->
+            onAdd = { name, description, amount, type, category, accId, date ->
                 viewModel.updateTransaction(transactionToEdit!!.copy(
-                    name = name, amount = amount, type = type, category = category, accountId = accId, date = date
+                    name = name, description = description, amount = amount, type = type, category = category, accountId = accId, date = date
                 ))
                 showEditDialog = false
                 transactionToEdit = null

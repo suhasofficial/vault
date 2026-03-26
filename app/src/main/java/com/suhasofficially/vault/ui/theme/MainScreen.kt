@@ -52,8 +52,8 @@ fun MainScreen(viewModel: MainViewModel) {
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    label = { Text("TXS", style = MaterialTheme.typography.labelSmall) },
-                    icon = { Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = "Transactions") },
+                    label = { Text("ACCOUNTS", style = MaterialTheme.typography.labelSmall) },
+                    icon = { Icon(Icons.Default.AccountBalance, contentDescription = "Accounts") },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = accentColor,
                         selectedTextColor = accentColor,

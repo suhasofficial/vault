@@ -84,6 +84,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         prefs.edit().putInt("accent_color", color.toArgb()).apply()
     }
 
+    // 👁️ PRIVACY STATE
+    private val _isBalanceVisible = MutableStateFlow(prefs.getBoolean("is_balance_visible", true))
+    val isBalanceVisible = _isBalanceVisible.asStateFlow()
+
+    fun toggleBalanceVisibility() {
+        _isBalanceVisible.value = !_isBalanceVisible.value
+        prefs.edit().putBoolean("is_balance_visible", _isBalanceVisible.value).apply()
+    }
+
     // ⚠️ BUDGET WARNING EVENT
     private val _budgetExceededEvent = MutableSharedFlow<String>()
     val budgetExceededEvent = _budgetExceededEvent.asSharedFlow()
@@ -119,9 +128,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { db.categoryDao().insert(category) }
     }
 
-    fun addAccount(name: String, type: String, balance: Double, icon: String) {
+    fun addAccount(name: String, type: String, balance: Double, icon: String, color: String, category: String, accountNumber: String?) {
         viewModelScope.launch(Dispatchers.IO) {
-            val account = Account(id = UUID.randomUUID().toString(), name = name, type = type, balance = balance, icon = icon, color = "accent")
+            val account = Account(
+                id = UUID.randomUUID().toString(),
+                name = name,
+                type = type,
+                balance = balance,
+                icon = icon,
+                color = color,
+                category = category,
+                accountNumber = accountNumber
+            )
             db.accountDao().insert(account)
         }
     }
@@ -154,7 +172,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun addTransaction(name: String, amount: Double, type: String, category: String, accountId: String, date: String) {
+    fun addTransaction(name: String, description: String, amount: Double, type: String, category: String, accountId: String, date: String) {
         viewModelScope.launch(Dispatchers.IO) {
             if (type == "transfer") {
                 val parts = accountId.split("->")
@@ -165,8 +183,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val fromAcc = db.accountDao().getById(fromId)
                     val toAcc = db.accountDao().getById(toId)
 
-                    val fromTx = Transaction(id = UUID.randomUUID().toString(), name = "Transfer to ${toAcc.name}", amount = amount, type = "expense", category = "Transfer", accountId = fromId, date = date)
-                    val toTx = Transaction(id = UUID.randomUUID().toString(), name = "Transfer from ${fromAcc.name}", amount = amount, type = "income", category = "Transfer", accountId = toId, date = date)
+                    val fromTx = Transaction(id = UUID.randomUUID().toString(), name = "Transfer to ${toAcc.name}", description = description, amount = amount, type = "expense", category = "Transfer", accountId = fromId, date = date)
+                    val toTx = Transaction(id = UUID.randomUUID().toString(), name = "Transfer from ${fromAcc.name}", description = description, amount = amount, type = "income", category = "Transfer", accountId = toId, date = date)
                     
                     db.transactionDao().insert(fromTx)
                     db.transactionDao().insert(toTx)
@@ -175,7 +193,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     db.accountDao().update(toAcc.copy(balance = toAcc.balance + amount))
                 }
             } else {
-                val tx = Transaction(id = UUID.randomUUID().toString(), name = name, amount = amount, type = type, category = category, accountId = accountId, date = date)
+                val tx = Transaction(id = UUID.randomUUID().toString(), name = name, description = description, amount = amount, type = type, category = category, accountId = accountId, date = date)
                 db.transactionDao().insert(tx)
                 val acc = db.accountDao().getById(accountId)
                 val updatedBalance = if (type == "income") acc.balance + amount else acc.balance - amount
@@ -253,13 +271,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         put(JSONObject().apply {
                             put("id", acc.id); put("name", acc.name); put("type", acc.type)
                             put("balance", acc.balance); put("icon", acc.icon); put("color", acc.color)
+                            put("category", acc.category); put("accountNumber", acc.accountNumber ?: "")
                         })
                     }
                 })
                 put("transactions", JSONArray().apply {
                     txList.forEach { tx ->
                         put(JSONObject().apply {
-                            put("id", tx.id); put("name", tx.name); put("amount", tx.amount)
+                            put("id", tx.id); put("name", tx.name); put("description", tx.description); put("amount", tx.amount)
                             put("type", tx.type); put("category", tx.category)
                             put("accountId", tx.accountId); put("date", tx.date)
                         })
@@ -308,7 +327,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         db.accountDao().insert(Account(
                             id = obj.getString("id"), name = obj.getString("name"),
                             type = obj.getString("type"), balance = obj.getDouble("balance"),
-                            icon = obj.getString("icon"), color = obj.optString("color", "accent")
+                            icon = obj.getString("icon"), color = obj.optString("color", "#6B7335"),
+                            category = obj.optString("category", "Bank Account"),
+                            accountNumber = obj.optString("accountNumber").takeIf { it.isNotEmpty() }
                         ))
                     }
 
@@ -317,6 +338,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val obj = txArray.getJSONObject(i)
                         db.transactionDao().insert(Transaction(
                             id = obj.getString("id"), name = obj.getString("name"),
+                            description = obj.optString("description", ""),
                             amount = obj.getDouble("amount"), type = obj.getString("type"),
                             category = obj.getString("category"), accountId = obj.getString("accountId"),
                             date = obj.getString("date")
@@ -352,14 +374,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val txList = transactions.first()
                 val accList = accounts.first()
                 val csvContent = StringBuilder()
-                csvContent.append("Date,Title,Amount,Type,Category,Account\n")
+                csvContent.append("Date,Title,Description,Amount,Type,Category,Account\n")
                 
                 txList.forEach { tx ->
                     val accName = accList.find { it.id == tx.accountId }?.name ?: "Unknown"
-                    csvContent.append("${tx.date},${tx.name},${tx.amount},${tx.type},${tx.category},$accName\n")
+                    csvContent.append("${tx.date},${tx.name},${tx.description},${tx.amount},${tx.type},${tx.category},$accName\n")
                 }
 
-                context.contentResolver.openOutputStream(uri)?.use { 
+                context.contentResolver.openOutputStream(uri)?.use {
                     it.write(csvContent.toString().toByteArray())
                 }
             } catch (e: Exception) { e.printStackTrace() }
@@ -379,6 +401,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _currencySymbol.value = "₹"
                 _isDarkMode.value = true
                 _accentColor.value = LimeGreen
+                _isBalanceVisible.value = true
             }
 
             // Reset categories to default after clear

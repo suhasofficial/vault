@@ -94,7 +94,7 @@ fun TransactionDetailsDialog(
                     fontWeight = FontWeight.Bold
                 )
                 
-                // Description
+                // Title
                 Text(
                     text = transaction.name,
                     style = MaterialTheme.typography.titleMedium,
@@ -102,6 +102,23 @@ fun TransactionDetailsDialog(
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Medium
                 )
+                
+                if (transaction.description.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    // Notes / Description
+                    Surface(
+                        color = Color.White.copy(alpha = 0.05f),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            text = transaction.description,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.7f),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
                 
                 Spacer(modifier = Modifier.height(32.dp))
                 

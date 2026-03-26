@@ -10,5 +10,7 @@ data class Account(
     val type: String,
     val balance: Double,
     val icon: String,
-    val color: String
+    val color: String,
+    val category: String = "Bank Account", // Bank Account, Debit Card, Credit Card, Wallet
+    val accountNumber: String? = null
 )

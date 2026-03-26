@@ -12,7 +12,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -45,9 +47,10 @@ fun AddTransactionDialog(
     initialType: String = "expense",
     transaction: Transaction? = null,
     onDismiss: () -> Unit,
-    onAdd: (String, Double, String, String, String, String) -> Unit
+    onAdd: (String, String, Double, String, String, String, String) -> Unit
 ) {
     var name by remember { mutableStateOf(transaction?.name ?: "") }
+    var description by remember { mutableStateOf(transaction?.description ?: "") }
     var amount by remember { mutableStateOf(transaction?.amount?.toString() ?: "") }
     var type by remember { mutableStateOf(transaction?.type ?: initialType) }
     
@@ -55,6 +58,7 @@ fun AddTransactionDialog(
     var dateMillis by remember { mutableStateOf(transaction?.date?.toLongOrNull() ?: System.currentTimeMillis()) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
+    var showCalculator by remember { mutableStateOf(false) }
 
     val categories by viewModel.categories.collectAsState(initial = emptyList())
     val filteredCategories = categories.filter { it.type == type }
@@ -139,6 +143,17 @@ fun AddTransactionDialog(
         )
     }
 
+    if (showCalculator) {
+        SimpleCalculatorDialog(
+            initialValue = amount,
+            onDismiss = { showCalculator = false },
+            onConfirm = { 
+                amount = it
+                showCalculator = false
+            }
+        )
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -210,6 +225,32 @@ fun AddTransactionDialog(
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
+
+                // Title Field (Made more important/prominent)
+                TransactionLabel("TITLE")
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF1A1A1A))
+                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 16.dp, vertical = 16.dp)
+                ) {
+                    BasicTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        textStyle = MaterialTheme.typography.headlineSmall.copy(color = Color.White, fontWeight = FontWeight.Bold),
+                        modifier = Modifier.fillMaxWidth(),
+                        decorationBox = { innerTextField ->
+                            if (name.isEmpty()) {
+                                Text(if (type == "transfer") "What is this for?" else "Coffee, Rent, etc.", color = Color.White.copy(alpha = 0.3f), style = MaterialTheme.typography.headlineSmall)
+                            }
+                            innerTextField()
+                        }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
                 
                 // Amount Field
                 TransactionLabel("AMOUNT ( ₹ )")
@@ -229,7 +270,7 @@ fun AddTransactionDialog(
                                     amount = it.replace(",", ".")
                                 }
                             },
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White, fontWeight = FontWeight.SemiBold),
                             modifier = Modifier.weight(1f),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             decorationBox = { innerTextField ->
@@ -239,30 +280,33 @@ fun AddTransactionDialog(
                                 innerTextField()
                             }
                         )
-                        Icon(Icons.Default.UnfoldMore, contentDescription = null, tint = Color.White.copy(alpha = 0.6f))
+                        IconButton(onClick = { showCalculator = true }) {
+                            Icon(Icons.Default.Calculate, contentDescription = "Calculate", tint = LimeGreen)
+                        }
                     }
                 }
                 
                 Spacer(modifier = Modifier.height(24.dp))
-                
-                // Description Field
-                TransactionLabel("DESCRIPTION")
+
+                // Notes Field
+                TransactionLabel("PAYMENT NOTES (OPTIONAL)")
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 100.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color(0xFF1A1A1A))
                         .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
                     BasicTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
+                        value = description,
+                        onValueChange = { description = it },
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
                         modifier = Modifier.fillMaxWidth(),
                         decorationBox = { innerTextField ->
-                            if (name.isEmpty()) {
-                                Text(if (type == "transfer") "Transfer note..." else "Coffee, Rent...", color = Color.White.copy(alpha = 0.3f), style = MaterialTheme.typography.bodyLarge)
+                            if (description.isEmpty()) {
+                                Text("Add notes for future reference...", color = Color.White.copy(alpha = 0.3f), style = MaterialTheme.typography.bodyMedium)
                             }
                             innerTextField()
                         }
@@ -401,6 +445,7 @@ fun AddTransactionDialog(
                             if (type == "transfer") {
                                 onAdd(
                                     name.ifEmpty { "Transfer" },
+                                    description,
                                     amountVal,
                                     "transfer",
                                     "Transfer",
@@ -410,6 +455,7 @@ fun AddTransactionDialog(
                             } else {
                                 onAdd(
                                     name,
+                                    description,
                                     amountVal,
                                     type,
                                     selectedCategory?.name ?: "Other",
@@ -444,6 +490,167 @@ fun AddTransactionDialog(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun SimpleCalculatorDialog(
+    initialValue: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var expression by remember { mutableStateOf(if (initialValue.isEmpty() || initialValue == "0") "" else initialValue) }
+    val liveResult = remember(expression) {
+        try {
+            evaluateExpression(expression).let { 
+                if (it % 1 == 0.0) it.toLong().toString() else it.toString()
+            }
+        } catch (e: Exception) {
+            "0"
+        }
+    }
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        modifier = Modifier.fillMaxWidth(0.9f),
+        confirmButton = {
+            TextButton(onClick = { 
+                onConfirm(liveResult)
+            }) { Text("OK", color = LimeGreen) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = Color.White) }
+        },
+        title = { Text("Calculator", color = Color.White) },
+        containerColor = Color(0xFF1A1A1A),
+        text = {
+            Column {
+                // Expression
+                Text(
+                    text = expression.ifEmpty { "0" },
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Color.White.copy(alpha = 0.6f),
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Right
+                )
+                // Live Result
+                Text(
+                    text = liveResult,
+                    style = MaterialTheme.typography.displayMedium,
+                    color = Color.White,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Right,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                
+                val buttons = listOf(
+                    listOf("7", "8", "9", "/"),
+                    listOf("4", "5", "6", "*"),
+                    listOf("1", "2", "3", "-"),
+                    listOf("C", "0", ".", "+")
+                )
+                
+                buttons.forEachIndexed { rowIndex, row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        row.forEach { char ->
+                            Button(
+                                onClick = {
+                                    when (char) {
+                                        "C" -> expression = ""
+                                        else -> {
+                                            // Prevent multiple consecutive operators
+                                            if (char in "+-*/" && expression.isNotEmpty() && expression.last() in "+-*/") {
+                                                expression = expression.dropLast(1) + char
+                                            } else {
+                                                expression += char
+                                            }
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f).aspectRatio(1f),
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (char in "+-*/") LimeGreen.copy(alpha = 0.2f) else if (char == "C") Color.Red.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.1f),
+                                    contentColor = if (char in "+-*/") LimeGreen else if (char == "C") Color.Red else Color.White
+                                ),
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Text(char, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        
+                        // Add backspace button in the last row
+                        if (rowIndex == buttons.lastIndex) {
+                            Button(
+                                onClick = {
+                                    if (expression.isNotEmpty()) {
+                                        expression = expression.dropLast(1)
+                                    }
+                                },
+                                modifier = Modifier.weight(1f).aspectRatio(1f),
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.White.copy(alpha = 0.1f),
+                                    contentColor = Color.White
+                                ),
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Backspace", modifier = Modifier.size(24.dp))
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
+        }
+    )
+}
+
+// Very basic expression evaluator (supports +, -, *, /)
+fun evaluateExpression(expr: String): Double {
+    if (expr.isEmpty()) return 0.0
+    
+    try {
+        val parts = mutableListOf<String>()
+        var current = ""
+        expr.forEach { char ->
+            if (char in "+-*/") {
+                if (current.isNotEmpty()) parts.add(current)
+                parts.add(char.toString())
+                current = ""
+            } else {
+                current += char
+            }
+        }
+        if (current.isNotEmpty()) parts.add(current)
+        
+        if (parts.isEmpty()) return 0.0
+        
+        var result = parts[0].toDoubleOrNull() ?: 0.0
+        var i = 1
+        while (i < parts.size) {
+            val op = parts[i]
+            val nextVal = parts.getOrNull(i + 1)?.toDoubleOrNull() ?: 0.0
+            
+            // If the operator is at the end (no next value), just return current result
+            if (i + 1 >= parts.size && op in "+-*/") break
+
+            result = when (op) {
+                "+" -> result + nextVal
+                "-" -> result - nextVal
+                "*" -> result * nextVal
+                "/" -> if (nextVal != 0.0) result / nextVal else result
+                else -> result
+            }
+            i += 2
+        }
+        return result
+    } catch (e: Exception) {
+        return 0.0
     }
 }
 

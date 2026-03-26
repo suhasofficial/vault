@@ -18,7 +18,8 @@ import androidx.room.PrimaryKey
 )
 data class Transaction(
     @PrimaryKey val id: String,
-    val name: String,
+    val name: String, // This will be the Title
+    val description: String = "", // This will be the payment notes
     val amount: Double,
     val type: String,
     val category: String,
