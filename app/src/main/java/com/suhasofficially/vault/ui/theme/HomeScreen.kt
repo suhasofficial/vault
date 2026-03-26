@@ -342,8 +342,8 @@ fun HomeScreen(
     if (showAccountDialog) {
         AddAccountDialog(
             onDismiss = { showAccountDialog = false },
-            onAdd = { name, type, balance, icon, color, category, accountNumber ->
-                viewModel.addAccount(name, type, balance, icon, color, category, accountNumber)
+            onAdd = { name, type, balance, icon, color, category, accountNumber, creditLimit, billingDate, dueDate ->
+                viewModel.addAccount(name, type, balance, icon, color, category, accountNumber, creditLimit, billingDate, dueDate)
                 showAccountDialog = false
             }
         )
@@ -353,10 +353,11 @@ fun HomeScreen(
         AddAccountDialog(
             account = accountToEdit,
             onDismiss = { accountToEdit = null },
-            onAdd = { name, type, balance, icon, color, category, accountNumber ->
+            onAdd = { name, type, balance, icon, color, category, accountNumber, creditLimit, billingDate, dueDate ->
                 viewModel.updateAccount(accountToEdit!!.copy(
                     name = name, type = type, balance = balance, icon = icon,
-                    color = color, category = category, accountNumber = accountNumber
+                    color = color, category = category, accountNumber = accountNumber,
+                    creditLimit = creditLimit, billingDate = billingDate, dueDate = dueDate
                 ))
                 accountToEdit = null
             },
@@ -433,7 +434,7 @@ fun HomeScreen(
             accounts = accounts,
             initialType = transactionToEdit!!.type,
             transaction = transactionToEdit,
-            onDismiss = { 
+            onDismiss = {
                 showEditTxDialog = false
                 transactionToEdit = null
             },
@@ -480,58 +481,64 @@ fun ManageProfileScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(24.dp))
-            Box(
+            Column(
                 modifier = Modifier
-                    .size(120.dp)
-                    .clip(CircleShape)
-                    .background(placeholderColor),
-                contentAlignment = Alignment.Center
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (userPhoto.isNotEmpty()) {
-                    AsyncImage(
-                        model = userPhoto,
-                        contentDescription = "Profile",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Icon(
-                        Icons.Default.Person, 
-                        contentDescription = null, 
-                        modifier = Modifier.size(70.dp), 
-                        tint = textColor.copy(alpha = 0.4f)
-                    )
+                Spacer(modifier = Modifier.height(24.dp))
+                Box(
+                    modifier = Modifier
+                        .size(120.dp)
+                        .clip(CircleShape)
+                        .background(placeholderColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (userPhoto.isNotEmpty()) {
+                        AsyncImage(
+                            model = userPhoto,
+                            contentDescription = "Profile",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = null,
+                            modifier = Modifier.size(70.dp),
+                            tint = textColor.copy(alpha = 0.4f)
+                        )
+                    }
                 }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "Hi, ${userName.ifEmpty { "Suhas" }}!",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = textColor
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedButton(
-                onClick = onProfileEditClick,
-                shape = RoundedCornerShape(50),
-                border = BorderStroke(1.dp, textColor.copy(alpha = 0.3f))
-            ) {
-                Text("Manage your profile", color = textColor)
-            }
-            Spacer(modifier = Modifier.height(32.dp))
-            
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ManageItem(Icons.Default.Category, "Categories", isDarkMode, onClick = onCategoriesClick)
-                ManageItem(Icons.Default.Settings, "Settings", isDarkMode, onClick = onSettingsClick)
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Hi, ${userName.ifEmpty { "Suhas" }}!",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = textColor
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                OutlinedButton(
+                    onClick = onProfileEditClick,
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, textColor.copy(alpha = 0.3f))
+                ) {
+                    Text("Manage your profile", color = textColor)
+                }
+                Spacer(modifier = Modifier.height(32.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ManageItem(Icons.Default.Category, "Categories", isDarkMode, onClick = onCategoriesClick)
+                    ManageItem(Icons.Default.Settings, "Settings", isDarkMode, onClick = onSettingsClick)
+                }
+
+                Spacer(modifier = Modifier.height(48.dp))
             }
 
-            Spacer(modifier = Modifier.height(48.dp))
-            
             // Developer Details Section
             DeveloperInfo(accentColor)
         }
@@ -545,8 +552,8 @@ fun DeveloperInfo(accentColor: Color) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
-            Icons.Default.AccountBalanceWallet, 
-            contentDescription = null, 
+            Icons.Default.AccountBalanceWallet,
+            contentDescription = null,
             modifier = Modifier.size(60.dp),
             tint = accentColor
         )
@@ -635,17 +642,17 @@ fun ProfileEditScreen(
                     )
                 } else {
                     Icon(
-                        Icons.Default.AddAPhoto, 
-                        contentDescription = null, 
-                        modifier = Modifier.size(40.dp), 
+                        Icons.Default.AddAPhoto,
+                        contentDescription = null,
+                        modifier = Modifier.size(40.dp),
                         tint = textColor.copy(alpha = 0.4f)
                     )
                 }
             }
             Text("Tap to change photo", fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 8.dp))
-            
+
             Spacer(modifier = Modifier.height(32.dp))
-            
+
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
@@ -719,15 +726,15 @@ fun SettingsDetailsScreen(
             SettingsDetailItem(Icons.Default.Shield, "Privacy & Policy", "App information and version")
             SettingsDetailItem(Icons.Default.Feedback, "Feedback & Beta", "Send us your feedback!", onClick = onFeedbackClick)
             SettingsDetailItem(Icons.Default.Share, "Share Vault", "")
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.EventNote, "Changelog")
             SettingsDetailSimpleItem(Icons.Default.Info, "Version", "v2026.03.161")
             SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, "Build Number", "202603161")
 
             Spacer(modifier = Modifier.height(48.dp))
-            
+
             // Developer Details Section
             DeveloperInfo(accentColor)
         }
@@ -794,9 +801,9 @@ fun PersonalisationScreen(
 ) {
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
-    
+
     val colors = listOf(
-        LimeGreen, Color(0xFFFF5252), Color(0xFF448AFF), 
+        LimeGreen, Color(0xFFFF5252), Color(0xFF448AFF),
         Color(0xFFFFD740), Color(0xFFE040FB), Color(0xFF18FFFF)
     )
 
@@ -836,12 +843,12 @@ fun PersonalisationScreen(
                     )
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(24.dp))
-            
+
             Text("ACCENT COLOR", style = MaterialTheme.typography.labelSmall, color = accentColor)
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -939,32 +946,32 @@ fun BackupRestoreScreen(
         LazyColumn(modifier = Modifier.padding(padding).padding(horizontal = 16.dp)) {
             item {
                 Text("Cloud Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor, modifier = Modifier.padding(vertical = 16.dp))
-                
+
                 DataBackupItem(
                     icon = Icons.Default.CloudUpload,
                     title = "Google Drive Backup 🔒",
                     description = "Backup and restore your data to Google Drive",
                     onClick = { /* Not fully implemented without API keys, but could trigger backupLauncher */ backupLauncher.launch("vault_backup_${System.currentTimeMillis()}.vault") }
                 )
-                
+
                 Spacer(modifier = Modifier.height(24.dp))
-                
+
                 Text("New Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor, modifier = Modifier.padding(bottom = 16.dp))
-                
+
                 DataBackupItem(
                     icon = Icons.Default.Inventory,
                     title = "Create Local Backup",
                     description = "Save all your data to a backup file",
                     onClick = { backupLauncher.launch("vault_backup_${System.currentTimeMillis()}.vault") }
                 )
-                
+
                 DataBackupItem(
                     icon = Icons.Default.Restore,
                     title = "Restore Local Backup",
                     description = "Restore your data from a backup file",
                     onClick = { restoreLauncher.launch(arrayOf("*/*")) }
                 )
-                
+
                 DataBackupItem(
                     icon = Icons.Default.TableChart,
                     title = "Export to CSV 🔒",
@@ -978,7 +985,7 @@ fun BackupRestoreScreen(
                     description = "Migrate your data from other apps using a standardized CSV template",
                     onClick = { /* TODO: Implement CSV import */ }
                 )
-                
+
                 DataBackupItem(
                     icon = Icons.Default.DeleteForever,
                     title = "Clear all data",
@@ -1166,7 +1173,7 @@ fun CategoriesManagementScreen(
     if (showAddDialog) {
         AddCategoryDialog(
             onDismiss = { showAddDialog = false },
-            onSave = { 
+            onSave = {
                 viewModel.addCategory(it.name, it.icon, it.type)
                 showAddDialog = false
             }
@@ -1177,7 +1184,7 @@ fun CategoriesManagementScreen(
         AddCategoryDialog(
             category = categoryToEdit,
             onDismiss = { categoryToEdit = null },
-            onSave = { 
+            onSave = {
                 viewModel.updateCategory(it)
                 categoryToEdit = null
             }

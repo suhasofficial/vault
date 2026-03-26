@@ -28,7 +28,7 @@ import com.suhasofficially.vault.ui.theme.RedBalance
 fun AddAccountDialog(
     account: Account? = null,
     onDismiss: () -> Unit,
-    onAdd: (String, String, Double, String, String, String, String?) -> Unit,
+    onAdd: (String, String, Double, String, String, String, String?, Double?, Int?, Int?) -> Unit,
     onDelete: (() -> Unit)? = null
 ) {
     var name by remember { mutableStateOf(account?.name ?: "") }
@@ -38,6 +38,11 @@ fun AddAccountDialog(
     var selectedColor by remember { mutableStateOf(account?.color ?: "#6B7335") }
     var category by remember { mutableStateOf(account?.category ?: "Bank Account") }
     var accountNumber by remember { mutableStateOf(account?.accountNumber ?: "") }
+    
+    // Credit card specific fields
+    var creditLimit by remember { mutableStateOf(account?.creditLimit?.toString() ?: "") }
+    var billingDate by remember { mutableStateOf(account?.billingDate?.toString() ?: "") }
+    var dueDate by remember { mutableStateOf(account?.dueDate?.toString() ?: "") }
 
     val categories = listOf("Bank Account", "Debit Card", "Credit Card", "Wallet")
     var expanded by remember { mutableStateOf(false) }
@@ -55,7 +60,17 @@ fun AddAccountDialog(
                 onClick = {
                     if (name.isNotBlank() && balance.isNotBlank()) {
                         val bal = balance.toDoubleOrNull() ?: 0.0
-                        onAdd(name, type, bal, selectedIcon, selectedColor, category, if (category.contains("Card")) accountNumber else null)
+                        val limit = creditLimit.toDoubleOrNull()
+                        val bDate = billingDate.toIntOrNull()
+                        val dDate = dueDate.toIntOrNull()
+                        
+                        onAdd(
+                            name, type, bal, selectedIcon, selectedColor, category, 
+                            if (category.contains("Card")) accountNumber else null,
+                            if (category == "Credit Card") limit else null,
+                            if (category == "Credit Card") bDate else null,
+                            if (category == "Credit Card") dDate else null
+                        )
                     }
                 },
                 colors = ButtonDefaults.buttonColors(
@@ -149,10 +164,55 @@ fun AddAccountDialog(
                     )
                 }
 
+                if (category == "Credit Card") {
+                    OutlinedTextField(
+                        value = creditLimit,
+                        onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) creditLimit = it },
+                        label = { Text("Credit Limit") },
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = accentColor,
+                            focusedLabelColor = accentColor,
+                            unfocusedTextColor = textColor,
+                            focusedTextColor = textColor
+                        )
+                    )
+                    
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = billingDate,
+                            onValueChange = { if (it.isEmpty() || (it.toIntOrNull() in 1..31)) billingDate = it },
+                            label = { Text("Billing Day") },
+                            modifier = Modifier.weight(1f),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = accentColor,
+                                focusedLabelColor = accentColor,
+                                unfocusedTextColor = textColor,
+                                focusedTextColor = textColor
+                            )
+                        )
+                        OutlinedTextField(
+                            value = dueDate,
+                            onValueChange = { if (it.isEmpty() || (it.toIntOrNull() in 1..31)) dueDate = it },
+                            label = { Text("Due Day") },
+                            modifier = Modifier.weight(1f),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = accentColor,
+                                focusedLabelColor = accentColor,
+                                unfocusedTextColor = textColor,
+                                focusedTextColor = textColor
+                            )
+                        )
+                    }
+                }
+
                 OutlinedTextField(
                     value = type,
                     onValueChange = { type = it },
-                    label = { Text("Type (Savings, Salary, etc)") },
+                    label = { Text(if (category == "Credit Card") "Type (Visa, Mastercard, etc)" else "Type (Savings, Salary, etc)") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = accentColor,
@@ -169,7 +229,7 @@ fun AddAccountDialog(
                             balance = it 
                         }
                     },
-                    label = { Text("Balance") },
+                    label = { Text(if (category == "Credit Card") "Outstanding Balance" else "Current Balance") },
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     colors = OutlinedTextFieldDefaults.colors(

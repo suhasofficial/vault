@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -181,53 +182,108 @@ fun AccountCard(
         isDarkMode = isDarkMode,
         tintColor = accountColor
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(accountColor.copy(alpha = 0.2f)),
-                contentAlignment = Alignment.Center
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
             ) {
-                Text(account.icon, fontSize = 18.sp)
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(accountColor.copy(alpha = 0.2f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(account.icon, fontSize = 18.sp)
+                }
+                
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(if (account.category == "Credit Card") {
+                            if (account.balance == 0.0) LimeGreen else Color(0xFFFF9800)
+                        } else {
+                            if (account.balance >= 0) LimeGreen else Color(0xFFFF5252)
+                        })
+                )
             }
             
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(if (account.balance >= 0) LimeGreen else Color(0xFFFF5252))
-            )
-        }
-        
-        Spacer(modifier = Modifier.weight(1f))
-        
-        Text(
-            account.name,
-            style = MaterialTheme.typography.bodyMedium,
-            color = textColor.copy(alpha = 0.7f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        
-        Row(verticalAlignment = Alignment.CenterVertically) {
+            Spacer(modifier = Modifier.weight(1f))
+            
             Text(
-                text = formatCurrency(account.balance, currencySymbol, isVisible = isBalanceVisible),
-                style = MaterialTheme.typography.headlineSmall,
-                color = textColor,
-                fontWeight = FontWeight.Bold
+                account.name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = textColor.copy(alpha = 0.7f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
+            
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = formatCurrency(account.balance, currencySymbol, isVisible = isBalanceVisible),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = textColor,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    account.type,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = textColor.copy(alpha = 0.4f)
+                )
+
+                if (account.category == "Credit Card" && account.creditLimit != null && account.creditLimit > 0) {
+                    val utilization = (account.balance / account.creditLimit) * 100
+                    val utilizationColor = when {
+                        utilization >= 70 -> Color(0xFFFF5252)
+                        utilization >= 30 -> Color(0xFFFF9800)
+                        else -> LimeGreen
+                    }
+                    Text(
+                        "${utilization.toInt()}%",
+                        style = androidx.compose.ui.text.TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                        color = utilizationColor
+                    )
+                }
+            }
+            
+            if (account.category == "Credit Card" && account.creditLimit != null && account.creditLimit > 0) {
+                Spacer(modifier = Modifier.height(4.dp))
+                val utilization = (account.balance / account.creditLimit) * 100
+                val utilizationColor = when {
+                    utilization >= 70 -> Color(0xFFFF5252)
+                    utilization >= 30 -> Color(0xFFFF9800)
+                    else -> LimeGreen
+                }
+                LinearProgressIndicator(
+                    progress = { (utilization / 100).toFloat().coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(2.dp).clip(CircleShape),
+                    color = utilizationColor,
+                    trackColor = textColor.copy(alpha = 0.1f)
+                )
+                
+                val calendar = Calendar.getInstance()
+                val currentDay = calendar.get(Calendar.DAY_OF_MONTH)
+                account.dueDate?.let { dueDay ->
+                    if (account.balance > 0 && (dueDay - currentDay in 0..3 || currentDay > dueDay)) {
+                        Text(
+                            if (currentDay > dueDay) "OVERDUE" else "Due: $dueDay",
+                            style = androidx.compose.ui.text.TextStyle(fontSize = 8.sp, fontWeight = FontWeight.Bold),
+                            color = Color(0xFFFF5252),
+                            modifier = Modifier.align(Alignment.End)
+                        )
+                    }
+                }
+            }
         }
-        
-        Text(
-            account.type,
-            style = MaterialTheme.typography.labelSmall,
-            color = textColor.copy(alpha = 0.4f)
-        )
     }
 }
 

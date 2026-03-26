@@ -12,5 +12,8 @@ data class Account(
     val icon: String,
     val color: String,
     val category: String = "Bank Account", // Bank Account, Debit Card, Credit Card, Wallet
-    val accountNumber: String? = null
+    val accountNumber: String? = null,
+    val creditLimit: Double? = null,
+    val billingDate: Int? = null, // Day of month (1-31)
+    val dueDate: Int? = null      // Day of month (1-31)
 )

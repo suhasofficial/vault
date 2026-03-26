@@ -100,15 +100,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // 🔥 FIRST RUN DEFAULT CATEGORIES
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            categories.collect { list ->
-                if (list.isEmpty()) {
-                    db.categoryDao().insert(Category("1", "Food", "🍔", "expense"))
-                    db.categoryDao().insert(Category("2", "Travel", "🚗", "expense"))
-                    db.categoryDao().insert(Category("3", "Shopping", "🛍️", "expense"))
-                    db.categoryDao().insert(Category("4", "Bills", "📄", "expense"))
-                    db.categoryDao().insert(Category("5", "Salary", "💰", "income"))
-                    db.categoryDao().insert(Category("6", "Freelance", "💻", "income"))
-                }
+            val list = categories.first()
+            if (list.isEmpty()) {
+                db.categoryDao().insert(Category("1", "Food", "🍔", "expense"))
+                db.categoryDao().insert(Category("2", "Travel", "🚗", "expense"))
+                db.categoryDao().insert(Category("3", "Shopping", "🛍️", "expense"))
+                db.categoryDao().insert(Category("4", "Bills", "📄", "expense"))
+                db.categoryDao().insert(Category("5", "Salary", "💰", "income"))
+                db.categoryDao().insert(Category("6", "Freelance", "💻", "income"))
             }
         }
     }
@@ -128,7 +127,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { db.categoryDao().insert(category) }
     }
 
-    fun addAccount(name: String, type: String, balance: Double, icon: String, color: String, category: String, accountNumber: String?) {
+    fun addAccount(name: String, type: String, balance: Double, icon: String, color: String, category: String, accountNumber: String?, creditLimit: Double? = null, billingDate: Int? = null, dueDate: Int? = null) {
         viewModelScope.launch(Dispatchers.IO) {
             val account = Account(
                 id = UUID.randomUUID().toString(),
@@ -138,7 +137,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 icon = icon,
                 color = color,
                 category = category,
-                accountNumber = accountNumber
+                accountNumber = accountNumber,
+                creditLimit = creditLimit,
+                billingDate = billingDate,
+                dueDate = dueDate
             )
             db.accountDao().insert(account)
         }
@@ -272,6 +274,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("id", acc.id); put("name", acc.name); put("type", acc.type)
                             put("balance", acc.balance); put("icon", acc.icon); put("color", acc.color)
                             put("category", acc.category); put("accountNumber", acc.accountNumber ?: "")
+                            put("creditLimit", acc.creditLimit ?: 0.0)
+                            put("billingDate", acc.billingDate ?: 0)
+                            put("dueDate", acc.dueDate ?: 0)
                         })
                     }
                 })
@@ -329,7 +334,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             type = obj.getString("type"), balance = obj.getDouble("balance"),
                             icon = obj.getString("icon"), color = obj.optString("color", "#6B7335"),
                             category = obj.optString("category", "Bank Account"),
-                            accountNumber = obj.optString("accountNumber").takeIf { it.isNotEmpty() }
+                            accountNumber = obj.optString("accountNumber").takeIf { it.isNotEmpty() },
+                            creditLimit = if (obj.has("creditLimit")) obj.getDouble("creditLimit") else null,
+                            billingDate = if (obj.has("billingDate")) obj.getInt("billingDate") else null,
+                            dueDate = if (obj.has("dueDate")) obj.getInt("dueDate") else null
                         ))
                     }
 
