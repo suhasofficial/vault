@@ -8,6 +8,18 @@ import androidx.compose.ui.unit.em
 import java.text.DecimalFormatSymbols
 import java.util.*
 
+private var cachedSymbols: DecimalFormatSymbols? = null
+private var cachedLocale: Locale? = null
+
+private fun getDecimalSymbols(): DecimalFormatSymbols {
+    val currentLocale = Locale.getDefault()
+    if (cachedLocale != currentLocale || cachedSymbols == null) {
+        cachedLocale = currentLocale
+        cachedSymbols = DecimalFormatSymbols.getInstance(currentLocale)
+    }
+    return cachedSymbols!!
+}
+
 fun formatCurrency(
     amount: Double,
     currencySymbol: String = "",
@@ -22,7 +34,7 @@ fun formatCurrency(
         }
     }
 
-    val symbols = DecimalFormatSymbols.getInstance(Locale.getDefault())
+    val symbols = getDecimalSymbols()
     val decimalSeparator = symbols.decimalSeparator
     
     // Pattern for grouping and decimals

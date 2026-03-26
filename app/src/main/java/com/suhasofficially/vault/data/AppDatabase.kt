@@ -13,7 +13,7 @@ import com.suhasofficially.vault.data.model.Budget
 
 @Database(
     entities = [Account::class, Transaction::class, Category::class, Budget::class],
-    version = 10
+    version = 11
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao
