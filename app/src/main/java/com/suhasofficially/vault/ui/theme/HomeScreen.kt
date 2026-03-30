@@ -44,6 +44,7 @@ import com.suhasofficially.vault.ui.TransactionDetailsDialog
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
+import com.suhasofficially.vault.ui.*
 
 enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT }
 
@@ -175,7 +176,7 @@ fun HomeScreen(
                                 modifier = Modifier.padding(top = 8.dp)
                             )
                             Text(
-                                formatCurrency(totalBalance, isVisible = isBalanceVisible),
+                                text = formatCurrency(totalBalance, isVisible = isBalanceVisible).toString(),
                                 style = MaterialTheme.typography.headlineLarge,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -263,7 +264,8 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                 }
 
-                val groupedTransactions = groupTransactionsByDate(transactions.sortedByDescending { it.date.toLongOrNull() ?: 0L }.take(10))
+                val sortedTransactions = transactions.sortedByDescending { it.date.toLongOrNull() ?: 0L }.take(10)
+                val groupedTransactions = groupTransactionsByDate(sortedTransactions)
                 
                 groupedTransactions.forEach { (dateHeader, transactionsInGroup) ->
                     item {
@@ -302,6 +304,7 @@ fun HomeScreen(
                         onCategoriesClick = { currentSettingsScreen = SettingsScreenType.CATEGORIES }
                     )
                     SettingsScreenType.SETTINGS -> SettingsDetailsScreen(
+                        viewModel = viewModel,
                         onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS },
                         accentColor = accentColor,
                         onPersonalisationClick = { currentSettingsScreen = SettingsScreenType.PERSONALISATION },
@@ -469,7 +472,7 @@ fun DateHeader(label: String, color: Color) {
             letterSpacing = 1.sp
         )
         Spacer(modifier = Modifier.height(4.dp))
-        Divider(color = color.copy(alpha = 0.1f), thickness = 0.5.dp)
+        HorizontalDivider(color = color.copy(alpha = 0.1f), thickness = 0.5.dp)
     }
 }
 
@@ -754,6 +757,7 @@ fun ManageItem(icon: ImageVector, label: String, isDarkMode: Boolean, onClick: (
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsDetailsScreen(
+    viewModel: MainViewModel,
     onBack: () -> Unit,
     accentColor: Color,
     onPersonalisationClick: () -> Unit,
@@ -762,6 +766,8 @@ fun SettingsDetailsScreen(
     onFeedbackClick: () -> Unit
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
+    val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -782,6 +788,39 @@ fun SettingsDetailsScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             SettingsDetailItem(Icons.Default.Palette, "Personalisation", "Manage themes and accent colors", onClick = onPersonalisationClick)
+            
+            // App Lock Switch in Settings
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = textColor.copy(alpha = 0.05f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Default.Lock, contentDescription = null, tint = textColor.copy(alpha = 0.7f))
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column {
+                            Text("App Lock", color = textColor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                            Text("Biometric & Device Lock", style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.4f))
+                        }
+                    }
+                    Switch(
+                        checked = isBiometricEnabled,
+                        onCheckedChange = { viewModel.toggleBiometric(it) },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = accentColor,
+                            uncheckedThumbColor = Color.Gray,
+                            uncheckedTrackColor = textColor.copy(alpha = 0.1f)
+                        )
+                    )
+                }
+            }
+
             SettingsDetailItem(Icons.Default.Backup, "Backup & Restore", "Import or export your data", onClick = onBackupClick)
             SettingsDetailItem(Icons.Default.Language, "Currency", "Change currency symbol", onClick = onCurrencyClick)
             SettingsDetailItem(Icons.Default.Shield, "Privacy & Policy", "App information and version")
@@ -883,7 +922,7 @@ fun PersonalisationScreen(
             )
         }
     ) { paddingValues ->
-        Column(modifier = Modifier.padding(paddingValues).padding(16.dp)) {
+        Column(modifier = Modifier.padding(paddingValues).padding(16.dp).verticalScroll(rememberScrollState())) {
             Text("THEME", style = MaterialTheme.typography.labelSmall, color = accentColor)
             Spacer(modifier = Modifier.height(8.dp))
             Card(
@@ -918,7 +957,8 @@ fun PersonalisationScreen(
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.height(250.dp)
             ) {
                 items(colors) { color ->
                     Box(

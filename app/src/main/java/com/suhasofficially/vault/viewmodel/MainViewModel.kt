@@ -88,6 +88,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         prefs.edit().putBoolean("is_balance_visible", _isBalanceVisible.value).apply()
     }
 
+    // 🔒 BIOMETRIC STATE
+    private val _isBiometricEnabled = MutableStateFlow(prefs.getBoolean("is_biometric_enabled", false))
+    val isBiometricEnabled = _isBiometricEnabled.asStateFlow()
+
+    fun toggleBiometric(enabled: Boolean) {
+        _isBiometricEnabled.value = enabled
+        prefs.edit().putBoolean("is_biometric_enabled", enabled).apply()
+    }
+
     // ⚠️ BUDGET WARNING EVENT
     private val _budgetExceededEvent = MutableSharedFlow<String>()
     val budgetExceededEvent = _budgetExceededEvent.asSharedFlow()
@@ -407,6 +416,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _isDarkMode.value = true
                 _accentColor.value = LimeGreen
                 _isBalanceVisible.value = true
+                _isBiometricEnabled.value = false
             }
 
             // Reset categories to default after clear
