@@ -2,6 +2,7 @@ package com.suhasofficially.vault.ui.theme
 
 import android.content.Intent
 import android.net.Uri
+import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,6 +42,7 @@ import com.suhasofficially.vault.ui.AddTransactionDialog
 import com.suhasofficially.vault.ui.AddCategoryDialog
 import com.suhasofficially.vault.ui.TransactionDetailsDialog
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.text.SimpleDateFormat
 import java.util.*
 
 enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT }
@@ -49,7 +51,7 @@ enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION
 @Composable
 fun HomeScreen(
     viewModel: MainViewModel,
-    modifier: Modifier = Modifier
+    onNavigateToStats: () -> Unit
 ) {
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
@@ -119,7 +121,7 @@ fun HomeScreen(
                                         modifier = Modifier.fillMaxSize().background(accentColor),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(Icons.Default.Person, contentDescription = null, tint = if (isDarkMode) Color.Black else Color.White, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.Person, contentDescription = null, tint = if (accentColor.luminance() > 0.5f) Color.Black else Color.White, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }
@@ -147,7 +149,7 @@ fun HomeScreen(
             }
         ) { paddingValues ->
             LazyColumn(
-                modifier = modifier
+                modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
                     .padding(horizontal = 16.dp)
@@ -261,11 +263,18 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                 }
 
-                items(transactions.sortedByDescending { it.date.toLongOrNull() ?: 0L }.take(10)) { transaction ->
-                    val category = categories.find { it.name == transaction.category }
-                    val account = accounts.find { it.id == transaction.accountId }
-                    Box(modifier = Modifier.clickable { selectedTransaction = transaction }) {
-                        TransactionListItem(transaction, category, account, currencySymbol, isDarkMode, isBalanceVisible)
+                val groupedTransactions = groupTransactionsByDate(transactions.sortedByDescending { it.date.toLongOrNull() ?: 0L }.take(10))
+                
+                groupedTransactions.forEach { (dateHeader, transactionsInGroup) ->
+                    item {
+                        DateHeader(dateHeader, LimeGreen)
+                    }
+                    items(transactionsInGroup) { transaction ->
+                        val category = categories.find { it.name == transaction.category }
+                        val account = accounts.find { it.id == transaction.accountId }
+                        Box(modifier = Modifier.clickable { selectedTransaction = transaction }) {
+                            TransactionListItem(transaction, category, account, currencySymbol, isDarkMode, isBalanceVisible)
+                        }
                     }
                 }
                 
@@ -449,6 +458,58 @@ fun HomeScreen(
     }
 }
 
+@Composable
+fun DateHeader(label: String, color: Color) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Divider(color = color.copy(alpha = 0.1f), thickness = 0.5.dp)
+    }
+}
+
+fun groupTransactionsByDate(transactions: List<Transaction>): Map<String, List<Transaction>> {
+    val grouped = mutableMapOf<String, MutableList<Transaction>>()
+    val now = Calendar.getInstance()
+    val today = Calendar.getInstance()
+    val yesterday = Calendar.getInstance().apply { add(Calendar.DATE, -1) }
+
+    val dateFormat = SimpleDateFormat("dd MMM", Locale.getDefault())
+    val dayFormat = SimpleDateFormat("EEEE", Locale.getDefault())
+
+    transactions.forEach { tx ->
+        val txTime = tx.date.toLongOrNull() ?: 0L
+        val txDate = Calendar.getInstance().apply { timeInMillis = txTime }
+        
+        val header = when {
+            DateUtils.isToday(txTime) -> "TODAY"
+            isYesterday(txTime) -> "YESTERDAY"
+            isSameWeek(txDate, now) -> dayFormat.format(txDate.time).uppercase()
+            else -> dateFormat.format(txDate.time).uppercase()
+        }
+        
+        if (!grouped.containsKey(header)) {
+            grouped[header] = mutableListOf()
+        }
+        grouped[header]?.add(tx)
+    }
+    return grouped
+}
+
+fun isYesterday(time: Long): Boolean {
+    return DateUtils.isToday(time + DateUtils.DAY_IN_MILLIS)
+}
+
+fun isSameWeek(cal1: Calendar, cal2: Calendar): Boolean {
+    return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
+           cal1.get(Calendar.WEEK_OF_YEAR) == cal2.get(Calendar.WEEK_OF_YEAR)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManageProfileScreen(
@@ -476,11 +537,11 @@ fun ManageProfileScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
-    ) { padding ->
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(paddingValues)
         ) {
             Column(
                 modifier = Modifier
@@ -713,11 +774,11 @@ fun SettingsDetailsScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
-    ) { padding ->
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
         ) {
             SettingsDetailItem(Icons.Default.Palette, "Personalisation", "Manage themes and accent colors", onClick = onPersonalisationClick)
@@ -821,8 +882,8 @@ fun PersonalisationScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
-    ) { padding ->
-        Column(modifier = Modifier.padding(padding).padding(16.dp)) {
+    ) { paddingValues ->
+        Column(modifier = Modifier.padding(paddingValues).padding(16.dp)) {
             Text("THEME", style = MaterialTheme.typography.labelSmall, color = accentColor)
             Spacer(modifier = Modifier.height(8.dp))
             Card(
@@ -839,7 +900,12 @@ fun PersonalisationScreen(
                     Switch(
                         checked = isDarkMode,
                         onCheckedChange = { viewModel.toggleTheme(it) },
-                        colors = SwitchDefaults.colors(checkedThumbColor = accentColor)
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = accentColor,
+                            uncheckedThumbColor = Color.Gray,
+                            uncheckedTrackColor = textColor.copy(alpha = 0.1f)
+                        )
                     )
                 }
             }
@@ -942,8 +1008,8 @@ fun BackupRestoreScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
-    ) { padding ->
-        LazyColumn(modifier = Modifier.padding(padding).padding(horizontal = 16.dp)) {
+    ) { paddingValues ->
+        LazyColumn(modifier = Modifier.padding(paddingValues).padding(horizontal = 16.dp)) {
             item {
                 Text("Cloud Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor, modifier = Modifier.padding(vertical = 16.dp))
 
@@ -1069,8 +1135,8 @@ fun CurrencyPickerScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         }
-    ) { padding ->
-        LazyColumn(modifier = Modifier.padding(padding).fillMaxSize()) {
+    ) { paddingValues ->
+        LazyColumn(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
             items(currencies) { (symbol, name) ->
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable { viewModel.setCurrency(symbol) },
@@ -1130,8 +1196,8 @@ fun CategoriesManagementScreen(
                 Icon(Icons.Default.Add, contentDescription = "Add Category", tint = if (accentColor.luminance() > 0.5f) Color.Black else Color.White)
             }
         }
-    ) { padding ->
-        LazyColumn(modifier = Modifier.padding(padding).fillMaxSize()) {
+    ) { paddingValues ->
+        LazyColumn(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
             items(categories) { category ->
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),

@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui.theme
 
+import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -30,6 +31,8 @@ import com.suhasofficially.vault.data.model.Transaction
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.GlassCard
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.text.SimpleDateFormat
+import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -185,11 +188,21 @@ fun StatsScreen(viewModel: MainViewModel) {
                             )
                         }
                     } else {
-                        items(filteredTransactions) { transaction ->
-                            val category = categories.find { it.name == transaction.category }
-                            val account = accounts.find { it.id == transaction.accountId }
-                            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                TransactionListItem(transaction, category, account, currencySymbol, isDarkMode, isVisible = isBalanceVisible)
+                        // Date grouping logic added here
+                        val groupedTransactions = groupTransactionsByDateStats(filteredTransactions)
+                        
+                        groupedTransactions.forEach { (dateHeader, transactionsInGroup) ->
+                            item {
+                                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                    DateHeader(dateHeader, Color(0xFFC6FF00))
+                                }
+                            }
+                            items(transactionsInGroup) { transaction ->
+                                val category = categories.find { it.name == transaction.category }
+                                val account = accounts.find { it.id == transaction.accountId }
+                                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                    TransactionListItem(transaction, category, account, currencySymbol, isDarkMode, isVisible = isBalanceVisible)
+                                }
                             }
                         }
                     }
@@ -197,6 +210,41 @@ fun StatsScreen(viewModel: MainViewModel) {
             }
         }
     }
+}
+
+private fun groupTransactionsByDateStats(transactions: List<Transaction>): Map<String, List<Transaction>> {
+    val grouped = mutableMapOf<String, MutableList<Transaction>>()
+    val now = Calendar.getInstance()
+    
+    val dateFormat = SimpleDateFormat("MMMM dd", Locale.getDefault())
+    val dayFormat = SimpleDateFormat("EEEE", Locale.getDefault())
+
+    transactions.forEach { tx ->
+        val txTime = tx.date.toLongOrNull() ?: 0L
+        val txDate = Calendar.getInstance().apply { timeInMillis = txTime }
+        
+        val header = when {
+            DateUtils.isToday(txTime) -> "TODAY"
+            isYesterdayStats(txTime) -> "YESTERDAY"
+            isSameWeekStats(txDate, now) -> dayFormat.format(txDate.time).uppercase()
+            else -> dateFormat.format(txDate.time).uppercase()
+        }
+        
+        if (!grouped.containsKey(header)) {
+            grouped[header] = mutableListOf()
+        }
+        grouped[header]?.add(tx)
+    }
+    return grouped
+}
+
+private fun isYesterdayStats(time: Long): Boolean {
+    return DateUtils.isToday(time + DateUtils.DAY_IN_MILLIS)
+}
+
+private fun isSameWeekStats(cal1: Calendar, cal2: Calendar): Boolean {
+    return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
+           cal1.get(Calendar.WEEK_OF_YEAR) == cal2.get(Calendar.WEEK_OF_YEAR)
 }
 
 @Composable

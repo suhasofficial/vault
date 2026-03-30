@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui.theme
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -23,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Budget
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.util.*
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -73,58 +77,81 @@ fun BudgetScreen(viewModel: MainViewModel) {
                 it.type == "expense"
             }
             val totalSpent = currentMonthTransactions.sumOf { it.amount }
-            val totalPercent = if (totalBudget > 0) (totalSpent / totalBudget).coerceAtMost(1.0) else 0.0
+            val totalPercent = if (totalBudget > 0) (totalSpent / totalBudget) else 0.0
+            
+            // Requirement 1 & 2 condition: At or above 100% = red
+            val isTotalOver = totalBudget > 0 && totalSpent >= totalBudget
+
+            // Requirement 3: Days remaining calculation
+            val calendar = Calendar.getInstance()
+            val today = calendar.get(Calendar.DAY_OF_MONTH)
+            val maxDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
+            val daysLeft = maxDays - today
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = cardColor),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Requirement 2: Circular Ring Progress
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.size(90.dp)
                     ) {
+                        Canvas(modifier = Modifier.size(90.dp)) {
+                            drawArc(
+                                color = if (isDarkMode) Color.DarkGray else Color.LightGray,
+                                startAngle = 0f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
+                            )
+                            drawArc(
+                                color = if (isTotalOver) Color.Red else Color(0xFFC6FF00),
+                                startAngle = -90f,
+                                sweepAngle = (totalPercent * 360f).toFloat().coerceAtMost(360f),
+                                useCenter = false,
+                                style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
+                            )
+                        }
+                        Text(
+                            text = "${(totalPercent * 100).toInt()}%",
+                            color = if (isTotalOver) Color.Red else textColor,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(24.dp))
+
+                    Column {
                         Text("Monthly total", color = TextSecondary, fontSize = 14.sp)
-                        Surface(
-                            color = accentColor.copy(alpha = 0.2f),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
+                        Row(verticalAlignment = Alignment.Bottom) {
                             Text(
-                                "${(totalPercent * 100).toInt()}% used",
-                                color = accentColor,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                fontSize = 12.sp,
+                                text = formatCurrency(totalSpent, currencySymbol),
+                                color = if (isTotalOver) Color.Red else textColor,
+                                fontSize = 24.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            text = formatCurrency(totalSpent, currencySymbol),
-                            color = textColor,
-                            fontSize = 28.sp,
+                            text = "of ${formatCurrency(totalBudget, currencySymbol)}",
+                            color = TextSecondary,
+                            fontSize = 14.sp
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        // Requirement 3: Days Left
+                        Text(
+                            text = "$daysLeft days left",
+                            color = if (isTotalOver) Color.Red else Color(0xFFC6FF00),
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
-                        Text(
-                            text = formatCurrency(totalBudget, currencySymbol, " / "),
-                            color = TextSecondary,
-                            fontSize = 18.sp,
-                            modifier = Modifier.padding(bottom = 4.dp, start = 4.dp)
-                        )
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    LinearProgressIndicator(
-                        progress = { totalPercent.toFloat() },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp)),
-                        color = accentColor,
-                        trackColor = if (isDarkMode) Color.DarkGray else Color.LightGray,
-                    )
                 }
             }
 
@@ -137,7 +164,9 @@ fun BudgetScreen(viewModel: MainViewModel) {
                         .sumOf { it.amount }
                     
                     val percent = if (budget.limit > 0) (categorySpent / budget.limit) else 0.0
-                    val isOver = categorySpent > budget.limit
+                    
+                    // Requirement 1: At or above 100% = red
+                    val isOver = budget.limit > 0 && categorySpent >= budget.limit
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -158,32 +187,17 @@ fun BudgetScreen(viewModel: MainViewModel) {
                                 }
                                 
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (isOver) {
-                                        Surface(
-                                            color = Color.Red.copy(alpha = 0.2f),
-                                            shape = RoundedCornerShape(8.dp)
-                                        ) {
-                                            Text(
-                                                "OVER",
-                                                color = Color.Red,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                    } else {
-                                        Surface(
-                                            color = accentColor.copy(alpha = 0.2f),
-                                            shape = RoundedCornerShape(8.dp)
-                                        ) {
-                                            Text(
-                                                "${(percent * 100).toInt()}%",
-                                                color = accentColor,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
+                                    Surface(
+                                        color = (if (isOver) Color.Red else Color(0xFFC6FF00)).copy(alpha = 0.2f),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(
+                                            if (isOver) "OVER" else "${(percent * 100).toInt()}% used",
+                                            color = if (isOver) Color.Red else Color(0xFFC6FF00),
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                     }
                                     IconButton(onClick = { viewModel.deleteBudget(budget) }) {
                                         Icon(Icons.Default.Delete, contentDescription = "Delete", tint = TextSecondary, modifier = Modifier.size(18.dp))
@@ -197,7 +211,7 @@ fun BudgetScreen(viewModel: MainViewModel) {
                                     .fillMaxWidth()
                                     .height(6.dp)
                                     .clip(RoundedCornerShape(3.dp)),
-                                color = if (isOver) Color.Red else accentColor,
+                                color = if (isOver) Color.Red else Color(0xFFC6FF00),
                                 trackColor = if (isDarkMode) Color.DarkGray else Color.LightGray,
                             )
                             Spacer(modifier = Modifier.height(8.dp))

@@ -10,6 +10,14 @@ interface TransactionDao {
     @Query("SELECT * FROM `Transaction`")
     fun getAll(): Flow<List<Transaction>>
 
+    // FIXED: Added getById to avoid fetching all transactions to find one
+    @Query("SELECT * FROM `Transaction` WHERE id = :id")
+    suspend fun getById(id: String): Transaction?
+
+    // FIXED: Added getTotalSpentByCategory to avoid manual filtering and summing in ViewModel
+    @Query("SELECT SUM(amount) FROM `Transaction` WHERE category = :category AND type = 'expense'")
+    suspend fun getTotalSpentByCategory(category: String): Double?
+
     @Insert
     suspend fun insert(transaction: Transaction)
 

@@ -93,7 +93,10 @@ fun MainScreen(viewModel: MainViewModel) {
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
             when (selectedTab) {
-                0 -> HomeScreen(viewModel)
+                0 -> HomeScreen(
+                    viewModel = viewModel,
+                    onNavigateToStats = { selectedTab = 1 }
+                )
                 1 -> StatsScreen(viewModel)
                 2 -> SearchTransactionsScreen(viewModel)
                 3 -> BudgetScreen(viewModel)

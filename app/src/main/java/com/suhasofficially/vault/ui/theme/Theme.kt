@@ -26,12 +26,15 @@ private fun darkColorScheme(accent: Color) = darkColorScheme(
 )
 
 private fun lightColorScheme(accent: Color): ColorScheme {
-    // Darken the accent color for light theme to ensure good contrast on white background
-    val adjustedAccent = if (accent.luminance() > 0.3f) {
+    // FIXED: Adjusted logic to make LimeGreen and other light colors bold/visible in white mode
+    val adjustedAccent = if (accent == LimeGreen) {
+        Color(0xFF558B2F) // A much darker, bolder green that still feels like "Lime" but is readable on white
+    } else if (accent.luminance() > 0.4f) {
+        // For other bright colors, darken them significantly for better contrast on white
         Color(
-            red = (accent.red * 0.4f),
-            green = (accent.green * 0.4f),
-            blue = (accent.blue * 0.4f),
+            red = (accent.red * 0.5f),
+            green = (accent.green * 0.5f),
+            blue = (accent.blue * 0.5f),
             alpha = accent.alpha
         )
     } else {
@@ -51,9 +54,9 @@ private fun lightColorScheme(accent: Color): ColorScheme {
         surfaceVariant = Color(0xFFF0F0F0),
         secondary = Color(0xFFEEEEEE),
         onSecondary = Color.Black,
-        tertiary = Color(0xFF1B5E20), // Dark Green for Income in Light Mode
+        tertiary = Color(0xFF1B5E20), 
         onTertiary = Color.White,
-        error = Color(0xFFB71C1C), // Dark Red for Expense in Light Mode
+        error = Color(0xFFB71C1C),
         onError = Color.White
     )
 }

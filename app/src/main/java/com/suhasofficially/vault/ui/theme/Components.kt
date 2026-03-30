@@ -367,7 +367,7 @@ fun SpendingOverviewCard(
     isVisible: Boolean = true
 ) {
     var selectedTimeFrame by remember { mutableStateOf(TimeFrame.WEEK) }
-    
+
     val totalExpense = transactions.filter { it.type == "expense" }.sumOf { it.amount }
     val totalIncome = transactions.filter { it.type == "income" }.sumOf { it.amount }
     val textColor = MaterialTheme.colorScheme.onSurface
@@ -384,7 +384,7 @@ fun SpendingOverviewCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = accentColor
                 )
-                
+
                 Row(
                     modifier = Modifier
                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
@@ -396,9 +396,9 @@ fun SpendingOverviewCard(
                     TimeFrameButton("Y", selectedTimeFrame == TimeFrame.YEAR, accentColor) { selectedTimeFrame = TimeFrame.YEAR }
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             LineChart(
                 transactions = transactions,
                 timeFrame = selectedTimeFrame,
@@ -406,7 +406,7 @@ fun SpendingOverviewCard(
                 isDarkMode = isDarkMode,
                 accentColor = accentColor
             )
-            
+
             Spacer(modifier = Modifier.height(24.dp))
             
             Row(
@@ -483,7 +483,7 @@ fun LineChart(
     }
 
     val maxAmount = dataPoints.maxOf { maxOf(it.expense, it.income) }.coerceAtLeast(100.0)
-    
+
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -493,7 +493,7 @@ fun LineChart(
         val width = size.width
         val height = size.height
         val spacing = width / (dataPoints.size - 1).coerceAtLeast(1)
-        
+
         val gridLines = 4
         for (i in 0..gridLines) {
             val y = height - (i * height / gridLines)
@@ -503,7 +503,7 @@ fun LineChart(
                 end = Offset(width, y),
                 strokeWidth = 1.dp.toPx()
             )
-            
+
             drawIntoCanvas { canvas ->
                 val paint = Paint().apply {
                     color = if (isDarkMode) android.graphics.Color.WHITE else android.graphics.Color.BLACK
@@ -515,15 +515,15 @@ fun LineChart(
                 canvas.nativeCanvas.drawText(label, -8.dp.toPx(), y + 3.dp.toPx(), paint)
             }
         }
-        
+
         val expensePath = Path()
         val incomePath = Path()
-        
+
         dataPoints.forEachIndexed { index, point ->
             val x = index * spacing
             val yExp = height - (point.expense.toFloat() / maxAmount.toFloat() * height)
             val yInc = height - (point.income.toFloat() / maxAmount.toFloat() * height)
-            
+
             if (index == 0) {
                 expensePath.moveTo(x, yExp)
                 incomePath.moveTo(x, yInc)
@@ -532,13 +532,13 @@ fun LineChart(
                 incomePath.lineTo(x, yInc)
             }
         }
-        
+
         drawPath(
             path = incomePath,
             color = LimeGreen,
             style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
-        
+
         drawPath(
             path = expensePath,
             color = RedBalance,
@@ -570,23 +570,23 @@ fun LineChart(
                 colors = listOf(RedBalance.copy(alpha = 0.15f), Color.Transparent)
             )
         )
-        
+
         dataPoints.forEachIndexed { index, point ->
             val x = index * spacing
             val yExp = height - (point.expense.toFloat() / maxAmount.toFloat() * height)
             val yInc = height - (point.income.toFloat() / maxAmount.toFloat() * height)
-            
+
             drawCircle(color = LimeGreen, radius = 2.5.dp.toPx(), center = Offset(x, yInc))
             drawCircle(color = RedBalance, radius = 2.5.dp.toPx(), center = Offset(x, yExp))
         }
-        
+
         dataPoints.forEachIndexed { index, point ->
             val shouldShow = when (timeFrame) {
                 TimeFrame.WEEK -> true
                 TimeFrame.MONTH -> index % 6 == 0 || index == dataPoints.size - 1
                 TimeFrame.YEAR -> true
             }
-            
+
             if (shouldShow) {
                 val x = index * spacing
                 drawIntoCanvas { canvas ->
@@ -608,34 +608,34 @@ data class GraphDataPoint(val label: String, val expense: Double, val income: Do
 fun processTransactionData(transactions: List<Transaction>, timeFrame: TimeFrame): List<GraphDataPoint> {
     val calendar = Calendar.getInstance()
     val now = calendar.timeInMillis
-    
+
     return when (timeFrame) {
         TimeFrame.WEEK -> {
             (0..6).reversed().map { daysAgo ->
                 calendar.timeInMillis = now
                 calendar.add(Calendar.DAY_OF_YEAR, -daysAgo)
                 val dateStr = SimpleDateFormat("EEE", Locale.getDefault()).format(calendar.time)
-                
+
                 calendar.set(Calendar.HOUR_OF_DAY, 0)
                 calendar.set(Calendar.MINUTE, 0)
                 calendar.set(Calendar.SECOND, 0)
                 val dayStart = calendar.timeInMillis
-                
+
                 calendar.set(Calendar.HOUR_OF_DAY, 23)
                 calendar.set(Calendar.MINUTE, 59)
                 calendar.set(Calendar.SECOND, 59)
                 val dayEnd = calendar.timeInMillis
-                
-                val expense = transactions.filter { 
+
+                val expense = transactions.filter {
                     val tDate = it.date.toLongOrNull() ?: 0L
                     tDate in dayStart..dayEnd && it.type == "expense"
                 }.sumOf { it.amount }
-                
-                val income = transactions.filter { 
+
+                val income = transactions.filter {
                     val tDate = it.date.toLongOrNull() ?: 0L
                     tDate in dayStart..dayEnd && it.type == "income"
                 }.sumOf { it.amount }
-                
+
                 GraphDataPoint(dateStr, expense, income)
             }
         }
@@ -644,27 +644,27 @@ fun processTransactionData(transactions: List<Transaction>, timeFrame: TimeFrame
                 calendar.timeInMillis = now
                 calendar.add(Calendar.DAY_OF_YEAR, -daysAgo)
                 val dateStr = SimpleDateFormat("d", Locale.getDefault()).format(calendar.time)
-                
+
                 calendar.set(Calendar.HOUR_OF_DAY, 0)
                 calendar.set(Calendar.MINUTE, 0)
                 calendar.set(Calendar.SECOND, 0)
                 val dayStart = calendar.timeInMillis
-                
+
                 calendar.set(Calendar.HOUR_OF_DAY, 23)
                 calendar.set(Calendar.MINUTE, 59)
                 calendar.set(Calendar.SECOND, 59)
                 val dayEnd = calendar.timeInMillis
-                
-                val expense = transactions.filter { 
+
+                val expense = transactions.filter {
                     val tDate = it.date.toLongOrNull() ?: 0L
                     tDate in dayStart..dayEnd && it.type == "expense"
                 }.sumOf { it.amount }
-                
-                val income = transactions.filter { 
+
+                val income = transactions.filter {
                     val tDate = it.date.toLongOrNull() ?: 0L
                     tDate in dayStart..dayEnd && it.type == "income"
                 }.sumOf { it.amount }
-                
+
                 GraphDataPoint(dateStr, expense, income)
             }
         }
@@ -673,29 +673,29 @@ fun processTransactionData(transactions: List<Transaction>, timeFrame: TimeFrame
                 calendar.timeInMillis = now
                 calendar.add(Calendar.MONTH, -monthsAgo)
                 val dateStr = SimpleDateFormat("MMM", Locale.getDefault()).format(calendar.time)
-                
+
                 calendar.set(Calendar.DAY_OF_MONTH, 1)
                 calendar.set(Calendar.HOUR_OF_DAY, 0)
                 calendar.set(Calendar.MINUTE, 0)
                 calendar.set(Calendar.SECOND, 0)
                 val monthStart = calendar.timeInMillis
-                
+
                 calendar.set(Calendar.DAY_OF_MONTH, calendar.getActualMaximum(Calendar.DAY_OF_MONTH))
                 calendar.set(Calendar.HOUR_OF_DAY, 23)
                 calendar.set(Calendar.MINUTE, 59)
                 calendar.set(Calendar.SECOND, 59)
                 val monthEnd = calendar.timeInMillis
-                
-                val expense = transactions.filter { 
+
+                val expense = transactions.filter {
                     val tDate = it.date.toLongOrNull() ?: 0L
                     tDate in monthStart..monthEnd && it.type == "expense"
                 }.sumOf { it.amount }
-                
-                val income = transactions.filter { 
+
+                val income = transactions.filter {
                     val tDate = it.date.toLongOrNull() ?: 0L
                     tDate in monthStart..monthEnd && it.type == "income"
                 }.sumOf { it.amount }
-                
+
                 GraphDataPoint(dateStr, expense, income)
             }
         }

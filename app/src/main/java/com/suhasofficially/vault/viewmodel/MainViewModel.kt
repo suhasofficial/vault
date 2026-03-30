@@ -6,7 +6,7 @@ import android.net.Uri
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.*
-import androidx.room.Room
+import com.suhasofficially.vault.VaultApplication // FIXED
 import com.suhasofficially.vault.data.AppDatabase
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Transaction
@@ -31,13 +31,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("vault_prefs", Context.MODE_PRIVATE)
 
     // 🔥 DATABASE
-    private val db = Room.databaseBuilder(
-        application,
-        AppDatabase::class.java,
-        "vault_db"
-    )
-        .fallbackToDestructiveMigration()
-        .build()
+    // FIXED: Now using singleton database instance from Application class
+    private val db = (application as VaultApplication).database // FIXED
 
     // 💼 ROOM DATA
     val accounts = db.accountDao().getAll()
@@ -154,7 +149,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteAccount(account: Account) {
         viewModelScope.launch(Dispatchers.IO) {
-            // Explicitly delete transactions first for clarity, 
+            // Explicitly delete transactions first for clarity,
             // although ForeignKey.CASCADE should handle it.
             db.transactionDao().deleteByAccountId(account.id)
             db.accountDao().delete(account)
@@ -205,8 +200,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (type == "expense") {
                     val budget = db.budgetDao().getByCategory(category)
                     if (budget != null) {
-                        val allTxs = transactions.first()
-                        val categorySpent = allTxs.filter { it.category == category && it.type == "expense" }.sumOf { it.amount } + amount
+                        // FIXED: Replaced transactions.first() filter with direct Room query
+                        val categorySpent = (db.transactionDao().getTotalSpentByCategory(category) ?: 0.0) + amount // FIXED
                         if (categorySpent > budget.limit) {
                             _budgetExceededEvent.emit(category)
                         }
@@ -218,7 +213,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateTransaction(tx: Transaction) {
         viewModelScope.launch(Dispatchers.IO) {
-            val oldTx = transactions.first().find { it.id == tx.id } ?: return@launch
+            // FIXED: Replaced transactions.first().find with direct getById Room query
+            val oldTx = db.transactionDao().getById(tx.id) ?: return@launch // FIXED
             
             // Revert old transaction effect on balance
             val oldAcc = db.accountDao().getById(oldTx.accountId)
@@ -379,7 +375,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun exportToCsv(uri: Uri, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val txList = transactions.first()
+                // FIXED: transactions.first() is called once here to get the full list for export
+                val txList = transactions.first() // FIXED
                 val accList = accounts.first()
                 val csvContent = StringBuilder()
                 csvContent.append("Date,Title,Description,Amount,Type,Category,Account\n")
