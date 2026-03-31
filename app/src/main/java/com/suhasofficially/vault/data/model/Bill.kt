@@ -1,0 +1,20 @@
+package com.suhasofficially.vault.data.model
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "bills")
+data class Bill(
+    @PrimaryKey val id: String,
+    val name: String,
+    val description: String,
+    val amount: Double,
+    val category: String,
+    val dayOfMonth: Int,
+    val time: String,
+    val isRecurring: Boolean,
+    val isActive: Boolean,
+    val lastNotified: String,
+    val isPaid: Boolean = false,
+    val lastPaidDate: String = ""
+)

@@ -6,12 +6,9 @@ import android.net.Uri
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.*
-import com.suhasofficially.vault.VaultApplication // FIXED
+import com.suhasofficially.vault.VaultApplication
 import com.suhasofficially.vault.data.AppDatabase
-import com.suhasofficially.vault.data.model.Account
-import com.suhasofficially.vault.data.model.Transaction
-import com.suhasofficially.vault.data.model.Category
-import com.suhasofficially.vault.data.model.Budget
+import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -29,16 +26,19 @@ import java.util.*
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = application.getSharedPreferences("vault_prefs", Context.MODE_PRIVATE)
-
-    // 🔥 DATABASE
-    // FIXED: Now using singleton database instance from Application class
-    private val db = (application as VaultApplication).database // FIXED
+    private val db = (application as VaultApplication).database
 
     // 💼 ROOM DATA
     val accounts = db.accountDao().getAll()
     val transactions = db.transactionDao().getAll()
     val categories = db.categoryDao().getAll()
     val budgets = db.budgetDao().getAll()
+    
+    // NEW PLANNING DATA
+    val bills = db.billDao().getAllBills()
+    val recurringTransactions = db.recurringTransactionDao().getAll()
+    val savingsGoals = db.savingsGoalDao().getAllSavingsGoals()
+    val debts = db.debtDao().getAllDebts()
 
     // 👤 USER PROFILE
     private val _userName = MutableStateFlow(prefs.getString("user_name", "User") ?: "User")
@@ -101,7 +101,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _budgetExceededEvent = MutableSharedFlow<String>()
     val budgetExceededEvent = _budgetExceededEvent.asSharedFlow()
 
-    // 🔥 FIRST RUN DEFAULT CATEGORIES
     init {
         viewModelScope.launch(Dispatchers.IO) {
             val list = categories.first()
@@ -116,7 +115,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // ➕ ADD CATEGORY
     fun addCategory(name: String, icon: String, type: String) {
         viewModelScope.launch(Dispatchers.IO) {
             val new = Category(id = System.currentTimeMillis().toString(), name = name, icon = icon, type = type)
@@ -158,14 +156,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteAccount(account: Account) {
         viewModelScope.launch(Dispatchers.IO) {
-            // Explicitly delete transactions first for clarity,
-            // although ForeignKey.CASCADE should handle it.
             db.transactionDao().deleteByAccountId(account.id)
             db.accountDao().delete(account)
         }
     }
 
-    // 💹 BUDGET METHODS
     fun addBudget(category: String, limit: Double) {
         viewModelScope.launch(Dispatchers.IO) {
             db.budgetDao().insert(Budget(id = UUID.randomUUID().toString(), category = category, limit = limit))
@@ -185,32 +180,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (parts.size == 2) {
                     val fromId = parts[0]
                     val toId = parts[1]
-
                     val fromAcc = db.accountDao().getById(fromId)
                     val toAcc = db.accountDao().getById(toId)
-
                     val fromTx = Transaction(id = UUID.randomUUID().toString(), name = "Transfer to ${toAcc.name}", description = description, amount = amount, type = "expense", category = "Transfer", accountId = fromId, date = date)
                     val toTx = Transaction(id = UUID.randomUUID().toString(), name = "Transfer from ${fromAcc.name}", description = description, amount = amount, type = "income", category = "Transfer", accountId = toId, date = date)
-                    
                     db.transactionDao().insert(fromTx)
                     db.transactionDao().insert(toTx)
-                    
                     db.accountDao().update(fromAcc.copy(balance = fromAcc.balance - amount))
                     db.accountDao().update(toAcc.copy(balance = toAcc.balance + amount))
                 }
             } else {
                 val tx = Transaction(id = UUID.randomUUID().toString(), name = name, description = description, amount = amount, type = type, category = category, accountId = accountId, date = date)
                 db.transactionDao().insert(tx)
-                val acc = db.accountDao().getById(accountId)
+                val acc = db.accountDao().getById(accountId) ?: return@launch
                 val updatedBalance = if (type == "income") acc.balance + amount else acc.balance - amount
                 db.accountDao().update(acc.copy(balance = updatedBalance))
 
-                // Check Budget
                 if (type == "expense") {
                     val budget = db.budgetDao().getByCategory(category)
                     if (budget != null) {
-                        // FIXED: Replaced transactions.first() filter with direct Room query
-                        val categorySpent = (db.transactionDao().getTotalSpentByCategory(category) ?: 0.0) + amount // FIXED
+                        val categorySpent = (db.transactionDao().getTotalSpentByCategory(category) ?: 0.0) + amount
                         if (categorySpent > budget.limit) {
                             _budgetExceededEvent.emit(category)
                         }
@@ -222,19 +211,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateTransaction(tx: Transaction) {
         viewModelScope.launch(Dispatchers.IO) {
-            // FIXED: Replaced transactions.first().find with direct getById Room query
-            val oldTx = db.transactionDao().getById(tx.id) ?: return@launch // FIXED
-            
-            // Revert old transaction effect on balance
-            val oldAcc = db.accountDao().getById(oldTx.accountId)
+            val oldTx = db.transactionDao().getById(tx.id) ?: return@launch
+            val oldAcc = db.accountDao().getById(oldTx.accountId) ?: return@launch
             val revertedBalance = if (oldTx.type == "income") oldAcc.balance - oldTx.amount else oldAcc.balance + oldTx.amount
             db.accountDao().update(oldAcc.copy(balance = revertedBalance))
-            
-            // Apply new transaction effect on balance
-            val newAcc = db.accountDao().getById(tx.accountId)
+            val newAcc = db.accountDao().getById(tx.accountId) ?: return@launch
             val updatedBalance = if (tx.type == "income") newAcc.balance + tx.amount else newAcc.balance - tx.amount
             db.accountDao().update(newAcc.copy(balance = updatedBalance))
-            
             db.transactionDao().update(tx)
         }
     }
@@ -242,11 +225,137 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteTransaction(tx: Transaction) {
         viewModelScope.launch(Dispatchers.IO) {
             db.transactionDao().delete(tx)
-            val acc = db.accountDao().getById(tx.accountId)
+            val acc = db.accountDao().getById(tx.accountId) ?: return@launch
             val updatedBalance = if (tx.type == "income") acc.balance - tx.amount else acc.balance + tx.amount
             db.accountDao().update(acc.copy(balance = updatedBalance))
         }
     }
+
+    // --- NEW PLANNING METHODS ---
+
+    // 🔔 BILLS
+    fun addBill(name: String, description: String, amount: Double, category: String, dayOfMonth: Int, time: String, isRecurring: Boolean, isActive: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val bill = Bill(UUID.randomUUID().toString(), name, description, amount, category, dayOfMonth, time, isRecurring, isActive, "")
+            db.billDao().insertBill(bill)
+        }
+    }
+
+    fun updateBill(bill: Bill) {
+        viewModelScope.launch(Dispatchers.IO) { db.billDao().updateBill(bill) }
+    }
+
+    fun deleteBill(bill: Bill) {
+        viewModelScope.launch(Dispatchers.IO) { db.billDao().deleteBill(bill) }
+    }
+
+    fun markBillAsPaid(bill: Bill, accountId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            addTransaction(
+                name = "Bill: ${bill.name}",
+                description = bill.description,
+                amount = bill.amount,
+                type = "expense",
+                category = bill.category,
+                accountId = accountId,
+                date = System.currentTimeMillis().toString()
+            )
+            if (!bill.isRecurring) {
+                db.billDao().updateBill(bill.copy(isActive = false))
+            }
+        }
+    }
+
+    // 🔄 RECURRING TRANSACTIONS
+    fun addRecurringTransaction(name: String, amount: Double, type: String, category: String, accountId: String, frequency: String, dayOfMonth: Int, dayOfWeek: Int, startDate: String, note: String = "") {
+        viewModelScope.launch(Dispatchers.IO) {
+            val rt = RecurringTransaction(UUID.randomUUID().toString(), name, amount, type, category, accountId, frequency, dayOfMonth, dayOfWeek, startDate, "", true, note)
+            db.recurringTransactionDao().insert(rt)
+        }
+    }
+
+    fun updateRecurringTransaction(rt: RecurringTransaction) {
+        viewModelScope.launch(Dispatchers.IO) { db.recurringTransactionDao().update(rt) }
+    }
+
+    fun deleteRecurringTransaction(rt: RecurringTransaction) {
+        viewModelScope.launch(Dispatchers.IO) { db.recurringTransactionDao().delete(rt) }
+    }
+
+    fun executeRecurringNow(rt: RecurringTransaction) {
+        viewModelScope.launch(Dispatchers.IO) {
+            addTransaction(
+                name = rt.name,
+                description = rt.note.ifEmpty { "Manual execution of recurring transaction" },
+                amount = rt.amount,
+                type = rt.type,
+                category = rt.category,
+                accountId = rt.accountId,
+                date = System.currentTimeMillis().toString()
+            )
+            db.recurringTransactionDao().update(rt.copy(lastExecuted = System.currentTimeMillis().toString()))
+        }
+    }
+
+    // 🎯 SAVINGS GOALS
+    fun addSavingsGoal(name: String, emoji: String, targetAmount: Double, currentAmount: Double, deadline: String, linkedAccountId: String, notes: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val goal = SavingsGoal(UUID.randomUUID().toString(), name, emoji, targetAmount, currentAmount, deadline, linkedAccountId, notes, false, System.currentTimeMillis().toString())
+            db.savingsGoalDao().insertSavingsGoal(goal)
+        }
+    }
+
+    fun updateSavingsGoal(goal: SavingsGoal) {
+        viewModelScope.launch(Dispatchers.IO) { db.savingsGoalDao().updateSavingsGoal(goal) }
+    }
+
+    fun deleteSavingsGoal(goal: SavingsGoal) {
+        viewModelScope.launch(Dispatchers.IO) { db.savingsGoalDao().deleteSavingsGoal(goal) }
+    }
+
+    fun addMoneyToGoal(goal: SavingsGoal, amount: Double) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val newAmount = goal.currentAmount + amount
+            val isCompleted = newAmount >= goal.targetAmount
+            db.savingsGoalDao().updateSavingsGoal(goal.copy(currentAmount = newAmount, isCompleted = isCompleted))
+        }
+    }
+
+    // 🤝 DEBT TRACKER
+    fun addDebt(personName: String, amount: Double, type: String, date: String, dueDate: String, description: String, accountId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val debt = Debt(UUID.randomUUID().toString(), personName, amount, type, date, dueDate, description, accountId, false, "")
+            db.debtDao().insertDebt(debt)
+        }
+    }
+
+    fun updateDebt(debt: Debt) {
+        viewModelScope.launch(Dispatchers.IO) { db.debtDao().updateDebt(debt) }
+    }
+
+    fun deleteDebt(debt: Debt) {
+        viewModelScope.launch(Dispatchers.IO) { db.debtDao().deleteDebt(debt) }
+    }
+
+    fun settleDebt(debt: Debt, accountId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val txType = if (debt.type == "lent") "income" else "expense"
+            val txName = if (debt.type == "lent") "Debt Settled: ${debt.personName}" else "Debt Paid: ${debt.personName}"
+            
+            addTransaction(
+                name = txName,
+                description = debt.description,
+                amount = debt.amount,
+                type = txType,
+                category = "Debt",
+                accountId = accountId,
+                date = System.currentTimeMillis().toString()
+            )
+            db.debtDao().updateDebt(debt.copy(isSettled = true, settledDate = System.currentTimeMillis().toString()))
+        }
+    }
+
+    // --- END PLANNING METHODS ---
 
     // 📤 BACKUP DATA
     fun backupData(uri: Uri, context: Context) {
@@ -260,7 +369,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // 📤 GET BACKUP JSON
     suspend fun getBackupData(): String {
         return withContext(Dispatchers.IO) {
             val accList = accounts.first()
@@ -317,20 +425,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         outputStream?.use { it.write(data.toByteArray()) }
     }
 
-    // 📥 RESTORE DATA
     fun restoreData(uri: Uri, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val jsonString = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                 if (jsonString != null) {
                     val json = JSONObject(jsonString)
-                    
                     json.optJSONObject("profile")?.let { p ->
                         withContext(Dispatchers.Main) {
                             updateProfile(p.optString("name", "User"), p.optString("photo", ""))
                         }
                     }
-
                     val accArray = json.optJSONArray("accounts") ?: JSONArray()
                     for (i in 0 until accArray.length()) {
                         val obj = accArray.getJSONObject(i)
@@ -345,7 +450,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             dueDate = if (obj.has("dueDate")) obj.getInt("dueDate") else null
                         ))
                     }
-
                     val txArray = json.optJSONArray("transactions") ?: JSONArray()
                     for (i in 0 until txArray.length()) {
                         val obj = txArray.getJSONObject(i)
@@ -357,7 +461,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             date = obj.getString("date")
                         ))
                     }
-
                     val catArray = json.optJSONArray("categories") ?: JSONArray()
                     for (i in 0 until catArray.length()) {
                         val obj = catArray.getJSONObject(i)
@@ -366,7 +469,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             icon = obj.getString("icon"), type = obj.getString("type")
                         ))
                     }
-
                     val budArray = json.optJSONArray("budgets") ?: JSONArray()
                     for (i in 0 until budArray.length()) {
                         val obj = budArray.getJSONObject(i)
@@ -380,21 +482,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // 📤 EXPORT TO CSV
     fun exportToCsv(uri: Uri, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                // FIXED: transactions.first() is called once here to get the full list for export
-                val txList = transactions.first() // FIXED
+                val txList = transactions.first()
                 val accList = accounts.first()
                 val csvContent = StringBuilder()
                 csvContent.append("Date,Title,Description,Amount,Type,Category,Account\n")
-                
                 txList.forEach { tx ->
                     val accName = accList.find { it.id == tx.accountId }?.name ?: "Unknown"
                     csvContent.append("${tx.date},${tx.name},${tx.description},${tx.amount},${tx.type},${tx.category},$accName\n")
                 }
-
                 context.contentResolver.openOutputStream(uri)?.use {
                     it.write(csvContent.toString().toByteArray())
                 }
@@ -402,12 +500,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // 🗑️ CLEAR ALL DATA
     fun clearAllData() {
         viewModelScope.launch(Dispatchers.IO) {
             db.clearAllTables()
-            
-            // Clear preferences and reset state
             prefs.edit().clear().apply()
             withContext(Dispatchers.Main) {
                 _userName.value = "User"
@@ -418,8 +513,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _isBalanceVisible.value = true
                 _isBiometricEnabled.value = false
             }
-
-            // Reset categories to default after clear
             db.categoryDao().insert(Category("1", "Food", "🍔", "expense"))
             db.categoryDao().insert(Category("2", "Travel", "🚗", "expense"))
             db.categoryDao().insert(Category("3", "Shopping", "🛍️", "expense"))

@@ -88,6 +88,19 @@ fun MainScreen(viewModel: MainViewModel) {
                         indicatorColor = Color.Transparent
                     )
                 )
+                NavigationBarItem(
+                    selected = selectedTab == 4,
+                    onClick = { selectedTab = 4 },
+                    label = { Text("PLANNING", style = MaterialTheme.typography.labelSmall) },
+                    icon = { Icon(Icons.Default.CalendarMonth, contentDescription = "Planning") },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = Color(0xFFC6FF00),
+                        selectedTextColor = Color(0xFFC6FF00),
+                        unselectedIconColor = unselectedColor,
+                        unselectedTextColor = unselectedColor,
+                        indicatorColor = Color.Transparent
+                    )
+                )
             }
         }
     ) { padding ->
@@ -100,6 +113,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 1 -> StatsScreen(viewModel)
                 2 -> SearchTransactionsScreen(viewModel)
                 3 -> BudgetScreen(viewModel)
+                4 -> PlanningScreen(viewModel)
             }
         }
     }

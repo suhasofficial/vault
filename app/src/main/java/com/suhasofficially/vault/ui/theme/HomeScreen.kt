@@ -141,8 +141,8 @@ fun HomeScreen(
                         showTxDialog = true 
                     },
                     containerColor = accentColor,
-                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
-                    shape = CircleShape,
+                    contentColor = if (isDarkMode) Color.Black else Color.White,
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.padding(bottom = 16.dp, end = 8.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Add Transaction")
@@ -231,19 +231,36 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        QuickActionItem("💸", "Expense", isDarkMode, Modifier.weight(1f)) { 
+                        QuickActionItem(
+                            icon = Icons.Default.Payments,
+                            label = "Expense",
+                            iconColor = RedBalance,
+                            isDarkMode = isDarkMode,
+                            modifier = Modifier.weight(1f)
+                        ) { 
                             txTypeForDialog = "expense"
                             showTxDialog = true 
                         }
-                        QuickActionItem("💰", "Income", isDarkMode, Modifier.weight(1f)) { 
+                        QuickActionItem(
+                            icon = Icons.Default.AccountBalanceWallet,
+                            label = "Income",
+                            iconColor = LimeGreen,
+                            isDarkMode = isDarkMode,
+                            modifier = Modifier.weight(1f)
+                        ) { 
                             txTypeForDialog = "income"
                             showTxDialog = true 
                         }
-                        QuickActionItem("🔁", "Transfer", isDarkMode, Modifier.weight(1f)) { 
+                        QuickActionItem(
+                            icon = Icons.Default.SwapHoriz,
+                            label = "Transfer",
+                            iconColor = SkyBlue,
+                            isDarkMode = isDarkMode,
+                            modifier = Modifier.weight(1f)
+                        ) { 
                             txTypeForDialog = "transfer"
                             showTxDialog = true 
                         }
-                        Spacer(modifier = Modifier.weight(1f))
                     }
                     Spacer(modifier = Modifier.height(24.dp))
                 }
@@ -1232,8 +1249,13 @@ fun CategoriesManagementScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }, containerColor = accentColor) {
-                Icon(Icons.Default.Add, contentDescription = "Add Category", tint = if (accentColor.luminance() > 0.5f) Color.Black else Color.White)
+            FloatingActionButton(
+                onClick = { showAddDialog = true },
+                containerColor = accentColor,
+                contentColor = if (isDarkMode) Color.Black else Color.White,
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Add Category")
             }
         }
     ) { paddingValues ->

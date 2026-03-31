@@ -1,0 +1,26 @@
+package com.suhasofficially.vault.data.dao
+
+import androidx.room.*
+import com.suhasofficially.vault.data.model.RecurringTransaction
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface RecurringTransactionDao {
+    @Query("SELECT * FROM recurring_transactions")
+    fun getAll(): Flow<List<RecurringTransaction>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(rt: RecurringTransaction)
+
+    @Update
+    suspend fun update(rt: RecurringTransaction)
+
+    @Delete
+    suspend fun delete(rt: RecurringTransaction)
+
+    @Query("SELECT * FROM recurring_transactions WHERE id = :id")
+    suspend fun getById(id: String): RecurringTransaction?
+
+    @Query("SELECT * FROM recurring_transactions WHERE isActive = 1")
+    fun getAllActive(): Flow<List<RecurringTransaction>>
+}

@@ -1,0 +1,21 @@
+package com.suhasofficially.vault.data.model
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "recurring_transactions")
+data class RecurringTransaction(
+    @PrimaryKey val id: String,
+    val name: String,
+    val amount: Double,
+    val type: String, // income or expense
+    val category: String,
+    val accountId: String,
+    val frequency: String, // daily, weekly, monthly, yearly
+    val dayOfMonth: Int,
+    val dayOfWeek: Int,
+    val startDate: String,
+    val lastExecuted: String,
+    val isActive: Boolean,
+    val note: String = ""
+)
