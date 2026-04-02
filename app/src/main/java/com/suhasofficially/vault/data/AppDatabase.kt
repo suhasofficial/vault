@@ -16,7 +16,7 @@ import com.suhasofficially.vault.data.model.*
         SavingsGoal::class,
         Debt::class
     ],
-    version = 16
+    version = 20
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao

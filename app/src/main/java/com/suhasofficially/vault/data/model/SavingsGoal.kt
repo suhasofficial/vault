@@ -12,7 +12,7 @@ data class SavingsGoal(
     val currentAmount: Double,
     val deadline: String,
     val linkedAccountId: String,
-    val notes: String,
+    val note: String,
     val isCompleted: Boolean,
     val createdDate: String
 )

@@ -24,5 +24,6 @@ data class Transaction(
     val type: String,
     val category: String,
     val accountId: String,
-    val date: String
+    val date: String,
+    val linkedGoalId: String? = null
 )

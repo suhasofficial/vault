@@ -1,0 +1,159 @@
+package com.suhasofficially.vault.ui.theme
+
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.data.model.Account
+import com.suhasofficially.vault.data.model.SavingsGoal
+import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.viewmodel.MainViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddMoneyBottomSheet(
+    goal: SavingsGoal,
+    viewModel: MainViewModel,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val currencySymbol by viewModel.currencySymbol.collectAsState()
+    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val accentColor = Color(0xFFC6FF00)
+
+    var amount by remember { mutableStateOf("") }
+    var selectedAccountId by remember { mutableStateOf(goal.linkedAccountId) }
+    
+    val selectedAccount = accounts.find { it.id == selectedAccountId }
+    val remaining = (goal.targetAmount - goal.currentAmount).coerceAtLeast(0.0)
+    
+    val inputAmount = amount.toDoubleOrNull() ?: 0.0
+    val isInsufficient = selectedAccount != null && inputAmount > selectedAccount.balance
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = Color.Gray.copy(alpha = 0.5f)) }
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+        ) {
+            Text(
+                "Add to ${goal.name}",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (isDarkMode) Color.White else Color.Black
+            )
+            
+            Spacer(modifier = Modifier.height(24.dp))
+
+            OutlinedTextField(
+                value = amount,
+                onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it },
+                label = { Text("Amount to add") },
+                placeholder = { Text("0.00") },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                prefix = { Text(currencySymbol) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accentColor,
+                    unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f)
+                )
+            )
+            
+            Text(
+                "${formatCurrency(remaining, currencySymbol)} remaining to goal",
+                style = MaterialTheme.typography.labelSmall,
+                color = accentColor,
+                modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text("Account to deduct from", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            AccountPicker(
+                accounts = accounts,
+                selectedAccountId = selectedAccountId,
+                onAccountSelected = { selectedAccountId = it },
+                currencySymbol = currencySymbol,
+                isDarkMode = isDarkMode
+            )
+            
+            if (isInsufficient) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 8.dp)
+                ) {
+                    Icon(Icons.Default.Warning, contentDescription = null, tint = Color.Red, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        "Insufficient balance in ${selectedAccount?.name}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Red
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            Button(
+                onClick = {
+                    if (inputAmount <= 0) return@Button
+                    viewModel.addMoneyToGoal(goal, inputAmount, null, false)
+                    onDismiss()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFF0F0F0),
+                    contentColor = if (isDarkMode) Color.White else Color.Black
+                )
+            ) {
+                Text("Add Without Transaction", fontWeight = FontWeight.SemiBold)
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Button(
+                onClick = {
+                    if (inputAmount <= 0 || selectedAccountId.isEmpty()) return@Button
+                    viewModel.addMoneyToGoal(goal, inputAmount, selectedAccountId, true)
+                    onDismiss()
+                },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black),
+                enabled = !isInsufficient
+            ) {
+                Text("Add & Deduct from Account", fontWeight = FontWeight.Bold)
+            }
+            
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}

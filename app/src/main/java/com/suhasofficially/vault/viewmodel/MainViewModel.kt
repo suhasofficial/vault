@@ -22,6 +22,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.OutputStream
 import java.util.*
+import kotlin.math.pow
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -37,7 +38,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // NEW PLANNING DATA
     val bills = db.billDao().getAllBills()
     val recurringTransactions = db.recurringTransactionDao().getAll()
-    val savingsGoals = db.savingsGoalDao().getAllSavingsGoals()
+    val savingsGoals = db.savingsGoalDao().getAll()
     val debts = db.debtDao().getAllDebts()
 
     // 👤 USER PROFILE
@@ -101,6 +102,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _budgetExceededEvent = MutableSharedFlow<String>()
     val budgetExceededEvent = _budgetExceededEvent.asSharedFlow()
 
+    // 🎉 SAVINGS GOAL CELEBRATION EVENT
+    private val _goalAchievedEvent = MutableSharedFlow<SavingsGoal>()
+    val goalAchievedEvent = _goalAchievedEvent.asSharedFlow()
+
     init {
         viewModelScope.launch(Dispatchers.IO) {
             val list = categories.first()
@@ -111,6 +116,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 db.categoryDao().insert(Category("4", "Bills", "📄", "expense"))
                 db.categoryDao().insert(Category("5", "Salary", "💰", "income"))
                 db.categoryDao().insert(Category("6", "Freelance", "💻", "income"))
+                db.categoryDao().insert(Category("7", "Debt", "🤝", "expense"))
             }
         }
     }
@@ -173,8 +179,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun addTransaction(name: String, description: String, amount: Double, type: String, category: String, accountId: String, date: String) {
+    fun addTransaction(name: String, description: String, amount: Double, type: String, category: String, accountId: String, date: String, linkedGoalId: String? = null) {
         viewModelScope.launch(Dispatchers.IO) {
+            // Ensure category exists to satisfy foreign key if it's there (though Transaction doesn't have FK to Category)
+            // Wait, looking at Transaction.kt, it only has FK to Account.
+            // Let's check if the accountId exists.
+            val acc = db.accountDao().getById(accountId)
+            if (acc == null) {
+                // This might be the issue. If accountId is invalid, it fails.
+                return@launch
+            }
+
             if (type == "transfer") {
                 val parts = accountId.split("->")
                 if (parts.size == 2) {
@@ -182,17 +197,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val toId = parts[1]
                     val fromAcc = db.accountDao().getById(fromId)
                     val toAcc = db.accountDao().getById(toId)
-                    val fromTx = Transaction(id = UUID.randomUUID().toString(), name = "Transfer to ${toAcc.name}", description = description, amount = amount, type = "expense", category = "Transfer", accountId = fromId, date = date)
-                    val toTx = Transaction(id = UUID.randomUUID().toString(), name = "Transfer from ${fromAcc.name}", description = description, amount = amount, type = "income", category = "Transfer", accountId = toId, date = date)
-                    db.transactionDao().insert(fromTx)
-                    db.transactionDao().insert(toTx)
-                    db.accountDao().update(fromAcc.copy(balance = fromAcc.balance - amount))
-                    db.accountDao().update(toAcc.copy(balance = toAcc.balance + amount))
+                    if (fromAcc != null && toAcc != null) {
+                        val fromTx = Transaction(id = UUID.randomUUID().toString(), name = "Transfer to ${toAcc.name}", description = description, amount = amount, type = "expense", category = "Transfer", accountId = fromId, date = date)
+                        val toTx = Transaction(id = UUID.randomUUID().toString(), name = "Transfer from ${fromAcc.name}", description = description, amount = amount, type = "income", category = "Transfer", accountId = toId, date = date)
+                        db.transactionDao().insert(fromTx)
+                        db.transactionDao().insert(toTx)
+                        db.accountDao().update(fromAcc.copy(balance = fromAcc.balance - amount))
+                        db.accountDao().update(toAcc.copy(balance = toAcc.balance + amount))
+                    }
                 }
             } else {
-                val tx = Transaction(id = UUID.randomUUID().toString(), name = name, description = description, amount = amount, type = type, category = category, accountId = accountId, date = date)
+                val tx = Transaction(id = UUID.randomUUID().toString(), name = name, description = description, amount = amount, type = type, category = category, accountId = accountId, date = date, linkedGoalId = linkedGoalId)
                 db.transactionDao().insert(tx)
-                val acc = db.accountDao().getById(accountId) ?: return@launch
                 val updatedBalance = if (type == "income") acc.balance + amount else acc.balance - amount
                 db.accountDao().update(acc.copy(balance = updatedBalance))
 
@@ -228,6 +244,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val acc = db.accountDao().getById(tx.accountId) ?: return@launch
             val updatedBalance = if (tx.type == "income") acc.balance - tx.amount else acc.balance + tx.amount
             db.accountDao().update(acc.copy(balance = updatedBalance))
+            
+            // If linked to a goal, revert the goal's amount too
+            tx.linkedGoalId?.let { goalId ->
+                db.savingsGoalDao().getById(goalId)?.let { goal ->
+                    val newGoalAmount = (goal.currentAmount - tx.amount).coerceAtLeast(0.0)
+                    db.savingsGoalDao().update(goal.copy(currentAmount = newGoalAmount, isCompleted = newGoalAmount >= goal.targetAmount))
+                }
+            }
         }
     }
 
@@ -298,26 +322,45 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // 🎯 SAVINGS GOALS
-    fun addSavingsGoal(name: String, emoji: String, targetAmount: Double, currentAmount: Double, deadline: String, linkedAccountId: String, notes: String) {
+    fun addSavingsGoal(name: String, emoji: String, targetAmount: Double, currentAmount: Double, deadline: String, linkedAccountId: String, note: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            val goal = SavingsGoal(UUID.randomUUID().toString(), name, emoji, targetAmount, currentAmount, deadline, linkedAccountId, notes, false, System.currentTimeMillis().toString())
-            db.savingsGoalDao().insertSavingsGoal(goal)
+            val goal = SavingsGoal(UUID.randomUUID().toString(), name, emoji, targetAmount, currentAmount, deadline, linkedAccountId, note, false, System.currentTimeMillis().toString())
+            db.savingsGoalDao().insert(goal)
         }
     }
 
     fun updateSavingsGoal(goal: SavingsGoal) {
-        viewModelScope.launch(Dispatchers.IO) { db.savingsGoalDao().updateSavingsGoal(goal) }
+        viewModelScope.launch(Dispatchers.IO) { db.savingsGoalDao().update(goal) }
     }
 
     fun deleteSavingsGoal(goal: SavingsGoal) {
-        viewModelScope.launch(Dispatchers.IO) { db.savingsGoalDao().deleteSavingsGoal(goal) }
+        viewModelScope.launch(Dispatchers.IO) { db.savingsGoalDao().delete(goal) }
     }
 
-    fun addMoneyToGoal(goal: SavingsGoal, amount: Double) {
+    fun addMoneyToGoal(goal: SavingsGoal, amount: Double, deductFromAccountId: String?, addTransaction: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             val newAmount = goal.currentAmount + amount
             val isCompleted = newAmount >= goal.targetAmount
-            db.savingsGoalDao().updateSavingsGoal(goal.copy(currentAmount = newAmount, isCompleted = isCompleted))
+            val updatedGoal = goal.copy(currentAmount = newAmount, isCompleted = isCompleted)
+            
+            db.savingsGoalDao().update(updatedGoal)
+            
+            if (addTransaction && deductFromAccountId != null) {
+                addTransaction(
+                    name = "Savings — ${goal.name}",
+                    description = "Goal contribution",
+                    amount = amount,
+                    type = "expense",
+                    category = "Savings",
+                    accountId = deductFromAccountId,
+                    date = System.currentTimeMillis().toString(),
+                    linkedGoalId = goal.id
+                )
+            }
+
+            if (isCompleted && !goal.isCompleted) {
+                _goalAchievedEvent.emit(updatedGoal)
+            }
         }
     }
 
@@ -325,6 +368,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addDebt(personName: String, amount: Double, type: String, date: String, dueDate: String, description: String, accountId: String) {
         viewModelScope.launch(Dispatchers.IO) {
             val debt = Debt(UUID.randomUUID().toString(), personName, amount, type, date, dueDate, description, accountId, false, "")
+            db.debtDao().insertDebt(debt)
+        }
+    }
+    
+    fun addDebtExtended(personName: String, amount: Double, type: String, date: String, dueDate: String, description: String, accountId: String, isBank: Boolean, interestRate: Double) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val debt = Debt(UUID.randomUUID().toString(), personName, amount, type, date, dueDate, description, accountId, false, "", isBank, interestRate)
+            db.debtDao().insertDebt(debt)
+        }
+    }
+
+    fun addDebtProfessional(name: String, amt: Double, type: String, desc: String, accId: String, isBank: Boolean, interest: Double, intType: String, compFreq: String, repayFreq: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val debt = Debt(
+                id = UUID.randomUUID().toString(),
+                personName = name,
+                amount = amt,
+                type = type,
+                date = System.currentTimeMillis().toString(),
+                dueDate = "",
+                description = desc,
+                accountId = accId,
+                isSettled = false,
+                settledDate = "",
+                isBank = isBank,
+                interestRate = interest,
+                interestType = intType,
+                compoundingFrequency = compFreq,
+                repaymentFrequency = repayFreq
+            )
             db.debtDao().insertDebt(debt)
         }
     }
@@ -339,19 +412,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun settleDebt(debt: Debt, accountId: String) {
         viewModelScope.launch(Dispatchers.IO) {
+            val acc = db.accountDao().getById(accountId) ?: return@launch
+            
             val txType = if (debt.type == "lent") "income" else "expense"
             val txName = if (debt.type == "lent") "Debt Settled: ${debt.personName}" else "Debt Paid: ${debt.personName}"
             
-            addTransaction(
+            // For settlements, we use the professional calculation
+            val finalAmount = calculateProfessionalDebtTotal(debt)
+            
+            val tx = Transaction(
+                id = UUID.randomUUID().toString(),
                 name = txName,
                 description = debt.description,
-                amount = debt.amount,
+                amount = finalAmount,
                 type = txType,
                 category = "Debt",
                 accountId = accountId,
                 date = System.currentTimeMillis().toString()
             )
+            
+            db.transactionDao().insert(tx)
+            
+            val updatedBalance = if (txType == "income") acc.balance + finalAmount else acc.balance - finalAmount
+            db.accountDao().update(acc.copy(balance = updatedBalance))
+
             db.debtDao().updateDebt(debt.copy(isSettled = true, settledDate = System.currentTimeMillis().toString()))
+        }
+    }
+    
+    private fun calculateProfessionalDebtTotal(debt: Debt): Double {
+        if (debt.interestRate <= 0) return debt.amount
+        
+        val startDate = debt.date.toLongOrNull() ?: System.currentTimeMillis()
+        val days = java.util.concurrent.TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - startDate).coerceAtLeast(0)
+        val years = days.toDouble() / 365.0
+        
+        return if (debt.interestType == "simple") {
+            debt.amount * (1 + (debt.interestRate / 100.0) * years)
+        } else {
+            val n = when (debt.compoundingFrequency) {
+                "monthly" -> 12.0
+                "quarterly" -> 4.0
+                "annually" -> 1.0
+                else -> 12.0
+            }
+            debt.amount * (1 + (debt.interestRate / 100.0) / n).pow(n * years)
         }
     }
 

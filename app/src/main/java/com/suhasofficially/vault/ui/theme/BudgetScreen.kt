@@ -30,7 +30,7 @@ import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.*
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun BudgetScreen(viewModel: MainViewModel) {
     val budgets by viewModel.budgets.collectAsState(initial = emptyList())
@@ -48,6 +48,22 @@ fun BudgetScreen(viewModel: MainViewModel) {
 
     Scaffold(
         containerColor = backgroundColor,
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        "BUDGET",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accentColor,
+                        letterSpacing = 2.sp
+                    )
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = backgroundColor
+                ),
+                windowInsets = WindowInsets(top = 0.dp)
+            )
+        },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
@@ -64,11 +80,17 @@ fun BudgetScreen(viewModel: MainViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp)
         ) {
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                "Budget",
-                style = MaterialTheme.typography.headlineMedium.copy(
+                "MONTHLY LIMITS",
+                style = MaterialTheme.typography.labelSmall,
+                color = accentColor
+            )
+            Text(
+                "Track your spending",
+                style = MaterialTheme.typography.headlineSmall.copy(
                     fontWeight = FontWeight.Bold,
                     color = textColor
                 )

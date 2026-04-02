@@ -25,11 +25,17 @@ import java.util.Locale
 
 enum class PlanningFeature { MAIN, BILLS, RECURRING, GOALS, DEBT }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlanningScreen(viewModel: MainViewModel) {
+fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null) {
     var currentFeature by remember { mutableStateOf(PlanningFeature.MAIN) }
     
+    LaunchedEffect(resetFeature) {
+        currentFeature = PlanningFeature.MAIN
+    }
+
     val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val accentColor by viewModel.accentColor.collectAsState()
     
     val bills by viewModel.bills.collectAsState(initial = emptyList())
     val recurring by viewModel.recurringTransactions.collectAsState(initial = emptyList())
@@ -51,79 +57,92 @@ fun PlanningScreen(viewModel: MainViewModel) {
     Box(modifier = Modifier.fillMaxSize().background(if (isDarkMode) Color.Black else Color(0xFFF5F5F5))) {
         when (currentFeature) {
             PlanningFeature.MAIN -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    item {
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Text(
-                            "PLANNING",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFFC6FF00),
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 2.sp
+                Scaffold(
+                    containerColor = Color.Transparent,
+                    topBar = {
+                        CenterAlignedTopAppBar(
+                            title = {
+                                Text(
+                                    "PLANNING",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = accentColor,
+                                    letterSpacing = 2.sp
+                                )
+                            },
+                            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                                containerColor = Color.Transparent
+                            ),
+                            windowInsets = WindowInsets(top = 0.dp)
                         )
-                        Text(
-                            "Bills, Goals & More",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = if (isDarkMode) Color.White else Color.Black,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(32.dp))
                     }
+                ) { padding ->
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(padding)
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        item {
+                            Text(
+                                "Bills, Goals & More",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = if (isDarkMode) Color.White else Color.Black,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(32.dp))
+                        }
 
-                    item {
-                        PlanningCard(
-                            icon = "🔔",
-                            title = "Bills & Reminders",
-                            subtitle = "Never miss a due date",
-                            badgeText = "$upcomingBillsCount active",
-                            accentColor = Color(0xFFC6FF00),
-                            isDarkMode = isDarkMode,
-                            onClick = { currentFeature = PlanningFeature.BILLS }
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
+                        item {
+                            PlanningCard(
+                                icon = "🔔",
+                                title = "Bills & Reminders",
+                                subtitle = "Never miss a due date",
+                                badgeText = "$upcomingBillsCount active",
+                                accentColor = accentColor,
+                                isDarkMode = isDarkMode,
+                                onClick = { currentFeature = PlanningFeature.BILLS }
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
 
-                    item {
-                        PlanningCard(
-                            icon = "🔄",
-                            title = "Recurring Transactions",
-                            subtitle = "Auto add repeating transactions",
-                            badgeText = "$activeRecurringCount active",
-                            accentColor = Color(0xFFC6FF00),
-                            isDarkMode = isDarkMode,
-                            onClick = { currentFeature = PlanningFeature.RECURRING }
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
+                        item {
+                            PlanningCard(
+                                icon = "🔄",
+                                title = "Recurring Transactions",
+                                subtitle = "Auto add repeating transactions",
+                                badgeText = "$activeRecurringCount active",
+                                accentColor = accentColor,
+                                isDarkMode = isDarkMode,
+                                onClick = { currentFeature = PlanningFeature.RECURRING }
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
 
-                    item {
-                        PlanningCard(
-                            icon = "🎯",
-                            title = "Savings Goals",
-                            subtitle = "Track your financial targets",
-                            badgeText = "$activeGoalsCount active",
-                            accentColor = Color(0xFFC6FF00),
-                            isDarkMode = isDarkMode,
-                            onClick = { currentFeature = PlanningFeature.GOALS }
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
+                        item {
+                            PlanningCard(
+                                icon = "🎯",
+                                title = "Savings Goals",
+                                subtitle = "Track your financial targets",
+                                badgeText = "$activeGoalsCount active",
+                                accentColor = accentColor,
+                                isDarkMode = isDarkMode,
+                                onClick = { currentFeature = PlanningFeature.GOALS }
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
 
-                    item {
-                        PlanningCard(
-                            icon = "🤝",
-                            title = "Debt Tracker",
-                            subtitle = "Track money lent and borrowed",
-                            badgeText = "$currencySymbol${String.format(Locale.getDefault(), "%.0f", Math.abs(totalDebtAmount))}",
-                            accentColor = Color(0xFFC6FF00),
-                            isDarkMode = isDarkMode,
-                            onClick = { currentFeature = PlanningFeature.DEBT }
-                        )
-                        Spacer(modifier = Modifier.height(32.dp))
+                        item {
+                            PlanningCard(
+                                icon = "🤝",
+                                title = "Debt Tracker",
+                                subtitle = "Track money lent and borrowed",
+                                badgeText = "$currencySymbol${String.format(Locale.getDefault(), "%.0f", Math.abs(totalDebtAmount))}",
+                                accentColor = accentColor,
+                                isDarkMode = isDarkMode,
+                                onClick = { currentFeature = PlanningFeature.DEBT }
+                            )
+                            Spacer(modifier = Modifier.height(32.dp))
+                        }
                     }
                 }
             }
@@ -134,22 +153,10 @@ fun PlanningScreen(viewModel: MainViewModel) {
                 RecurringScreen(viewModel, onBack = { currentFeature = PlanningFeature.MAIN })
             }
             PlanningFeature.GOALS -> {
-                // To be implemented in Step 4
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Goals Screen (Coming in Step 4)", color = if (isDarkMode) Color.White else Color.Black)
-                    Button(onClick = { currentFeature = PlanningFeature.MAIN }, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp)) {
-                        Text("Back")
-                    }
-                }
+                GoalsScreen(viewModel, onBack = { currentFeature = PlanningFeature.MAIN })
             }
             PlanningFeature.DEBT -> {
-                // To be implemented in Step 4
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Debt Screen (Coming in Step 4)", color = if (isDarkMode) Color.White else Color.Black)
-                    Button(onClick = { currentFeature = PlanningFeature.MAIN }, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp)) {
-                        Text("Back")
-                    }
-                }
+                DebtScreen(viewModel, onBack = { currentFeature = PlanningFeature.MAIN })
             }
         }
     }
