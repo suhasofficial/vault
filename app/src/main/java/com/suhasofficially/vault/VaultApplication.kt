@@ -13,6 +13,7 @@ class VaultApplication : Application() {
             "vault_db"
         )
             .addMigrations(AppDatabase.MIGRATION_21_22, AppDatabase.MIGRATION_22_23)
+            .fallbackToDestructiveMigration(true)
             .build()
     }
 }

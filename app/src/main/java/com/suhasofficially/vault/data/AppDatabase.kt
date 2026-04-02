@@ -19,7 +19,7 @@ import com.suhasofficially.vault.data.model.*
         Debt::class,
         Loan::class
     ],
-    version = 23
+    version = 25
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao
