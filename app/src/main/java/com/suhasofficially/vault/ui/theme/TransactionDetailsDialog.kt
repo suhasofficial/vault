@@ -41,7 +41,7 @@ fun TransactionDetailsDialog(
     onEdit: (Transaction) -> Unit,
     onCopy: (Transaction) -> Unit
 ) {
-    val dateSdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    val dateSdf = SimpleDateFormat("dd MMM, yyyy", Locale.getDefault())
     val date = try {
         dateSdf.format(Date(transaction.date.toLong()))
     } catch (e: Exception) {

@@ -11,6 +11,7 @@ import com.suhasofficially.vault.data.AppDatabase
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -40,6 +41,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val recurringTransactions = db.recurringTransactionDao().getAll()
     val savingsGoals = db.savingsGoalDao().getAll()
     val debts = db.debtDao().getAllDebts()
+    val loans = db.loanDao().getAll()
 
     // 👤 USER PROFILE
     private val _userName = MutableStateFlow(prefs.getString("user_name", "User") ?: "User")
@@ -179,16 +181,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun addTransaction(name: String, description: String, amount: Double, type: String, category: String, accountId: String, date: String, linkedGoalId: String? = null) {
+    fun addTransaction(name: String, description: String, amount: Double, type: String, category: String, accountId: String, date: String, linkedGoalId: String? = null, loanId: String? = null, debtId: String? = null) {
         viewModelScope.launch(Dispatchers.IO) {
-            // Ensure category exists to satisfy foreign key if it's there (though Transaction doesn't have FK to Category)
-            // Wait, looking at Transaction.kt, it only has FK to Account.
-            // Let's check if the accountId exists.
-            val acc = db.accountDao().getById(accountId)
-            if (acc == null) {
-                // This might be the issue. If accountId is invalid, it fails.
-                return@launch
-            }
+            val acc = db.accountDao().getById(accountId) ?: return@launch
 
             if (type == "transfer") {
                 val parts = accountId.split("->")
@@ -207,7 +202,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             } else {
-                val tx = Transaction(id = UUID.randomUUID().toString(), name = name, description = description, amount = amount, type = type, category = category, accountId = accountId, date = date, linkedGoalId = linkedGoalId)
+                val tx = Transaction(id = UUID.randomUUID().toString(), name = name, description = description, amount = amount, type = type, category = category, accountId = accountId, date = date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId)
                 db.transactionDao().insert(tx)
                 val updatedBalance = if (type == "income") acc.balance + amount else acc.balance - amount
                 db.accountDao().update(acc.copy(balance = updatedBalance))
@@ -219,6 +214,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         if (categorySpent > budget.limit) {
                             _budgetExceededEvent.emit(category)
                         }
+                    }
+                }
+                
+                // Update debt record
+                debtId?.let { id ->
+                    db.debtDao().getDebtById(id)?.let { debt ->
+                        val newPaidAmount = debt.paidAmount + amount
+                        val newRemainingAmount = (debt.remainingAmount - amount).coerceAtLeast(0.0)
+                        val isFullyPaid = newRemainingAmount <= 0
+                        db.debtDao().updateDebt(debt.copy(
+                            paidAmount = newPaidAmount,
+                            remainingAmount = newRemainingAmount,
+                            isSettled = isFullyPaid,
+                            settledDate = if (isFullyPaid) System.currentTimeMillis().toString() else debt.settledDate
+                        ))
+                    }
+                }
+
+                // Update loan record
+                loanId?.let { id ->
+                    db.loanDao().getById(id)?.let { loan ->
+                        val newRemaining = (loan.remainingAmount - amount).coerceAtLeast(0.0)
+                        db.loanDao().update(loan.copy(
+                            remainingAmount = newRemaining,
+                            isActive = newRemaining > 0
+                        ))
                     }
                 }
             }
@@ -245,7 +266,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val updatedBalance = if (tx.type == "income") acc.balance - tx.amount else acc.balance + tx.amount
             db.accountDao().update(acc.copy(balance = updatedBalance))
             
-            // If linked to a goal, revert the goal's amount too
             tx.linkedGoalId?.let { goalId ->
                 db.savingsGoalDao().getById(goalId)?.let { goal ->
                     val newGoalAmount = (goal.currentAmount - tx.amount).coerceAtLeast(0.0)
@@ -253,6 +273,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+    fun getTransactionsForDebt(debtId: String): Flow<List<Transaction>> {
+        return db.transactionDao().getByDebtId(debtId)
     }
 
     // --- NEW PLANNING METHODS ---
@@ -367,14 +391,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // 🤝 DEBT TRACKER
     fun addDebt(personName: String, amount: Double, type: String, date: String, dueDate: String, description: String, accountId: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            val debt = Debt(UUID.randomUUID().toString(), personName, amount, type, date, dueDate, description, accountId, false, "")
+            val debt = Debt(UUID.randomUUID().toString(), personName, amount, type, date, dueDate, description, accountId, false, "", false, 0.0, "simple", "monthly", "none", amount, 0.0, amount, "")
             db.debtDao().insertDebt(debt)
         }
     }
     
     fun addDebtExtended(personName: String, amount: Double, type: String, date: String, dueDate: String, description: String, accountId: String, isBank: Boolean, interestRate: Double) {
         viewModelScope.launch(Dispatchers.IO) {
-            val debt = Debt(UUID.randomUUID().toString(), personName, amount, type, date, dueDate, description, accountId, false, "", isBank, interestRate)
+            val debt = Debt(UUID.randomUUID().toString(), personName, amount, type, date, dueDate, description, accountId, false, "", isBank, interestRate, principalAmount = amount, remainingAmount = amount)
             db.debtDao().insertDebt(debt)
         }
     }
@@ -396,7 +420,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 interestRate = interest,
                 interestType = intType,
                 compoundingFrequency = compFreq,
-                repaymentFrequency = repayFreq
+                repaymentFrequency = repayFreq,
+                principalAmount = amt,
+                remainingAmount = amt
             )
             db.debtDao().insertDebt(debt)
         }
@@ -410,33 +436,63 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { db.debtDao().deleteDebt(debt) }
     }
 
-    fun settleDebt(debt: Debt, accountId: String) {
+    fun addDebtPayment(debt: Debt, amount: Double, accountId: String, note: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            val acc = db.accountDao().getById(accountId) ?: return@launch
+            val newPaidAmount = debt.paidAmount + amount
+            val newRemainingAmount = (debt.remainingAmount - amount).coerceAtLeast(0.0)
+            val isFullyPaid = newRemainingAmount <= 0
+            
+            val updatedDebt = debt.copy(
+                paidAmount = newPaidAmount,
+                remainingAmount = newRemainingAmount,
+                isSettled = isFullyPaid,
+                settledDate = if (isFullyPaid) System.currentTimeMillis().toString() else debt.settledDate,
+                notes = if (note.isNotEmpty()) "${debt.notes}\n$note".trim() else debt.notes
+            )
+            
+            db.debtDao().updateDebt(updatedDebt)
             
             val txType = if (debt.type == "lent") "income" else "expense"
-            val txName = if (debt.type == "lent") "Debt Settled: ${debt.personName}" else "Debt Paid: ${debt.personName}"
+            val txName = if (debt.type == "lent") "Debt Payment: ${debt.personName}" else "Debt Payment to: ${debt.personName}"
             
-            // For settlements, we use the professional calculation
-            val finalAmount = calculateProfessionalDebtTotal(debt)
-            
-            val tx = Transaction(
-                id = UUID.randomUUID().toString(),
+            addTransaction(
                 name = txName,
-                description = debt.description,
-                amount = finalAmount,
+                description = "Payment for debt ID: ${debt.id}. $note",
+                amount = amount,
                 type = txType,
                 category = "Debt",
                 accountId = accountId,
-                date = System.currentTimeMillis().toString()
+                date = System.currentTimeMillis().toString(),
+                debtId = debt.id
             )
-            
-            db.transactionDao().insert(tx)
-            
-            val updatedBalance = if (txType == "income") acc.balance + finalAmount else acc.balance - finalAmount
-            db.accountDao().update(acc.copy(balance = updatedBalance))
+        }
+    }
 
-            db.debtDao().updateDebt(debt.copy(isSettled = true, settledDate = System.currentTimeMillis().toString()))
+    fun settleDebt(debt: Debt, addTransaction: Boolean, accountId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val updatedDebt = debt.copy(
+                isSettled = true,
+                settledDate = System.currentTimeMillis().toString(),
+                remainingAmount = 0.0,
+                paidAmount = debt.amount // Mark full principal as paid
+            )
+            db.debtDao().updateDebt(updatedDebt)
+
+            if (addTransaction) {
+                val txType = if (debt.type == "lent") "income" else "expense"
+                val txName = if (debt.type == "lent") "Debt Settled: ${debt.personName}" else "Debt Paid: ${debt.personName}"
+                
+                addTransaction(
+                    name = txName,
+                    description = "Full settlement for debt: ${debt.personName}",
+                    amount = debt.remainingAmount, // Settle the current remaining balance
+                    type = txType,
+                    category = "Debt",
+                    accountId = accountId,
+                    date = System.currentTimeMillis().toString(),
+                    debtId = debt.id
+                )
+            }
         }
     }
     
@@ -457,6 +513,39 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 else -> 12.0
             }
             debt.amount * (1 + (debt.interestRate / 100.0) / n).pow(n * years)
+        }
+    }
+
+    // 🏦 LOANS
+    fun addLoan(name: String, bank: String, total: Double, remaining: Double, emi: Double, rate: Double, start: String, end: String, day: Int, type: String, accId: String, note: String, reminder: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val loan = Loan(UUID.randomUUID().toString(), name, bank, total, remaining, emi, rate, start, end, day, type, accId, true, note)
+            db.loanDao().insert(loan)
+        }
+    }
+
+    fun updateLoan(loan: Loan) {
+        viewModelScope.launch(Dispatchers.IO) { db.loanDao().update(loan) }
+    }
+
+    fun deleteLoan(loan: Loan) {
+        viewModelScope.launch(Dispatchers.IO) { db.loanDao().delete(loan) }
+    }
+
+    fun recordLoanPayment(loan: Loan, amount: Double, accountId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            addTransaction(
+                name = "Loan EMI: ${loan.name}",
+                description = "Repayment for ${loan.bankName}",
+                amount = amount,
+                type = "expense",
+                category = "Debt",
+                accountId = accountId,
+                date = System.currentTimeMillis().toString(),
+                loanId = loan.id
+            )
+            val newRemaining = (loan.remainingAmount - amount).coerceAtLeast(0.0)
+            db.loanDao().update(loan.copy(remainingAmount = newRemaining, isActive = newRemaining > 0))
         }
     }
 

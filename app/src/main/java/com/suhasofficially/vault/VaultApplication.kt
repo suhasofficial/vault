@@ -4,16 +4,15 @@ import android.app.Application
 import androidx.room.Room
 import com.suhasofficially.vault.data.AppDatabase
 
-class VaultApplication : Application() { // FIXED
+class VaultApplication : Application() {
 
-    // FIXED: Moved database instantiation to Application class to follow singleton pattern
     val database: AppDatabase by lazy {
         Room.databaseBuilder(
             this,
             AppDatabase::class.java,
             "vault_db"
         )
-            .fallbackToDestructiveMigration()
+            .addMigrations(AppDatabase.MIGRATION_21_22, AppDatabase.MIGRATION_22_23)
             .build()
     }
 }

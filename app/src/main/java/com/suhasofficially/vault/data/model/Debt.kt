@@ -19,5 +19,10 @@ data class Debt(
     val interestRate: Double = 0.0, // Annual percentage
     val interestType: String = "simple", // "simple" or "compound"
     val compoundingFrequency: String = "monthly", // "monthly", "quarterly", "annually"
-    val repaymentFrequency: String = "none" // "weekly", "monthly", "quarterly", "none"
+    val repaymentFrequency: String = "none", // "weekly", "monthly", "quarterly", "none"
+    // New fields
+    val principalAmount: Double = 0.0,
+    val paidAmount: Double = 0.0,
+    val remainingAmount: Double = 0.0,
+    val notes: String = ""
 )

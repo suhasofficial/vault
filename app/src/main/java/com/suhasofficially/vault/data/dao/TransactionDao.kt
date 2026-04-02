@@ -29,4 +29,7 @@ interface TransactionDao {
 
     @Query("DELETE FROM `Transaction` WHERE accountId = :accountId")
     suspend fun deleteByAccountId(accountId: String)
+
+    @Query("SELECT * FROM `Transaction` WHERE debtId = :debtId ORDER BY date DESC")
+    fun getByDebtId(debtId: String?): Flow<List<com.suhasofficially.vault.data.model.Transaction>>
 }

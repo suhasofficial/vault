@@ -1,0 +1,622 @@
+package com.suhasofficially.vault.ui.theme
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Notes
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.data.model.Account
+import com.suhasofficially.vault.data.model.Debt
+import com.suhasofficially.vault.data.model.Transaction
+import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.text.SimpleDateFormat
+import java.util.*
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DebtDetailScreen(
+    debtId: String,
+    viewModel: MainViewModel,
+    onBack: () -> Unit,
+    onEdit: (String) -> Unit
+) {
+    val debts by viewModel.debts.collectAsState(initial = emptyList())
+    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val debt = debts.find { it.id == debtId } ?: return
+    val payments by viewModel.getTransactionsForDebt(debt.id).collectAsState(initial = emptyList())
+    
+    val currencySymbol by viewModel.currencySymbol.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val accentColor = Color(0xFFC6FF00)
+
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var showSettleDialog by remember { mutableStateOf(false) }
+    var showAddPaymentDialog by remember { mutableStateOf(false) }
+
+    // Progress Calculation & Animation
+    val targetProgress = if (debt.principalAmount > 0) (debt.paidAmount / debt.principalAmount).toFloat().coerceIn(0f, 1f) else 0f
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = tween(durationMillis = 1000),
+        label = "debtProgress"
+    )
+
+    Scaffold(
+        containerColor = if (isDarkMode) Color.Black else Color(0xFFF8F9FA),
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showDeleteDialog = true }) {
+                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { onEdit(debt.id) },
+                containerColor = accentColor,
+                contentColor = Color.Black,
+                shape = RoundedCornerShape(16.dp),
+                icon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                text = { Text("Edit", fontWeight = FontWeight.Bold) }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(100.dp)
+                        .clip(CircleShape)
+                        .background(accentColor.copy(alpha = 0.1f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        debt.personName.take(1).uppercase(),
+                        fontSize = 40.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = accentColor
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    debt.personName,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isDarkMode) Color.White else Color.Black
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        color = (if (debt.type == "lent") Color(0xFF4CAF50) else Color.Red).copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            if (debt.type == "lent") "Lending" else "Borrowing",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (debt.type == "lent") Color(0xFF4CAF50) else Color.Red,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    DetailDaysBadge(debt.dueDate, isDarkMode)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Column {
+                Text(
+                    if (debt.type == "lent") "Total Amount Lent" else "Total Amount Borrowed",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.Gray
+                )
+                Text(
+                    formatCurrency(debt.principalAmount, currencySymbol),
+                    fontSize = 42.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (isDarkMode) Color.White else Color.Black
+                )
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            DetailCard(
+                title = "Repayment Progress",
+                isDarkMode = isDarkMode
+            ) {
+                Column {
+                    LinearProgressIndicator(
+                        progress = { animatedProgress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(14.dp)
+                            .clip(CircleShape),
+                        color = if (animatedProgress >= 1f) Color(0xFF4CAF50) else accentColor,
+                        trackColor = if (isDarkMode) Color.DarkGray else Color(0xFFEEEEEE)
+                    )
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        ProgressStat(label = "Paid", value = formatCurrency(debt.paidAmount, currencySymbol), color = if (isDarkMode) Color.White else Color.Black)
+                        ProgressStat(label = "Amount", value = formatCurrency(debt.remainingAmount, currencySymbol), color = Color.Red)
+                        ProgressStat(label = "Total", value = formatCurrency(debt.principalAmount, currencySymbol), color = if (isDarkMode) Color.White else Color.Black)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            DetailCard(
+                title = "Loan Details",
+                isDarkMode = isDarkMode
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    DetailRow(
+                        icon = if (debt.isBank) Icons.Default.AccountBalance else Icons.Default.Person,
+                        label = if (debt.type == "lent") "Lent to" else "Borrowed from",
+                        value = debt.personName
+                    )
+                    DetailRow(
+                        icon = Icons.Default.CalendarToday,
+                        label = "Start date",
+                        value = formatDateDetailed(debt.date)
+                    )
+                    if (debt.dueDate.isNotEmpty()) {
+                        DetailRow(
+                            icon = Icons.Default.Event,
+                            label = "End date",
+                            value = formatDateDetailed(debt.dueDate)
+                        )
+                    }
+                    DetailRow(
+                        icon = Icons.AutoMirrored.Filled.TrendingUp,
+                        label = "Interest",
+                        value = "${debt.interestRate}% p.a. ${debt.interestType.uppercase()}"
+                    )
+                    DetailRow(
+                        icon = Icons.Default.Update,
+                        label = "Frequency",
+                        value = debt.repaymentFrequency.replaceFirstChar { it.uppercase() }
+                    )
+                    if (debt.description.isNotEmpty()) {
+                        DetailRow(
+                            icon = Icons.AutoMirrored.Filled.Notes,
+                            label = "Notes",
+                            value = debt.description
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            if (!debt.isSettled) {
+                Button(
+                    onClick = { showSettleDialog = true },
+                    modifier = Modifier.fillMaxWidth().height(60.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black)
+                ) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(24.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text("Mark as Settled", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                }
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFF4CAF50).copy(alpha = 0.1f),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, Color(0xFF4CAF50).copy(alpha = 0.3f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(Icons.Default.Verified, contentDescription = null, tint = Color(0xFF4CAF50))
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text("This debt is settled", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Payment History",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isDarkMode) Color.White else Color.Black
+                )
+                if (!debt.isSettled) {
+                    Button(
+                        onClick = { showAddPaymentDialog = true },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = accentColor.copy(alpha = 0.1f), contentColor = accentColor),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Add Payment", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            if (payments.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("No payments recorded yet", color = Color.Gray, fontWeight = FontWeight.Medium)
+                        Text(
+                            "Use Add Payment or link a transaction to this debt",
+                            color = Color.Gray.copy(alpha = 0.6f),
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                }
+            } else {
+                payments.forEach { tx ->
+                    val account = accounts.find { it.id == tx.accountId }
+                    PaymentHistoryItem(tx, account?.name ?: "Unknown Account", currencySymbol, isDarkMode, accentColor)
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+        }
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Delete Loan") },
+            text = { Text("Are you sure you want to delete this loan record? This action cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteDebt(debt)
+                        showDeleteDialog = false
+                        onBack()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)
+                ) { Text("DELETE", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) { Text("CANCEL") }
+            },
+            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+        )
+    }
+
+    if (showSettleDialog) {
+        var selectedAccId by remember { mutableStateOf(accounts.firstOrNull()?.id ?: "") }
+        AlertDialog(
+            onDismissRequest = { showSettleDialog = false },
+            title = { Text("Settle Debt") },
+            text = {
+                Column {
+                    Text("This will settle the remaining balance of ${formatCurrency(debt.remainingAmount, currencySymbol)}. Select account to ${if(debt.type == "lent") "receive" else "pay"} funds:")
+                    Spacer(modifier = Modifier.height(16.dp))
+                    accounts.forEach { acc ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { selectedAccId = acc.id }.padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = selectedAccId == acc.id, onClick = { selectedAccId = acc.id })
+                            Text("${acc.icon} ${acc.name}", modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { 
+                    viewModel.settleDebt(debt, true, selectedAccId)
+                    showSettleDialog = false
+                }) { Text("SETTLE", color = accentColor, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSettleDialog = false }) { Text("CANCEL") }
+            },
+            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+        )
+    }
+
+    if (showAddPaymentDialog) {
+        var amount by remember { mutableStateOf("") }
+        var note by remember { mutableStateOf("") }
+        var selectedAccId by remember { mutableStateOf(accounts.firstOrNull()?.id ?: "") }
+        
+        AlertDialog(
+            onDismissRequest = { showAddPaymentDialog = false },
+            title = { Text("Add Payment") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = amount,
+                        onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it },
+                        label = { Text("Amount") },
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it },
+                        label = { Text("Note (Optional)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("Select Account:", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                    accounts.forEach { acc ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { selectedAccId = acc.id }.padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = selectedAccId == acc.id, onClick = { selectedAccId = acc.id })
+                            Text("${acc.icon} ${acc.name}", modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val amt = amount.toDoubleOrNull() ?: 0.0
+                        if (amt > 0) {
+                            viewModel.addDebtPayment(debt, amt, selectedAccId, note)
+                            showAddPaymentDialog = false
+                        }
+                    }
+                ) { Text("ADD", color = accentColor, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddPaymentDialog = false }) { Text("CANCEL") }
+            },
+            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+        )
+    }
+}
+
+@Composable
+fun PaymentHistoryItem(tx: Transaction, accountName: String, currencySymbol: String, isDarkMode: Boolean, accentColor: Color) {
+    val timeSdf = SimpleDateFormat("HH:mm", Locale.getDefault())
+    val dateSdf = SimpleDateFormat("dd MMM, yyyy", Locale.getDefault())
+    val formattedTime = try { timeSdf.format(Date(tx.date.toLong())) } catch (e: Exception) { "" }
+    val formattedDate = try { dateSdf.format(Date(tx.date.toLong())) } catch (e: Exception) { tx.date }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(vertical = 12.dp).fillMaxWidth(),
+            verticalAlignment = Alignment.Top
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF0F0F0)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(if (tx.type == "income") "💰" else "💸", fontSize = 20.sp)
+            }
+            
+            Spacer(modifier = Modifier.width(16.dp))
+            
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        tx.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isDarkMode) Color.White else Color.Black,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "${if (tx.type == "income") "+" else "-"}${formatCurrency(tx.amount, currencySymbol)}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (tx.type == "income") Color(0xFF4CAF50) else Color.Red
+                    )
+                }
+                
+                Text(
+                    "$formattedTime • $formattedDate • $accountName",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(vertical = 2.dp)
+                )
+                
+                Spacer(modifier = Modifier.height(4.dp))
+                
+                Surface(
+                    color = accentColor.copy(alpha = 0.15f),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        "Debt Payment",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accentColor,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DetailDaysBadge(dueDate: String, isDarkMode: Boolean) {
+    if (dueDate.isEmpty()) return
+
+    val daysLeft = try {
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val date = sdf.parse(dueDate)
+        val now = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.time
+        
+        val diff = (date?.time ?: 0L) - now.time
+        (diff / (1000 * 60 * 60 * 24)).toInt()
+    } catch (e: Exception) {
+        0
+    }
+    
+    val color = when {
+        daysLeft < 0 -> Color.Red
+        daysLeft <= 7 -> Color(0xFFFFA000)
+        else -> Color.Gray
+    }
+
+    val text = when {
+        daysLeft < 0 -> "Overdue by ${-daysLeft} days"
+        daysLeft == 0 -> "Due today"
+        else -> "$daysLeft days left"
+    }
+
+    Surface(
+        color = color.copy(alpha = 0.15f),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Text(
+            text,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+fun DetailCard(title: String, isDarkMode: Boolean, content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF111111) else Color.White),
+        shape = RoundedCornerShape(24.dp)
+    ) {
+        Column(modifier = Modifier.padding(24.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (isDarkMode) Color.White else Color.Black
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+fun ProgressStat(label: String, value: String, color: Color) {
+    ProgressStat(label, AnnotatedString(value), color)
+}
+
+@Composable
+fun ProgressStat(label: String, value: AnnotatedString, color: Color) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+        Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = color)
+    }
+}
+
+@Composable
+fun DetailRow(icon: ImageVector, label: String, value: String) {
+    DetailRow(icon, label, AnnotatedString(value))
+}
+
+@Composable
+fun DetailRow(icon: ImageVector, label: String, value: AnnotatedString) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.Gray.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = Color.Gray)
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        Column {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+            Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+private fun formatDateDetailed(dateString: String): String {
+    return try {
+        // Try millis first
+        val date = if (dateString.toLongOrNull() != null) {
+            Date(dateString.toLong())
+        } else {
+            SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).parse(dateString)
+        }
+        SimpleDateFormat("MMMM dd, yyyy", Locale.getDefault()).format(date!!)
+    } catch (e: Exception) {
+        dateString
+    }
+}

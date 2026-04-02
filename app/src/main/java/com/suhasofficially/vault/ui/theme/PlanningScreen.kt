@@ -20,16 +20,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.data.model.Debt
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.Locale
 
-enum class PlanningFeature { MAIN, BILLS, RECURRING, GOALS, DEBT }
+enum class PlanningFeature { MAIN, BILLS, RECURRING, GOALS, DEBT, DEBT_DETAIL }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null) {
     var currentFeature by remember { mutableStateOf(PlanningFeature.MAIN) }
+    var selectedDebtId by remember { mutableStateOf<String?>(null) }
     
+    // Debt Editing State
+    var showAddDebtSheet by remember { mutableStateOf(false) }
+    var editingDebt by remember { mutableStateOf<Debt?>(null) }
+
     LaunchedEffect(resetFeature) {
         currentFeature = PlanningFeature.MAIN
     }
@@ -41,17 +47,19 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
     val recurring by viewModel.recurringTransactions.collectAsState(initial = emptyList())
     val goals by viewModel.savingsGoals.collectAsState(initial = emptyList())
     val debts by viewModel.debts.collectAsState(initial = emptyList())
+    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
 
     val upcomingBillsCount = bills.filter { it.isActive }.size
     val activeRecurringCount = recurring.filter { it.isActive }.size
     val activeGoalsCount = goals.filter { !it.isCompleted }.size
-    val totalDebtAmount = debts.filter { !it.isSettled }.sumOf { 
-        if (it.type == "lent") it.amount else -it.amount 
-    }
+    
+    val totalLent = debts.filter { !it.isSettled && it.type == "lent" }.sumOf { calculateCurrentDebtTotal(it) }
+    val totalBorrowed = debts.filter { !it.isSettled && it.type == "borrowed" }.sumOf { calculateCurrentDebtTotal(it) }
+    val netDebt = totalLent - totalBorrowed
 
     BackHandler(enabled = currentFeature != PlanningFeature.MAIN) {
-        currentFeature = PlanningFeature.MAIN
+        currentFeature = if (currentFeature == PlanningFeature.DEBT_DETAIL) PlanningFeature.DEBT else PlanningFeature.MAIN
     }
 
     Box(modifier = Modifier.fillMaxSize().background(if (isDarkMode) Color.Black else Color(0xFFF5F5F5))) {
@@ -135,8 +143,8 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                             PlanningCard(
                                 icon = "🤝",
                                 title = "Debt Tracker",
-                                subtitle = "Track money lent and borrowed",
-                                badgeText = "$currencySymbol${String.format(Locale.getDefault(), "%.0f", Math.abs(totalDebtAmount))}",
+                                subtitle = if (netDebt >= 0) "They owe you $currencySymbol${String.format(Locale.getDefault(), "%.0f", netDebt)}" else "You owe $currencySymbol${String.format(Locale.getDefault(), "%.0f", -netDebt)}",
+                                badgeText = "$currencySymbol${String.format(Locale.getDefault(), "%.0f", totalLent + totalBorrowed)} outstanding",
                                 accentColor = accentColor,
                                 isDarkMode = isDarkMode,
                                 onClick = { currentFeature = PlanningFeature.DEBT }
@@ -156,8 +164,62 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                 GoalsScreen(viewModel, onBack = { currentFeature = PlanningFeature.MAIN })
             }
             PlanningFeature.DEBT -> {
-                DebtScreen(viewModel, onBack = { currentFeature = PlanningFeature.MAIN })
+                DebtScreen(
+                    viewModel = viewModel, 
+                    onBack = { currentFeature = PlanningFeature.MAIN },
+                    onNavigateToDetail = { id -> 
+                        selectedDebtId = id
+                        currentFeature = PlanningFeature.DEBT_DETAIL
+                    }
+                )
             }
+            PlanningFeature.DEBT_DETAIL -> {
+                selectedDebtId?.let { id ->
+                    DebtDetailScreen(
+                        debtId = id,
+                        viewModel = viewModel,
+                        onBack = { currentFeature = PlanningFeature.DEBT },
+                        onEdit = { debtId -> 
+                            editingDebt = debts.find { it.id == debtId }
+                            showAddDebtSheet = true
+                        }
+                    )
+                }
+            }
+        }
+
+        if (showAddDebtSheet) {
+            AddDebtSheet(
+                editingDebt = editingDebt,
+                accounts = accounts,
+                currencySymbol = currencySymbol,
+                isDarkMode = isDarkMode,
+                accentColor = accentColor,
+                onDismiss = { 
+                    showAddDebtSheet = false
+                    editingDebt = null
+                },
+                onSave = { name, amt, type, desc, accId, isBank, interest, intType, compFreq, repayFreq ->
+                    if (editingDebt != null) {
+                        viewModel.updateDebt(editingDebt!!.copy(
+                            personName = name,
+                            amount = amt,
+                            type = type,
+                            description = desc,
+                            accountId = accId,
+                            isBank = isBank,
+                            interestRate = interest,
+                            interestType = intType,
+                            compoundingFrequency = compFreq,
+                            repaymentFrequency = repayFreq
+                        ))
+                    } else {
+                        viewModel.addDebtProfessional(name, amt, type, desc, accId, isBank, interest, intType, compFreq, repayFreq)
+                    }
+                    showAddDebtSheet = false
+                    editingDebt = null
+                }
+            )
         }
     }
 }

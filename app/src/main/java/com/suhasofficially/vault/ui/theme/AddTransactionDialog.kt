@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,33 +10,33 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.UnfoldMore
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.suhasofficially.vault.data.model.Account
+import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.data.model.Category
-import com.suhasofficially.vault.data.model.Transaction
 import com.suhasofficially.vault.ui.theme.Black
-import com.suhasofficially.vault.ui.theme.DarkGrey
 import com.suhasofficially.vault.ui.theme.LimeGreen
+import com.suhasofficially.vault.ui.theme.RedBalance
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -47,30 +49,42 @@ fun AddTransactionDialog(
     initialType: String = "expense",
     transaction: Transaction? = null,
     onDismiss: () -> Unit,
-    onAdd: (String, String, Double, String, String, String, String) -> Unit
+    onAdd: (String, String, Double, String, String, String, String, String?, String?) -> Unit
 ) {
     var name by remember { mutableStateOf(transaction?.name ?: "") }
     var description by remember { mutableStateOf(transaction?.description ?: "") }
     var amount by remember { mutableStateOf(transaction?.amount?.toString() ?: "") }
     var type by remember { mutableStateOf(transaction?.type ?: initialType) }
     
-    val dateTimeSdf = SimpleDateFormat("dd / MM / yyyy  HH:mm", Locale.getDefault())
+    val dateTimeSdf = SimpleDateFormat("dd / MM / yyyy", Locale.getDefault())
+    val timeSdf = SimpleDateFormat("HH:mm", Locale.getDefault())
     var dateMillis by remember { mutableStateOf(transaction?.date?.toLongOrNull() ?: System.currentTimeMillis()) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showCalculator by remember { mutableStateOf(false) }
 
     val categories by viewModel.categories.collectAsState(initial = emptyList())
-    val filteredCategories = categories.filter { it.type == type }
+    // Remove "Debt" and "Loan" from categories if they exist
+    val filteredCategories = categories.filter { it.type == type && it.name != "Debt" && it.name != "Loan" }
     var selectedCategory by remember { mutableStateOf<Category?>(null) }
     
+    val debts by viewModel.debts.collectAsState(initial = emptyList())
+    val activeDebts = debts.filter { !it.isSettled }
+    var selectedDebt by remember { mutableStateOf<Debt?>(null) }
+    var debtExpanded by remember { mutableStateOf(false) }
+    var debtTab by remember { mutableIntStateOf(0) } // 0 for I Lent, 1 for I Borrowed
+
     // Initial selection logic for Category
     LaunchedEffect(filteredCategories, transaction) {
         if (transaction != null && selectedCategory == null) {
             selectedCategory = categories.find { it.name == transaction.category }
         }
-        if (selectedCategory == null || selectedCategory?.type != type) {
+        if (selectedCategory == null || selectedCategory?.type != type || selectedCategory?.name == "Debt") {
             selectedCategory = filteredCategories.firstOrNull()
+        }
+        
+        if (transaction != null && selectedDebt == null) {
+            selectedDebt = debts.find { it.id == transaction.debtId }
         }
     }
 
@@ -105,8 +119,7 @@ fun AddTransactionDialog(
                     calendar.set(Calendar.MINUTE, timeCalendar.get(Calendar.MINUTE))
                     dateMillis = calendar.timeInMillis
                     showDatePicker = false
-                    showTimePicker = true
-                }) { Text("Next") }
+                }) { Text("OK") }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
@@ -161,333 +174,537 @@ fun AddTransactionDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.95f)
+                .fillMaxHeight()
                 .padding(top = 16.dp)
                 .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)),
-            color = Color(0xFF0D0D0D)
+            color = Color.Black
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(24.dp)
-                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
             ) {
-                // Drag handle
-                Box(
-                    modifier = Modifier
-                        .size(width = 40.dp, height = 4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(Color.White.copy(alpha = 0.1f))
-                        .align(Alignment.CenterHorizontally)
-                )
-                
-                Spacer(modifier = Modifier.height(24.dp))
-                
-                Text(
-                    text = if (transaction != null) "Edit Transaction" else when(type) {
-                        "expense" -> "Add Expense"
-                        "income" -> "Add Income"
-                        else -> "Transfer Money"
-                    },
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold
-                )
-                
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Type Toggle
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF1A1A1A))
-                        .padding(4.dp)
-                ) {
-                    listOf("expense" to "Expense", "income" to "Income", "transfer" to "Transfer").forEach { (id, label) ->
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (type == id) Color.White.copy(alpha = 0.1f) else Color.Transparent)
-                                .clickable { type = id }
-                                .padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                label,
-                                color = if (type == id) LimeGreen else Color.White.copy(alpha = 0.4f),
-                                fontWeight = if (type == id) FontWeight.Bold else FontWeight.Normal,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Title Field (Made more important/prominent)
-                TransactionLabel("TITLE")
+                // Top Header / Dismiss Area
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF1A1A1A))
-                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 16.dp, vertical = 16.dp)
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    BasicTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        textStyle = MaterialTheme.typography.headlineSmall.copy(color = Color.White, fontWeight = FontWeight.Bold),
-                        modifier = Modifier.fillMaxWidth(),
-                        decorationBox = { innerTextField ->
-                            if (name.isEmpty()) {
-                                Text(if (type == "transfer") "What is this for?" else "Coffee, Rent, etc.", color = Color.White.copy(alpha = 0.3f), style = MaterialTheme.typography.headlineSmall)
-                            }
-                            innerTextField()
-                        }
+                    Box(
+                        modifier = Modifier
+                            .size(width = 40.dp, height = 4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Color.White.copy(alpha = 0.2f))
                     )
                 }
-
-                Spacer(modifier = Modifier.height(24.dp))
                 
-                // Amount Field
-                TransactionLabel("AMOUNT ( ₹ )")
-                Box(
+                // Scrollable Content including the button at the bottom
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF1A1A1A))
-                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Type Toggle
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFF1A1A1A))
+                            .padding(4.dp)
+                    ) {
+                        listOf("expense" to "Expense", "income" to "Income", "transfer" to "Transfer").forEach { (id, label) ->
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (type == id) Color.White.copy(alpha = 0.08f) else Color.Transparent)
+                                    .clickable { type = id }
+                                    .padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    label,
+                                    color = if (type == id) LimeGreen else Color.White.copy(alpha = 0.4f),
+                                    fontWeight = if (type == id) FontWeight.Bold else FontWeight.Normal,
+                                    fontSize = 14.sp
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Transaction Name (Title)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFF111111))
+                            .padding(16.dp)
+                    ) {
                         BasicTextField(
-                            value = amount,
-                            onValueChange = { 
-                                if (it.isEmpty() || it.replace(",", ".").toDoubleOrNull() != null) {
-                                    amount = it.replace(",", ".")
-                                }
-                            },
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White, fontWeight = FontWeight.SemiBold),
-                            modifier = Modifier.weight(1f),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            value = name,
+                            onValueChange = { name = it },
+                            textStyle = MaterialTheme.typography.titleLarge.copy(color = Color.White, fontWeight = FontWeight.SemiBold),
+                            modifier = Modifier.fillMaxWidth(),
                             decorationBox = { innerTextField ->
-                                if (amount.isEmpty()) {
-                                    Text("0", color = Color.White.copy(alpha = 0.3f), style = MaterialTheme.typography.bodyLarge)
+                                if (name.isEmpty()) {
+                                    Text("What is this for?", color = Color.White.copy(alpha = 0.2f), style = MaterialTheme.typography.titleLarge)
                                 }
                                 innerTextField()
                             }
                         )
-                        IconButton(onClick = { showCalculator = true }) {
-                            Icon(Icons.Default.Calculate, contentDescription = "Calculate", tint = LimeGreen)
-                        }
                     }
-                }
-                
-                Spacer(modifier = Modifier.height(24.dp))
 
-                // Notes Field
-                TransactionLabel("PAYMENT NOTES (OPTIONAL)")
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 100.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF1A1A1A))
-                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    BasicTextField(
-                        value = description,
-                        onValueChange = { description = it },
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Amount Row
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        decorationBox = { innerTextField ->
-                            if (description.isEmpty()) {
-                                Text("Add notes for future reference...", color = Color.White.copy(alpha = 0.3f), style = MaterialTheme.typography.bodyMedium)
-                            }
-                            innerTextField()
-                        }
-                    )
-                }
-                
-                Spacer(modifier = Modifier.height(24.dp))
-                
-                if (type != "transfer") {
-                    // Category Chip Row
-                    TransactionLabel("CATEGORY")
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(vertical = 8.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        items(filteredCategories) { category ->
-                            CategoryChip(
-                                category = category,
-                                isSelected = selectedCategory?.id == category.id,
-                                onClick = { selectedCategory = category }
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-                
-                // Account Picker
-                TransactionLabel(if (type == "transfer") "FROM ACCOUNT" else "ACCOUNT")
-                val selectedAccount = accounts.find { it.id == selectedAccountId }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF1A1A1A))
-                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
-                        .clickable { accountExpanded = true }
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = if (selectedAccount != null) "${selectedAccount.icon} ${selectedAccount.name}" else "Select Account",
-                            color = Color.White,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    
-                    DropdownMenu(
-                        expanded = accountExpanded,
-                        onDismissRequest = { accountExpanded = false },
-                        modifier = Modifier.background(Color(0xFF1A1A1A))
-                    ) {
-                        accounts.forEach { acc ->
-                            DropdownMenuItem(
-                                text = { Text("${acc.icon} ${acc.name}", color = Color.White) },
-                                onClick = {
-                                    selectedAccountId = acc.id
-                                    accountExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-                
-                if (type == "transfer") {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    TransactionLabel("TO ACCOUNT")
-                    val targetAccount = accounts.find { it.id == targetAccountId }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF1A1A1A))
-                            .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
-                            .clickable { targetAccountExpanded = true }
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = if (targetAccount != null) "${targetAccount.icon} ${targetAccount.name}" else "Select Account",
-                                color = Color.White,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        
-                        DropdownMenu(
-                            expanded = targetAccountExpanded,
-                            onDismissRequest = { targetAccountExpanded = false },
-                            modifier = Modifier.background(Color(0xFF1A1A1A))
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xFF111111))
+                                .padding(horizontal = 16.dp, vertical = 14.dp)
                         ) {
-                            accounts.forEach { acc ->
-                                DropdownMenuItem(
-                                    text = { Text("${acc.icon} ${acc.name}", color = Color.White) },
-                                    onClick = {
-                                        targetAccountId = acc.id
-                                        targetAccountExpanded = false
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("₹", color = LimeGreen, fontWeight = FontWeight.Bold, fontSize = 24.sp, modifier = Modifier.padding(end = 8.dp))
+                                BasicTextField(
+                                    value = amount,
+                                    onValueChange = { 
+                                        if (it.isEmpty() || it.replace(",", ".").toDoubleOrNull() != null) {
+                                            amount = it.replace(",", ".")
+                                        }
+                                    },
+                                    textStyle = MaterialTheme.typography.headlineMedium.copy(color = Color.White, fontWeight = FontWeight.Bold),
+                                    modifier = Modifier.weight(1f),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    decorationBox = { innerTextField ->
+                                        if (amount.isEmpty()) {
+                                            Text("0", color = Color.White.copy(alpha = 0.1f), style = MaterialTheme.typography.headlineMedium)
+                                        }
+                                        innerTextField()
                                     }
                                 )
                             }
                         }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        IconButton(
+                            onClick = { showCalculator = true },
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xFF111111))
+                        ) {
+                            Icon(Icons.Default.Calculate, contentDescription = "Calculator", tint = LimeGreen)
+                        }
                     }
-                }
-                
-                Spacer(modifier = Modifier.height(24.dp))
-                
-                // Date Picker
-                TransactionLabel("DATE & TIME")
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF1A1A1A))
-                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
-                        .clickable { showDatePicker = true }
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = dateTimeSdf.format(Date(dateMillis)),
-                            color = Color.White,
-                            modifier = Modifier.weight(1f)
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Description / Note
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFF111111))
+                            .padding(16.dp)
+                    ) {
+                        BasicTextField(
+                            value = description,
+                            onValueChange = { description = it },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
+                            modifier = Modifier.fillMaxWidth(),
+                            decorationBox = { innerTextField ->
+                                if (description.isEmpty()) {
+                                    Text("Add a note (optional)", color = Color.White.copy(alpha = 0.2f), style = MaterialTheme.typography.bodyMedium)
+                                }
+                                innerTextField()
+                            }
                         )
-                        Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = Color.White.copy(alpha = 0.6f))
                     }
-                }
-                
-                Spacer(modifier = Modifier.weight(1f))
-                Spacer(modifier = Modifier.height(32.dp))
-                
-                // Save Button
-                val isSaveEnabled = name.isNotBlank() && amount.isNotBlank() && selectedAccountId.isNotBlank() && (type != "transfer" || targetAccountId.isNotBlank())
-                
-                Button(
-                    onClick = {
-                        if (isSaveEnabled) {
-                            val amountVal = amount.replace(",", ".").toDoubleOrNull() ?: 0.0
-                            if (type == "transfer") {
-                                onAdd(
-                                    name.ifEmpty { "Transfer" },
-                                    description,
-                                    amountVal,
-                                    "transfer",
-                                    "Transfer",
-                                    "$selectedAccountId->$targetAccountId",
-                                    dateMillis.toString()
-                                )
-                            } else {
-                                onAdd(
-                                    name,
-                                    description,
-                                    amountVal,
-                                    type,
-                                    selectedCategory?.name ?: "Other",
-                                    selectedAccountId,
-                                    dateMillis.toString()
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Date & Time Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xFF111111))
+                                .clickable { showDatePicker = true }
+                                .padding(16.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color.White.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(dateTimeSdf.format(Date(dateMillis)), color = Color.White, fontSize = 14.sp)
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(0.7f)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xFF111111))
+                                .clickable { showTimePicker = true }
+                                .padding(16.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.AccessTime, contentDescription = null, tint = Color.White.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(timeSdf.format(Date(dateMillis)), color = Color.White, fontSize = 14.sp)
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // Account Selection
+                    SectionHeader("ACCOUNT")
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(vertical = 8.dp)
+                    ) {
+                        items(accounts) { acc ->
+                            AccountChip(
+                                account = acc,
+                                isSelected = selectedAccountId == acc.id,
+                                onClick = { selectedAccountId = acc.id }
+                            )
+                        }
+                    }
+
+                    if (type == "transfer") {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        SectionHeader("TO ACCOUNT")
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            contentPadding = PaddingValues(vertical = 8.dp)
+                        ) {
+                            items(accounts) { acc ->
+                                AccountChip(
+                                    account = acc,
+                                    isSelected = targetAccountId == acc.id,
+                                    onClick = { targetAccountId = acc.id }
                                 )
                             }
                         }
-                    },
-                    enabled = isSaveEnabled,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = LimeGreen,
-                        contentColor = Black,
-                        disabledContainerColor = Color.White.copy(alpha = 0.1f),
-                        disabledContentColor = Color.White.copy(alpha = 0.3f)
-                    )
-                ) {
-                    Text(if (transaction != null) "Update" else "Save", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Category Selection (only for income/expense)
+                    if (type != "transfer") {
+                        SectionHeader("CATEGORY")
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            contentPadding = PaddingValues(vertical = 8.dp)
+                        ) {
+                            items(filteredCategories) { category ->
+                                CategoryChip(
+                                    category = category,
+                                    isSelected = selectedCategory?.id == category.id,
+                                    onClick = { 
+                                        selectedCategory = category
+                                    }
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
+                        
+                        // DEBT SECTION
+                        ExpandableSection(
+                            icon = Icons.Default.Handshake,
+                            title = "Debt",
+                            subtitle = selectedDebt?.personName ?: "Select Debt",
+                            isExpanded = debtExpanded,
+                            onToggle = { 
+                                debtExpanded = !debtExpanded
+                            }
+                        ) {
+                            Column {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 12.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color.White.copy(alpha = 0.05f))
+                                        .padding(4.dp)
+                                ) {
+                                    listOf("I Lent", "I Borrowed").forEachIndexed { index, label ->
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(if (debtTab == index) Color.White.copy(alpha = 0.1f) else Color.Transparent)
+                                                .clickable { debtTab = index }
+                                                .padding(vertical = 8.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(label, color = if (debtTab == index) LimeGreen else Color.White.copy(alpha = 0.4f), fontSize = 13.sp)
+                                        }
+                                    }
+                                }
+
+                                val displayedDebts = activeDebts.filter { 
+                                    if (debtTab == 0) it.type == "lent" else it.type == "borrowed"
+                                }
+
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    contentPadding = PaddingValues(bottom = 12.dp)
+                                ) {
+                                    items(displayedDebts) { debt ->
+                                        Surface(
+                                            onClick = { selectedDebt = debt },
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = if (selectedDebt?.id == debt.id) LimeGreen.copy(alpha = 0.15f) else Color(0xFF1A1A1A),
+                                            border = BorderStroke(1.dp, if (selectedDebt?.id == debt.id) LimeGreen else Color.White.copy(alpha = 0.05f))
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(if (debt.isBank) "🏦" else "👤", modifier = Modifier.padding(end = 6.dp))
+                                                Text(debt.personName, color = Color.White, fontSize = 14.sp)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (selectedDebt != null) {
+                                    DebtLoanPreview(
+                                        title = selectedDebt!!.personName,
+                                        details = listOf(
+                                            "Principal: ₹${selectedDebt!!.amount}",
+                                            "Paid: ₹${selectedDebt!!.paidAmount} • Remaining: ₹${selectedDebt!!.remainingAmount}"
+                                        ),
+                                        onClear = { selectedDebt = null }
+                                    )
+
+                                    val amountVal = amount.toDoubleOrNull() ?: 0.0
+                                    val debtTypeMatch = when {
+                                        selectedDebt!!.type == "lent" && type == "income" -> "repayment"
+                                        selectedDebt!!.type == "lent" && type == "expense" -> "warning"
+                                        selectedDebt!!.type == "borrowed" && type == "expense" -> "repayment"
+                                        selectedDebt!!.type == "borrowed" && type == "income" -> "warning"
+                                        else -> null
+                                    }
+
+                                    if (debtTypeMatch == "repayment" && amountVal > 0) {
+                                        Text(
+                                            text = if (selectedDebt!!.type == "lent") "This income will reduce ${selectedDebt!!.personName}'s debt by ₹$amountVal"
+                                                   else "This expense will reduce your debt to ${selectedDebt!!.personName} by ₹$amountVal",
+                                            color = LimeGreen,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.padding(top = 8.dp, start = 4.dp)
+                                        )
+                                    } else if (debtTypeMatch == "warning") {
+                                        Text(
+                                            text = "⚠ Type mismatch: You are recording an ${type} for a '${selectedDebt!!.type}' debt. Are you sure?",
+                                            color = Color.Yellow,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.padding(top = 8.dp, start = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(32.dp))
+                    
+                    // Bottom Button Bar - Moved inside Scrollable Content
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 32.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        val isSaveEnabled = name.isNotBlank() && amount.isNotBlank() && selectedAccountId.isNotBlank() && (type != "transfer" || targetAccountId.isNotBlank())
+                        
+                        Button(
+                            onClick = {
+                                if (isSaveEnabled) {
+                                    val amountVal = amount.replace(",", ".").toDoubleOrNull() ?: 0.0
+                                    if (type == "transfer") {
+                                        onAdd(
+                                            name.ifEmpty { "Transfer" },
+                                            description,
+                                            amountVal,
+                                            "transfer",
+                                            "Transfer",
+                                            "$selectedAccountId->$targetAccountId",
+                                            dateMillis.toString(),
+                                            null,
+                                            null
+                                        )
+                                    } else {
+                                        val finalCategory = if (selectedDebt != null) "Debt" else (selectedCategory?.name ?: "Other")
+                                        onAdd(
+                                            name,
+                                            description,
+                                            amountVal,
+                                            type,
+                                            finalCategory,
+                                            selectedAccountId,
+                                            dateMillis.toString(),
+                                            null, // loanId removed for now
+                                            selectedDebt?.id
+                                        )
+                                    }
+                                }
+                            },
+                            enabled = isSaveEnabled,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = LimeGreen,
+                                contentColor = Black,
+                                disabledContainerColor = Color.White.copy(alpha = 0.1f),
+                                disabledContentColor = Color.White.copy(alpha = 0.3f)
+                            )
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(20.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(if (transaction != null) "Update transaction" else "Add transaction", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            }
+                        }
+                        
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color.White.copy(alpha = 0.05f))
+                        ) {
+                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = Color.White)
+                        }
+                    }
                 }
-                
-                if (accounts.isEmpty()) {
-                    Text(
-                        "Please add an account first",
-                        color = Color.Red,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(top = 8.dp).align(Alignment.CenterHorizontally)
-                    )
+            }
+        }
+    }
+}
+
+@Composable
+fun SectionHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = Color.White.copy(alpha = 0.4f),
+        letterSpacing = 1.sp,
+        modifier = Modifier.padding(bottom = 8.dp)
+    )
+}
+
+@Composable
+fun AccountChip(
+    account: Account,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = if (isSelected) LimeGreen.copy(alpha = 0.15f) else Color(0xFF111111),
+        border = BorderStroke(1.dp, if (isSelected) LimeGreen else Color.White.copy(alpha = 0.05f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(account.icon, fontSize = 16.sp)
+            Text(
+                account.name,
+                color = if (isSelected) Color.White else Color.White.copy(alpha = 0.6f),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+            )
+        }
+    }
+}
+
+@Composable
+fun ExpandableSection(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    isExpanded: Boolean,
+    onToggle: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val rotation by animateFloatAsState(if (isExpanded) 180f else 0f)
+    
+    Column(modifier = Modifier.fillMaxWidth()) {
+        HorizontalDivider(color = Color.White.copy(alpha = 0.05f), thickness = 1.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onToggle() }
+                .padding(vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Text(subtitle, color = Color.White.copy(alpha = 0.4f), fontSize = 13.sp)
+            }
+            Icon(
+                Icons.Default.KeyboardArrowDown,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.3f),
+                modifier = Modifier.rotate(rotation)
+            )
+        }
+        
+        AnimatedVisibility(visible = isExpanded) {
+            Box(modifier = Modifier.padding(bottom = 16.dp)) {
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+fun DebtLoanPreview(
+    title: String,
+    details: List<String>,
+    onClear: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.03f))
+            .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
+            .padding(16.dp)
+    ) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
+                Spacer(modifier = Modifier.weight(1f))
+                IconButton(onClick = onClear, modifier = Modifier.size(24.dp)) {
+                    Icon(Icons.Default.Close, contentDescription = "Clear", tint = Color.White.copy(alpha = 0.3f), modifier = Modifier.size(16.dp))
                 }
+            }
+            details.forEach { detail ->
+                Text(detail, color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
             }
         }
     }
@@ -655,24 +872,13 @@ fun evaluateExpression(expr: String): Double {
 }
 
 @Composable
-fun TransactionLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = Color.White.copy(alpha = 0.4f),
-        letterSpacing = 1.sp,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-}
-
-@Composable
 fun CategoryChip(
     category: Category,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val borderColor = if (isSelected) LimeGreen else Color.White.copy(alpha = 0.1f)
-    val bgColor = if (isSelected) LimeGreen.copy(alpha = 0.05f) else Color(0xFF1A1A1A)
+    val borderColor = if (isSelected) LimeGreen else Color.White.copy(alpha = 0.05f)
+    val bgColor = if (isSelected) LimeGreen.copy(alpha = 0.15f) else Color(0xFF111111)
     
     Surface(
         onClick = onClick,
@@ -688,8 +894,9 @@ fun CategoryChip(
             Text(category.icon, fontSize = 16.sp)
             Text(
                 category.name,
-                color = Color.White,
-                style = MaterialTheme.typography.bodyMedium
+                color = if (isSelected) Color.White else Color.White.copy(alpha = 0.6f),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
             )
         }
     }

@@ -254,7 +254,7 @@ fun HomeScreen(
                         QuickActionItem(
                             icon = Icons.Default.SwapHoriz,
                             label = "Transfer",
-                            iconColor = SkyBlue,
+                            iconColor = Color(0xFF18FFFF),
                             isDarkMode = isDarkMode,
                             modifier = Modifier.weight(1f)
                         ) { 
@@ -427,8 +427,8 @@ fun HomeScreen(
             accounts = accounts,
             initialType = txTypeForDialog,
             onDismiss = { showTxDialog = false },
-            onAdd = { name, description, amount, type, category, accId, date ->
-                viewModel.addTransaction(name, description, amount, type, category, accId, date)
+            onAdd = { name, description, amount, type, category, accId, date, loanId, debtId ->
+                viewModel.addTransaction(name, description, amount, type, category, accId, date, loanId = loanId, debtId = debtId)
                 showTxDialog = false
             }
         )
@@ -467,9 +467,9 @@ fun HomeScreen(
                 showEditTxDialog = false
                 transactionToEdit = null
             },
-            onAdd = { name, description, amount, type, category, accId, date ->
+            onAdd = { name, description, amount, type, category, accId, date, loanId, debtId ->
                 viewModel.updateTransaction(transactionToEdit!!.copy(
-                    name = name, description = description, amount = amount, type = type, category = category, accountId = accId, date = date
+                    name = name, description = description, amount = amount, type = type, category = category, accountId = accId, date = date, loanId = loanId, debtId = debtId
                 ))
                 showEditTxDialog = false
                 transactionToEdit = null
