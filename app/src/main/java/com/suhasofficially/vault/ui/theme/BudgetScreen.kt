@@ -97,18 +97,14 @@ fun BudgetScreen(viewModel: MainViewModel) {
             )
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Monthly Total Card
             val totalBudget = budgets.sumOf { it.limit }
             val currentMonthTransactions = transactions.filter {
                 it.type == "expense"
             }
             val totalSpent = currentMonthTransactions.sumOf { it.amount }
             val totalPercent = if (totalBudget > 0) (totalSpent / totalBudget) else 0.0
-            
-            // Requirement 1 & 2 condition: At or above 100% = red
             val isTotalOver = totalBudget > 0 && totalSpent >= totalBudget
 
-            // Requirement 3: Days remaining calculation
             val calendar = Calendar.getInstance()
             val today = calendar.get(Calendar.DAY_OF_MONTH)
             val maxDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
@@ -123,7 +119,6 @@ fun BudgetScreen(viewModel: MainViewModel) {
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Requirement 2: Circular Ring Progress
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier.size(90.dp)
@@ -170,7 +165,6 @@ fun BudgetScreen(viewModel: MainViewModel) {
                             fontSize = 14.sp
                         )
                         Spacer(modifier = Modifier.height(6.dp))
-                        // Requirement 3: Days Left
                         Text(
                             text = "$daysLeft days left",
                             color = if (isTotalOver) Color.Red else Color(0xFFC6FF00),
@@ -190,8 +184,6 @@ fun BudgetScreen(viewModel: MainViewModel) {
                         .sumOf { it.amount }
                     
                     val percent = if (budget.limit > 0) (categorySpent / budget.limit) else 0.0
-                    
-                    // Requirement 1: At or above 100% = red
                     val isOver = budget.limit > 0 && categorySpent >= budget.limit
 
                     Card(
@@ -207,7 +199,11 @@ fun BudgetScreen(viewModel: MainViewModel) {
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     val cat = categories.find { it.name == budget.category }
-                                    Text(cat?.icon ?: "📁", fontSize = 20.sp)
+                                    CategoryIcon(
+                                        iconId = cat?.icon ?: "miscellaneous",
+                                        size = 32.dp,
+                                        backgroundColors = Color.Transparent
+                                    )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(budget.category, color = textColor, fontWeight = FontWeight.Medium)
                                 }
@@ -287,7 +283,11 @@ fun BudgetScreen(viewModel: MainViewModel) {
                                 border = if (isSelected) androidx.compose.foundation.BorderStroke(1.dp, accentColor) else null
                             ) {
                                 Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(cat.icon)
+                                    CategoryIcon(
+                                        iconId = cat.icon,
+                                        size = 24.dp,
+                                        backgroundColors = Color.Transparent
+                                    )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(cat.name, color = if (isSelected) accentColor else textColor, fontSize = 14.sp)
                                 }

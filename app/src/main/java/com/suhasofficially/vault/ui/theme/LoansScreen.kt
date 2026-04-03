@@ -1,0 +1,237 @@
+package com.suhasofficially.vault.ui.theme
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.data.model.Account
+import com.suhasofficially.vault.data.model.Loan
+import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
+    val loans by viewModel.loans.collectAsState(initial = emptyList())
+    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val currencySymbol by viewModel.currencySymbol.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val accentColor by viewModel.accentColor.collectAsState()
+
+    var showAddSheet by remember { mutableStateOf(false) }
+    var selectedLoanForDetail by remember { mutableStateOf<Loan?>(null) }
+
+    val activeLoans = loans.filter { it.isActive }
+    val totalRemaining = activeLoans.sumOf { it.remainingAmount }
+    val totalEMI = activeLoans.sumOf { it.emiAmount }
+
+    Scaffold(
+        containerColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5),
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("LOANS", style = MaterialTheme.typography.labelSmall, color = accentColor) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
+                    }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent)
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { showAddSheet = true },
+                containerColor = accentColor,
+                contentColor = Color.Black,
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Add Loan")
+            }
+        }
+    ) { padding ->
+        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+            // Header Summary
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        SummaryItem("Active Loans", activeLoans.size.toString(), isDarkMode)
+                        SummaryItem("Total EMI", formatCurrency(totalEMI, currencySymbol), isDarkMode, accentColor)
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("Total Remaining Balance", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                    Text(formatCurrency(totalRemaining, currencySymbol), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
+                }
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(loans) { loan ->
+                    LoanCard(
+                        loan = loan,
+                        currencySymbol = currencySymbol,
+                        isDarkMode = isDarkMode,
+                        accentColor = accentColor,
+                        onClick = { selectedLoanForDetail = loan }
+                    )
+                }
+            }
+        }
+    }
+
+    if (showAddSheet) {
+        AddLoanBottomSheet(
+            accounts = accounts,
+            currencySymbol = currencySymbol,
+            isDarkMode = isDarkMode,
+            accentColor = accentColor,
+            onDismiss = { showAddSheet = false },
+            onSave = { name, bank, total, remaining, emi, rate, start, end, day, type, accId, note, reminder ->
+                viewModel.addLoan(name, bank, total, remaining, emi, rate, start, end, day, type, accId, note, reminder)
+                showAddSheet = false
+            }
+        )
+    }
+
+    if (selectedLoanForDetail != null) {
+        LoanDetailScreen(
+            loan = selectedLoanForDetail!!,
+            viewModel = viewModel,
+            onDismiss = { selectedLoanForDetail = null }
+        )
+    }
+}
+
+@Composable
+fun LoanCard(
+    loan: Loan,
+    currencySymbol: String,
+    isDarkMode: Boolean,
+    accentColor: Color,
+    onClick: () -> Unit
+) {
+    val progress = if (loan.totalAmount > 0) ((loan.totalAmount - loan.remainingAmount) / loan.totalAmount).toFloat().coerceIn(0f, 1f) else 0f
+    
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable { onClick() },
+        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val icon = when (loan.type.lowercase()) {
+                    "home" -> Icons.Default.Home
+                    "car" -> Icons.Default.DirectionsCar
+                    "personal" -> Icons.Default.Person
+                    "education" -> Icons.Default.School
+                    else -> Icons.Default.AccountBalance
+                }
+                Box(
+                    modifier = Modifier.size(40.dp).clip(CircleShape).background(accentColor.copy(alpha = 0.1f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(20.dp))
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(loan.name, fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
+                    Text(loan.bankName, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                }
+                if (!loan.isActive) {
+                    Surface(color = Color(0xFF4CAF50).copy(alpha = 0.1f), shape = RoundedCornerShape(4.dp)) {
+                        Text("PAID", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), color = Color(0xFF4CAF50), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    text = buildAnnotatedString {
+                        append(formatCurrency(loan.remainingAmount, currencySymbol))
+                        append(" remaining")
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (isDarkMode) Color.White else Color.Black
+                )
+                Text("${(progress * 100).toInt()}% paid", style = MaterialTheme.typography.bodySmall, color = accentColor)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                color = accentColor,
+                trackColor = if (isDarkMode) Color.DarkGray else Color.LightGray
+            )
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text("EMI", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text(formatCurrency(loan.emiAmount, currencySymbol), fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("DUE DATE", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text("${loan.dayOfMonth}${getDaySuffix(loan.dayOfMonth)} every month", fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            TextButton(
+                onClick = onClick,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text("View History", color = accentColor)
+                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = accentColor)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryItem(label: String, value: String, isDarkMode: Boolean, valueColor: Color? = null) {
+    SummaryItem(label, AnnotatedString(value), isDarkMode, valueColor)
+}
+
+@Composable
+private fun SummaryItem(label: String, value: AnnotatedString, isDarkMode: Boolean, valueColor: Color? = null) {
+    Column {
+        Text(label, color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+        Text(value, fontWeight = FontWeight.Bold, color = valueColor ?: (if (isDarkMode) Color.White else Color.Black))
+    }
+}
+
+private fun getDaySuffix(day: Int): String {
+    if (day in 11..13) return "th"
+    return when (day % 10) {
+        1 -> "st"
+        2 -> "nd"
+        3 -> "rd"
+        else -> "th"
+    }
+}

@@ -42,9 +42,8 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
 
     var searchQuery by remember { mutableStateOf("") }
-    var selectedTabFilter by remember { mutableStateOf("All") } // For the chips below search bar
+    var selectedTabFilter by remember { mutableStateOf("All") }
     
-    // Detailed Filters
     var typeFilter by remember { mutableStateOf("All") }
     var dateRangeFilter by remember { mutableStateOf("All time") }
     var amountRangeFilter by remember { mutableStateOf("Any amount") }
@@ -72,7 +71,6 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
             }
         }
 
-        // Apply selected filter chips (Top Bar Chips)
         filtered = when (selectedTabFilter) {
             "Income" -> filtered.filter { it.type == "income" }
             "Expense" -> filtered.filter { it.type == "expense" }
@@ -95,7 +93,6 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
             else -> filtered
         }
 
-        // Apply Detailed Filters (Bottom Sheet)
         if (typeFilter != "All") {
             filtered = filtered.filter { it.type.equals(typeFilter, ignoreCase = true) }
         }
@@ -166,7 +163,6 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = backgroundColor)
                 )
 
-                // Search Bar at the top
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -215,7 +211,6 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                     }
                 }
 
-                // Filter Chips (Tab style)
                 val filterChips = listOf("All", "Income", "Expense", "This Week", "This Month")
                 LazyRow(
                     modifier = Modifier
@@ -255,7 +250,6 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                 .padding(padding)
                 .fillMaxSize()
         ) {
-            // Summary Row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -293,10 +287,12 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                             )
                         }
                         items(transactions) { transaction ->
+                            val category = categories.find { it.name == transaction.category }
+                            val account = accounts.find { it.id == transaction.accountId }
                             TransactionListItem(
                                 transaction = transaction,
-                                category = categories.find { it.name == transaction.category },
-                                account = accounts.find { it.id == transaction.accountId },
+                                category = category,
+                                account = account,
                                 currencySymbol = currencySymbol,
                                 isDarkMode = isDarkMode,
                                 onClick = { selectedTransaction = transaction }
@@ -517,15 +513,11 @@ fun TransactionListItem(
             .padding(vertical = 12.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(if (isDarkMode) Color(0xFF252525) else Color(0xFFE0E0E0)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(category?.icon ?: "❓", fontSize = 20.sp)
-        }
+        CategoryIcon(
+            iconId = category?.icon ?: "miscellaneous",
+            size = 48.dp,
+            backgroundColors = if (isDarkMode) Color(0xFF252525) else Color(0xFFE0E0E0)
+        )
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(

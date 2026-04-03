@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.toColorInt
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Transaction
 import com.suhasofficially.vault.ui.formatCurrency
@@ -206,6 +207,105 @@ fun StatsScreen(viewModel: MainViewModel) {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AccountSlidingCard(
+    account: Account,
+    isDarkMode: Boolean,
+    currencySymbol: String,
+    totalIncome: Double,
+    totalExpense: Double,
+    isVisible: Boolean,
+    onClick: () -> Unit
+) {
+    val accountColor = try {
+        Color(account.color.toColorInt())
+    } catch (e: Exception) {
+        MaterialTheme.colorScheme.primary
+    }
+
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(200.dp)
+            .clickable { onClick() },
+        isDarkMode = isDarkMode,
+        tintColor = accountColor
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        account.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Text(
+                        account.type,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.7f)
+                    )
+                }
+                Text(account.icon, fontSize = 32.sp)
+            }
+
+            Column {
+                Text(
+                    "BALANCE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.6f),
+                    letterSpacing = 1.sp
+                )
+                Text(
+                    formatCurrency(account.balance, currencySymbol, isVisible = isVisible),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.size(8.dp).background(Color(0xFFC6FF00), CircleShape))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("INCOME", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f))
+                    }
+                    Text(
+                        formatCurrency(totalIncome, currencySymbol, isVisible = isVisible),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("EXPENSE", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Box(modifier = Modifier.size(8.dp).background(Color(0xFFFF5252), CircleShape))
+                    }
+                    Text(
+                        formatCurrency(totalExpense, currencySymbol, isVisible = isVisible),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
                 }
             }
         }

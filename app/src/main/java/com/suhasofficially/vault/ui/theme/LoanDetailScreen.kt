@@ -1,0 +1,205 @@
+package com.suhasofficially.vault.ui.theme
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.suhasofficially.vault.data.model.Loan
+import com.suhasofficially.vault.data.model.Transaction
+import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.text.SimpleDateFormat
+import java.util.*
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LoanDetailScreen(
+    loan: Loan,
+    viewModel: MainViewModel,
+    onDismiss: () -> Unit
+) {
+    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
+    val categories by viewModel.categories.collectAsState(initial = emptyList())
+    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val currencySymbol by viewModel.currencySymbol.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val accentColor by viewModel.accentColor.collectAsState()
+
+    val loanTransactions = transactions.filter { it.loanId == loan.id }.sortedByDescending { it.date.toLongOrNull() ?: 0L }
+    val totalPaid = loanTransactions.sumOf { it.amount }
+    
+    val progress = if (loan.totalAmount > 0) (totalPaid / loan.totalAmount).toFloat().coerceIn(0f, 1f) else 0f
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Scaffold(
+            containerColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5),
+            topBar = {
+                TopAppBar(
+                    title = { Text("Loan Details", color = if (isDarkMode) Color.White else Color.Black) },
+                    navigationIcon = {
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { /* Edit logic */ }) {
+                            Icon(Icons.Default.Edit, contentDescription = "Edit", tint = if (isDarkMode) Color.White else Color.Black)
+                        }
+                        IconButton(onClick = { 
+                            viewModel.deleteLoan(loan)
+                            onDismiss()
+                        }) {
+                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                )
+            }
+        ) { padding ->
+            LazyColumn(
+                modifier = Modifier.padding(padding).fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    // Loan Summary Card
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(20.dp)) {
+                            Text(loan.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(loan.bankName, color = Color.Gray)
+                            
+                            Spacer(modifier = Modifier.height(24.dp))
+                            
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column {
+                                    Text("Remaining", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                    Text(formatCurrency(loan.remainingAmount, currencySymbol), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = accentColor)
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text("Paid so far", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                    Text(formatCurrency(totalPaid, currencySymbol), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                                }
+                            }
+                            
+                            Spacer(modifier = Modifier.height(16.dp))
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)),
+                                color = accentColor,
+                                trackColor = if (isDarkMode) Color.DarkGray else Color.LightGray
+                            )
+                            Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("${(progress * 100).toInt()}% Paid", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                Text("Total: ${formatCurrency(loan.totalAmount, currencySymbol)}", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    // Loan Details Grid
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(20.dp)) {
+                            DetailRow("EMI Amount", formatCurrency(loan.emiAmount, currencySymbol))
+                            DetailRow("Interest Rate", "${loan.interestRate}% p.a.")
+                            DetailRow("Start Date", loan.startDate)
+                            DetailRow("End Date", loan.endDate)
+                            DetailRow("Due Day", "${loan.dayOfMonth}${getDaySuffix(loan.dayOfMonth)} of month")
+                            val account = accounts.find { it.id == loan.accountId }
+                            DetailRow("Linked Account", account?.let { "${it.icon} ${it.name}" } ?: "Unknown")
+                            if (loan.note.isNotEmpty()) {
+                                DetailRow("Note", loan.note)
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Text(
+                        "Payment History",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = accentColor,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+
+                if (loanTransactions.isEmpty()) {
+                    item {
+                        Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                            Text("No payments recorded yet", color = Color.Gray)
+                        }
+                    }
+                } else {
+                    items(loanTransactions) { tx ->
+                        val category = categories.find { it.name == tx.category }
+                        val account = accounts.find { it.id == tx.accountId }
+                        TransactionListItem(
+                            transaction = tx,
+                            category = category,
+                            account = account,
+                            currencySymbol = currencySymbol,
+                            isDarkMode = isDarkMode,
+                            onClick = { /* Show transaction details if needed */ }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DetailRow(label: String, value: String) {
+    DetailRow(label, AnnotatedString(value))
+}
+
+@Composable
+fun DetailRow(label: String, value: AnnotatedString) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, color = Color.Gray, style = MaterialTheme.typography.bodyMedium)
+        Text(value, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+private fun getDaySuffix(day: Int): String {
+    if (day in 11..13) return "th"
+    return when (day % 10) {
+        1 -> "st"
+        2 -> "nd"
+        3 -> "rd"
+        else -> "th"
+    }
+}
