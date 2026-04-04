@@ -4,6 +4,7 @@ import android.app.DatePickerDialog
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -50,14 +51,14 @@ fun AddGoalBottomSheet(
     var name by remember { mutableStateOf(goal?.name ?: "") }
     var targetAmount by remember { mutableStateOf(goal?.targetAmount?.toString() ?: "") }
     var currentAmount by remember { mutableStateOf(goal?.currentAmount?.toString() ?: "0") }
-    var selectedEmoji by remember { mutableStateOf(goal?.emoji ?: "🎯") }
+    var selectedIconId by remember { mutableStateOf(goal?.emoji ?: "target") }
     var deadline by remember { mutableStateOf(goal?.deadline ?: "") }
     var selectedAccountId by remember { mutableStateOf(goal?.linkedAccountId ?: "") }
     var note by remember { mutableStateOf(goal?.note ?: "") }
 
-    val emojis = listOf(
-        "🎯", "🏠", "🚗", "✈️", "💻", "📱", "💍", "🎓",
-        "🏖️", "🎮", "👟", "🎸", "🏋️", "💰", "🌍", "🎁"
+    val goalIcons = listOf(
+        "target", "home", "car", "flight", "laptop", "phone_mobile", "ring", "school",
+        "beach", "game", "shoes", "music", "fitness", "money", "travel", "others_gift"
     )
 
     val calendar = Calendar.getInstance()
@@ -94,7 +95,7 @@ fun AddGoalBottomSheet(
             
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Emoji Picker
+            // Icon Picker
             Box(
                 modifier = Modifier
                     .size(80.dp)
@@ -103,7 +104,12 @@ fun AddGoalBottomSheet(
                     .align(Alignment.CenterHorizontally),
                 contentAlignment = Alignment.Center
             ) {
-                Text(selectedEmoji, fontSize = 40.sp)
+                CategoryIcon(
+                    iconId = selectedIconId,
+                    size = 48.dp,
+                    backgroundColors = Color.Transparent,
+                    tint = accentColor
+                )
             }
             
             Spacer(modifier = Modifier.height(16.dp))
@@ -114,16 +120,21 @@ fun AddGoalBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(emojis) { emoji ->
+                items(goalIcons) { iconId ->
                     Box(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(if (selectedEmoji == emoji) accentColor.copy(alpha = 0.2f) else Color.Transparent)
-                            .clickable { selectedEmoji = emoji },
+                            .background(if (selectedIconId == iconId) accentColor.copy(alpha = 0.2f) else Color.Transparent)
+                            .clickable { selectedIconId = iconId },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(emoji, fontSize = 18.sp)
+                        CategoryIcon(
+                            iconId = iconId,
+                            size = 20.dp,
+                            backgroundColors = Color.Transparent,
+                            tint = if (selectedIconId == iconId) accentColor else (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.5f)
+                        )
                     }
                 }
             }
@@ -252,7 +263,7 @@ fun AddGoalBottomSheet(
                     if (goal == null) {
                         viewModel.addSavingsGoal(
                             name = name,
-                            emoji = selectedEmoji,
+                            emoji = selectedIconId,
                             targetAmount = targetAmount.toDoubleOrNull() ?: 0.0,
                             currentAmount = currentAmount.toDoubleOrNull() ?: 0.0,
                             deadline = deadline,
@@ -264,7 +275,7 @@ fun AddGoalBottomSheet(
                         viewModel.updateSavingsGoal(
                             goal.copy(
                                 name = name,
-                                emoji = selectedEmoji,
+                                emoji = selectedIconId,
                                 targetAmount = targetAmount.toDoubleOrNull() ?: 0.0,
                                 currentAmount = currentAmount.toDoubleOrNull() ?: 0.0,
                                 deadline = deadline,

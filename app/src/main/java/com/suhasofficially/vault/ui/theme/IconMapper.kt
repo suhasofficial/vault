@@ -12,7 +12,7 @@ data class IconOption(
 )
 
 object IconMapper {
-    private val icons = listOf(
+    val icons = listOf(
         // GROUP 1 — Subscriptions & Streaming
         IconOption("netflix", Icons.Default.PlayCircle, "Netflix", "Subscriptions & Streaming"),
         IconOption("spotify", Icons.Default.MusicNote, "Spotify", "Subscriptions & Streaming"),
@@ -122,6 +122,12 @@ object IconMapper {
         IconOption("repair", Icons.Default.Build, "Repair", "Others"),
         IconOption("charity", Icons.Default.VolunteerActivism, "Charity", "Others"),
         IconOption("miscellaneous", Icons.Default.Category, "Miscellaneous", "Others"),
+        IconOption("target", Icons.Default.TrackChanges, "Target", "Others"),
+        IconOption("laptop", Icons.Default.Laptop, "Laptop", "Others"),
+        IconOption("phone_mobile", Icons.Default.Smartphone, "Mobile", "Others"),
+        IconOption("ring", Icons.Default.Diamond, "Ring", "Others"),
+        IconOption("travel", Icons.Default.TravelExplore, "Travel", "Others"),
+        IconOption("globe", Icons.Default.Public, "Globe", "Others"),
     )
 
     fun getIconById(id: String): ImageVector {

@@ -50,10 +50,6 @@ fun BillsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val calendar = Calendar.getInstance()
     val currentDay = calendar.get(Calendar.DAY_OF_MONTH)
     
-    // Reset logic: if today is 1st, we might want to reset paid bills.
-    // However, the requirement says "automatically", usually better done in ViewModel or Worker.
-    // For now, let's focus on the UI and list sorting.
-    
     val sortedBills = bills.sortedWith(compareBy<Bill> { it.isPaid }.thenBy { it.dayOfMonth })
     val activeUnpaidBills = bills.filter { it.isActive && !it.isPaid }
     val totalUpcomingAmount = activeUnpaidBills.sumOf { it.amount }
@@ -269,8 +265,13 @@ fun BillCard(
                 
                 Spacer(modifier = Modifier.width(16.dp))
                 
-                // Category Emoji
-                Text(category?.icon ?: "📄", fontSize = 24.sp)
+                // Category Icon
+                CategoryIcon(
+                    iconId = category?.icon ?: "miscellaneous",
+                    size = 40.dp,
+                    backgroundColors = if (isDarkMode) Color(0xFF262626) else Color(0xFFF5F5F5),
+                    tint = if (isDarkMode) Color.White else Color.Black
+                )
                 
                 Spacer(modifier = Modifier.width(12.dp))
                 
@@ -480,7 +481,15 @@ fun AddBillSheet(
                     FilterChip(
                         selected = selectedCategory == cat.name,
                         onClick = { selectedCategory = cat.name },
-                        label = { Text("${cat.icon} ${cat.name}") },
+                        label = { Text(cat.name) },
+                        leadingIcon = {
+                            CategoryIcon(
+                                iconId = cat.icon,
+                                size = 20.dp,
+                                backgroundColors = Color.Transparent,
+                                tint = if (selectedCategory == cat.name) accentColor else (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.7f)
+                            )
+                        },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = accentColor.copy(alpha = 0.2f), 
                             selectedLabelColor = accentColor,

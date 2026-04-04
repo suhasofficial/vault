@@ -1,6 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,6 +15,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -252,7 +256,20 @@ fun GoalCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.Top) {
-                Text(goal.emoji, fontSize = 24.sp)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(accentColor.copy(alpha = 0.1f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CategoryIcon(
+                        iconId = goal.emoji, // Assuming emoji stores the ID now, or we fallback
+                        size = 32.dp,
+                        backgroundColors = Color.Transparent,
+                        tint = accentColor
+                    )
+                }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -271,15 +288,6 @@ fun GoalCard(
                 IconButton(onClick = onEdit, modifier = Modifier.size(24.dp)) {
                     Icon(Icons.Default.Edit, contentDescription = "Edit", tint = Color.Gray, modifier = Modifier.size(16.dp))
                 }
-                
-                Spacer(modifier = Modifier.width(8.dp))
-                
-                Text(
-                    "${(progress * 100).toInt()}%",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = progressColor
-                )
             }
             
             Spacer(modifier = Modifier.height(16.dp))
@@ -303,7 +311,7 @@ fun GoalCard(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(12.dp), tint = Color.Gray)
+                            Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(12.dp), tint = Color.Gray)
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Linked", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                         }
@@ -366,7 +374,20 @@ fun EmptyGoalsState(accentColor: Color, isDarkMode: Boolean, onAddClick: () -> U
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("🎯", fontSize = 80.sp)
+        Box(
+            modifier = Modifier
+                .size(120.dp)
+                .clip(CircleShape)
+                .background(accentColor.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Star,
+                contentDescription = null,
+                modifier = Modifier.size(64.dp),
+                tint = accentColor
+            )
+        }
         Spacer(modifier = Modifier.height(24.dp))
         Text(
             "No savings goals yet",

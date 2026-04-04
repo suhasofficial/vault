@@ -11,12 +11,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -102,7 +104,7 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
 
                         item {
                             PlanningCard(
-                                icon = "🔔",
+                                icon = Icons.Default.NotificationsActive,
                                 title = "Bills & Reminders",
                                 subtitle = "Never miss a due date",
                                 badgeText = "$upcomingBillsCount active",
@@ -115,7 +117,7 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
 
                         item {
                             PlanningCard(
-                                icon = "🔄",
+                                icon = Icons.Default.Autorenew,
                                 title = "Recurring Transactions",
                                 subtitle = "Auto add repeating transactions",
                                 badgeText = "$activeRecurringCount active",
@@ -128,7 +130,7 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
 
                         item {
                             PlanningCard(
-                                icon = "🎯",
+                                icon = Icons.Default.TrackChanges,
                                 title = "Savings Goals",
                                 subtitle = "Track your financial targets",
                                 badgeText = "$activeGoalsCount active",
@@ -141,7 +143,7 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
 
                         item {
                             PlanningCard(
-                                icon = "🤝",
+                                icon = Icons.Default.Handshake,
                                 title = "Debt Tracker",
                                 subtitle = if (netDebt >= 0) "They owe you $currencySymbol${String.format(Locale.getDefault(), "%.0f", netDebt)}" else "You owe $currencySymbol${String.format(Locale.getDefault(), "%.0f", -netDebt)}",
                                 badgeText = "$currencySymbol${String.format(Locale.getDefault(), "%.0f", totalLent + totalBorrowed)} outstanding",
@@ -226,7 +228,7 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
 
 @Composable
 fun PlanningCard(
-    icon: String,
+    icon: ImageVector,
     title: String,
     subtitle: String,
     badgeText: String,
@@ -257,7 +259,12 @@ fun PlanningCard(
                     .background(accentColor.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(icon, fontSize = 24.sp)
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = accentColor
+                )
             }
             
             Spacer(modifier = Modifier.width(16.dp))

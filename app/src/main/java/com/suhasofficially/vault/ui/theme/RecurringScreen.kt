@@ -209,12 +209,14 @@ fun RecurringTransactionCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).background(accentColor.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(category?.icon ?: "🔄", fontSize = 20.sp)
-                }
+                // Category Icon
+                CategoryIcon(
+                    iconId = category?.icon ?: "miscellaneous",
+                    size = 40.dp,
+                    backgroundColors = accentColor.copy(alpha = 0.1f),
+                    tint = accentColor
+                )
+                
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(rt.name, fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
@@ -395,16 +397,17 @@ fun AddRecurringSheet(
             // Type Toggle
             Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (isDarkMode) Color.Black else Color(0xFFEEEEEE)).padding(4.dp)) {
                 listOf("income" to "INCOME", "expense" to "EXPENSE").forEach { (id, label) ->
+                    val isSelected = type == id
                     Box(
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
-                            .background(if (type == id) accentColor else Color.Transparent)
+                            .background(if (isSelected) accentColor else Color.Transparent)
                             .clickable { 
                                 type = id 
                                 selectedCategory = categories.firstOrNull { it.type == id }?.name ?: ""
                             }.padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(label, color = if (type == id) Color.Black else Color.Gray, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                        Text(label, color = if (isSelected) Color.Black else Color.Gray, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -422,7 +425,15 @@ fun AddRecurringSheet(
                     FilterChip(
                         selected = selectedCategory == cat.name,
                         onClick = { selectedCategory = cat.name },
-                        label = { Text("${cat.icon} ${cat.name}") },
+                        label = { Text(cat.name) },
+                        leadingIcon = {
+                            CategoryIcon(
+                                iconId = cat.icon,
+                                size = 20.dp,
+                                backgroundColors = Color.Transparent,
+                                tint = if (selectedCategory == cat.name) accentColor else (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.7f)
+                            )
+                        },
                         colors = FilterChipDefaults.filterChipColors(selectedContainerColor = accentColor.copy(alpha = 0.2f), selectedLabelColor = accentColor)
                     )
                 }
@@ -434,7 +445,10 @@ fun AddRecurringSheet(
                     FilterChip(
                         selected = selectedAccountId == acc.id,
                         onClick = { selectedAccountId = acc.id },
-                        label = { Text("${acc.icon} ${acc.name}") },
+                        label = { Text(acc.name) },
+                        leadingIcon = {
+                            Text(acc.icon, fontSize = 14.sp)
+                        },
                         colors = FilterChipDefaults.filterChipColors(selectedContainerColor = accentColor.copy(alpha = 0.2f), selectedLabelColor = accentColor)
                     )
                 }

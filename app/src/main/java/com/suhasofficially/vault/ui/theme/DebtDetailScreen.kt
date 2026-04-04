@@ -112,11 +112,11 @@ fun DebtDetailScreen(
                         .background(accentColor.copy(alpha = 0.1f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        debt.personName.take(1).uppercase(),
-                        fontSize = 40.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = accentColor
+                    Icon(
+                        imageVector = if (debt.isBank) Icons.Default.AccountBalance else Icons.Default.Person,
+                        contentDescription = null,
+                        modifier = Modifier.size(48.dp),
+                        tint = accentColor
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
@@ -454,7 +454,12 @@ fun PaymentHistoryItem(tx: VaultTransaction, accountName: String, currencySymbol
                     .background(if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF0F0F0)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(if (tx.type == "income") "💰" else "💸", fontSize = 20.sp)
+                Icon(
+                    imageVector = if (tx.type == "income") Icons.Default.TrendingUp else Icons.Default.TrendingDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = if (tx.type == "income") Color(0xFF4CAF50) else Color.Red
+                )
             }
             
             Spacer(modifier = Modifier.width(16.dp))
