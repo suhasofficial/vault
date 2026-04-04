@@ -772,7 +772,7 @@ fun ManageItem(icon: ImageVector, label: String, onClick: () -> Unit) {
 @Composable
 fun SettingsDetailsScreen(
     viewModel: MainViewModel,
-    onBack: Unit -> Unit,
+    onBack: () -> Unit,
     accentColor: Color,
     onPersonalisationClick: () -> Unit,
     onBackupClick: () -> Unit,
@@ -1755,7 +1755,7 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
                 setDrawFilled(false)
                 mode = LineDataSet.Mode.HORIZONTAL_BEZIER
             }
-            
+
             chart.data = LineData(incomeDataSet, expenseDataSet)
             chart.invalidate()
         },

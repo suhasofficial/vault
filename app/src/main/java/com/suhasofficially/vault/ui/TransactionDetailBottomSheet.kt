@@ -24,6 +24,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.data.model.Category
+import com.suhasofficially.vault.ui.theme.CategoryIcon
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.RedBalance
 import java.text.SimpleDateFormat
@@ -112,15 +113,11 @@ fun TransactionDetailBottomSheet(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // ICON SECTION
-                Box(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF1A1A1A)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(category?.icon ?: "❓", fontSize = 40.sp)
-                }
+                CategoryIcon(
+                    iconId = category?.icon ?: "miscellaneous",
+                    size = 80.dp,
+                    backgroundColors = Color(0xFF1A1A1A)
+                )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -132,7 +129,7 @@ fun TransactionDetailBottomSheet(
                 }
                 val amountColor = when (transaction.type) {
                     "expense" -> RedBalance
-                    "income" -> Color.Green
+                    "income" -> LimeGreen
                     else -> LimeGreen
                 }
 
@@ -167,7 +164,7 @@ fun TransactionDetailBottomSheet(
                         modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        DetailRow("Category", "${category?.icon ?: ""} ${category?.name ?: "Other"}")
+                        DetailRow("Category", category?.name ?: "Other")
                         DetailRow("Account", "${account?.icon ?: "🏦"} ${account?.name ?: "Unknown"}")
                         DetailRow("Date", dateStr)
                         

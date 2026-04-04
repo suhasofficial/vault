@@ -71,7 +71,7 @@ fun TransactionListItem(
                 text = amountText,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
-                color = if (transaction.type == "expense") Color(0xFFFF5252) else Color(0xFFC6FF00), // Red vs Lime
+                color = if (transaction.type == "expense") RedBalance else LimeGreen,
             )
         }
     }

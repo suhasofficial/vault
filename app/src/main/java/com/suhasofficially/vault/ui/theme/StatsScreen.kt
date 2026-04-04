@@ -33,6 +33,8 @@ import com.suhasofficially.vault.data.model.Category as ModelCategory
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.GlassCard
+import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
+import com.suhasofficially.vault.ui.EditTransactionBottomSheet
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -54,162 +56,215 @@ fun StatsScreen(viewModel: MainViewModel) {
     val categories by viewModel.categories.collectAsState(initial = emptyAsList())
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
+    val debts by viewModel.debts.collectAsState(initial = emptyList())
+    val loans by viewModel.loans.collectAsState(initial = emptyList())
 
     var showReport by remember { mutableStateOf(false) }
     var selectedType by remember { mutableStateOf("expense") }
+    
+    var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
+    var showEditTxSheet by remember { mutableStateOf(false) }
+    var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
 
     val pagerState = rememberPagerState(pageCount = { accounts.size })
     val selectedAccount = if (accounts.isNotEmpty()) accounts[pagerState.currentPage] else null
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        "ACCOUNTS",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFC6FF00),
-                        letterSpacing = 2.sp
-                    )
-                },
-                actions = {
-                    IconButton(onClick = { viewModel.toggleBalanceVisibility() }) {
-                        Icon(
-                            imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = "Toggle Visibility",
-                            tint = Color.White.copy(alpha = 0.6f)
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(
+                            "ACCOUNTS",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFFC6FF00),
+                            letterSpacing = 2.sp
                         )
+                    },
+                    actions = {
+                        IconButton(onClick = { viewModel.toggleBalanceVisibility() }) {
+                            Icon(
+                                imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                contentDescription = "Toggle Visibility",
+                                tint = Color.White.copy(alpha = 0.6f)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    ),
+                    windowInsets = WindowInsets(top = 0.dp)
+                )
+            }
+        ) { paddingValues ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+            ) {
+                if (accounts.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("No accounts found", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                ),
-                windowInsets = WindowInsets(top = 0.dp)
-            )
-        }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            if (accounts.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No accounts found", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 80.dp)
-                ) {
-                    item {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            HorizontalPager(
-                                state = pagerState,
-                                modifier = Modifier.fillMaxWidth(),
-                                pageSpacing = 16.dp,
-                                contentPadding = PaddingValues(horizontal = 0.dp)
-                            ) { page ->
-                                val account = accounts[page]
-                                val accountTransactions = transactions.filter { it.accountId == account.id }
-                                val income = accountTransactions.filter { it.type == "income" }.sumOf { it.amount }
-                                val expense = accountTransactions.filter { it.type == "expense" }.sumOf { it.amount }
-                                
-                                AccountSlidingCard(
-                                    account = account,
-                                    isDarkMode = isDarkMode,
-                                    currencySymbol = currencySymbol,
-                                    totalIncome = income,
-                                    totalExpense = expense,
-                                    isVisible = isBalanceVisible,
-                                    onClick = { showReport = !showReport }
-                                )
-                            }
-                            
-                            Spacer(modifier = Modifier.height(16.dp))
-                            
-                            // Page Indicators
-                            Row(
-                                modifier = Modifier.padding(bottom = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 80.dp)
+                    ) {
+                        item {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                repeat(accounts.size) { iteration ->
-                                    val color = if (pagerState.currentPage == iteration) Color(0xFFC6FF00) else Color(0xFF262626)
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(color)
+                                HorizontalPager(
+                                    state = pagerState,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    pageSpacing = 16.dp,
+                                    contentPadding = PaddingValues(horizontal = 0.dp)
+                                ) { page ->
+                                    val account = accounts[page]
+                                    val accountTransactions = transactions.filter { it.accountId == account.id }
+                                    val income = accountTransactions.filter { it.type == "income" }.sumOf { it.amount }
+                                    val expense = accountTransactions.filter { it.type == "expense" }.sumOf { it.amount }
+                                    
+                                    AccountSlidingCard(
+                                        account = account,
+                                        isDarkMode = isDarkMode,
+                                        currencySymbol = currencySymbol,
+                                        totalIncome = income,
+                                        totalExpense = expense,
+                                        isVisible = isBalanceVisible,
+                                        onClick = { showReport = !showReport }
                                     )
                                 }
-                            }
-                        }
-                    }
-
-                    item {
-                        AnimatedVisibility(visible = showReport) {
-                            val accountTransactions = transactions.filter { it.accountId == selectedAccount?.id }
-                            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                TransactionSummaryCard(
-                                    transactions = accountTransactions,
-                                    categories = categories,
-                                    selectedType = selectedType,
-                                    onTypeChange = { selectedType = it },
-                                    accentColor = accentColor,
-                                    currencySymbol = currencySymbol,
-                                    isDarkMode = isDarkMode,
-                                    isVisible = isBalanceVisible
-                                )
-                                Spacer(modifier = Modifier.height(24.dp))
-                            }
-                        }
-                    }
-
-                    item {
-                        Text(
-                            "Recent transactions",
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color(0xFFC6FF00),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    val filteredTransactions = transactions
-                        .filter { it.accountId == selectedAccount?.id }
-                        .sortedByDescending { it.date.toLongOrNull() ?: 0L }
-
-                    if (filteredTransactions.isEmpty()) {
-                        item {
-                            Text(
-                                "No transactions for this account",
-                                modifier = Modifier.padding(16.dp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    } else {
-                        val groupedTransactions = groupTransactionsByDateStats(filteredTransactions)
-                        
-                        groupedTransactions.forEach { (dateHeader, transactionsInGroup) ->
-                            item {
-                                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                    DateHeader(dateHeader, Color(0xFFC6FF00))
+                                
+                                Spacer(modifier = Modifier.height(16.dp))
+                                
+                                // Page Indicators
+                                Row(
+                                    modifier = Modifier.padding(bottom = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    repeat(accounts.size) { iteration ->
+                                        val color = if (pagerState.currentPage == iteration) Color(0xFFC6FF00) else Color(0xFF262626)
+                                        Box(
+                                            modifier = Modifier
+                                                .size(8.dp)
+                                                .clip(CircleShape)
+                                                .background(color)
+                                        )
+                                    }
                                 }
                             }
-                            items(transactionsInGroup) { transaction ->
-                                val category = categories.find { it.name == transaction.category }
-                                val account = accounts.find { it.id == transaction.accountId }
-                                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                    TransactionListItem(transaction, category, account, currencySymbol, isDarkMode, isVisible = isBalanceVisible)
+                        }
+
+                        item {
+                            AnimatedVisibility(visible = showReport) {
+                                val accountTransactions = transactions.filter { it.accountId == selectedAccount?.id }
+                                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                    TransactionSummaryCard(
+                                        transactions = accountTransactions,
+                                        categories = categories,
+                                        selectedType = selectedType,
+                                        onTypeChange = { selectedType = it },
+                                        accentColor = accentColor,
+                                        currencySymbol = currencySymbol,
+                                        isDarkMode = isDarkMode,
+                                        isVisible = isBalanceVisible
+                                    )
+                                    Spacer(modifier = Modifier.height(24.dp))
+                                }
+                            }
+                        }
+
+                        item {
+                            Text(
+                                "Recent transactions",
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color(0xFFC6FF00),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        val filteredTransactions = transactions
+                            .filter { it.accountId == selectedAccount?.id }
+                            .sortedByDescending { it.date.toLongOrNull() ?: 0L }
+
+                        if (filteredTransactions.isEmpty()) {
+                            item {
+                                Text(
+                                    "No transactions for this account",
+                                    modifier = Modifier.padding(16.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        } else {
+                            val groupedTransactions = groupTransactionsByDateStats(filteredTransactions)
+                            
+                            groupedTransactions.forEach { (dateHeader, transactionsInGroup) ->
+                                item {
+                                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                        DateHeader(dateHeader, Color(0xFFC6FF00))
+                                    }
+                                }
+                                items(transactionsInGroup) { transaction ->
+                                    val category = categories.find { it.name == transaction.category }
+                                    val account = accounts.find { it.id == transaction.accountId }
+                                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                        TransactionListItem(
+                                            transaction = transaction, 
+                                            category = category, 
+                                            account = account, 
+                                            currencySymbol = currencySymbol, 
+                                            isDarkMode = isDarkMode, 
+                                            isVisible = isBalanceVisible,
+                                            onClick = { selectedTransaction = transaction }
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+        }
+
+        selectedTransaction?.let { transaction ->
+            TransactionDetailBottomSheet(
+                transaction = transaction,
+                category = categories.find { it.name == transaction.category },
+                account = accounts.find { it.id == transaction.accountId },
+                debt = debts.find { it.id == transaction.debtId },
+                loan = loans.find { it.id == transaction.loanId },
+                currencySymbol = currencySymbol,
+                onDismiss = { selectedTransaction = null },
+                onDelete = {
+                    viewModel.deleteTransaction(it)
+                    selectedTransaction = null
+                },
+                onEdit = {
+                    transactionToEdit = it
+                    showEditTxSheet = true
+                    selectedTransaction = null
+                }
+            )
+        }
+
+        if (showEditTxSheet && transactionToEdit != null) {
+            EditTransactionBottomSheet(
+                viewModel = viewModel,
+                transaction = transactionToEdit!!,
+                onDismiss = {
+                    showEditTxSheet = false
+                    transactionToEdit = null
+                },
+                onSave = { updatedTx ->
+                    viewModel.updateTransaction(updatedTx)
+                    showEditTxSheet = false
+                    transactionToEdit = null
+                }
+            )
         }
     }
 }
