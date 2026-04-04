@@ -9,7 +9,7 @@ import androidx.lifecycle.*
 import com.suhasofficially.vault.VaultApplication
 import com.suhasofficially.vault.data.AppDatabase
 import com.suhasofficially.vault.data.model.*
-import com.suhasofficially.vault.ui.theme.LimeGreen
+import com.suhasofficially.vault.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -112,20 +112,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             val list = categories.first()
             if (list.isEmpty()) {
-                db.categoryDao().insert(Category("1", "Food", "🍔", "expense"))
-                db.categoryDao().insert(Category("2", "Travel", "🚗", "expense"))
-                db.categoryDao().insert(Category("3", "Shopping", "🛍️", "expense"))
-                db.categoryDao().insert(Category("4", "Bills", "📄", "expense"))
-                db.categoryDao().insert(Category("5", "Salary", "💰", "income"))
-                db.categoryDao().insert(Category("6", "Freelance", "💻", "income"))
-                db.categoryDao().insert(Category("7", "Debt", "🤝", "expense"))
+                db.categoryDao().insert(Category("1", "Food", "🍔", "expense", String.format("#%06X", (0xFFFFFF and EmeraldGreen.toArgb()))))
+                db.categoryDao().insert(Category("2", "Travel", "🚗", "expense", String.format("#%06X", (0xFFFFFF and SkyBlue.toArgb()))))
+                db.categoryDao().insert(Category("3", "Shopping", "🛍️", "expense", String.format("#%06X", (0xFFFFFF and GoldenYellow.toArgb()))))
+                db.categoryDao().insert(Category("4", "Bills", "📄", "expense", String.format("#%06X", (0xFFFFFF and ElectricViolet.toArgb()))))
+                db.categoryDao().insert(Category("5", "Salary", "💰", "income", String.format("#%06X", (0xFFFFFF and LimeGreen.toArgb()))))
+                db.categoryDao().insert(Category("6", "Freelance", "💻", "income", String.format("#%06X", (0xFFFFFF and Teal.toArgb()))))
+                db.categoryDao().insert(Category("7", "Debt", "🤝", "expense", String.format("#%06X", (0xFFFFFF and RedBalance.toArgb()))))
             }
         }
     }
 
-    fun addCategory(name: String, icon: String, type: String) {
+    fun addCategory(name: String, icon: String, type: String, color: String = "#757575") {
         viewModelScope.launch(Dispatchers.IO) {
-            val new = Category(id = System.currentTimeMillis().toString(), name = name, icon = icon, type = type)
+            val new = Category(id = System.currentTimeMillis().toString(), name = name, icon = icon, type = type, color = color)
             db.categoryDao().insert(new)
         }
     }
@@ -193,8 +193,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val fromAcc = db.accountDao().getById(fromId)
                     val toAcc = db.accountDao().getById(toId)
                     if (fromAcc != null && toAcc != null) {
-                        val fromTx = Transaction(id = UUID.randomUUID().toString(), name = "Transfer to ${toAcc.name}", description = description, amount = amount, type = "expense", category = "Transfer", accountId = fromId, date = date)
-                        val toTx = Transaction(id = UUID.randomUUID().toString(), name = "Transfer from ${fromAcc.name}", description = description, amount = amount, type = "income", category = "Transfer", accountId = toId, date = date)
+                        val fromTx = VaultTransaction(id = UUID.randomUUID().toString(), name = "Transfer to ${toAcc.name}", description = description, amount = amount, type = "expense", category = "Transfer", accountId = fromId, date = date)
+                        val toTx = VaultTransaction(id = UUID.randomUUID().toString(), name = "Transfer from ${fromAcc.name}", description = description, amount = amount, type = "income", category = "Transfer", accountId = toId, date = date)
                         db.transactionDao().insert(fromTx)
                         db.transactionDao().insert(toTx)
                         db.accountDao().update(fromAcc.copy(balance = fromAcc.balance - amount))
@@ -202,7 +202,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             } else {
-                val tx = Transaction(id = UUID.randomUUID().toString(), name = name, description = description, amount = amount, type = type, category = category, accountId = accountId, date = date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId)
+                val tx = VaultTransaction(id = UUID.randomUUID().toString(), name = name, description = description, amount = amount, type = type, category = category, accountId = accountId, date = date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId)
                 db.transactionDao().insert(tx)
                 val updatedBalance = if (type == "income") acc.balance + amount else acc.balance - amount
                 db.accountDao().update(acc.copy(balance = updatedBalance))
@@ -226,7 +226,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         db.debtDao().updateDebt(debt.copy(
                             paidAmount = newPaidAmount,
                             remainingAmount = newRemainingAmount,
-                            isSettled = isFullyPaid,
+                            isSettled = if (isFullyPaid) true else debt.isSettled,
                             settledDate = if (isFullyPaid) System.currentTimeMillis().toString() else debt.settledDate
                         ))
                     }
@@ -246,7 +246,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun updateTransaction(tx: Transaction) {
+    fun updateTransaction(tx: VaultTransaction) {
         viewModelScope.launch(Dispatchers.IO) {
             val oldTx = db.transactionDao().getById(tx.id) ?: return@launch
             val oldAcc = db.accountDao().getById(oldTx.accountId) ?: return@launch
@@ -259,7 +259,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun deleteTransaction(tx: Transaction) {
+    fun deleteTransaction(tx: VaultTransaction) {
         viewModelScope.launch(Dispatchers.IO) {
             db.transactionDao().delete(tx)
             val acc = db.accountDao().getById(tx.accountId) ?: return@launch
@@ -275,7 +275,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun getTransactionsForDebt(debtId: String): Flow<List<Transaction>> {
+    fun getTransactionsForDebt(debtId: String): Flow<List<VaultTransaction>> {
         return db.transactionDao().getByDebtId(debtId)
     }
 
@@ -345,7 +345,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // 🎯 SAVINGS GOALS
+    // 🎯 SAVINGS GOAL CELEBRATION EVENT
     fun addSavingsGoal(name: String, emoji: String, targetAmount: Double, currentAmount: Double, deadline: String, linkedAccountId: String, note: String) {
         viewModelScope.launch(Dispatchers.IO) {
             val goal = SavingsGoal(UUID.randomUUID().toString(), name, emoji, targetAmount, currentAmount, deadline, linkedAccountId, note, false, System.currentTimeMillis().toString())
@@ -445,7 +445,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val updatedDebt = debt.copy(
                 paidAmount = newPaidAmount,
                 remainingAmount = newRemainingAmount,
-                isSettled = isFullyPaid,
+                isSettled = if (isFullyPaid) true else debt.isSettled,
                 settledDate = if (isFullyPaid) System.currentTimeMillis().toString() else debt.settledDate,
                 notes = if (note.isNotEmpty()) "${debt.notes}\n$note".trim() else debt.notes
             )
@@ -599,7 +599,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 put("categories", JSONArray().apply {
                     catList.forEach { cat ->
                         put(JSONObject().apply {
-                            put("id", cat.id); put("name", cat.name); put("icon", cat.icon); put("type", cat.type)
+                            put("id", cat.id); put("name", cat.name); put("icon", cat.icon); put("type", cat.type); put("color", cat.color)
                         })
                     }
                 })
@@ -647,7 +647,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val txArray = json.optJSONArray("transactions") ?: JSONArray()
                     for (i in 0 until txArray.length()) {
                         val obj = txArray.getJSONObject(i)
-                        db.transactionDao().insert(Transaction(
+                        db.transactionDao().insert(VaultTransaction(
                             id = obj.getString("id"), name = obj.getString("name"),
                             description = obj.optString("description", ""),
                             amount = obj.getDouble("amount"), type = obj.getString("type"),
@@ -660,7 +660,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val obj = catArray.getJSONObject(i)
                         db.categoryDao().insert(Category(
                             id = obj.getString("id"), name = obj.getString("name"),
-                            icon = obj.getString("icon"), type = obj.getString("type")
+                            icon = obj.getString("icon"), type = obj.getString("type"),
+                            color = obj.optString("color", "#757575")
                         ))
                     }
                     val budArray = json.optJSONArray("budgets") ?: JSONArray()
@@ -707,12 +708,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _isBalanceVisible.value = true
                 _isBiometricEnabled.value = false
             }
-            db.categoryDao().insert(Category("1", "Food", "🍔", "expense"))
-            db.categoryDao().insert(Category("2", "Travel", "🚗", "expense"))
-            db.categoryDao().insert(Category("3", "Shopping", "🛍️", "expense"))
-            db.categoryDao().insert(Category("4", "Bills", "📄", "expense"))
-            db.categoryDao().insert(Category("5", "Salary", "💰", "income"))
-            db.categoryDao().insert(Category("6", "Freelance", "💻", "income"))
+            db.categoryDao().insert(Category("1", "Food", "🍔", "expense", String.format("#%06X", (0xFFFFFF and EmeraldGreen.toArgb()))))
+            db.categoryDao().insert(Category("2", "Travel", "🚗", "expense", String.format("#%06X", (0xFFFFFF and SkyBlue.toArgb()))))
+            db.categoryDao().insert(Category("3", "Shopping", "🛍️", "expense", String.format("#%06X", (0xFFFFFF and GoldenYellow.toArgb()))))
+            db.categoryDao().insert(Category("4", "Bills", "📄", "expense", String.format("#%06X", (0xFFFFFF and ElectricViolet.toArgb()))))
+            db.categoryDao().insert(Category("5", "Salary", "💰", "income", String.format("#%06X", (0xFFFFFF and LimeGreen.toArgb()))))
+            db.categoryDao().insert(Category("6", "Freelance", "💻", "income", String.format("#%06X", (0xFFFFFF and Teal.toArgb()))))
         }
     }
 }

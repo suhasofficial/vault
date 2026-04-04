@@ -1,0 +1,280 @@
+package com.suhasofficially.vault.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.suhasofficially.vault.data.model.*
+import com.suhasofficially.vault.data.model.Category
+import com.suhasofficially.vault.ui.theme.LimeGreen
+import com.suhasofficially.vault.ui.theme.RedBalance
+import java.text.SimpleDateFormat
+import java.util.*
+
+@Composable
+fun TransactionDetailBottomSheet(
+    transaction: VaultTransaction,
+    category: Category?,
+    account: Account?,
+    debt: Debt? = null,
+    loan: Loan? = null,
+    currencySymbol: String,
+    onDismiss: () -> Unit,
+    onEdit: (VaultTransaction) -> Unit,
+    onDelete: (VaultTransaction) -> Unit
+) {
+    val dateSdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    val dateStr = try {
+        dateSdf.format(Date(transaction.date.toLong()))
+    } catch (e: Exception) {
+        transaction.date
+    }
+
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = RedBalance) },
+            title = { Text("Delete Transaction?", textAlign = TextAlign.Center) },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                    val amountStr = String.format(Locale.getDefault(), "%,.2f", transaction.amount)
+                    Text(
+                        "${transaction.name} — $currencySymbol$amountStr",
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "This will also update your ${account?.name ?: "account"} balance.\nThis action cannot be undone.",
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.7f)
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteDialog = false
+                        onDelete(transaction)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RedBalance)
+                ) {
+                    Text("Delete", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text("Cancel", color = Color.White.copy(alpha = 0.6f))
+                }
+            },
+            containerColor = Color(0xFF1A1A1A),
+            shape = RoundedCornerShape(28.dp)
+        )
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .wrapContentHeight()
+                .clip(RoundedCornerShape(28.dp)),
+            color = Color(0xFF0D0D0D)
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(24.dp)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // ICON SECTION
+                Box(
+                    modifier = Modifier
+                        .size(80.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF1A1A1A)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(category?.icon ?: "❓", fontSize = 40.sp)
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // AMOUNT
+                val amountPrefix = when (transaction.type) {
+                    "expense" -> "-"
+                    "income" -> "+"
+                    else -> ""
+                }
+                val amountColor = when (transaction.type) {
+                    "expense" -> RedBalance
+                    "income" -> Color.Green
+                    else -> LimeGreen
+                }
+
+                val displayAmount = if (transaction.amount % 1.0 == 0.0) 
+                    String.format(Locale.getDefault(), "%,.0f", transaction.amount) 
+                    else String.format(Locale.getDefault(), "%,.2f", transaction.amount)
+
+                Text(
+                    text = "$amountPrefix$currencySymbol$displayAmount",
+                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    color = amountColor
+                )
+
+                // TRANSACTION NAME
+                Text(
+                    text = transaction.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    modifier = Modifier.padding(top = 4.dp),
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(32.dp))
+
+                // DETAILS CARD
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A1A))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        DetailRow("Category", "${category?.icon ?: ""} ${category?.name ?: "Other"}")
+                        DetailRow("Account", "${account?.icon ?: "🏦"} ${account?.name ?: "Unknown"}")
+                        DetailRow("Date", dateStr)
+                        
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Type", color = Color.White.copy(alpha = 0.5f), style = MaterialTheme.typography.bodyMedium)
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = amountColor.copy(alpha = 0.15f)
+                            ) {
+                                Text(
+                                    text = transaction.type.uppercase(),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    color = amountColor,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.sp
+                                )
+                            }
+                        }
+
+                        if (debt != null) {
+                            DetailRow("Debt", "👤 ${debt.personName}")
+                        }
+
+                        if (loan != null) {
+                            DetailRow("Loan", "🏠 ${loan.name}")
+                        }
+                    }
+                }
+
+                // NOTES SECTION
+                if (transaction.description.isNotEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 24.dp, start = 4.dp, end = 4.dp)
+                    ) {
+                        Text(
+                            "Notes",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.4f),
+                            letterSpacing = 1.sp
+                        )
+                        Text(
+                            text = transaction.description,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.Gray,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(40.dp))
+
+                // ACTION BUTTONS
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            onEdit(transaction)
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
+                    ) {
+                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Edit", fontWeight = FontWeight.SemiBold)
+                    }
+
+                    OutlinedButton(
+                        onClick = { showDeleteDialog = true },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = RedBalance),
+                        border = BorderStroke(1.dp, RedBalance.copy(alpha = 0.5f))
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Delete", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DetailRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = Color.White.copy(alpha = 0.5f), style = MaterialTheme.typography.bodyMedium)
+        Text(value, color = Color.White, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+    }
+}

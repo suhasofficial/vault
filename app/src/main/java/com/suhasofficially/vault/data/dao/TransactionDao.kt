@@ -1,35 +1,33 @@
 package com.suhasofficially.vault.data.dao
 
 import androidx.room.*
-import com.suhasofficially.vault.data.model.Transaction
+import com.suhasofficially.vault.data.model.VaultTransaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TransactionDao {
 
-    @Query("SELECT * FROM `Transaction`")
-    fun getAll(): Flow<List<Transaction>>
+    @Query("SELECT * FROM transactions")
+    fun getAll(): Flow<List<VaultTransaction>>
 
-    // FIXED: Added getById to avoid fetching all transactions to find one
-    @Query("SELECT * FROM `Transaction` WHERE id = :id")
-    suspend fun getById(id: String): Transaction?
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    suspend fun getById(id: String): VaultTransaction?
 
-    // FIXED: Added getTotalSpentByCategory to avoid manual filtering and summing in ViewModel
-    @Query("SELECT SUM(amount) FROM `Transaction` WHERE category = :category AND type = 'expense'")
+    @Query("SELECT SUM(amount) FROM transactions WHERE category = :category AND type = 'expense'")
     suspend fun getTotalSpentByCategory(category: String): Double?
 
     @Insert
-    suspend fun insert(transaction: Transaction)
+    suspend fun insert(transaction: VaultTransaction)
 
     @Update
-    suspend fun update(transaction: Transaction)
+    suspend fun update(transaction: VaultTransaction)
 
     @Delete
-    suspend fun delete(transaction: Transaction)
+    suspend fun delete(transaction: VaultTransaction)
 
-    @Query("DELETE FROM `Transaction` WHERE accountId = :accountId")
+    @Query("DELETE FROM transactions WHERE accountId = :accountId")
     suspend fun deleteByAccountId(accountId: String)
 
-    @Query("SELECT * FROM `Transaction` WHERE debtId = :debtId ORDER BY date DESC")
-    fun getByDebtId(debtId: String?): Flow<List<com.suhasofficially.vault.data.model.Transaction>>
+    @Query("SELECT * FROM transactions WHERE debtId = :debtId ORDER BY date DESC")
+    fun getByDebtId(debtId: String?): Flow<List<VaultTransaction>>
 }

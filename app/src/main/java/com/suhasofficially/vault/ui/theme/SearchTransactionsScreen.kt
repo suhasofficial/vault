@@ -24,10 +24,10 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.suhasofficially.vault.data.model.Transaction
+import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
-import com.suhasofficially.vault.ui.TransactionDetailsDialog
-import com.suhasofficially.vault.ui.AddTransactionDialog
+import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
+import com.suhasofficially.vault.ui.EditTransactionBottomSheet
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -40,6 +40,8 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
     val categories by viewModel.categories.collectAsState(initial = emptyList())
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val debts by viewModel.debts.collectAsState(initial = emptyList())
+    val loans by viewModel.loans.collectAsState(initial = emptyList())
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedTabFilter by remember { mutableStateOf("All") }
@@ -52,11 +54,11 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     var showFilterSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState()
     
-    var selectedTransaction by remember { mutableStateOf<Transaction?>(null) }
+    var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
     var sortOrder by remember { mutableStateOf("new-old") }
     
-    var showEditDialog by remember { mutableStateOf(false) }
-    var transactionToEdit by remember { mutableStateOf<Transaction?>(null) }
+    var showEditSheet by remember { mutableStateOf(false) }
+    var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
 
     val isFilterActive = typeFilter != "All" || dateRangeFilter != "All time" || amountRangeFilter != "Any amount" || categoryFilter != "Show all"
 
@@ -244,10 +246,10 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                 }
             }
         }
-    ) { padding ->
+    ) { paddingValues ->
         Column(
             modifier = Modifier
-                .padding(padding)
+                .padding(paddingValues)
                 .fillMaxSize()
         ) {
             Row(
@@ -289,14 +291,16 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                         items(transactions) { transaction ->
                             val category = categories.find { it.name == transaction.category }
                             val account = accounts.find { it.id == transaction.accountId }
-                            TransactionListItem(
-                                transaction = transaction,
-                                category = category,
-                                account = account,
-                                currencySymbol = currencySymbol,
-                                isDarkMode = isDarkMode,
-                                onClick = { selectedTransaction = transaction }
-                            )
+                            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                TransactionListItem(
+                                    transaction = transaction,
+                                    category = category,
+                                    account = account,
+                                    currencySymbol = currencySymbol,
+                                    isDarkMode = isDarkMode,
+                                    onClick = { selectedTransaction = transaction }
+                                )
+                            }
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 16.dp),
                                 color = if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f),
@@ -392,10 +396,12 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     }
 
     if (selectedTransaction != null) {
-        TransactionDetailsDialog(
+        TransactionDetailBottomSheet(
             transaction = selectedTransaction!!,
             category = categories.find { it.name == selectedTransaction?.category },
             account = accounts.find { it.id == selectedTransaction?.accountId },
+            debt = debts.find { it.id == selectedTransaction?.debtId },
+            loan = loans.find { it.id == selectedTransaction?.loanId },
             currencySymbol = currencySymbol,
             onDismiss = { selectedTransaction = null },
             onDelete = {
@@ -404,31 +410,23 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
             },
             onEdit = {
                 transactionToEdit = it
-                showEditDialog = true
-                selectedTransaction = null
-            },
-            onCopy = {
-                viewModel.addTransaction(it.name, it.description, it.amount, it.type, it.category, it.accountId, System.currentTimeMillis().toString())
+                showEditSheet = true
                 selectedTransaction = null
             }
         )
     }
 
-    if (showEditDialog && transactionToEdit != null) {
-        AddTransactionDialog(
+    if (showEditSheet && transactionToEdit != null) {
+        EditTransactionBottomSheet(
             viewModel = viewModel,
-            accounts = accounts,
-            initialType = transactionToEdit!!.type,
-            transaction = transactionToEdit,
+            transaction = transactionToEdit!!,
             onDismiss = { 
-                showEditDialog = false
+                showEditSheet = false
                 transactionToEdit = null
             },
-            onAdd = { name, description, amount, type, category, accId, date, loanId, debtId ->
-                viewModel.updateTransaction(transactionToEdit!!.copy(
-                    name = name, description = description, amount = amount, type = type, category = category, accountId = accId, date = date, loanId = loanId, debtId = debtId
-                ))
-                showEditDialog = false
+            onSave = { updatedTx ->
+                viewModel.updateTransaction(updatedTx)
+                showEditSheet = false
                 transactionToEdit = null
             }
         )
@@ -468,8 +466,8 @@ private fun SummaryItemSearch(label: String, value: AnnotatedString, isDarkMode:
     }
 }
 
-private fun groupTransactionsForSearch(transactions: List<Transaction>): Map<String, List<Transaction>> {
-    val grouped = mutableMapOf<String, MutableList<Transaction>>()
+private fun groupTransactionsForSearch(transactions: List<VaultTransaction>): Map<String, List<VaultTransaction>> {
+    val grouped = mutableMapOf<String, MutableList<VaultTransaction>>()
     val now = Calendar.getInstance()
     
     val dateFormat = SimpleDateFormat("MMMM dd", Locale.getDefault())
@@ -492,54 +490,6 @@ private fun groupTransactionsForSearch(transactions: List<Transaction>): Map<Str
         grouped[header]?.add(tx)
     }
     return grouped
-}
-
-@Composable
-fun TransactionListItem(
-    transaction: Transaction,
-    category: com.suhasofficially.vault.data.model.Category?,
-    account: com.suhasofficially.vault.data.model.Account?,
-    currencySymbol: String,
-    isDarkMode: Boolean,
-    isVisible: Boolean = true,
-    onClick: () -> Unit = {}
-) {
-    val textColor = if (isDarkMode) Color.White else Color.Black
-    
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(vertical = 12.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        CategoryIcon(
-            iconId = category?.icon ?: "miscellaneous",
-            size = 48.dp,
-            backgroundColors = if (isDarkMode) Color(0xFF252525) else Color(0xFFE0E0E0)
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                transaction.name,
-                style = MaterialTheme.typography.bodyLarge,
-                color = textColor,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1
-            )
-            Text(
-                "${category?.name ?: "Unknown"} • ${account?.name ?: "Unknown"}",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
-            )
-        }
-        Text(
-            text = formatCurrency(transaction.amount, currencySymbol, if (transaction.type == "expense") "-" else "+"),
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (transaction.type == "expense") RedBalance else LimeGreen,
-            fontWeight = FontWeight.Bold
-        )
-    }
 }
 
 object SearchUtils {

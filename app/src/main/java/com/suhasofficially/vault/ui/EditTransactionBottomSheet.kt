@@ -1,0 +1,362 @@
+package com.suhasofficially.vault.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.data.model.*
+import com.suhasofficially.vault.ui.theme.LimeGreen
+import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.text.SimpleDateFormat
+import java.util.*
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EditTransactionBottomSheet(
+    viewModel: MainViewModel,
+    transaction: VaultTransaction,
+    onDismiss: () -> Unit,
+    onSave: (VaultTransaction) -> Unit
+) {
+    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val categories by viewModel.categories.collectAsState(initial = emptyList())
+    val debts by viewModel.debts.collectAsState(initial = emptyList())
+    val currencySymbol by viewModel.currencySymbol.collectAsState()
+
+    var name by remember { mutableStateOf(transaction.name) }
+    var description by remember { mutableStateOf(transaction.description) }
+    var amount by remember { mutableStateOf(transaction.amount.toString()) }
+    var type by remember { mutableStateOf(transaction.type) }
+    var dateMillis by remember { mutableStateOf(transaction.date.toLongOrNull() ?: System.currentTimeMillis()) }
+    
+    var selectedAccountId by remember { mutableStateOf(transaction.accountId) }
+    var selectedCategory by remember { mutableStateOf(categories.find { it.name == transaction.category }) }
+    var selectedDebt by remember { mutableStateOf(debts.find { it.id == transaction.debtId }) }
+
+    val filteredCategories = categories.filter { it.type == type && it.name != "Debt" && it.name != "Loan" }
+
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
+    var debtExpanded by remember { mutableStateOf(false) }
+
+    val dateTimeSdf = SimpleDateFormat("dd / MM / yyyy", Locale.getDefault())
+    val timeSdf = SimpleDateFormat("HH:mm", Locale.getDefault())
+
+    LaunchedEffect(categories, type) {
+        if (selectedCategory == null || selectedCategory?.type != type) {
+            selectedCategory = categories.find { it.name == transaction.category && it.type == type } 
+                ?: filteredCategories.firstOrNull()
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = Color.Black,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = Color.Gray.copy(alpha = 0.4f)) },
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 32.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Text(
+                "Edit Transaction",
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(vertical = 16.dp)
+            )
+
+            // Type Toggle
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF1A1A1A))
+                    .padding(4.dp)
+            ) {
+                listOf("expense" to "Expense", "income" to "Income", "transfer" to "Transfer").forEach { (id, label) ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (type == id) Color.White.copy(alpha = 0.08f) else Color.Transparent)
+                            .clickable { type = id }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            label,
+                            color = if (type == id) LimeGreen else Color.White.copy(alpha = 0.4f),
+                            fontWeight = if (type == id) FontWeight.Bold else FontWeight.Normal,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Name Field
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("What is this for?") },
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = LimeGreen,
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White
+                ),
+                shape = RoundedCornerShape(16.dp)
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Amount Field
+            OutlinedTextField(
+                value = amount,
+                onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it },
+                label = { Text("Amount") },
+                prefix = { Text("$currencySymbol ", color = LimeGreen) },
+                modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = LimeGreen,
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White
+                ),
+                shape = RoundedCornerShape(16.dp)
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Notes Field
+            OutlinedTextField(
+                value = description,
+                onValueChange = { description = it },
+                label = { Text("Notes (optional)") },
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = LimeGreen,
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White
+                ),
+                shape = RoundedCornerShape(16.dp)
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Date & Time
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0xFF1A1A1A))
+                        .clickable { showDatePicker = true }
+                        .padding(16.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.CalendarToday, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(dateTimeSdf.format(Date(dateMillis)), color = Color.White, fontSize = 14.sp)
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(0.7f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0xFF1A1A1A))
+                        .clickable { showTimePicker = true }
+                        .padding(16.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.AccessTime, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(timeSdf.format(Date(dateMillis)), color = Color.White, fontSize = 14.sp)
+                    }
+                }
+            }
+
+            if (showDatePicker) {
+                val datePickerState = rememberDatePickerState(initialSelectedDateMillis = dateMillis)
+                DatePickerDialog(
+                    onDismissRequest = { showDatePicker = false },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            val selectedDate = datePickerState.selectedDateMillis ?: dateMillis
+                            val calendar = Calendar.getInstance()
+                            val timeCalendar = Calendar.getInstance().apply { timeInMillis = dateMillis }
+                            calendar.timeInMillis = selectedDate
+                            calendar.set(Calendar.HOUR_OF_DAY, timeCalendar.get(Calendar.HOUR_OF_DAY))
+                            calendar.set(Calendar.MINUTE, timeCalendar.get(Calendar.MINUTE))
+                            dateMillis = calendar.timeInMillis
+                            showDatePicker = false
+                        }) { Text("OK") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                    }
+                ) {
+                    DatePicker(state = datePickerState)
+                }
+            }
+
+            if (showTimePicker) {
+                val calendar = Calendar.getInstance().apply { timeInMillis = dateMillis }
+                val timePickerState = rememberTimePickerState(
+                    initialHour = calendar.get(Calendar.HOUR_OF_DAY),
+                    initialMinute = calendar.get(Calendar.MINUTE)
+                )
+                
+                AlertDialog(
+                    onDismissRequest = { showTimePicker = false },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            val finalCalendar = Calendar.getInstance().apply { timeInMillis = dateMillis }
+                            finalCalendar.set(Calendar.HOUR_OF_DAY, timePickerState.hour)
+                            finalCalendar.set(Calendar.MINUTE, timePickerState.minute)
+                            dateMillis = finalCalendar.timeInMillis
+                            showTimePicker = false
+                        }) { Text("OK") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showTimePicker = false }) { Text("Cancel") }
+                    },
+                    text = { TimePicker(state = timePickerState) }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Account Selection
+            SectionHeader("ACCOUNT")
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(accounts) { acc ->
+                    AccountChip(
+                        account = acc,
+                        isSelected = selectedAccountId == acc.id,
+                        onClick = { selectedAccountId = acc.id }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Category Selection
+            if (type != "transfer") {
+                SectionHeader("CATEGORY")
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(filteredCategories) { cat ->
+                        CategoryChip(
+                            category = cat,
+                            isSelected = selectedCategory?.id == cat.id,
+                            onClick = { selectedCategory = cat }
+                        )
+                    }
+                }
+                
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Debt Link
+                ExpandableSection(
+                    icon = Icons.Default.Handshake,
+                    title = "Linked Debt",
+                    subtitle = selectedDebt?.personName ?: "None",
+                    isExpanded = debtExpanded,
+                    onToggle = { debtExpanded = !debtExpanded }
+                ) {
+                    val activeDebts = debts.filter { !it.isSettled }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item {
+                            Surface(
+                                onClick = { selectedDebt = null },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (selectedDebt == null) LimeGreen.copy(alpha = 0.15f) else Color(0xFF1A1A1A),
+                                border = BorderStroke(1.dp, if (selectedDebt == null) LimeGreen else Color.White.copy(alpha = 0.05f))
+                            ) {
+                                Text("None", color = Color.White, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                            }
+                        }
+                        items(activeDebts) { d ->
+                            Surface(
+                                onClick = { selectedDebt = d },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (selectedDebt?.id == d.id) LimeGreen.copy(alpha = 0.15f) else Color(0xFF1A1A1A),
+                                border = BorderStroke(1.dp, if (selectedDebt?.id == d.id) LimeGreen else Color.White.copy(alpha = 0.05f))
+                            ) {
+                                Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(if (d.isBank) "🏦" else "👤", modifier = Modifier.padding(end = 6.dp))
+                                    Text(d.personName, color = Color.White)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(40.dp))
+
+            // Update Button
+            val isEnabled = name.isNotBlank() && amount.isNotBlank() && selectedAccountId.isNotBlank()
+            Button(
+                onClick = {
+                    if (isEnabled) {
+                        val updatedTx = transaction.copy(
+                            name = name,
+                            description = description,
+                            amount = amount.toDoubleOrNull() ?: 0.0,
+                            type = type,
+                            category = if (selectedDebt != null) "Debt" else (selectedCategory?.name ?: "Other"),
+                            accountId = selectedAccountId,
+                            date = dateMillis.toString(),
+                            debtId = selectedDebt?.id
+                        )
+                        onSave(updatedTx)
+                    }
+                },
+                enabled = isEnabled,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LimeGreen,
+                    contentColor = Color.Black,
+                    disabledContainerColor = Color.White.copy(alpha = 0.1f)
+                )
+            ) {
+                Text("Update Transaction", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+        }
+    }
+}

@@ -8,7 +8,7 @@ import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.suhasofficially.vault.VaultApplication
-import com.suhasofficially.vault.data.model.Transaction
+import com.suhasofficially.vault.data.model.VaultTransaction
 import kotlinx.coroutines.flow.first
 import java.text.SimpleDateFormat
 import java.util.*
@@ -73,7 +73,7 @@ class RecurringTransactionWorker(context: Context, params: WorkerParameters) : C
                     return@forEach
                 }
 
-                val tx = Transaction(
+                val tx = VaultTransaction(
                     id = UUID.randomUUID().toString(),
                     name = rt.name,
                     description = rt.note.ifEmpty { "Automated Recurring Transaction" },

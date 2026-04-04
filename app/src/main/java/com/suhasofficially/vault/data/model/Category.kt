@@ -8,5 +8,6 @@ data class Category(
     @PrimaryKey val id: String,
     val name: String,
     val icon: String,
-    val type: String // "income" or "expense"
+    val type: String, // "income" or "expense"
+    val color: String = "#757575"
 )

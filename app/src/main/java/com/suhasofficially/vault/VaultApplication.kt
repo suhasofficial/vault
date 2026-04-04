@@ -10,7 +10,7 @@ class VaultApplication : Application() {
         Room.databaseBuilder(
             this,
             AppDatabase::class.java,
-            "vault_db"
+            "vault_app_v2"
         )
             .addMigrations(AppDatabase.MIGRATION_21_22, AppDatabase.MIGRATION_22_23)
             .fallbackToDestructiveMigration(true)

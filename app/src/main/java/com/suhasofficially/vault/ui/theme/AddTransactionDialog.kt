@@ -34,6 +34,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.data.model.Category
+import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.theme.Black
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.RedBalance
@@ -47,7 +48,7 @@ fun AddTransactionDialog(
     viewModel: MainViewModel,
     accounts: List<Account>,
     initialType: String = "expense",
-    transaction: Transaction? = null,
+    transaction: VaultTransaction? = null,
     onDismiss: () -> Unit,
     onAdd: (String, String, Double, String, String, String, String, String?, String?) -> Unit
 ) {

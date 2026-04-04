@@ -10,7 +10,7 @@ import com.suhasofficially.vault.data.model.*
 @Database(
     entities = [
         Account::class, 
-        Transaction::class, 
+        VaultTransaction::class,
         Category::class, 
         Budget::class,
         Bill::class,
@@ -19,7 +19,7 @@ import com.suhasofficially.vault.data.model.*
         Debt::class,
         Loan::class
     ],
-    version = 25
+    version = 29
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao
@@ -45,7 +45,7 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_22_23 = object : Migration(22, 23) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // Check if columns exist before adding them to avoid "duplicate column" errors
-                val cursor = db.query("PRAGMA table_info(`Transaction`)")
+                val cursor = db.query("PRAGMA table_info(`transactions`)")
                 val existingColumns = mutableListOf<String>()
                 while (cursor.moveToNext()) {
                     existingColumns.add(cursor.getString(cursor.getColumnIndexOrThrow("name")))
@@ -53,10 +53,10 @@ abstract class AppDatabase : RoomDatabase() {
                 cursor.close()
 
                 if ("debtId" !in existingColumns) {
-                    db.execSQL("ALTER TABLE `Transaction` ADD COLUMN debtId TEXT DEFAULT NULL")
+                    db.execSQL("ALTER TABLE `transactions` ADD COLUMN debtId TEXT DEFAULT NULL")
                 }
                 if ("loanId" !in existingColumns) {
-                    db.execSQL("ALTER TABLE `Transaction` ADD COLUMN loanId TEXT DEFAULT NULL")
+                    db.execSQL("ALTER TABLE `transactions` ADD COLUMN loanId TEXT DEFAULT NULL")
                 }
             }
         }

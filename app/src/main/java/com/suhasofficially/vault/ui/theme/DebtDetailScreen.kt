@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Debt
-import com.suhasofficially.vault.data.model.Transaction
+import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
@@ -93,10 +93,10 @@ fun DebtDetailScreen(
                 text = { Text("Edit", fontWeight = FontWeight.Bold) }
             )
         }
-    ) { padding ->
+    ) { paddingValues ->
         Column(
             modifier = Modifier
-                .padding(padding)
+                .padding(paddingValues)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
@@ -432,7 +432,7 @@ fun DebtDetailScreen(
 }
 
 @Composable
-fun PaymentHistoryItem(tx: Transaction, accountName: String, currencySymbol: String, isDarkMode: Boolean, accentColor: Color) {
+fun PaymentHistoryItem(tx: VaultTransaction, accountName: String, currencySymbol: String, isDarkMode: Boolean, accentColor: Color) {
     val timeSdf = SimpleDateFormat("HH:mm", Locale.getDefault())
     val dateSdf = SimpleDateFormat("dd MMM, yyyy", Locale.getDefault())
     val formattedTime = try { timeSdf.format(Date(tx.date.toLong())) } catch (e: Exception) { "" }

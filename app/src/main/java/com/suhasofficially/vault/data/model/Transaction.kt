@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
+    tableName = "transactions",
     foreignKeys = [
         ForeignKey(
             entity = Account::class,
@@ -16,7 +17,7 @@ import androidx.room.PrimaryKey
     ],
     indices = [Index("accountId")]
 )
-data class Transaction(
+data class VaultTransaction(
     @PrimaryKey val id: String,
     val name: String, // This will be the Title
     val description: String = "", // This will be the payment notes

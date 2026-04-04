@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -17,6 +18,7 @@ fun GlassCard(
     modifier: Modifier = Modifier,
     isDarkMode: Boolean = true,
     tintColor: Color? = null,
+    padding: Dp = 20.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val backgroundColor = if (isDarkMode) {
@@ -62,7 +64,7 @@ fun GlassCard(
             )
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
+            modifier = Modifier.padding(padding),
             content = content
         )
     }

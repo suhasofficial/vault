@@ -8,7 +8,7 @@ import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.suhasofficially.vault.VaultApplication
-import com.suhasofficially.vault.data.model.Transaction
+import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.data.model.RecurringTransaction
 import kotlinx.coroutines.flow.first
 import java.util.*
@@ -59,7 +59,7 @@ class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
             if (shouldExecute) {
                 // Check if already executed today to prevent duplicates if worker runs twice
-                val tx = Transaction(
+                val tx = VaultTransaction(
                     id = UUID.randomUUID().toString(),
                     name = rt.name,
                     description = "Automated Recurring Transaction",

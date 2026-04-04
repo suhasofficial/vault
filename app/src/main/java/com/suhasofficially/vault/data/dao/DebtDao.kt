@@ -2,7 +2,7 @@ package com.suhasofficially.vault.data.dao
 
 import androidx.room.*
 import com.suhasofficially.vault.data.model.Debt
-import com.suhasofficially.vault.data.model.Transaction
+import com.suhasofficially.vault.data.model.VaultTransaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -16,7 +16,7 @@ interface DebtDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDebt(debt: Debt)
 
-    @Update
+    @Update(onConflict = OnConflictStrategy.REPLACE)
     suspend fun updateDebt(debt: Debt)
 
     @Delete
@@ -31,6 +31,6 @@ interface DebtDao {
     @Query("SELECT SUM(paidAmount) FROM debts WHERE id = :id")
     suspend fun getTotalPaid(id: String): Double
 
-    @Query("SELECT * FROM `Transaction` WHERE description LIKE '%' || :debtId || '%' OR name LIKE '%' || :debtId || '%'")
-    fun getPaymentHistory(debtId: String): Flow<List<Transaction>>
+    @Query("SELECT * FROM transactions WHERE description LIKE '%' || :debtId || '%' OR name LIKE '%' || :debtId || '%'")
+    fun getPaymentHistory(debtId: String): Flow<List<VaultTransaction>>
 }

@@ -24,7 +24,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Category
-import com.suhasofficially.vault.data.model.Transaction
+import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.RedBalance
 import java.text.SimpleDateFormat
@@ -32,14 +32,14 @@ import java.util.*
 
 @Composable
 fun TransactionDetailsDialog(
-    transaction: Transaction,
+    transaction: VaultTransaction,
     category: Category?,
     account: Account?,
     currencySymbol: String,
     onDismiss: () -> Unit,
-    onDelete: (Transaction) -> Unit,
-    onEdit: (Transaction) -> Unit,
-    onCopy: (Transaction) -> Unit
+    onDelete: (VaultTransaction) -> Unit,
+    onEdit: (VaultTransaction) -> Unit,
+    onCopy: (VaultTransaction) -> Unit
 ) {
     val dateSdf = SimpleDateFormat("dd MMM, yyyy", Locale.getDefault())
     val date = try {
@@ -88,7 +88,11 @@ fun TransactionDetailsDialog(
                 
                 // Amount
                 Text(
-                    text = "${if (transaction.type == "expense") "-" else "+"}$currencySymbol${formatCurrency(transaction.amount)}",
+                    text = formatCurrency(
+                        amount = transaction.amount,
+                        currencySymbol = currencySymbol,
+                        prefix = if (transaction.type == "expense") "-" else "+"
+                    ),
                     style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp),
                     color = if (transaction.type == "expense") RedBalance else LimeGreen,
                     fontWeight = FontWeight.Bold
@@ -132,9 +136,9 @@ fun TransactionDetailsDialog(
                         .padding(20.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                        DetailRow("Category", "${category?.icon ?: ""} ${category?.name ?: "Other"}")
-                        DetailRow("Account", "${account?.icon ?: "🏦"} ${account?.name ?: "Unknown"}")
-                        DetailRow("Date", date)
+                        TransactionDetailRow("Category", "${category?.icon ?: ""} ${category?.name ?: "Other"}")
+                        TransactionDetailRow("Account", "${account?.icon ?: "🏦"} ${account?.name ?: "Unknown"}")
+                        TransactionDetailRow("Date", date)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -205,7 +209,7 @@ fun TransactionDetailsDialog(
 }
 
 @Composable
-private fun DetailRow(label: String, value: String) {
+private fun TransactionDetailRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
