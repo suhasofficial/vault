@@ -1310,11 +1310,16 @@ fun CategoriesManagementScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            val highlightColor = if (category.type == "income") Color(0xFF4CAF50) else Color(0xFFF44336)
+                            val iconColor = try {
+                                Color(android.graphics.Color.parseColor(category.color))
+                            } catch (e: Exception) {
+                                Color(0xFFC6FF00)
+                            }
                             CategoryIcon(
                                 iconId = category.icon,
                                 size = 40.dp,
-                                backgroundColors = highlightColor.copy(alpha = 0.2f)
+                                backgroundColors = iconColor.copy(alpha = 0.2f),
+                                categoryColor = category.color
                             )
                             Spacer(modifier = Modifier.width(16.dp))
                             Column {
@@ -1340,7 +1345,7 @@ fun CategoriesManagementScreen(
         AddCategoryDialog(
             onDismiss = { showAddDialog = false },
             onSave = {
-                viewModel.addCategory(it.name, it.icon, it.type)
+                viewModel.addCategory(it.name, it.icon, it.type, it.color)
                 showAddDialog = false
             }
         )

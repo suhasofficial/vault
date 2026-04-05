@@ -80,7 +80,7 @@ fun AddCategoryDialog(
             Text(if (category == null) "Add Category" else "Edit Category", color = textColor, fontWeight = FontWeight.Bold)
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 // Live Preview Chip
                 Surface(
                     color = Color.Transparent,
@@ -162,16 +162,16 @@ fun AddCategoryDialog(
                 Text("Accent Color", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
                 
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(4),
-                    modifier = Modifier.height(160.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    columns = GridCells.Fixed(5),
+                    modifier = Modifier.height(130.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(colorOptions) { colorHex ->
                         val color = try { Color(android.graphics.Color.parseColor(colorHex)) } catch (e: Exception) { Color.Gray }
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(36.dp)
                                 .clip(CircleShape)
                                 .background(color)
                                 .border(
