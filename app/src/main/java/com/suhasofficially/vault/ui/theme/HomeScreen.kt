@@ -694,9 +694,9 @@ fun ProfileEditScreen(
                 }
             )
         }
-    ) { padding ->
+    ) { paddingValues ->
         Column(
-            modifier = Modifier.padding(padding).padding(16.dp).fillMaxSize(),
+            modifier = Modifier.padding(paddingValues).padding(16.dp).fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
@@ -1423,16 +1423,13 @@ fun AccountCard(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // Account Icon
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.2f))
-                    .align(Alignment.TopStart),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(account.icon, fontSize = 16.sp)
-            }
+            AccountIcon(
+                iconId = account.icon,
+                size = 32.dp,
+                backgroundColor = Color.White.copy(alpha = 0.2f),
+                tint = Color.White,
+                modifier = Modifier.align(Alignment.TopStart)
+            )
 
             // Status dot
             Box(

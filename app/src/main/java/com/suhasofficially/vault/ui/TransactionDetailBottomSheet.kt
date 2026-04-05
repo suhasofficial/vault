@@ -24,6 +24,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.data.model.Category
+import com.suhasofficially.vault.ui.theme.AccountIcon
 import com.suhasofficially.vault.ui.theme.CategoryIcon
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.RedBalance
@@ -165,7 +166,28 @@ fun TransactionDetailBottomSheet(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         DetailRow("Category", category?.name ?: "Other")
-                        DetailRow("Account", "${account?.icon ?: "🏦"} ${account?.name ?: "Unknown"}")
+                        
+                        // Account Detail Row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Account", color = Color.White.copy(alpha = 0.5f), style = MaterialTheme.typography.bodyMedium)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (account != null) {
+                                    AccountIcon(
+                                        iconId = account.icon,
+                                        size = 24.dp,
+                                        backgroundColor = Color.White.copy(alpha = 0.1f),
+                                        tint = Color.White
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                Text(account?.name ?: "Unknown", color = Color.White, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                            }
+                        }
+
                         DetailRow("Date", dateStr)
                         
                         Row(

@@ -317,18 +317,12 @@ fun AccountSlidingCard(
                 }
 
                 // Account Icon
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color.White.copy(alpha = 0.2f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = account.icon,
-                        fontSize = 20.sp
-                    )
-                }
+                AccountIcon(
+                    iconId = account.icon,
+                    size = 40.dp,
+                    backgroundColor = Color.White.copy(alpha = 0.2f),
+                    tint = Color.White
+                )
             }
 
             Text(

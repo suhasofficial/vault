@@ -33,7 +33,7 @@ fun AddAccountDialog(
     var name by remember { mutableStateOf(account?.name ?: "") }
     var type by remember { mutableStateOf(account?.type ?: "Savings") }
     var balance by remember { mutableStateOf(account?.balance?.toString() ?: "") }
-    var selectedIcon by remember { mutableStateOf(account?.icon ?: "🏦") }
+    var selectedIcon by remember { mutableStateOf(account?.icon ?: "bank") }
     var selectedColor by remember { mutableStateOf(account?.color ?: "#6B7335") }
     var category by remember { mutableStateOf(account?.category ?: "Bank Account") }
     var accountNumber by remember { mutableStateOf(account?.accountNumber ?: "") }
@@ -46,7 +46,7 @@ fun AddAccountDialog(
     val categories = listOf("Bank Account", "Debit Card", "Credit Card", "Wallet")
     var expanded by remember { mutableStateOf(false) }
 
-    val icons = listOf("🏦", "💳", "👛", "💰", "💵", "📈", "📉", "🏠", "🚗", "💼")
+    var showIconPicker by remember { mutableStateOf(false) }
     val colors = listOf("#6B7335", "#E91E63", "#9C27B0", "#673AB7", "#3F51B5", "#2196F3", "#00BCD4", "#009688", "#4CAF50", "#FFC107", "#FF9800", "#FF5722")
     
     val accentColor = MaterialTheme.colorScheme.primary
@@ -240,25 +240,20 @@ fun AddAccountDialog(
                 )
 
                 Text("Select Icon", style = MaterialTheme.typography.labelSmall, color = textColor.copy(alpha = 0.6f))
-                androidx.compose.foundation.layout.FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                Box(
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(textColor.copy(alpha = 0.05f))
+                        .clickable { showIconPicker = true },
+                    contentAlignment = Alignment.Center
                 ) {
-                    icons.forEach { icon ->
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (selectedIcon == icon) accentColor.copy(alpha = 0.2f) else textColor.copy(alpha = 0.05f)
-                                )
-                                .clickable { selectedIcon = icon },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(icon, fontSize = 24.sp)
-                        }
-                    }
+                    AccountIcon(
+                        iconId = selectedIcon,
+                        size = 40.dp,
+                        backgroundColor = Color.Transparent,
+                        tint = textColor
+                    )
                 }
 
                 Text("Select Color", style = MaterialTheme.typography.labelSmall, color = textColor.copy(alpha = 0.6f))
@@ -290,4 +285,12 @@ fun AddAccountDialog(
             }
         }
     )
+
+    if (showIconPicker) {
+        IconPickerBottomSheet(
+            currentIconId = selectedIcon,
+            onIconSelected = { selectedIcon = it },
+            onDismiss = { showIconPicker = false }
+        )
+    }
 }

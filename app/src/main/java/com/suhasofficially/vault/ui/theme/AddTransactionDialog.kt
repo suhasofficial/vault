@@ -634,7 +634,12 @@ fun AccountChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(account.icon, fontSize = 16.sp)
+            AccountIcon(
+                iconId = account.icon,
+                size = 24.dp,
+                backgroundColor = Color.Transparent,
+                tint = if (isSelected) Color.White else Color.White.copy(alpha = 0.6f)
+            )
             Text(
                 account.name,
                 color = if (isSelected) Color.White else Color.White.copy(alpha = 0.6f),

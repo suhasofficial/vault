@@ -19,7 +19,7 @@ import com.suhasofficially.vault.data.model.*
         Debt::class,
         Loan::class
     ],
-    version = 30
+    version = 31
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao
@@ -78,6 +78,23 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("UPDATE categories SET color = '#FFC107' WHERE name = 'Education'")
                 db.execSQL("UPDATE categories SET color = '#4CAF50' WHERE name = 'Transport'")
                 db.execSQL("UPDATE categories SET color = '#607D8B' WHERE name = 'Others'")
+            }
+        }
+
+        val MIGRATION_30_31 = object : Migration(30, 31) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Map existing emojis to icon IDs
+                db.execSQL("UPDATE Account SET icon = 'bank' WHERE icon = '🏦'")
+                db.execSQL("UPDATE Account SET icon = 'bank' WHERE icon = '🏛️'")
+                db.execSQL("UPDATE Account SET icon = 'creditcard' WHERE icon = '💳'")
+                db.execSQL("UPDATE Account SET icon = 'money' WHERE icon = '💵'")
+                db.execSQL("UPDATE Account SET icon = 'wallet' WHERE icon = '👛'")
+                
+                // For any other emoji, we set 'bank' as default
+                // This is a bit tricky in pure SQL for "any emoji", but we'll target common ones or anything that's not one of our new IDs
+                val knownIds = listOf("bank", "creditcard", "money", "wallet")
+                val knownIdsStr = knownIds.joinToString(",") { "'$it'" }
+                db.execSQL("UPDATE Account SET icon = 'bank' WHERE icon NOT IN ($knownIdsStr)")
             }
         }
     }
