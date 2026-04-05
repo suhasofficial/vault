@@ -149,9 +149,9 @@ fun HomeScreen(
             },
             floatingActionButton = {
                 FloatingActionButton(
-                    onClick = { 
+                    onClick = {
                         txTypeForDialog = "expense"
-                        showTxDialog = true 
+                        showTxDialog = true
                     },
                     containerColor = accentColor,
                     contentColor = if (isDarkMode) Color.Black else Color.White,
@@ -194,7 +194,7 @@ fun HomeScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        
+
                         IconButton(
                             onClick = { viewModel.toggleBalanceVisibility() },
                             modifier = Modifier
@@ -229,7 +229,7 @@ fun HomeScreen(
                         }
                         items(accounts) { account ->
                             AccountCard(
-                                account = account, 
+                                account = account,
                                 currencySymbol = currencySymbol,
                                 isBalanceVisible = isBalanceVisible,
                                 isDarkMode = isDarkMode,
@@ -250,27 +250,27 @@ fun HomeScreen(
                             label = "Expense",
                             iconColor = RedBalance,
                             modifier = Modifier.weight(1f)
-                        ) { 
+                        ) {
                             txTypeForDialog = "expense"
-                            showTxDialog = true 
+                            showTxDialog = true
                         }
                         QuickActionItem(
                             icon = Icons.Default.AccountBalanceWallet,
                             label = "Income",
                             iconColor = LimeGreen,
                             modifier = Modifier.weight(1f)
-                        ) { 
+                        ) {
                             txTypeForDialog = "income"
-                            showTxDialog = true 
+                            showTxDialog = true
                         }
                         QuickActionItem(
                             icon = Icons.Default.SwapHoriz,
                             label = "Transfer",
                             iconColor = Color(0xFF18FFFF),
                             modifier = Modifier.weight(1f)
-                        ) { 
+                        ) {
                             txTypeForDialog = "transfer"
-                            showTxDialog = true 
+                            showTxDialog = true
                         }
                     }
                     Spacer(modifier = Modifier.height(24.dp))
@@ -294,7 +294,7 @@ fun HomeScreen(
 
                 val sortedTransactions = transactions.sortedByDescending { it.date.toLongOrNull() ?: 0L }.take(10)
                 val groupedTransactions = groupTransactionsByDate(sortedTransactions)
-                
+
                 groupedTransactions.forEach { (dateHeader, transactionsInGroup) ->
                     item {
                         DateHeader(dateHeader, LimeGreen)
@@ -303,17 +303,17 @@ fun HomeScreen(
                         val category = categories.find { it.name == transaction.category }
                         val account = accounts.find { it.id == transaction.accountId }
                         TransactionListItem(
-                            transaction = transaction, 
-                            category = category, 
-                            account = account, 
-                            currencySymbol = currencySymbol, 
-                            isDarkMode = isDarkMode, 
+                            transaction = transaction,
+                            category = category,
+                            account = account,
+                            currencySymbol = currencySymbol,
+                            isDarkMode = isDarkMode,
                             isVisible = isBalanceVisible,
                             onClick = { selectedTransaction = transaction }
                         )
                     }
                 }
-                
+
                 item {
                     Spacer(modifier = Modifier.height(100.dp))
                 }
@@ -516,7 +516,7 @@ fun groupTransactionsByDate(transactions: List<VaultTransaction>): Map<String, L
 fun isYesterday(time: Long): Boolean {
     val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
     val txDate = Calendar.getInstance().apply { timeInMillis = time }
-    return yesterday.get(Calendar.YEAR) == txDate.get(Calendar.YEAR) && 
+    return yesterday.get(Calendar.YEAR) == txDate.get(Calendar.YEAR) &&
            yesterday.get(Calendar.DAY_OF_YEAR) == txDate.get(Calendar.DAY_OF_YEAR)
 }
 
@@ -1151,69 +1151,6 @@ fun DataBackupItem(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CurrencyPickerScreen(
-    viewModel: MainViewModel,
-    onBack: () -> Unit
-) {
-    val accentColor by viewModel.accentColor.collectAsState()
-    val currentSymbol by viewModel.currencySymbol.collectAsState()
-    val textColor = MaterialTheme.colorScheme.onSurface
-
-    val currencies = listOf(
-        "₹" to "Indian Rupee",
-        "$" to "US Dollar",
-        "€" to "Euro",
-        "£" to "British Pound",
-        "¥" to "Japanese Yen",
-        "₿" to "Bitcoin",
-        "₱" to "Philippine Peso",
-        "₩" to "South Korean Won"
-    )
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Currency", color = textColor) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-            )
-        }
-    ) { paddingValues ->
-        LazyColumn(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
-            items(currencies) { (symbol, name) ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable { viewModel.setCurrency(symbol) },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (currentSymbol == symbol) accentColor.copy(alpha = 0.1f) else textColor.copy(alpha = 0.05f)
-                    ),
-                    border = if (currentSymbol == symbol) BorderStroke(1.dp, accentColor) else null
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(name, color = textColor, style = MaterialTheme.typography.bodyLarge)
-                            Text(symbol, color = textColor.copy(alpha = 0.4f), style = MaterialTheme.typography.bodySmall)
-                        }
-                        if (currentSymbol == symbol) {
-                            Icon(Icons.Default.Check, contentDescription = null, tint = accentColor)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 fun CategoriesManagementScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit
@@ -1265,7 +1202,7 @@ fun CategoriesManagementScreen(
                             "Expense" -> Color(0xFFF44336)
                             else -> accentColor
                         }
-                        
+
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -1366,7 +1303,7 @@ fun CategoriesManagementScreen(
 @Composable
 fun AddAccountCard(onClick: () -> Unit) {
     val textColor = MaterialTheme.colorScheme.onSurface
-    
+
     Box(
         modifier = Modifier
             .width(80.dp)
@@ -1482,7 +1419,7 @@ fun QuickActionItem(
     onClick: () -> Unit
 ) {
     val bgColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
-    
+
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(24.dp))
@@ -1525,7 +1462,7 @@ fun SpendingOverviewCard(
     onClick: () -> Unit = {}
 ) {
     var selectedTimeFrame by remember { mutableStateOf("W") }
-    
+
     val filteredTransactions = remember(transactions, selectedTimeFrame) {
         val startTime = when (selectedTimeFrame) {
             "W" -> Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -7) }.timeInMillis
@@ -1538,7 +1475,7 @@ fun SpendingOverviewCard(
 
     val totalExpense = filteredTransactions.filter { it.type == "expense" }.sumOf { it.amount }
     val totalIncome = filteredTransactions.filter { it.type == "income" }.sumOf { it.amount }
-    
+
     GlassCard(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
         isDarkMode = isDarkMode
@@ -1555,7 +1492,7 @@ fun SpendingOverviewCard(
                     color = LimeGreen,
                     letterSpacing = 1.sp
                 )
-                
+
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
@@ -1581,14 +1518,14 @@ fun SpendingOverviewCard(
                     }
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(24.dp))
-            
+
             // Line Chart
             TransactionLineChart(transactions, isDarkMode, currencySymbol, selectedTimeFrame)
-            
+
             Spacer(modifier = Modifier.height(24.dp))
-            
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -1606,7 +1543,7 @@ fun SpendingOverviewCard(
                         color = RedBalance
                     )
                 }
-                
+
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         "Total Income",
@@ -1630,17 +1567,17 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
     val labels = mutableListOf<String>()
     val incomeEntries = mutableListOf<Entry>()
     val expenseEntries = mutableListOf<Entry>()
-    
+
     when (timeFrame) {
         "W" -> {
             val df = SimpleDateFormat("EEE", Locale.getDefault())
             for (i in 6 downTo 0) {
                 val date = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -i) }
                 labels.add(df.format(date.time))
-                
+
                 val start = Calendar.getInstance().apply { time = date.time; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
                 val end = Calendar.getInstance().apply { time = date.time; set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999) }.timeInMillis
-                
+
                 val dayTxs = transactions.filter { (it.date.toLongOrNull() ?: 0L) in start..end }
                 incomeEntries.add(Entry((6 - i).toFloat(), dayTxs.filter { it.type == "income" }.sumOf { it.amount }.toFloat()))
                 expenseEntries.add(Entry((6 - i).toFloat(), dayTxs.filter { it.type == "expense" }.sumOf { it.amount }.toFloat()))
@@ -1650,17 +1587,17 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
             // Group by Week numbers for the month (last 4 weeks)
             for (i in 0..3) {
                 labels.add("Week ${i + 1}")
-                
-                val start = Calendar.getInstance().apply { 
+
+                val start = Calendar.getInstance().apply {
                     add(Calendar.DAY_OF_YEAR, -(3 - i) * 7 - 6)
                     set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
                 }.timeInMillis
-                
-                val end = Calendar.getInstance().apply { 
+
+                val end = Calendar.getInstance().apply {
                     add(Calendar.DAY_OF_YEAR, -(3 - i) * 7)
                     set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999)
                 }.timeInMillis
-                
+
                 val weekTxs = transactions.filter { (it.date.toLongOrNull() ?: 0L) in start..end }
                 incomeEntries.add(Entry(i.toFloat(), weekTxs.filter { it.type == "income" }.sumOf { it.amount }.toFloat()))
                 expenseEntries.add(Entry(i.toFloat(), weekTxs.filter { it.type == "expense" }.sumOf { it.amount }.toFloat()))
@@ -1671,19 +1608,19 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
             for (i in 11 downTo 0) {
                 val date = Calendar.getInstance().apply { add(Calendar.MONTH, -i) }
                 labels.add(df.format(date.time))
-                
-                val start = Calendar.getInstance().apply { 
+
+                val start = Calendar.getInstance().apply {
                     time = date.time
                     set(Calendar.DAY_OF_MONTH, 1)
-                    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) 
+                    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
                 }.timeInMillis
-                
-                val end = Calendar.getInstance().apply { 
+
+                val end = Calendar.getInstance().apply {
                     time = date.time
                     set(Calendar.DAY_OF_MONTH, this.getActualMaximum(Calendar.DAY_OF_MONTH))
-                    set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999) 
+                    set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999)
                 }.timeInMillis
-                
+
                 val monthTxs = transactions.filter { (it.date.toLongOrNull() ?: 0L) in start..end }
                 incomeEntries.add(Entry((11 - i).toFloat(), monthTxs.filter { it.type == "income" }.sumOf { it.amount }.toFloat()))
                 expenseEntries.add(Entry((11 - i).toFloat(), monthTxs.filter { it.type == "expense" }.sumOf { it.amount }.toFloat()))
@@ -1742,7 +1679,7 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
                     intArrayOf(android.graphics.Color.parseColor("#4D99CC00"), android.graphics.Color.TRANSPARENT)
                 )
             }
-            
+
             val expenseDataSet = LineDataSet(expenseEntries, "Expense").apply {
                 color = android.graphics.Color.parseColor("#FF5252")
                 setCircleColor(android.graphics.Color.parseColor("#FF5252"))

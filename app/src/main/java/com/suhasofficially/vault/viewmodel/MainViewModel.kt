@@ -9,6 +9,7 @@ import androidx.lifecycle.*
 import com.suhasofficially.vault.VaultApplication
 import com.suhasofficially.vault.data.AppDatabase
 import com.suhasofficially.vault.data.model.*
+import com.suhasofficially.vault.data.model.Currency // Explicitly import our Currency class
 import com.suhasofficially.vault.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -57,12 +58,48 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // 💰 CURRENCY STATE
-    private val _currencySymbol = MutableStateFlow(prefs.getString("currency_symbol", "₹") ?: "₹")
+    private val _selectedCurrency = MutableStateFlow(getSelectedCurrencyFromPrefs())
+    val selectedCurrency = _selectedCurrency.asStateFlow()
+
+    private val _currencySymbol = MutableStateFlow(_selectedCurrency.value.symbol)
     val currencySymbol = _currencySymbol.asStateFlow()
 
-    fun setCurrency(symbol: String) {
-        _currencySymbol.value = symbol
-        prefs.edit().putString("currency_symbol", symbol).apply()
+    private fun getSelectedCurrencyFromPrefs(): Currency {
+        val json = prefs.getString("selected_currency", null)
+        if (json != null) {
+            try {
+                val obj = JSONObject(json)
+                return Currency(
+                    obj.getString("code"),
+                    obj.getString("name"),
+                    obj.getString("symbol"),
+                    obj.getString("flag")
+                )
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+        // Fallback to old symbol or default
+        val oldSymbol = prefs.getString("currency_symbol", "₹") ?: "₹"
+        return CurrencyData.allCurrencies.find { it.symbol == oldSymbol } 
+            ?: Currency("INR", "Indian Rupee", "₹", "🇮🇳")
+    }
+
+    fun setCurrency(currency: Currency) {
+        _selectedCurrency.value = currency
+        _currencySymbol.value = currency.symbol
+        
+        val json = JSONObject().apply {
+            put("code", currency.code)
+            put("name", currency.name)
+            put("symbol", currency.symbol)
+            put("flag", currency.flag)
+        }.toString()
+        
+        prefs.edit()
+            .putString("selected_currency", json)
+            .putString("currency_symbol", currency.symbol)
+            .apply()
     }
 
     // 🎨 THEME STATE
@@ -589,6 +626,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     put("accent_color", _accentColor.value.toArgb())
                     put("is_balance_visible", _isBalanceVisible.value)
                     put("is_biometric_enabled", _isBiometricEnabled.value)
+                    
+                    // Add full currency object to backup if available
+                    val curr = _selectedCurrency.value
+                    put("selected_currency", JSONObject().apply {
+                        put("code", curr.code)
+                        put("name", curr.name)
+                        put("symbol", curr.symbol)
+                        put("flag", curr.flag)
+                    })
                 })
 
                 put("accounts", JSONArray().apply {
@@ -727,6 +773,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             _accentColor.value = Color(s.optInt("accent_color", LimeGreen.toArgb()))
                             _isBalanceVisible.value = s.optBoolean("is_balance_visible", true)
                             _isBiometricEnabled.value = s.optBoolean("is_biometric_enabled", false)
+                            
+                            // Restore full currency object if present
+                            s.optJSONObject("selected_currency")?.let { c ->
+                                val curr = Currency(
+                                    c.optString("code", "INR"),
+                                    c.optString("name", "Indian Rupee"),
+                                    c.optString("symbol", "₹"),
+                                    c.optString("flag", "🇮🇳")
+                                )
+                                _selectedCurrency.value = curr
+                                _currencySymbol.value = curr.symbol
+                                
+                                prefs.edit().putString("selected_currency", c.toString()).apply()
+                            }
                             
                             // Apply to SharedPreferences
                             prefs.edit()
