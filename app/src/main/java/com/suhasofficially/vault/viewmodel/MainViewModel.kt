@@ -569,12 +569,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val txList = transactions.first()
             val catList = categories.first()
             val budList = budgets.first()
+            val billList = bills.first()
+            val rtList = recurringTransactions.first()
+            val goalList = savingsGoals.first()
+            val debtList = debts.first()
+            val loanList = loans.first()
 
             val backupJson = JSONObject().apply {
+                put("vault_backup_version", 2)
+                
                 put("profile", JSONObject().apply {
                     put("name", _userName.value)
                     put("photo", _userPhoto.value)
                 })
+
+                put("settings", JSONObject().apply {
+                    put("currency_symbol", _currencySymbol.value)
+                    put("is_dark_mode", _isDarkMode.value)
+                    put("accent_color", _accentColor.value.toArgb())
+                    put("is_balance_visible", _isBalanceVisible.value)
+                    put("is_biometric_enabled", _isBiometricEnabled.value)
+                })
+
                 put("accounts", JSONArray().apply {
                     accList.forEach { acc ->
                         put(JSONObject().apply {
@@ -587,15 +603,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         })
                     }
                 })
+
                 put("transactions", JSONArray().apply {
                     txList.forEach { tx ->
                         put(JSONObject().apply {
                             put("id", tx.id); put("name", tx.name); put("description", tx.description); put("amount", tx.amount)
                             put("type", tx.type); put("category", tx.category)
                             put("accountId", tx.accountId); put("date", tx.date)
+                            put("linkedGoalId", tx.linkedGoalId ?: JSONObject.NULL)
+                            put("loanId", tx.loanId ?: JSONObject.NULL)
+                            put("debtId", tx.debtId ?: JSONObject.NULL)
                         })
                     }
                 })
+
                 put("categories", JSONArray().apply {
                     catList.forEach { cat ->
                         put(JSONObject().apply {
@@ -603,10 +624,74 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         })
                     }
                 })
+
                 put("budgets", JSONArray().apply {
                     budList.forEach { bud ->
                         put(JSONObject().apply {
                             put("id", bud.id); put("category", bud.category); put("limit", bud.limit)
+                        })
+                    }
+                })
+
+                put("bills", JSONArray().apply {
+                    billList.forEach { bill ->
+                        put(JSONObject().apply {
+                            put("id", bill.id); put("name", bill.name); put("description", bill.description)
+                            put("amount", bill.amount); put("category", bill.category); put("dayOfMonth", bill.dayOfMonth)
+                            put("time", bill.time); put("isRecurring", bill.isRecurring); put("isActive", bill.isActive)
+                            put("lastNotified", bill.lastNotified); put("isPaid", bill.isPaid); put("lastPaidDate", bill.lastPaidDate)
+                        })
+                    }
+                })
+
+                put("recurring_transactions", JSONArray().apply {
+                    rtList.forEach { rt ->
+                        put(JSONObject().apply {
+                            put("id", rt.id); put("name", rt.name); put("amount", rt.amount)
+                            put("type", rt.type); put("category", rt.category); put("accountId", rt.accountId)
+                            put("frequency", rt.frequency); put("dayOfMonth", rt.dayOfMonth); put("dayOfWeek", rt.dayOfWeek)
+                            put("startDate", rt.startDate); put("lastExecuted", rt.lastExecuted)
+                            put("isActive", rt.isActive); put("note", rt.note)
+                        })
+                    }
+                })
+
+                put("savings_goals", JSONArray().apply {
+                    goalList.forEach { goal ->
+                        put(JSONObject().apply {
+                            put("id", goal.id); put("name", goal.name); put("emoji", goal.emoji)
+                            put("targetAmount", goal.targetAmount); put("currentAmount", goal.currentAmount)
+                            put("deadline", goal.deadline); put("linkedAccountId", goal.linkedAccountId)
+                            put("note", goal.note); put("isCompleted", goal.isCompleted); put("createdDate", goal.createdDate)
+                        })
+                    }
+                })
+
+                put("debts", JSONArray().apply {
+                    debtList.forEach { debt ->
+                        put(JSONObject().apply {
+                            put("id", debt.id); put("personName", debt.personName); put("amount", debt.amount)
+                            put("type", debt.type); put("date", debt.date); put("dueDate", debt.dueDate)
+                            put("description", debt.description); put("accountId", debt.accountId)
+                            put("isSettled", debt.isSettled); put("settledDate", debt.settledDate)
+                            put("isBank", debt.isBank); put("interestRate", debt.interestRate)
+                            put("interestType", debt.interestType); put("compoundingFrequency", debt.compoundingFrequency)
+                            put("repaymentFrequency", debt.repaymentFrequency); put("principalAmount", debt.principalAmount)
+                            put("paidAmount", debt.paidAmount); put("remainingAmount", debt.remainingAmount)
+                            put("notes", debt.notes)
+                        })
+                    }
+                })
+
+                put("loans", JSONArray().apply {
+                    loanList.forEach { loan ->
+                        put(JSONObject().apply {
+                            put("id", loan.id); put("name", loan.name); put("bankName", loan.bankName)
+                            put("totalAmount", loan.totalAmount); put("remainingAmount", loan.remainingAmount)
+                            put("emiAmount", loan.emiAmount); put("interestRate", loan.interestRate)
+                            put("startDate", loan.startDate); put("endDate", loan.endDate)
+                            put("dayOfMonth", loan.dayOfMonth); put("type", loan.type)
+                            put("accountId", loan.accountId); put("isActive", loan.isActive); put("note", loan.note)
                         })
                     }
                 })
@@ -625,55 +710,180 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val jsonString = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                 if (jsonString != null) {
                     val json = JSONObject(jsonString)
+                    val version = json.optInt("vault_backup_version", 1)
+
+                    // 1. Restore Profile
                     json.optJSONObject("profile")?.let { p ->
                         withContext(Dispatchers.Main) {
                             updateProfile(p.optString("name", "User"), p.optString("photo", ""))
                         }
                     }
+
+                    // 2. Restore Settings (v2 only)
+                    json.optJSONObject("settings")?.let { s ->
+                        withContext(Dispatchers.Main) {
+                            _currencySymbol.value = s.optString("currency_symbol", "₹")
+                            _isDarkMode.value = s.optBoolean("is_dark_mode", true)
+                            _accentColor.value = Color(s.optInt("accent_color", LimeGreen.toArgb()))
+                            _isBalanceVisible.value = s.optBoolean("is_balance_visible", true)
+                            _isBiometricEnabled.value = s.optBoolean("is_biometric_enabled", false)
+                            
+                            // Apply to SharedPreferences
+                            prefs.edit()
+                                .putString("currency_symbol", _currencySymbol.value)
+                                .putBoolean("is_dark_mode", _isDarkMode.value)
+                                .putInt("accent_color", _accentColor.value.toArgb())
+                                .putBoolean("is_balance_visible", _isBalanceVisible.value)
+                                .putBoolean("is_biometric_enabled", _isBiometricEnabled.value)
+                                .apply()
+                        }
+                    }
+
+                    // 3. Restore Core Data
                     val accArray = json.optJSONArray("accounts") ?: JSONArray()
                     for (i in 0 until accArray.length()) {
                         val obj = accArray.getJSONObject(i)
                         db.accountDao().insert(Account(
-                            id = obj.getString("id"), name = obj.getString("name"),
-                            type = obj.getString("type"), balance = obj.getDouble("balance"),
-                            icon = obj.getString("icon"), color = obj.optString("color", "#6B7335"),
+                            id = obj.optString("id"), name = obj.optString("name"),
+                            type = obj.optString("type"), balance = obj.optDouble("balance", 0.0),
+                            icon = obj.optString("icon"), color = obj.optString("color", "#6B7335"),
                             category = obj.optString("category", "Bank Account"),
                             accountNumber = obj.optString("accountNumber").takeIf { it.isNotEmpty() },
-                            creditLimit = if (obj.has("creditLimit")) obj.getDouble("creditLimit") else null,
-                            billingDate = if (obj.has("billingDate")) obj.getInt("billingDate") else null,
-                            dueDate = if (obj.has("dueDate")) obj.getInt("dueDate") else null
+                            creditLimit = if (obj.has("creditLimit")) obj.optDouble("creditLimit") else null,
+                            billingDate = if (obj.has("billingDate")) obj.optInt("billingDate") else null,
+                            dueDate = if (obj.has("dueDate")) obj.optInt("dueDate") else null
                         ))
                     }
+
                     val txArray = json.optJSONArray("transactions") ?: JSONArray()
                     for (i in 0 until txArray.length()) {
                         val obj = txArray.getJSONObject(i)
                         db.transactionDao().insert(VaultTransaction(
-                            id = obj.getString("id"), name = obj.getString("name"),
+                            id = obj.optString("id"), name = obj.optString("name"),
                             description = obj.optString("description", ""),
-                            amount = obj.getDouble("amount"), type = obj.getString("type"),
-                            category = obj.getString("category"), accountId = obj.getString("accountId"),
-                            date = obj.getString("date")
+                            amount = obj.optDouble("amount", 0.0), type = obj.optString("type"),
+                            category = obj.optString("category"), accountId = obj.optString("accountId"),
+                            date = obj.optString("date"),
+                            linkedGoalId = obj.optString("linkedGoalId", null).takeIf { it != "null" },
+                            loanId = obj.optString("loanId", null).takeIf { it != "null" },
+                            debtId = obj.optString("debtId", null).takeIf { it != "null" }
                         ))
                     }
+
                     val catArray = json.optJSONArray("categories") ?: JSONArray()
                     for (i in 0 until catArray.length()) {
                         val obj = catArray.getJSONObject(i)
                         db.categoryDao().insert(Category(
-                            id = obj.getString("id"), name = obj.getString("name"),
-                            icon = obj.getString("icon"), type = obj.getString("type"),
+                            id = obj.optString("id"), name = obj.optString("name"),
+                            icon = obj.optString("icon"), type = obj.optString("type"),
                             color = obj.optString("color", "#757575")
                         ))
                     }
+
                     val budArray = json.optJSONArray("budgets") ?: JSONArray()
                     for (i in 0 until budArray.length()) {
                         val obj = budArray.getJSONObject(i)
                         db.budgetDao().insert(Budget(
-                            id = obj.getString("id"), category = obj.getString("category"),
-                            limit = obj.getDouble("limit")
+                            id = obj.optString("id"), category = obj.optString("category"),
+                            limit = obj.optDouble("limit", 0.0)
                         ))
                     }
+
+                    // 4. Restore Planning Data (v2 only)
+                    if (version >= 2) {
+                        json.optJSONArray("bills")?.let { arr ->
+                            for (i in 0 until arr.length()) {
+                                val o = arr.getJSONObject(i)
+                                db.billDao().insertBill(Bill(
+                                    o.optString("id"), o.optString("name"), o.optString("description"),
+                                    o.optDouble("amount"), o.optString("category"), o.optInt("dayOfMonth"),
+                                    o.optString("time"), o.optBoolean("isRecurring"), o.optBoolean("isActive"),
+                                    o.optString("lastNotified"), o.optBoolean("isPaid"), o.optString("lastPaidDate")
+                                ))
+                            }
+                        }
+
+                        json.optJSONArray("recurring_transactions")?.let { arr ->
+                            for (i in 0 until arr.length()) {
+                                val o = arr.getJSONObject(i)
+                                db.recurringTransactionDao().insert(RecurringTransaction(
+                                    o.optString("id"), o.optString("name"), o.optDouble("amount"),
+                                    o.optString("type"), o.optString("category"), o.optString("accountId"),
+                                    o.optString("frequency"), o.optInt("dayOfMonth"), o.optInt("dayOfWeek"),
+                                    o.optString("startDate"), o.optString("lastExecuted"),
+                                    o.optBoolean("isActive"), o.optString("note")
+                                ))
+                            }
+                        }
+
+                        json.optJSONArray("savings_goals")?.let { arr ->
+                            for (i in 0 until arr.length()) {
+                                val o = arr.getJSONObject(i)
+                                db.savingsGoalDao().insert(SavingsGoal(
+                                    o.optString("id"), o.optString("name"), o.optString("emoji"),
+                                    o.optDouble("targetAmount"), o.optDouble("currentAmount"),
+                                    o.optString("deadline"), o.optString("linkedAccountId"),
+                                    o.optString("note"), o.optBoolean("isCompleted"), o.optString("createdDate")
+                                ))
+                            }
+                        }
+
+                        json.optJSONArray("debts")?.let { arr ->
+                            for (i in 0 until arr.length()) {
+                                val o = arr.getJSONObject(i)
+                                db.debtDao().insertDebt(Debt(
+                                    o.optString("id"), o.optString("personName"), o.optDouble("amount"),
+                                    o.optString("type"), o.optString("date"), o.optString("dueDate"),
+                                    o.optString("description"), o.optString("accountId"),
+                                    o.optBoolean("isSettled"), o.optString("settledDate"),
+                                    o.optBoolean("isBank"), o.optDouble("interestRate"),
+                                    o.optString("interestType"), o.optString("compoundingFrequency"),
+                                    o.optString("repaymentFrequency"), o.optDouble("principalAmount"),
+                                    o.optDouble("paidAmount"), o.optDouble("remainingAmount"), o.optString("notes")
+                                ))
+                            }
+                        }
+
+                        json.optJSONArray("loans")?.let { arr ->
+                            for (i in 0 until arr.length()) {
+                                val o = arr.getJSONObject(i)
+                                db.loanDao().insert(Loan(
+                                    o.optString("id"), o.optString("name"), o.optString("bankName"),
+                                    o.optDouble("totalAmount"), o.optDouble("remainingAmount"),
+                                    o.optDouble("emiAmount"), o.optDouble("interestRate"),
+                                    o.optString("startDate"), o.optString("endDate"),
+                                    o.optInt("dayOfMonth"), o.optString("type"),
+                                    o.optString("accountId"), o.optBoolean("isActive"), o.optString("note")
+                                ))
+                            }
+                        }
+                    } else {
+                        withContext(Dispatchers.Main) {
+                            android.widget.Toast.makeText(context, "Old backup — planning data not included", android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    }
+
+                    // 5. Reschedule Background Tasks
+                    val workRequest = androidx.work.PeriodicWorkRequestBuilder<com.suhasofficially.vault.worker.PlanningWorker>(24, java.util.concurrent.TimeUnit.HOURS)
+                        .setInitialDelay(1, java.util.concurrent.TimeUnit.HOURS)
+                        .build()
+
+                    androidx.work.WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                        "PlanningDailyWorker",
+                        androidx.work.ExistingPeriodicWorkPolicy.REPLACE,
+                        workRequest
+                    )
+
+                    withContext(Dispatchers.Main) {
+                        android.widget.Toast.makeText(context, "Data restored successfully ✓", android.widget.Toast.LENGTH_SHORT).show()
+                    }
                 }
-            } catch (e: Exception) { e.printStackTrace() }
+            } catch (e: Exception) { 
+                e.printStackTrace() 
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(context, "Restore failed: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
 
