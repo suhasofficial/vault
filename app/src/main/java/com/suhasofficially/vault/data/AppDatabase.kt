@@ -19,7 +19,7 @@ import com.suhasofficially.vault.data.model.*
         Debt::class,
         Loan::class
     ],
-    version = 29
+    version = 30
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao
@@ -58,6 +58,26 @@ abstract class AppDatabase : RoomDatabase() {
                 if ("loanId" !in existingColumns) {
                     db.execSQL("ALTER TABLE `transactions` ADD COLUMN loanId TEXT DEFAULT NULL")
                 }
+            }
+        }
+
+        val MIGRATION_29_30 = object : Migration(29, 30) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Add color column to categories
+                db.execSQL("ALTER TABLE categories ADD COLUMN color TEXT NOT NULL DEFAULT '#C6FF00'")
+                
+                // Set smart default colors
+                db.execSQL("UPDATE categories SET color = '#FF5722' WHERE name = 'Food'")
+                db.execSQL("UPDATE categories SET color = '#2196F3' WHERE name = 'Travel'")
+                db.execSQL("UPDATE categories SET color = '#9C27B0' WHERE name = 'Shopping'")
+                db.execSQL("UPDATE categories SET color = '#FF9800' WHERE name = 'Bills'")
+                db.execSQL("UPDATE categories SET color = '#4CAF50' WHERE name = 'Salary'")
+                db.execSQL("UPDATE categories SET color = '#00BCD4' WHERE name = 'Freelance'")
+                db.execSQL("UPDATE categories SET color = '#F44336' WHERE name = 'Health'")
+                db.execSQL("UPDATE categories SET color = '#673AB7' WHERE name = 'Entertainment'")
+                db.execSQL("UPDATE categories SET color = '#FFC107' WHERE name = 'Education'")
+                db.execSQL("UPDATE categories SET color = '#4CAF50' WHERE name = 'Transport'")
+                db.execSQL("UPDATE categories SET color = '#607D8B' WHERE name = 'Others'")
             }
         }
     }

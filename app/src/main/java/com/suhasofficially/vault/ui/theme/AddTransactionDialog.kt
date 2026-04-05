@@ -1,4 +1,4 @@
-package com.suhasofficially.vault.ui
+package com.suhasofficially.vault.ui.theme
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -35,9 +35,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
-import com.suhasofficially.vault.ui.theme.Black
-import com.suhasofficially.vault.ui.theme.LimeGreen
-import com.suhasofficially.vault.ui.theme.RedBalance
+import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -227,7 +225,7 @@ fun AddTransactionDialog(
                             ) {
                                 Text(
                                     label,
-                                    color = if (type == id) LimeGreen else Color.White.copy(alpha = 0.4f),
+                                    color = if (type == id) (viewModel.accentColor.collectAsState().value) else Color.White.copy(alpha = 0.4f),
                                     fontWeight = if (type == id) FontWeight.Bold else FontWeight.Normal,
                                     fontSize = 14.sp
                                 )
@@ -250,6 +248,7 @@ fun AddTransactionDialog(
                             onValueChange = { name = it },
                             textStyle = MaterialTheme.typography.titleLarge.copy(color = Color.White, fontWeight = FontWeight.SemiBold),
                             modifier = Modifier.fillMaxWidth(),
+                            accentColor = viewModel.accentColor.collectAsState().value,
                             decorationBox = { innerTextField ->
                                 if (name.isEmpty()) {
                                     Text("What is this for?", color = Color.White.copy(alpha = 0.2f), style = MaterialTheme.typography.titleLarge)
@@ -274,7 +273,7 @@ fun AddTransactionDialog(
                                 .padding(horizontal = 16.dp, vertical = 14.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("₹", color = LimeGreen, fontWeight = FontWeight.Bold, fontSize = 24.sp, modifier = Modifier.padding(end = 8.dp))
+                                Text("₹", color = viewModel.accentColor.collectAsState().value, fontWeight = FontWeight.Bold, fontSize = 24.sp, modifier = Modifier.padding(end = 8.dp))
                                 BasicTextField(
                                     value = amount,
                                     onValueChange = { 
@@ -284,6 +283,7 @@ fun AddTransactionDialog(
                                     },
                                     textStyle = MaterialTheme.typography.headlineMedium.copy(color = Color.White, fontWeight = FontWeight.Bold),
                                     modifier = Modifier.weight(1f),
+                                    accentColor = viewModel.accentColor.collectAsState().value,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     decorationBox = { innerTextField ->
                                         if (amount.isEmpty()) {
@@ -302,7 +302,7 @@ fun AddTransactionDialog(
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(Color(0xFF111111))
                         ) {
-                            Icon(Icons.Default.Calculate, contentDescription = "Calculator", tint = LimeGreen)
+                            Icon(Icons.Default.Calculate, contentDescription = "Calculator", tint = viewModel.accentColor.collectAsState().value)
                         }
                     }
 
@@ -321,6 +321,7 @@ fun AddTransactionDialog(
                             onValueChange = { description = it },
                             textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
                             modifier = Modifier.fillMaxWidth(),
+                            accentColor = viewModel.accentColor.collectAsState().value,
                             decorationBox = { innerTextField ->
                                 if (description.isEmpty()) {
                                     Text("Add a note (optional)", color = Color.White.copy(alpha = 0.2f), style = MaterialTheme.typography.bodyMedium)
@@ -379,6 +380,7 @@ fun AddTransactionDialog(
                             AccountChip(
                                 account = acc,
                                 isSelected = selectedAccountId == acc.id,
+                                accentColor = viewModel.accentColor.collectAsState().value,
                                 onClick = { selectedAccountId = acc.id }
                             )
                         }
@@ -395,6 +397,7 @@ fun AddTransactionDialog(
                                 AccountChip(
                                     account = acc,
                                     isSelected = targetAccountId == acc.id,
+                                    accentColor = viewModel.accentColor.collectAsState().value,
                                     onClick = { targetAccountId = acc.id }
                                 )
                             }
@@ -429,6 +432,7 @@ fun AddTransactionDialog(
                             title = "Debt",
                             subtitle = selectedDebt?.personName ?: "Select Debt",
                             isExpanded = debtExpanded,
+                            accentColor = viewModel.accentColor.collectAsState().value,
                             onToggle = { 
                                 debtExpanded = !debtExpanded
                             }
@@ -452,7 +456,7 @@ fun AddTransactionDialog(
                                                 .padding(vertical = 8.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Text(label, color = if (debtTab == index) LimeGreen else Color.White.copy(alpha = 0.4f), fontSize = 13.sp)
+                                            Text(label, color = if (debtTab == index) (viewModel.accentColor.collectAsState().value) else Color.White.copy(alpha = 0.4f), fontSize = 13.sp)
                                         }
                                     }
                                 }
@@ -469,8 +473,8 @@ fun AddTransactionDialog(
                                         Surface(
                                             onClick = { selectedDebt = debt },
                                             shape = RoundedCornerShape(12.dp),
-                                            color = if (selectedDebt?.id == debt.id) LimeGreen.copy(alpha = 0.15f) else Color(0xFF1A1A1A),
-                                            border = BorderStroke(1.dp, if (selectedDebt?.id == debt.id) LimeGreen else Color.White.copy(alpha = 0.05f))
+                                            color = if (selectedDebt?.id == debt.id) (viewModel.accentColor.collectAsState().value).copy(alpha = 0.15f) else Color(0xFF1A1A1A),
+                                            border = BorderStroke(1.dp, if (selectedDebt?.id == debt.id) (viewModel.accentColor.collectAsState().value) else Color.White.copy(alpha = 0.05f))
                                         ) {
                                             Row(
                                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -506,7 +510,7 @@ fun AddTransactionDialog(
                                         Text(
                                             text = if (selectedDebt!!.type == "lent") "This income will reduce ${selectedDebt!!.personName}'s debt by ₹$amountVal"
                                                    else "This expense will reduce your debt to ${selectedDebt!!.personName} by ₹$amountVal",
-                                            color = LimeGreen,
+                                            color = viewModel.accentColor.collectAsState().value,
                                             fontSize = 12.sp,
                                             modifier = Modifier.padding(top = 8.dp, start = 4.dp)
                                         )
@@ -572,8 +576,8 @@ fun AddTransactionDialog(
                                 .height(56.dp),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = LimeGreen,
-                                contentColor = Black,
+                                containerColor = viewModel.accentColor.collectAsState().value,
+                                contentColor = Color.Black,
                                 disabledContainerColor = Color.White.copy(alpha = 0.1f),
                                 disabledContentColor = Color.White.copy(alpha = 0.3f)
                             )
@@ -616,13 +620,14 @@ fun SectionHeader(text: String) {
 fun AccountChip(
     account: Account,
     isSelected: Boolean,
+    accentColor: Color,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        color = if (isSelected) LimeGreen.copy(alpha = 0.15f) else Color(0xFF111111),
-        border = BorderStroke(1.dp, if (isSelected) LimeGreen else Color.White.copy(alpha = 0.05f))
+        color = if (isSelected) accentColor.copy(alpha = 0.15f) else Color(0xFF111111),
+        border = BorderStroke(1.dp, if (isSelected) accentColor else Color.White.copy(alpha = 0.05f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -646,6 +651,7 @@ fun ExpandableSection(
     title: String,
     subtitle: String,
     isExpanded: Boolean,
+    accentColor: Color,
     onToggle: () -> Unit,
     content: @Composable () -> Unit
 ) {
@@ -660,7 +666,7 @@ fun ExpandableSection(
                 .padding(vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
@@ -735,7 +741,7 @@ fun SimpleCalculatorDialog(
         confirmButton = {
             TextButton(onClick = { 
                 onConfirm(liveResult)
-            }) { Text("OK", color = LimeGreen) }
+            }) { Text("OK", color = Color(0xFFC6FF00)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = Color.White) }
@@ -792,8 +798,8 @@ fun SimpleCalculatorDialog(
                                 modifier = Modifier.weight(1f).aspectRatio(1f),
                                 shape = RoundedCornerShape(8.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (char in "+-*/") LimeGreen.copy(alpha = 0.2f) else if (char == "C") Color.Red.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.1f),
-                                    contentColor = if (char in "+-*/") LimeGreen else if (char == "C") Color.Red else Color.White
+                                    containerColor = if (char in "+-*/") Color(0xFFC6FF00).copy(alpha = 0.2f) else if (char == "C") Color.Red.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.1f),
+                                    contentColor = if (char in "+-*/") Color(0xFFC6FF00) else if (char == "C") Color.Red else Color.White
                                 ),
                                 contentPadding = PaddingValues(0.dp)
                             ) {
@@ -878,8 +884,14 @@ fun CategoryChip(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val borderColor = if (isSelected) LimeGreen else Color.White.copy(alpha = 0.05f)
-    val bgColor = if (isSelected) LimeGreen.copy(alpha = 0.15f) else Color(0xFF111111)
+    val categoryColor = try {
+        Color(android.graphics.Color.parseColor(category.color))
+    } catch (e: Exception) {
+        Color(0xFFC6FF00)
+    }
+
+    val borderColor = if (isSelected) categoryColor else categoryColor.copy(alpha = 0.3f)
+    val bgColor = if (isSelected) categoryColor.copy(alpha = 0.2f) else Color(0xFF111111)
     
     Surface(
         onClick = onClick,
@@ -890,9 +902,13 @@ fun CategoryChip(
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(category.icon, fontSize = 16.sp)
+            CategoryIcon(
+                iconId = category.icon,
+                categoryColor = category.color,
+                size = 24.dp
+            )
             Text(
                 category.name,
                 color = if (isSelected) Color.White else Color.White.copy(alpha = 0.6f),
@@ -909,6 +925,7 @@ fun BasicTextField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    accentColor: Color,
     textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     decorationBox: @Composable (@Composable () -> Unit) -> Unit = { innerTextField -> innerTextField() }
@@ -919,7 +936,7 @@ fun BasicTextField(
         modifier = modifier,
         textStyle = textStyle,
         keyboardOptions = keyboardOptions,
-        cursorBrush = SolidColor(LimeGreen),
+        cursorBrush = SolidColor(accentColor),
         decorationBox = decorationBox
     )
 }

@@ -9,5 +9,5 @@ data class Category(
     val name: String,
     val icon: String,
     val type: String, // "income" or "expense"
-    val color: String = "#757575"
+    val color: String = "#C6FF00"
 )

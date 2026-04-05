@@ -1,4 +1,4 @@
-package com.suhasofficially.vault.ui
+package com.suhasofficially.vault.ui.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,7 +21,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Account
-import com.suhasofficially.vault.ui.theme.RedBalance
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable

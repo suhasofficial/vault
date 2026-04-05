@@ -27,7 +27,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.*
+import com.suhasofficially.vault.ui.theme.AccountChip
+import com.suhasofficially.vault.ui.theme.CategoryChip
+import com.suhasofficially.vault.ui.theme.ExpandableSection
 import com.suhasofficially.vault.ui.theme.LimeGreen
+import com.suhasofficially.vault.ui.theme.SectionHeader
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -44,6 +48,7 @@ fun EditTransactionBottomSheet(
     val categories by viewModel.categories.collectAsState(initial = emptyList())
     val debts by viewModel.debts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
+    val accentColor by viewModel.accentColor.collectAsState()
 
     var name by remember { mutableStateOf(transaction.name) }
     var description by remember { mutableStateOf(transaction.description) }
@@ -112,7 +117,7 @@ fun EditTransactionBottomSheet(
                     ) {
                         Text(
                             label,
-                            color = if (type == id) LimeGreen else Color.White.copy(alpha = 0.4f),
+                            color = if (type == id) accentColor else Color.White.copy(alpha = 0.4f),
                             fontWeight = if (type == id) FontWeight.Bold else FontWeight.Normal,
                             fontSize = 14.sp
                         )
@@ -129,7 +134,7 @@ fun EditTransactionBottomSheet(
                 label = { Text("What is this for?") },
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = LimeGreen,
+                    focusedBorderColor = accentColor,
                     unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White
@@ -144,11 +149,11 @@ fun EditTransactionBottomSheet(
                 value = amount,
                 onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it },
                 label = { Text("Amount") },
-                prefix = { Text("$currencySymbol ", color = LimeGreen) },
+                prefix = { Text("$currencySymbol ", color = accentColor) },
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = LimeGreen,
+                    focusedBorderColor = accentColor,
                     unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White
@@ -165,7 +170,7 @@ fun EditTransactionBottomSheet(
                 label = { Text("Notes (optional)") },
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = LimeGreen,
+                    focusedBorderColor = accentColor,
                     unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White
@@ -186,7 +191,7 @@ fun EditTransactionBottomSheet(
                         .padding(16.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.CalendarToday, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.CalendarToday, contentDescription = null, tint = accentColor, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(dateTimeSdf.format(Date(dateMillis)), color = Color.White, fontSize = 14.sp)
                     }
@@ -200,7 +205,7 @@ fun EditTransactionBottomSheet(
                         .padding(16.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.AccessTime, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.AccessTime, contentDescription = null, tint = accentColor, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(timeSdf.format(Date(dateMillis)), color = Color.White, fontSize = 14.sp)
                     }
@@ -265,6 +270,7 @@ fun EditTransactionBottomSheet(
                     AccountChip(
                         account = acc,
                         isSelected = selectedAccountId == acc.id,
+                        accentColor = accentColor,
                         onClick = { selectedAccountId = acc.id }
                     )
                 }
@@ -293,6 +299,7 @@ fun EditTransactionBottomSheet(
                     title = "Linked Debt",
                     subtitle = selectedDebt?.personName ?: "None",
                     isExpanded = debtExpanded,
+                    accentColor = accentColor,
                     onToggle = { debtExpanded = !debtExpanded }
                 ) {
                     val activeDebts = debts.filter { !it.isSettled }
@@ -301,8 +308,8 @@ fun EditTransactionBottomSheet(
                             Surface(
                                 onClick = { selectedDebt = null },
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (selectedDebt == null) LimeGreen.copy(alpha = 0.15f) else Color(0xFF1A1A1A),
-                                border = BorderStroke(1.dp, if (selectedDebt == null) LimeGreen else Color.White.copy(alpha = 0.05f))
+                                color = if (selectedDebt == null) accentColor.copy(alpha = 0.15f) else Color(0xFF1A1A1A),
+                                border = BorderStroke(1.dp, if (selectedDebt == null) accentColor else Color.White.copy(alpha = 0.05f))
                             ) {
                                 Text("None", color = Color.White, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
                             }
@@ -311,8 +318,8 @@ fun EditTransactionBottomSheet(
                             Surface(
                                 onClick = { selectedDebt = d },
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (selectedDebt?.id == d.id) LimeGreen.copy(alpha = 0.15f) else Color(0xFF1A1A1A),
-                                border = BorderStroke(1.dp, if (selectedDebt?.id == d.id) LimeGreen else Color.White.copy(alpha = 0.05f))
+                                color = if (selectedDebt?.id == d.id) accentColor.copy(alpha = 0.15f) else Color(0xFF1A1A1A),
+                                border = BorderStroke(1.dp, if (selectedDebt?.id == d.id) accentColor else Color.White.copy(alpha = 0.05f))
                             ) {
                                 Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(if (d.isBank) "🏦" else "👤", modifier = Modifier.padding(end = 6.dp))
@@ -350,7 +357,7 @@ fun EditTransactionBottomSheet(
                     .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = LimeGreen,
+                    containerColor = accentColor,
                     contentColor = Color.Black,
                     disabledContainerColor = Color.White.copy(alpha = 0.1f)
                 )

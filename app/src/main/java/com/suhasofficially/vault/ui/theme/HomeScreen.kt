@@ -39,15 +39,11 @@ import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
-import com.suhasofficially.vault.ui.AddAccountDialog
-import com.suhasofficially.vault.ui.AddTransactionDialog
-import com.suhasofficially.vault.ui.AddCategoryDialog
 import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
 import com.suhasofficially.vault.ui.EditTransactionBottomSheet
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
-import com.suhasofficially.vault.ui.*
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.CornerRadius

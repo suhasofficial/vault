@@ -112,18 +112,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             val list = categories.first()
             if (list.isEmpty()) {
-                db.categoryDao().insert(Category("1", "Food", "🍔", "expense", String.format("#%06X", (0xFFFFFF and EmeraldGreen.toArgb()))))
-                db.categoryDao().insert(Category("2", "Travel", "🚗", "expense", String.format("#%06X", (0xFFFFFF and SkyBlue.toArgb()))))
-                db.categoryDao().insert(Category("3", "Shopping", "🛍️", "expense", String.format("#%06X", (0xFFFFFF and GoldenYellow.toArgb()))))
-                db.categoryDao().insert(Category("4", "Bills", "📄", "expense", String.format("#%06X", (0xFFFFFF and ElectricViolet.toArgb()))))
-                db.categoryDao().insert(Category("5", "Salary", "💰", "income", String.format("#%06X", (0xFFFFFF and LimeGreen.toArgb()))))
-                db.categoryDao().insert(Category("6", "Freelance", "💻", "income", String.format("#%06X", (0xFFFFFF and Teal.toArgb()))))
-                db.categoryDao().insert(Category("7", "Debt", "🤝", "expense", String.format("#%06X", (0xFFFFFF and RedBalance.toArgb()))))
+                db.categoryDao().insert(Category("1", "Food", "fastfood", "expense", "#FF5722"))
+                db.categoryDao().insert(Category("2", "Travel", "car", "expense", "#2196F3"))
+                db.categoryDao().insert(Category("3", "Shopping", "bag", "expense", "#9C27B0"))
+                db.categoryDao().insert(Category("4", "Bills", "receipt", "expense", "#FF9800"))
+                db.categoryDao().insert(Category("5", "Salary", "salary", "income", "#4CAF50"))
+                db.categoryDao().insert(Category("6", "Freelance", "laptop", "income", "#00BCD4"))
+                db.categoryDao().insert(Category("7", "Debt", "miscellaneous", "expense", "#607D8B"))
             }
         }
     }
 
-    fun addCategory(name: String, icon: String, type: String, color: String = "#757575") {
+    fun addCategory(name: String, icon: String, type: String, color: String = "#C6FF00") {
         viewModelScope.launch(Dispatchers.IO) {
             val new = Category(id = System.currentTimeMillis().toString(), name = name, icon = icon, type = type, color = color)
             db.categoryDao().insert(new)
@@ -708,12 +708,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _isBalanceVisible.value = true
                 _isBiometricEnabled.value = false
             }
-            db.categoryDao().insert(Category("1", "Food", "🍔", "expense", String.format("#%06X", (0xFFFFFF and EmeraldGreen.toArgb()))))
-            db.categoryDao().insert(Category("2", "Travel", "🚗", "expense", String.format("#%06X", (0xFFFFFF and SkyBlue.toArgb()))))
-            db.categoryDao().insert(Category("3", "Shopping", "🛍️", "expense", String.format("#%06X", (0xFFFFFF and GoldenYellow.toArgb()))))
-            db.categoryDao().insert(Category("4", "Bills", "📄", "expense", String.format("#%06X", (0xFFFFFF and ElectricViolet.toArgb()))))
-            db.categoryDao().insert(Category("5", "Salary", "💰", "income", String.format("#%06X", (0xFFFFFF and LimeGreen.toArgb()))))
-            db.categoryDao().insert(Category("6", "Freelance", "💻", "income", String.format("#%06X", (0xFFFFFF and Teal.toArgb()))))
+            db.categoryDao().insert(Category("1", "Food", "fastfood", "expense", "#FF5722"))
+            db.categoryDao().insert(Category("2", "Travel", "car", "expense", "#2196F3"))
+            db.categoryDao().insert(Category("3", "Shopping", "bag", "expense", "#9C27B0"))
+            db.categoryDao().insert(Category("4", "Bills", "receipt", "expense", "#FF9800"))
+            db.categoryDao().insert(Category("5", "Salary", "salary", "income", "#4CAF50"))
+            db.categoryDao().insert(Category("6", "Freelance", "laptop", "income", "#00BCD4"))
         }
     }
 }

@@ -19,20 +19,36 @@ import androidx.compose.ui.unit.sp
 fun CategoryIcon(
     iconId: String,
     modifier: Modifier = Modifier,
+    categoryColor: String? = null,
     tint: Color = Color.White,
     backgroundColors: Color = Color(0xFF1a1a1a),
     size: Dp = 40.dp
 ) {
     val vector = IconMapper.getIconById(iconId)
     val isKnownId = iconId.isNotEmpty() && IconMapper.icons.any { it.id == iconId }
-    // Emoji detection: if it's not a known ID and contains non-ascii or surrogate pairs
     val isEmoji = !isKnownId && iconId.isNotEmpty() && iconId.any { it.code > 127 || it.isSurrogate() }
+
+    val finalTint: Color
+    val finalBg: Color
+
+    if (categoryColor != null) {
+        val parsedColor = try {
+            Color(android.graphics.Color.parseColor(categoryColor))
+        } catch (e: Exception) {
+            Color(0xFFC6FF00)
+        }
+        finalTint = parsedColor
+        finalBg = parsedColor.copy(alpha = 0.2f)
+    } else {
+        finalTint = tint
+        finalBg = backgroundColors
+    }
 
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(backgroundColors),
+            .background(finalBg),
         contentAlignment = Alignment.Center
     ) {
         if (isEmoji) {
@@ -45,7 +61,7 @@ fun CategoryIcon(
                 imageVector = vector,
                 contentDescription = null,
                 modifier = Modifier.size(size * 0.6f),
-                tint = tint
+                tint = finalTint
             )
         }
     }

@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,7 +31,6 @@ import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Category as ModelCategory
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
-import com.suhasofficially.vault.ui.GlassCard
 import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
 import com.suhasofficially.vault.ui.EditTransactionBottomSheet
 import com.suhasofficially.vault.viewmodel.MainViewModel
@@ -53,7 +51,7 @@ fun StatsScreen(viewModel: MainViewModel) {
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
-    val categories by viewModel.categories.collectAsState(initial = emptyAsList())
+    val categories by viewModel.categories.collectAsState(initial = emptyList<ModelCategory>())
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
     val debts by viewModel.debts.collectAsState(initial = emptyList())
@@ -205,7 +203,7 @@ fun StatsScreen(viewModel: MainViewModel) {
                             groupedTransactions.forEach { (dateHeader, transactionsInGroup) ->
                                 item {
                                     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                        DateHeader(dateHeader, Color(0xFFC6FF00))
+                                        DateHeader(label = dateHeader, color = Color(0xFFC6FF00))
                                     }
                                 }
                                 items(transactionsInGroup) { transaction ->
@@ -268,9 +266,6 @@ fun StatsScreen(viewModel: MainViewModel) {
         }
     }
 }
-
-// Helper to handle empty list correctly in collectAsState if needed
-private fun <T> emptyAsList(): List<T> = emptyList()
 
 @Composable
 fun AccountSlidingCard(
@@ -543,6 +538,7 @@ fun TransactionSummaryCard(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             CategoryIcon(
                                 iconId = cat?.icon ?: "miscellaneous",
+                                categoryColor = cat?.color,
                                 size = 40.dp,
                                 backgroundColors = Color(0xFF262626)
                             )

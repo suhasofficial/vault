@@ -1,4 +1,4 @@
-package com.suhasofficially.vault.ui
+package com.suhasofficially.vault.ui.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

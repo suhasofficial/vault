@@ -46,6 +46,7 @@ fun TransactionListItem(
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 CategoryIcon(
                     iconId = category?.icon ?: "miscellaneous",
+                    categoryColor = category?.color,
                     size = 48.dp,
                     backgroundColors = if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF5F5F5)
                 )
