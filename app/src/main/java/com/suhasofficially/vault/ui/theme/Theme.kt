@@ -1,10 +1,15 @@
 package com.suhasofficially.vault.ui.theme
 
+import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 
 private fun darkColorScheme(accent: Color) = darkColorScheme(
     primary = accent,
@@ -25,41 +30,26 @@ private fun darkColorScheme(accent: Color) = darkColorScheme(
     onError = Color.White
 )
 
-private fun lightColorScheme(accent: Color): ColorScheme {
-    // FIXED: Adjusted logic to make LimeGreen and other light colors bold/visible in white mode
-    val adjustedAccent = if (accent == LimeGreen) {
-        Color(0xFF558B2F) // A much darker, bolder green that still feels like "Lime" but is readable on white
-    } else if (accent.luminance() > 0.4f) {
-        // For other bright colors, darken them significantly for better contrast on white
-        Color(
-            red = (accent.red * 0.5f),
-            green = (accent.green * 0.5f),
-            blue = (accent.blue * 0.5f),
-            alpha = accent.alpha
-        )
-    } else {
-        accent
-    }
-
-    return lightColorScheme(
-        primary = adjustedAccent,
-        onPrimary = Color.White,
-        primaryContainer = adjustedAccent.copy(alpha = 0.1f),
-        onPrimaryContainer = adjustedAccent,
-        background = Color.White,
-        surface = Color(0xFFFDFDFD),
-        onBackground = Color.Black,
-        onSurface = Color.Black,
-        onSurfaceVariant = Color(0xFF505050),
-        surfaceVariant = Color(0xFFF0F0F0),
-        secondary = Color(0xFFEEEEEE),
-        onSecondary = Color.Black,
-        tertiary = Color(0xFF1B5E20), 
-        onTertiary = Color.White,
-        error = Color(0xFFB71C1C),
-        onError = Color.White
-    )
-}
+private val LightColorSchemeBase = lightColorScheme(
+    primary = LightAccent,
+    onPrimary = LightTextPrimary,
+    primaryContainer = LightAccentContainer,
+    onPrimaryContainer = LightAccent,
+    background = LightBg,
+    surface = LightSurface,
+    onBackground = LightTextPrimary,
+    onSurface = LightTextPrimary,
+    onSurfaceVariant = LightTextSecondary,
+    surfaceVariant = LightSurface,
+    secondary = LightTextSecondary,
+    onSecondary = Color.White,
+    tertiary = LightIncome,
+    onTertiary = Color.White,
+    error = LightExpense,
+    onError = Color.White,
+    outline = LightBorder,
+    outlineVariant = LightDivider
+)
 
 @Composable
 fun VaultTheme(
@@ -67,7 +57,28 @@ fun VaultTheme(
     accentColor: Color = LimeGreen,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) darkColorScheme(accentColor) else lightColorScheme(accentColor)
+    val colorScheme = if (darkTheme) {
+        darkColorScheme(accentColor)
+    } else {
+        val primary = if (accentColor == LimeGreen) LightAccent else accentColor
+        LightColorSchemeBase.copy(
+            primary = primary,
+            onPrimaryContainer = primary,
+            primaryContainer = primary.copy(alpha = 0.1f)
+        )
+    }
+
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as Activity).window
+            window.statusBarColor = colorScheme.background.toArgb()
+            window.navigationBarColor = colorScheme.background.toArgb()
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            insetsController.isAppearanceLightStatusBars = !darkTheme
+            insetsController.isAppearanceLightNavigationBars = !darkTheme
+        }
+    }
 
     MaterialTheme(
         colorScheme = colorScheme,

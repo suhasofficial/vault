@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +53,9 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
 
+    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
+    val backgroundColor = if (isDarkMode) Color.Black else LightBg
+
     val upcomingBillsCount = bills.filter { it.isActive }.size
     val activeRecurringCount = recurring.filter { it.isActive }.size
     val activeGoalsCount = goals.filter { !it.isCompleted }.size
@@ -64,7 +68,7 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
         currentFeature = if (currentFeature == PlanningFeature.DEBT_DETAIL) PlanningFeature.DEBT else PlanningFeature.MAIN
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(if (isDarkMode) Color.Black else Color(0xFFF5F5F5))) {
+    Box(modifier = Modifier.fillMaxSize().background(backgroundColor)) {
         when (currentFeature) {
             PlanningFeature.MAIN -> {
                 Scaffold(
@@ -75,7 +79,7 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                                 Text(
                                     "PLANNING",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = accentColor,
+                                    color = currentAccent,
                                     letterSpacing = 2.sp
                                 )
                             },
@@ -96,7 +100,7 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                             Text(
                                 "Bills, Goals & More",
                                 style = MaterialTheme.typography.headlineSmall,
-                                color = if (isDarkMode) Color.White else Color.Black,
+                                color = if (isDarkMode) Color.White else LightTextPrimary,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(32.dp))
@@ -108,7 +112,7 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                                 title = "Bills & Reminders",
                                 subtitle = "Never miss a due date",
                                 badgeText = "$upcomingBillsCount active",
-                                accentColor = accentColor,
+                                accentColor = currentAccent,
                                 isDarkMode = isDarkMode,
                                 onClick = { currentFeature = PlanningFeature.BILLS }
                             )
@@ -121,7 +125,7 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                                 title = "Recurring Transactions",
                                 subtitle = "Auto add repeating transactions",
                                 badgeText = "$activeRecurringCount active",
-                                accentColor = accentColor,
+                                accentColor = currentAccent,
                                 isDarkMode = isDarkMode,
                                 onClick = { currentFeature = PlanningFeature.RECURRING }
                             )
@@ -134,7 +138,7 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                                 title = "Savings Goals",
                                 subtitle = "Track your financial targets",
                                 badgeText = "$activeGoalsCount active",
-                                accentColor = accentColor,
+                                accentColor = currentAccent,
                                 isDarkMode = isDarkMode,
                                 onClick = { currentFeature = PlanningFeature.GOALS }
                             )
@@ -147,7 +151,7 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                                 title = "Debt Tracker",
                                 subtitle = if (netDebt >= 0) "They owe you $currencySymbol${String.format(Locale.getDefault(), "%.0f", netDebt)}" else "You owe $currencySymbol${String.format(Locale.getDefault(), "%.0f", -netDebt)}",
                                 badgeText = "$currencySymbol${String.format(Locale.getDefault(), "%.0f", totalLent + totalBorrowed)} outstanding",
-                                accentColor = accentColor,
+                                accentColor = currentAccent,
                                 isDarkMode = isDarkMode,
                                 onClick = { currentFeature = PlanningFeature.DEBT }
                             )
@@ -196,7 +200,7 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                 accounts = accounts,
                 currencySymbol = currencySymbol,
                 isDarkMode = isDarkMode,
-                accentColor = accentColor,
+                accentColor = currentAccent,
                 onDismiss = { 
                     showAddDebtSheet = false
                     editingDebt = null
@@ -236,14 +240,18 @@ fun PlanningCard(
     isDarkMode: Boolean,
     onClick: () -> Unit
 ) {
+    val cardColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+    val borderColor = if (isDarkMode) accentColor.copy(alpha = 0.3f) else Color.Transparent
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (!isDarkMode) Modifier.shadow(2.dp, RoundedCornerShape(20.dp)) else Modifier)
             .clip(RoundedCornerShape(20.dp))
-            .border(BorderStroke(0.5.dp, accentColor.copy(alpha = 0.3f)), RoundedCornerShape(20.dp))
+            .border(BorderStroke(0.5.dp, borderColor), RoundedCornerShape(20.dp))
             .clickable { onClick() },
         colors = CardDefaults.cardColors(
-            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+            containerColor = cardColor
         )
     ) {
         Row(
@@ -273,13 +281,13 @@ fun PlanningCard(
                 Text(
                     title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (isDarkMode) Color.White else Color.Black,
+                    color = if (isDarkMode) Color.White else LightTextPrimary,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isDarkMode) Color.White.copy(alpha = 0.5f) else Color.Gray
+                    color = if (isDarkMode) Color.White.copy(alpha = 0.5f) else LightTextSecondary
                 )
                 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -302,7 +310,7 @@ fun PlanningCard(
                 Icons.AutoMirrored.Filled.ArrowForwardIos,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
-                tint = if (isDarkMode) Color.White.copy(alpha = 0.3f) else Color.Gray
+                tint = if (isDarkMode) Color.White.copy(alpha = 0.3f) else LightTextTertiary
             )
         }
     }

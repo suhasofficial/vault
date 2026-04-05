@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +43,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val debts by viewModel.debts.collectAsState(initial = emptyList())
     val loans by viewModel.loans.collectAsState(initial = emptyList())
+    val accentColor by viewModel.accentColor.collectAsState()
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedTabFilter by remember { mutableStateOf("All") }
@@ -60,6 +62,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     var showEditSheet by remember { mutableStateOf(false) }
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
 
+    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
     val isFilterActive = typeFilter != "All" || dateRangeFilter != "All time" || amountRangeFilter != "Any amount" || categoryFilter != "Show all"
 
     val filteredTransactions = remember(transactions, searchQuery, selectedTabFilter, typeFilter, dateRangeFilter, amountRangeFilter, categoryFilter, sortOrder) {
@@ -142,9 +145,9 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     val totalExpense = filteredTransactions.filter { it.type == "expense" }.sumOf { it.amount }
     val netBalance = totalIncome - totalExpense
 
-    val backgroundColor = if (isDarkMode) Black else Color(0xFFF5F5F5)
+    val backgroundColor = if (isDarkMode) Black else LightBg
     val cardColor = if (isDarkMode) CardGrey else Color.White
-    val textColor = if (isDarkMode) Color.White else Color.Black
+    val textColor = if (isDarkMode) Color.White else LightTextPrimary
 
     Scaffold(
         containerColor = backgroundColor,
@@ -168,22 +171,22 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .then(if (!isDarkMode) Modifier.shadow(2.dp, RoundedCornerShape(50.dp)) else Modifier),
                     shape = RoundedCornerShape(50),
                     color = cardColor,
-                    shadowElevation = 4.dp
                 ) {
                     Row(
                         modifier = Modifier
                             .padding(horizontal = 16.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Search, contentDescription = null, tint = TextSecondary)
+                        Icon(Icons.Default.Search, contentDescription = null, tint = if (isDarkMode) TextSecondary else LightTextSecondary)
                         TextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
                             modifier = Modifier.weight(1f),
-                            placeholder = { Text("Search", color = TextSecondary) },
+                            placeholder = { Text("Search", color = if (isDarkMode) TextSecondary else LightTextSecondary) },
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = Color.Transparent,
                                 unfocusedContainerColor = Color.Transparent,
@@ -197,7 +200,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                         )
                         Box {
                             IconButton(onClick = { showFilterSheet = true }) {
-                                Icon(Icons.Default.FilterList, contentDescription = "Filter", tint = if (isFilterActive) Color(0xFFC6FF00) else TextSecondary)
+                                Icon(Icons.Default.FilterList, contentDescription = "Filter", tint = if (isFilterActive) currentAccent else (if (isDarkMode) TextSecondary else LightTextSecondary))
                             }
                             if (isFilterActive) {
                                 Box(
@@ -206,7 +209,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                                         .align(Alignment.TopEnd)
                                         .padding(top = 8.dp, end = 8.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFFC6FF00))
+                                        .background(currentAccent)
                                 )
                             }
                         }
@@ -227,18 +230,16 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                             onClick = { selectedTabFilter = filter },
                             label = { Text(filter) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Color(0xFFC6FF00),
-                                selectedLabelColor = Color.Black,
-                                labelColor = textColor.copy(alpha = 0.6f),
+                                selectedContainerColor = currentAccent,
+                                selectedLabelColor = if (isDarkMode) Color.Black else Color.White,
+                                labelColor = if (isDarkMode) textColor.copy(alpha = 0.6f) else LightTextSecondary,
                                 containerColor = cardColor
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = selectedTabFilter == filter,
-                                borderColor = Color.Transparent,
-                                selectedBorderColor = Color.Transparent,
-                                disabledBorderColor = Color.Transparent,
-                                disabledSelectedBorderColor = Color.Transparent
+                                borderColor = if (isDarkMode) Color.DarkGray else LightDivider,
+                                selectedBorderColor = Color.Transparent
                             ),
                             shape = RoundedCornerShape(50)
                         )
@@ -247,66 +248,99 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
             }
         }
     ) { paddingValues ->
-        Column(
+        LazyColumn(
             modifier = Modifier
-                .padding(paddingValues)
                 .fillMaxSize()
+                .padding(paddingValues),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                SummaryItemSearch("INCOME", formatCurrency(totalIncome, currencySymbol), isDarkMode, LimeGreen)
-                SummaryItemSearch("EXPENSE", formatCurrency(totalExpense, currencySymbol), isDarkMode, RedBalance)
-                SummaryItemSearch("BALANCE", formatCurrency(netBalance, currencySymbol), isDarkMode, if (netBalance >= 0) LimeGreen else RedBalance)
-            }
+            if (filteredTransactions.isNotEmpty()) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = cardColor),
+                        shape = RoundedCornerShape(24.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = if (isDarkMode) 0.dp else 2.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            SummaryItemSearch(
+                                label = "Income",
+                                value = formatCurrency(totalIncome, currencySymbol),
+                                isDarkMode = isDarkMode,
+                                valueColor = if (isDarkMode) Color(0xFF81C784) else Color(0xFF2E7D32)
+                            )
+                            
+                            Box(modifier = Modifier.size(1.dp, 30.dp).background(if (isDarkMode) Color.DarkGray else LightDivider))
+                            
+                            SummaryItemSearch(
+                                label = "Expense",
+                                value = formatCurrency(totalExpense, currencySymbol),
+                                isDarkMode = isDarkMode,
+                                valueColor = if (isDarkMode) Color(0xFFE57373) else Color(0xFFC62828)
+                            )
+                            
+                            Box(modifier = Modifier.size(1.dp, 30.dp).background(if (isDarkMode) Color.DarkGray else LightDivider))
+                            
+                            SummaryItemSearch(
+                                label = "Net",
+                                value = formatCurrency(netBalance, currencySymbol),
+                                isDarkMode = isDarkMode,
+                                valueColor = if (netBalance >= 0) (if (isDarkMode) Color(0xFF81C784) else Color(0xFF2E7D32)) else (if (isDarkMode) Color(0xFFE57373) else Color(0xFFC62828))
+                            )
+                        }
+                    }
+                }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            if (filteredTransactions.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(64.dp), tint = TextSecondary.copy(alpha = 0.2f))
-                        Text("No transactions found", color = TextSecondary)
+                val groupedTransactions = groupTransactionsForSearch(filteredTransactions)
+                groupedTransactions.forEach { (date, txList) ->
+                    item {
+                        Text(
+                            text = date,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (isDarkMode) TextSecondary else LightTextSecondary,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                        )
+                    }
+                    items(txList) { transaction ->
+                        val category = categories.find { it.name == transaction.category }
+                        val account = accounts.find { it.id == transaction.accountId }
+                        TransactionListItem(
+                            transaction = transaction,
+                            category = category,
+                            account = account,
+                            currencySymbol = currencySymbol,
+                            isDarkMode = isDarkMode,
+                            onClick = { selectedTransaction = transaction }
+                        )
                     }
                 }
             } else {
-                val groupedTransactions = groupTransactionsForSearch(filteredTransactions)
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 100.dp)
-                ) {
-                    groupedTransactions.forEach { (header, transactions) ->
-                        item {
-                            Text(
-                                header,
-                                modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp),
-                                color = TextSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        items(transactions) { transaction ->
-                            val category = categories.find { it.name == transaction.category }
-                            val account = accounts.find { it.id == transaction.accountId }
-                            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                TransactionListItem(
-                                    transaction = transaction,
-                                    category = category,
-                                    account = account,
-                                    currencySymbol = currencySymbol,
-                                    isDarkMode = isDarkMode,
-                                    onClick = { selectedTransaction = transaction }
-                                )
-                            }
-                            HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                color = if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f),
-                                thickness = 0.5.dp
-                            )
-                        }
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 100.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            Icons.Default.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(64.dp),
+                            tint = if (isDarkMode) Color.DarkGray else Color.LightGray
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            "No transactions found",
+                            color = if (isDarkMode) TextSecondary else LightTextSecondary,
+                            fontSize = 16.sp
+                        )
                     }
                 }
             }
@@ -318,104 +352,126 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
             onDismissRequest = { showFilterSheet = false },
             sheetState = sheetState,
             containerColor = cardColor,
-            dragHandle = { BottomSheetDefaults.DragHandle(color = Color.Gray.copy(alpha = 0.5f)) }
+            scrimColor = Color.Black.copy(alpha = 0.32f)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
-                    .padding(bottom = 32.dp)
+                    .padding(bottom = 40.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Filter transactions", color = textColor, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("Filters", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = textColor)
                     TextButton(onClick = {
                         typeFilter = "All"
                         dateRangeFilter = "All time"
                         amountRangeFilter = "Any amount"
                         categoryFilter = "Show all"
                     }) {
-                        Text("Reset all", color = Color(0xFFC6FF00))
+                        Text("Reset All", color = currentAccent)
                     }
                 }
-
+                
                 Spacer(modifier = Modifier.height(24.dp))
-
-                FilterSection("BY TYPE") {
+                
+                FilterSection(title = "TRANSACTION TYPE") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("All", "Income", "Expense", "Transfer").forEach { type ->
-                            FilterOptionChip(type, typeFilter == type) { typeFilter = type }
+                        listOf("All", "Income", "Expense").forEach { type ->
+                            FilterOptionChip(
+                                label = type,
+                                isSelected = typeFilter == type,
+                                isDarkMode = isDarkMode,
+                                accentColor = currentAccent,
+                                onClick = { typeFilter = type }
+                            )
                         }
                     }
                 }
-
-                FilterSection("BY DATE") {
+                
+                FilterSection(title = "TIME PERIOD") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("All time", "Today", "This Week", "This Month", "This Year").forEach { date ->
-                            FilterOptionChip(date, dateRangeFilter == date) { dateRangeFilter = date }
+                        listOf("All time", "Today", "This Week", "This Month", "This Year").forEach { range ->
+                            FilterOptionChip(
+                                label = range,
+                                isSelected = dateRangeFilter == range,
+                                isDarkMode = isDarkMode,
+                                accentColor = currentAccent,
+                                onClick = { dateRangeFilter = range }
+                            )
                         }
                     }
                 }
-
-                FilterSection("BY AMOUNT") {
+                
+                FilterSection(title = "AMOUNT") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Any amount", "Below ₹500", "₹500 - ₹2000", "₹2000 - ₹5000", "Above ₹5000").forEach { amount ->
-                            FilterOptionChip(amount, amountRangeFilter == amount) { amountRangeFilter = amount }
+                            FilterOptionChip(
+                                label = amount,
+                                isSelected = amountRangeFilter == amount,
+                                isDarkMode = isDarkMode,
+                                accentColor = currentAccent,
+                                onClick = { amountRangeFilter = amount }
+                            )
                         }
                     }
                 }
-
-                FilterSection("BY CATEGORY") {
-                    val catOptions = listOf("Show all") + categories.map { it.name }.distinct()
+                
+                FilterSection(title = "SORT BY") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        catOptions.take(8).forEach { cat ->
-                            FilterOptionChip(cat, categoryFilter == cat) { categoryFilter = cat }
-                        }
-                        if (catOptions.size > 8) {
-                            Text("More...", color = Color(0xFFC6FF00), modifier = Modifier.padding(top = 8.dp))
+                        mapOf(
+                            "new-old" to "Newest first",
+                            "old-new" to "Oldest first",
+                            "high-low" to "Highest amount",
+                            "low-high" to "Lowest amount"
+                        ).forEach { (value, label) ->
+                            FilterOptionChip(
+                                label = label,
+                                isSelected = sortOrder == value,
+                                isDarkMode = isDarkMode,
+                                accentColor = currentAccent,
+                                onClick = { sortOrder = value }
+                            )
                         }
                     }
                 }
-
+                
                 Spacer(modifier = Modifier.height(24.dp))
-
+                
                 Button(
                     onClick = { showFilterSheet = false },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = currentAccent),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC6FF00), contentColor = Color.Black)
+                    contentPadding = PaddingValues(vertical = 16.dp)
                 ) {
-                    Text("Show Results", fontWeight = FontWeight.Bold)
+                    Text("Apply Filters", color = if (isDarkMode) Color.Black else Color.White, fontWeight = FontWeight.Bold)
                 }
-                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
 
-    if (selectedTransaction != null) {
+    selectedTransaction?.let { transaction ->
         TransactionDetailBottomSheet(
-            transaction = selectedTransaction!!,
-            category = categories.find { it.name == selectedTransaction?.category },
-            account = accounts.find { it.id == selectedTransaction?.accountId },
-            debt = debts.find { it.id == selectedTransaction?.debtId },
-            loan = loans.find { it.id == selectedTransaction?.loanId },
+            transaction = transaction,
+            category = categories.find { it.name == transaction.category },
+            account = accounts.find { it.id == transaction.accountId },
+            debt = debts.find { it.id == transaction.debtId },
+            loan = loans.find { it.id == transaction.loanId },
             currencySymbol = currencySymbol,
             onDismiss = { selectedTransaction = null },
-            onDelete = {
-                viewModel.deleteTransaction(it)
-                selectedTransaction = null
-            },
-            onEdit = {
+            onEdit = { 
                 transactionToEdit = it
                 showEditSheet = true
                 selectedTransaction = null
-            }
+            },
+            onDelete = { viewModel.deleteTransaction(it) }
         )
     }
-
+    
     if (showEditSheet && transactionToEdit != null) {
         EditTransactionBottomSheet(
             viewModel = viewModel,
@@ -442,16 +498,16 @@ fun FilterSection(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-fun FilterOptionChip(label: String, isSelected: Boolean, onClick: () -> Unit) {
+fun FilterOptionChip(label: String, isSelected: Boolean, isDarkMode: Boolean, accentColor: Color, onClick: () -> Unit) {
     Surface(
         modifier = Modifier.clickable { onClick() },
-        color = if (isSelected) Color(0xFFC6FF00).copy(alpha = 0.1f) else Color.Transparent,
+        color = if (isSelected) accentColor.copy(alpha = 0.15f) else Color.Transparent,
         shape = RoundedCornerShape(50),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) Color(0xFFC6FF00) else Color.DarkGray)
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) accentColor else (if (isDarkMode) Color.DarkGray else LightDivider))
     ) {
         Text(
             label,
-            color = if (isSelected) Color(0xFFC6FF00) else Color.White,
+            color = if (isSelected) accentColor else (if (isDarkMode) Color.White else LightTextSecondary),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             fontSize = 14.sp
         )
@@ -461,8 +517,8 @@ fun FilterOptionChip(label: String, isSelected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun SummaryItemSearch(label: String, value: AnnotatedString, isDarkMode: Boolean, valueColor: Color? = null) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, color = TextSecondary, fontSize = 12.sp)
-        Text(value, color = valueColor ?: (if (isDarkMode) Color.White else Color.Black), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp)
+        Text(value, color = valueColor ?: (if (isDarkMode) Color.White else LightTextPrimary), fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
 }
 

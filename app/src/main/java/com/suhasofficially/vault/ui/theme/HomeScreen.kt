@@ -38,6 +38,7 @@ import coil.compose.AsyncImage
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
+import com.suhasofficially.vault.data.model.Debt
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
 import com.suhasofficially.vault.ui.EditTransactionBottomSheet

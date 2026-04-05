@@ -67,6 +67,8 @@ fun StatsScreen(viewModel: MainViewModel) {
     val pagerState = rememberPagerState(pageCount = { accounts.size })
     val selectedAccount = if (accounts.isNotEmpty()) accounts[pagerState.currentPage] else null
 
+    val textColor = if (isDarkMode) Color.White else Color.Black
+
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
@@ -76,7 +78,7 @@ fun StatsScreen(viewModel: MainViewModel) {
                         Text(
                             "ACCOUNTS",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFFC6FF00),
+                            color = if (isDarkMode) Color(0xFFC6FF00) else Color.Black,
                             letterSpacing = 2.sp
                         )
                     },
@@ -85,7 +87,7 @@ fun StatsScreen(viewModel: MainViewModel) {
                             Icon(
                                 imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                                 contentDescription = "Toggle Visibility",
-                                tint = Color.White.copy(alpha = 0.6f)
+                                tint = textColor.copy(alpha = 0.6f)
                             )
                         }
                     },
@@ -145,7 +147,7 @@ fun StatsScreen(viewModel: MainViewModel) {
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     repeat(accounts.size) { iteration ->
-                                        val color = if (pagerState.currentPage == iteration) Color(0xFFC6FF00) else Color(0xFF262626)
+                                        val color = if (pagerState.currentPage == iteration) (if (isDarkMode) Color(0xFFC6FF00) else Color.Black) else (if (isDarkMode) Color(0xFF262626) else Color.LightGray)
                                         Box(
                                             modifier = Modifier
                                                 .size(8.dp)
@@ -181,7 +183,7 @@ fun StatsScreen(viewModel: MainViewModel) {
                                 "Recent transactions",
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                 style = MaterialTheme.typography.titleMedium,
-                                color = Color(0xFFC6FF00),
+                                color = if (isDarkMode) Color(0xFFC6FF00) else Color.Black,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -203,7 +205,7 @@ fun StatsScreen(viewModel: MainViewModel) {
                             groupedTransactions.forEach { (dateHeader, transactionsInGroup) ->
                                 item {
                                     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                        DateHeader(label = dateHeader, color = Color(0xFFC6FF00))
+                                        DateHeader(label = dateHeader, color = if (isDarkMode) Color(0xFFC6FF00) else Color.Black)
                                     }
                                 }
                                 items(transactionsInGroup) { transaction ->
@@ -282,6 +284,8 @@ fun AccountSlidingCard(
     } catch (e: Exception) {
         Color(0xFF3F51B5)
     }
+    
+    val textColor = if (isDarkMode) Color.White else Color.Black
 
     GlassCard(
         modifier = Modifier
@@ -305,13 +309,13 @@ fun AccountSlidingCard(
                     Text(
                         text = account.category.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.7f),
+                        color = textColor.copy(alpha = 0.7f),
                         letterSpacing = 1.sp
                     )
                     Text(
                         text = account.name,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White,
+                        color = textColor,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -320,15 +324,15 @@ fun AccountSlidingCard(
                 AccountIcon(
                     iconId = account.icon,
                     size = 40.dp,
-                    backgroundColor = Color.White.copy(alpha = 0.2f),
-                    tint = Color.White
+                    backgroundColor = if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.Black.copy(alpha = 0.05f),
+                    tint = textColor
                 )
             }
 
             Text(
                 text = account.accountNumber?.chunked(4)?.joinToString(" ") ?: "•••• •••• •••• ••••",
                 style = MaterialTheme.typography.headlineSmall,
-                color = Color.White,
+                color = textColor,
                 letterSpacing = 2.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -342,13 +346,13 @@ fun AccountSlidingCard(
                     Text(
                         text = "Total Balance",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.7f)
+                        color = textColor.copy(alpha = 0.7f)
                     )
                     Text(
                         text = formatCurrency(account.balance, currencySymbol, isVisible = isVisible),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = textColor
                     )
                 }
 
@@ -356,13 +360,13 @@ fun AccountSlidingCard(
                     Text(
                         text = "Income ${formatCurrency(totalIncome, currencySymbol, isVisible = isVisible)}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
+                        color = textColor,
                         fontWeight = FontWeight.Light
                     )
                     Text(
                         text = "Expense ${formatCurrency(totalExpense, currencySymbol, isVisible = isVisible)}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
+                        color = textColor,
                         fontWeight = FontWeight.Light
                     )
                 }
@@ -425,13 +429,16 @@ fun TransactionSummaryCard(
         .mapValues { it.value.sumOf { tx -> tx.amount } }
         .toList()
         .sortedByDescending { it.second }
+        
+    val textColor = if (isDarkMode) Color.White else Color.Black
+    val barBgColor = if (isDarkMode) Color(0xFF262626) else Color.Black.copy(alpha = 0.05f)
 
     GlassCard(isDarkMode = isDarkMode, padding = 16.dp) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF262626), RoundedCornerShape(12.dp))
+                    .background(barBgColor, RoundedCornerShape(12.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -439,6 +446,7 @@ fun TransactionSummaryCard(
                     label = "EXPENSES",
                     isSelected = selectedType == "expense",
                     activeColor = Color(0xFFE57373),
+                    isDarkMode = isDarkMode,
                     modifier = Modifier.weight(1f),
                     onClick = { onTypeChange("expense") }
                 )
@@ -446,6 +454,7 @@ fun TransactionSummaryCard(
                     label = "INCOME",
                     isSelected = selectedType == "income",
                     activeColor = Color(0xFF81C784),
+                    isDarkMode = isDarkMode,
                     modifier = Modifier.weight(1f),
                     onClick = { onTypeChange("income") }
                 )
@@ -483,7 +492,7 @@ fun TransactionSummaryCard(
                         }
                     } else {
                         drawArc(
-                            color = Color.Gray.copy(alpha = 0.2f),
+                            color = if (isDarkMode) Color.Gray.copy(alpha = 0.2f) else Color.Gray.copy(alpha = 0.5f),
                             startAngle = 0f,
                             sweepAngle = 360f,
                             useCenter = false,
@@ -496,13 +505,13 @@ fun TransactionSummaryCard(
                     Text(
                         text = if (selectedType == "expense") "Spent" else "Earned",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.7f)
+                        color = textColor.copy(alpha = 0.7f)
                     )
                     Text(
                         text = formatCurrency(totalAmount, currencySymbol, isVisible = isVisible),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = textColor
                     )
                 }
             }
@@ -534,14 +543,14 @@ fun TransactionSummaryCard(
                                 iconId = cat?.icon ?: "miscellaneous",
                                 categoryColor = cat?.color,
                                 size = 40.dp,
-                                backgroundColors = Color(0xFF262626)
+                                backgroundColors = if (isDarkMode) Color(0xFF262626) else Color.Black.copy(alpha = 0.05f)
                             )
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text(catName, color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                            Text(catName, color = textColor, style = MaterialTheme.typography.bodyMedium)
                         }
                         Text(
                             text = formatCurrency(amount, currencySymbol, isVisible = isVisible),
-                            color = Color.White,
+                            color = textColor,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium
                         )
@@ -557,11 +566,12 @@ fun TabButton(
     label: String,
     isSelected: Boolean,
     activeColor: Color,
+    isDarkMode: Boolean = true,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val containerColor = if (isSelected) activeColor.copy(alpha = 0.2f) else Color.Transparent
-    val contentColor = if (isSelected) activeColor else Color.White.copy(alpha = 0.4f)
+    val contentColor = if (isSelected) activeColor else (if (isDarkMode) Color.White.copy(alpha = 0.4f) else Color.Black.copy(alpha = 0.4f))
     
     Box(
         modifier = modifier

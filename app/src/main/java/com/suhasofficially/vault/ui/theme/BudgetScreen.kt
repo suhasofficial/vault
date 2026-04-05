@@ -1,6 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -42,9 +44,10 @@ fun BudgetScreen(viewModel: MainViewModel) {
 
     var showAddDialog by remember { mutableStateOf(false) }
 
-    val backgroundColor = if (isDarkMode) Black else Color(0xFFF5F5F5)
+    val backgroundColor = if (isDarkMode) Black else LightBg
     val cardColor = if (isDarkMode) CardGrey else Color.White
-    val textColor = if (isDarkMode) Color.White else Color.Black
+    val textColor = if (isDarkMode) Color.White else LightTextPrimary
+    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
 
     Scaffold(
         containerColor = backgroundColor,
@@ -54,7 +57,7 @@ fun BudgetScreen(viewModel: MainViewModel) {
                     Text(
                         "BUDGET",
                         style = MaterialTheme.typography.labelSmall,
-                        color = accentColor,
+                        color = currentAccent,
                         letterSpacing = 2.sp
                     )
                 },
@@ -67,8 +70,8 @@ fun BudgetScreen(viewModel: MainViewModel) {
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                containerColor = accentColor,
-                contentColor = if (isDarkMode) Color.Black else Color.White,
+                containerColor = currentAccent,
+                contentColor = Color.White,
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.padding(bottom = 16.dp, end = 8.dp)
             ) {
@@ -86,7 +89,7 @@ fun BudgetScreen(viewModel: MainViewModel) {
             Text(
                 "MONTHLY LIMITS",
                 style = MaterialTheme.typography.labelSmall,
-                color = accentColor
+                color = currentAccent
             )
             Text(
                 "Track your spending",
@@ -111,7 +114,9 @@ fun BudgetScreen(viewModel: MainViewModel) {
             val daysLeft = maxDays - today
 
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (!isDarkMode) Modifier.shadow(2.dp, RoundedCornerShape(16.dp)) else Modifier),
                 colors = CardDefaults.cardColors(containerColor = cardColor),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -125,14 +130,14 @@ fun BudgetScreen(viewModel: MainViewModel) {
                     ) {
                         Canvas(modifier = Modifier.size(90.dp)) {
                             drawArc(
-                                color = if (isDarkMode) Color.DarkGray else Color.LightGray,
+                                color = if (isDarkMode) Color.DarkGray else Color.LightGray.copy(alpha = 0.3f),
                                 startAngle = 0f,
                                 sweepAngle = 360f,
                                 useCenter = false,
                                 style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
                             )
                             drawArc(
-                                color = if (isTotalOver) Color.Red else Color(0xFFC6FF00),
+                                color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
                                 startAngle = -90f,
                                 sweepAngle = (totalPercent * 360f).toFloat().coerceAtMost(360f),
                                 useCenter = false,
@@ -141,7 +146,7 @@ fun BudgetScreen(viewModel: MainViewModel) {
                         }
                         Text(
                             text = "${(totalPercent * 100).toInt()}%",
-                            color = if (isTotalOver) Color.Red else textColor,
+                            color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else textColor,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         )
@@ -150,24 +155,24 @@ fun BudgetScreen(viewModel: MainViewModel) {
                     Spacer(modifier = Modifier.width(24.dp))
 
                     Column {
-                        Text("Monthly total", color = TextSecondary, fontSize = 14.sp)
+                        Text("Monthly total", color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 14.sp)
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = formatCurrency(totalSpent, currencySymbol),
-                                color = if (isTotalOver) Color.Red else textColor,
+                                color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else textColor,
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                         Text(
                             text = "of ${formatCurrency(totalBudget, currencySymbol)}",
-                            color = TextSecondary,
+                            color = if (isDarkMode) TextSecondary else LightTextSecondary,
                             fontSize = 14.sp
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "$daysLeft days left",
-                            color = if (isTotalOver) Color.Red else Color(0xFFC6FF00),
+                            color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -187,7 +192,9 @@ fun BudgetScreen(viewModel: MainViewModel) {
                     val isOver = budget.limit > 0 && categorySpent >= budget.limit
 
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(if (!isDarkMode) Modifier.shadow(2.dp, RoundedCornerShape(16.dp)) else Modifier),
                         colors = CardDefaults.cardColors(containerColor = cardColor),
                         shape = RoundedCornerShape(16.dp)
                     ) {
@@ -201,8 +208,8 @@ fun BudgetScreen(viewModel: MainViewModel) {
                                     val cat = categories.find { it.name == budget.category }
                                     CategoryIcon(
                                         iconId = cat?.icon ?: "miscellaneous",
+                                        categoryColor = cat?.color,
                                         size = 32.dp,
-                                        backgroundColors = Color.Transparent
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(budget.category, color = textColor, fontWeight = FontWeight.Medium)
@@ -210,19 +217,19 @@ fun BudgetScreen(viewModel: MainViewModel) {
                                 
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Surface(
-                                        color = (if (isOver) Color.Red else Color(0xFFC6FF00)).copy(alpha = 0.2f),
+                                        color = (if (isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent).copy(alpha = 0.15f),
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
                                         Text(
                                             if (isOver) "OVER" else "${(percent * 100).toInt()}% used",
-                                            color = if (isOver) Color.Red else Color(0xFFC6FF00),
+                                            color = if (isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
                                     IconButton(onClick = { viewModel.deleteBudget(budget) }) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = TextSecondary, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = if (isDarkMode) TextSecondary else LightTextTertiary, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }
@@ -233,8 +240,8 @@ fun BudgetScreen(viewModel: MainViewModel) {
                                     .fillMaxWidth()
                                     .height(6.dp)
                                     .clip(RoundedCornerShape(3.dp)),
-                                color = if (isOver) Color.Red else Color(0xFFC6FF00),
-                                trackColor = if (isDarkMode) Color.DarkGray else Color.LightGray,
+                                color = if (isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
+                                trackColor = if (isDarkMode) Color.DarkGray else Color.LightGray.copy(alpha = 0.3f),
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
@@ -246,7 +253,7 @@ fun BudgetScreen(viewModel: MainViewModel) {
                                     append(formatCurrency((budget.limit - categorySpent).coerceAtLeast(0.0), currencySymbol))
                                     append(" left")
                                 },
-                                color = TextSecondary,
+                                color = if (isDarkMode) TextSecondary else LightTextSecondary,
                                 fontSize = 12.sp
                             )
                         }
@@ -266,7 +273,7 @@ fun BudgetScreen(viewModel: MainViewModel) {
             title = { Text("New Budget", color = textColor) },
             text = {
                 Column {
-                    Text("CATEGORY", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("CATEGORY", color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(8.dp))
                     val expenseCategories = categories.filter { it.type == "expense" }
                     FlowRow(
@@ -278,25 +285,25 @@ fun BudgetScreen(viewModel: MainViewModel) {
                             val isSelected = selectedCategory == cat.name
                             Surface(
                                 modifier = Modifier.clickable { selectedCategory = cat.name },
-                                color = if (isSelected) accentColor.copy(alpha = 0.2f) else if (isDarkMode) Color.Transparent else Color(0xFFEEEEEE),
+                                color = if (isSelected) currentAccent.copy(alpha = 0.15f) else if (isDarkMode) Color.Transparent else Color(0xFFF5F5F5),
                                 shape = RoundedCornerShape(8.dp),
-                                border = if (isSelected) androidx.compose.foundation.BorderStroke(1.dp, accentColor) else null
+                                border = if (isSelected) androidx.compose.foundation.BorderStroke(1.dp, currentAccent) else null
                             ) {
                                 Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     CategoryIcon(
                                         iconId = cat.icon,
+                                        categoryColor = cat.color,
                                         size = 24.dp,
-                                        backgroundColors = Color.Transparent
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(cat.name, color = if (isSelected) accentColor else textColor, fontSize = 14.sp)
+                                    Text(cat.name, color = if (isSelected) currentAccent else textColor, fontSize = 14.sp)
                                 }
                             }
                         }
                     }
                     
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("MONTHLY LIMIT ($currencySymbol)", color = TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("MONTHLY LIMIT ($currencySymbol)", color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = limit,
@@ -304,7 +311,7 @@ fun BudgetScreen(viewModel: MainViewModel) {
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
+                            focusedBorderColor = currentAccent,
                             unfocusedBorderColor = Color.Gray,
                             focusedTextColor = textColor,
                             unfocusedTextColor = textColor
@@ -321,7 +328,7 @@ fun BudgetScreen(viewModel: MainViewModel) {
                             showAddDialog = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = Color.White),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {

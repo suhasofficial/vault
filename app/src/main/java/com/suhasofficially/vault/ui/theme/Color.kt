@@ -11,6 +11,25 @@ val RedBalance = Color(0xFFFF5252)
 val TextSecondary = Color(0xFF757575)
 val White = Color(0xFFFFFFFF)
 
+// Light Mode Colors
+val LightBg = Color(0xFFF5F5F5)
+val LightSurface = Color(0xFFFFFFFF)
+val LightTextPrimary = Color(0xFF0A0A0A)
+val LightTextSecondary = Color(0xFF6B7280)
+val LightTextTertiary = Color(0xFF9CA3AF)
+val LightAccent = Color(0xFF7AB800)
+val LightAccentContainer = Color(0xFFE8F5C8)
+val LightIncome = Color(0xFF16A34A)
+val LightExpense = Color(0xFFDC2626)
+val LightTransfer = Color(0xFF2563EB)
+val LightBorder = Color(0x14000000)
+val LightDivider = Color(0x0F000000)
+
+// Quick Action Icon Backgrounds (Light Mode)
+val LightRedBg = Color(0xFFFEE2E2)
+val LightGreenBg = Color(0xFFDCFCE7)
+val LightBlueBg = Color(0xFFDBEAFE)
+
 // Additional Accent Colors
 val VividOrange = Color(0xFFFF9100)
 val DeepPink = Color(0xFFFF4081)

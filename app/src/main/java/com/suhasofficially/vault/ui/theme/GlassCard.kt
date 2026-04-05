@@ -31,8 +31,8 @@ fun GlassCard(
     } else {
         Brush.verticalGradient(
             colors = listOf(
-                (tintColor?.copy(alpha = 0.15f) ?: Color.White.copy(alpha = 0.9f)),
-                Color.White.copy(alpha = 0.7f)
+                (tintColor?.copy(alpha = 0.5f) ?: Color.Black.copy(alpha = 0.2f)),
+                Color.Black.copy(alpha = 0.15f)
             )
         )
     }
@@ -47,8 +47,8 @@ fun GlassCard(
     } else {
         Brush.verticalGradient(
             colors = listOf(
-                Color.Black.copy(alpha = 0.1f),
-                Color.Black.copy(alpha = 0.05f)
+                Color.Black.copy(alpha = 0.3f),
+                Color.Black.copy(alpha = 0.2f)
             )
         )
     }
@@ -58,7 +58,7 @@ fun GlassCard(
             .clip(RoundedCornerShape(24.dp))
             .background(backgroundColor)
             .border(
-                width = 1.dp,
+                width = 1.5.dp,
                 brush = borderColor,
                 shape = RoundedCornerShape(24.dp)
             )
