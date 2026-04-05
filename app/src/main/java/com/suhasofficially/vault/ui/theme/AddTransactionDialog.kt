@@ -40,7 +40,7 @@ import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AddTransactionDialog(
     viewModel: MainViewModel,
@@ -372,11 +372,12 @@ fun AddTransactionDialog(
 
                     // Account Selection
                     SectionHeader("ACCOUNT")
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(vertical = 8.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                     ) {
-                        items(accounts) { acc ->
+                        accounts.forEach { acc ->
                             AccountChip(
                                 account = acc,
                                 isSelected = selectedAccountId == acc.id,
@@ -389,11 +390,12 @@ fun AddTransactionDialog(
                     if (type == "transfer") {
                         Spacer(modifier = Modifier.height(12.dp))
                         SectionHeader("TO ACCOUNT")
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            contentPadding = PaddingValues(vertical = 8.dp)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                         ) {
-                            items(accounts) { acc ->
+                            accounts.forEach { acc ->
                                 AccountChip(
                                     account = acc,
                                     isSelected = targetAccountId == acc.id,
@@ -409,11 +411,12 @@ fun AddTransactionDialog(
                     // Category Selection (only for income/expense)
                     if (type != "transfer") {
                         SectionHeader("CATEGORY")
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            contentPadding = PaddingValues(vertical = 8.dp)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                         ) {
-                            items(filteredCategories) { category ->
+                            filteredCategories.forEach { category ->
                                 CategoryChip(
                                     category = category,
                                     isSelected = selectedCategory?.id == category.id,
@@ -465,11 +468,12 @@ fun AddTransactionDialog(
                                     if (debtTab == 0) it.type == "lent" else it.type == "borrowed"
                                 }
 
-                                LazyRow(
+                                FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    contentPadding = PaddingValues(bottom = 12.dp)
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
                                 ) {
-                                    items(displayedDebts) { debt ->
+                                    displayedDebts.forEach { debt ->
                                         Surface(
                                             onClick = { selectedDebt = debt },
                                             shape = RoundedCornerShape(12.dp),
@@ -477,11 +481,11 @@ fun AddTransactionDialog(
                                             border = BorderStroke(1.dp, if (selectedDebt?.id == debt.id) (viewModel.accentColor.collectAsState().value) else Color.White.copy(alpha = 0.05f))
                                         ) {
                                             Row(
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(if (debt.isBank) "🏦" else "👤", modifier = Modifier.padding(end = 6.dp))
-                                                Text(debt.personName, color = Color.White, fontSize = 14.sp)
+                                                Text(debt.personName, color = Color.White, fontSize = 13.sp)
                                             }
                                         }
                                     }
@@ -630,20 +634,20 @@ fun AccountChip(
         border = BorderStroke(1.dp, if (isSelected) accentColor else Color.White.copy(alpha = 0.05f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             AccountIcon(
                 iconId = account.icon,
-                size = 24.dp,
+                size = 20.dp,
                 backgroundColor = Color.Transparent,
                 tint = if (isSelected) Color.White else Color.White.copy(alpha = 0.6f)
             )
             Text(
                 account.name,
                 color = if (isSelected) Color.White else Color.White.copy(alpha = 0.6f),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
             )
         }
@@ -905,19 +909,19 @@ fun CategoryChip(
         border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             CategoryIcon(
                 iconId = category.icon,
                 categoryColor = category.color,
-                size = 24.dp
+                size = 20.dp
             )
             Text(
                 category.name,
                 color = if (isSelected) Color.White else Color.White.copy(alpha = 0.6f),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
             )
         }
