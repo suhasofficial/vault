@@ -5,9 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -17,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,21 +24,23 @@ import androidx.compose.ui.unit.sp
 fun IconPickerBottomSheet(
     currentIconId: String,
     onIconSelected: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    accentColor: Color = LimeGreen
 ) {
     var selectedIcon by remember { mutableStateOf(currentIconId) }
     val iconGroups = remember { IconMapper.getAllIconGroups() }
+    val textColor = MaterialTheme.colorScheme.onSurface
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF000000),
-        contentColor = Color.White,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = Color.White.copy(alpha = 0.3f)) }
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = textColor,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = textColor.copy(alpha = 0.3f)) }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.9f)
+                .fillMaxHeight(0.8f)
                 .padding(horizontal = 20.dp)
         ) {
             // Header
@@ -52,11 +52,9 @@ fun IconPickerBottomSheet(
                 Text(
                     text = "Choose icon",
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = textColor
                 )
-                TextButton(onClick = { /* Future expansion */ }) {
-                    Text("More", color = LimeGreen)
-                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -73,11 +71,10 @@ fun IconPickerBottomSheet(
                             Text(
                                 text = groupName,
                                 fontSize = 14.sp,
-                                color = Color.White.copy(alpha = 0.6f),
+                                color = textColor.copy(alpha = 0.6f),
                                 modifier = Modifier.padding(bottom = 12.dp)
                             )
 
-                            // Grid-like layout using FlowRow or fixed chunks to avoid nested lazy lists
                             val chunkedIcons = icons.chunked(5)
                             chunkedIcons.forEach { rowIcons ->
                                 Row(
@@ -86,14 +83,14 @@ fun IconPickerBottomSheet(
                                 ) {
                                     rowIcons.forEach { iconOption ->
                                         val isSelected = selectedIcon == iconOption.id
-                                        val scale by animateFloatAsState(if (isSelected) 1.15f else 1f)
+                                        val scale by animateFloatAsState(if (isSelected) 1.1f else 1f, label = "iconScale")
 
                                         Box(
                                             modifier = Modifier
                                                 .size(56.dp)
                                                 .scale(scale)
                                                 .clip(CircleShape)
-                                                .background(if (isSelected) LimeGreen else Color(0xFF1A1A1A))
+                                                .background(if (isSelected) accentColor else textColor.copy(alpha = 0.05f))
                                                 .clickable { selectedIcon = iconOption.id },
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -101,11 +98,14 @@ fun IconPickerBottomSheet(
                                                 imageVector = iconOption.icon,
                                                 contentDescription = iconOption.name,
                                                 modifier = Modifier.size(24.dp),
-                                                tint = if (isSelected) Color.Black else Color.White
+                                                tint = if (isSelected) {
+                                                    if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+                                                } else {
+                                                    textColor
+                                                }
                                             )
                                         }
                                     }
-                                    // Fill empty slots to maintain grid alignment
                                     repeat(5 - rowIcons.size) {
                                         Spacer(modifier = Modifier.size(56.dp))
                                     }
@@ -127,8 +127,8 @@ fun IconPickerBottomSheet(
                     .height(56.dp)
                     .padding(vertical = 4.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = LimeGreen,
-                    contentColor = Color.Black
+                    containerColor = accentColor,
+                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
                 ),
                 shape = RoundedCornerShape(16.dp)
             ) {

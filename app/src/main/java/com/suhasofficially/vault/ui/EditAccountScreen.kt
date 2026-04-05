@@ -19,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -27,9 +29,9 @@ import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.ui.theme.AccountIcon
 import com.suhasofficially.vault.ui.theme.IconPickerBottomSheet
-import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.RedBalance
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -39,11 +41,16 @@ fun EditAccountScreen(
     onBack: () -> Unit
 ) {
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
-    val account = accounts.find { it.id == accountId }
+    val account = remember(accounts, accountId) { accounts.find { it.id == accountId } }
     val context = LocalContext.current
+    val accentColor by viewModel.accentColor.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
 
+    // Data handling: Wait for accounts to load before deciding if account is missing
     if (account == null) {
-        LaunchedEffect(Unit) { onBack() }
+        if (accounts.isNotEmpty()) {
+            LaunchedEffect(Unit) { onBack() }
+        }
         return
     }
 
@@ -72,7 +79,10 @@ fun EditAccountScreen(
 
     val categories = listOf("Debit Card", "Credit Card", "Savings", "Current", "Wallet", "Cash", "Bank Account")
     val quickIcons = listOf("bank", "creditcard", "basket", "money", "coins", "chart", "trending_down", "home", "car", "salary")
-    val colors = listOf("#6B7335", "#E91E63", "#9C27B0", "#673AB7", "#3F51B5", "#2196F3", "#00BCD4", "#009688", "#4CAF50", "#FFC107", "#FF9800", "#FF5722")
+    
+    val accentHex = String.format(Locale.US, "#%06X", (0xFFFFFF and accentColor.toArgb()))
+    val baseColors = listOf("#6B7335", "#E91E63", "#9C27B0", "#673AB7", "#3F51B5", "#2196F3", "#00BCD4", "#009688", "#4CAF50", "#FFC107", "#FF9800", "#FF5722")
+    val colors = if (baseColors.any { it.equals(accentHex, ignoreCase = true) }) baseColors else listOf(accentHex) + baseColors
 
     Scaffold(
         topBar = {
@@ -85,13 +95,17 @@ fun EditAccountScreen(
                 },
                 actions = {
                     IconButton(onClick = { showDeleteConfirm = true }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
+                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = RedBalance)
                     }
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Black, titleContentColor = Color.White, navigationIconContentColor = Color.White)
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
+                )
             )
         },
-        containerColor = Color.Black
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -107,7 +121,12 @@ fun EditAccountScreen(
                 onValueChange = { name = it },
                 label = { Text("Account Name") },
                 modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = LimeGreen, focusedLabelColor = LimeGreen, unfocusedTextColor = Color.White, focusedTextColor = Color.White)
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accentColor,
+                    focusedLabelColor = accentColor,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface
+                )
             )
 
             // Category
@@ -122,7 +141,12 @@ fun EditAccountScreen(
                     label = { Text("Category") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded) },
                     modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, true).fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = LimeGreen, focusedLabelColor = LimeGreen, unfocusedTextColor = Color.White, focusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = accentColor,
+                        focusedLabelColor = accentColor,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface
+                    )
                 )
                 ExposedDropdownMenu(
                     expanded = categoryExpanded,
@@ -147,7 +171,12 @@ fun EditAccountScreen(
                 label = { Text("Account Number (Optional)") },
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = LimeGreen, focusedLabelColor = LimeGreen, unfocusedTextColor = Color.White, focusedTextColor = Color.White)
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accentColor,
+                    focusedLabelColor = accentColor,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface
+                )
             )
 
             // Credit Card Specific Fields
@@ -158,7 +187,12 @@ fun EditAccountScreen(
                     label = { Text("Credit Limit") },
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = LimeGreen, focusedLabelColor = LimeGreen, unfocusedTextColor = Color.White, focusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = accentColor,
+                        focusedLabelColor = accentColor,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface
+                    )
                 )
                 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -168,7 +202,12 @@ fun EditAccountScreen(
                         label = { Text("Billing Day") },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = LimeGreen, focusedLabelColor = LimeGreen, unfocusedTextColor = Color.White, focusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = accentColor,
+                            focusedLabelColor = accentColor,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface
+                        )
                     )
                     OutlinedTextField(
                         value = dueDate,
@@ -176,7 +215,12 @@ fun EditAccountScreen(
                         label = { Text("Due Day") },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = LimeGreen, focusedLabelColor = LimeGreen, unfocusedTextColor = Color.White, focusedTextColor = Color.White)
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = accentColor,
+                            focusedLabelColor = accentColor,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface
+                        )
                     )
                 }
             }
@@ -187,7 +231,12 @@ fun EditAccountScreen(
                 onValueChange = { type = it },
                 label = { Text(if (category == "Credit Card") "Type (Visa, Mastercard, etc)" else "Type (Savings, Salary, etc)") },
                 modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = LimeGreen, focusedLabelColor = LimeGreen, unfocusedTextColor = Color.White, focusedTextColor = Color.White)
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accentColor,
+                    focusedLabelColor = accentColor,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface
+                )
             )
 
             // Current Balance
@@ -197,11 +246,16 @@ fun EditAccountScreen(
                 label = { Text(if (category == "Credit Card") "Outstanding Balance" else "Current Balance") },
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = LimeGreen, focusedLabelColor = LimeGreen, unfocusedTextColor = Color.White, focusedTextColor = Color.White)
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accentColor,
+                    focusedLabelColor = accentColor,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface
+                )
             )
 
             // Select Icon
-            Text("Select Icon", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f))
+            Text("Select Icon", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -212,7 +266,7 @@ fun EditAccountScreen(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(if (selectedIcon == iconId) LimeGreen else Color.White.copy(alpha = 0.05f))
+                            .background(if (selectedIcon == iconId) accentColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                             .clickable { selectedIcon = iconId },
                         contentAlignment = Alignment.Center
                     ) {
@@ -220,7 +274,11 @@ fun EditAccountScreen(
                             iconId = iconId,
                             size = 32.dp,
                             backgroundColor = Color.Transparent,
-                            tint = if (selectedIcon == iconId) Color.Black else Color.White
+                            tint = if (selectedIcon == iconId) {
+                                if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            }
                         )
                     }
                 }
@@ -229,16 +287,16 @@ fun EditAccountScreen(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.05f))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                         .clickable { showIconPicker = true },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("...", fontSize = 20.sp, color = Color.White)
+                    Text("...", fontSize = 20.sp, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
 
             // Select Color
-            Text("Select Color", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f))
+            Text("Select Color", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -252,8 +310,8 @@ fun EditAccountScreen(
                             .clip(CircleShape)
                             .background(color)
                             .border(
-                                width = if (selectedColor == colorHex) 2.dp else 0.dp,
-                                color = if (selectedColor == colorHex) Color.White else Color.Transparent,
+                                width = if (selectedColor.equals(colorHex, ignoreCase = true)) 2.dp else 0.dp,
+                                color = if (selectedColor.equals(colorHex, ignoreCase = true)) MaterialTheme.colorScheme.onSurface else Color.Transparent,
                                 shape = CircleShape
                             )
                             .clickable { selectedColor = colorHex }
@@ -261,7 +319,7 @@ fun EditAccountScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(80.dp))
+            Spacer(modifier = Modifier.height(140.dp))
         }
     }
 
@@ -273,12 +331,12 @@ fun EditAccountScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.Black)
+                .background(MaterialTheme.colorScheme.background)
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            TextButton(onClick = onBack) {
-                Text("Cancel", color = LimeGreen, fontWeight = FontWeight.Bold)
+            TextButton(onClick = { if (hasChanges) showDiscardDialog = true else onBack() }) {
+                Text("Cancel", color = accentColor, fontWeight = FontWeight.Bold)
             }
             Spacer(modifier = Modifier.height(8.dp))
             Button(
@@ -297,10 +355,15 @@ fun EditAccountScreen(
                     }
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = LimeGreen),
+                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text("Update", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(
+                    "Update", 
+                    color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White, 
+                    fontWeight = FontWeight.Bold, 
+                    fontSize = 16.sp
+                )
             }
         }
     }
@@ -309,7 +372,8 @@ fun EditAccountScreen(
         IconPickerBottomSheet(
             currentIconId = selectedIcon,
             onIconSelected = { selectedIcon = it },
-            onDismiss = { showIconPicker = false }
+            onDismiss = { showIconPicker = false },
+            accentColor = accentColor
         )
     }
 
@@ -325,15 +389,15 @@ fun EditAccountScreen(
                         Toast.makeText(context, "${account.name} account deleted", Toast.LENGTH_SHORT).show()
                         onBack()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                    colors = ButtonDefaults.buttonColors(containerColor = RedBalance)
                 ) { Text("Delete", color = Color.White) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel", color = Color.White) }
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel", color = accentColor) }
             },
-            containerColor = Color(0xFF1A1A1A),
-            titleContentColor = Color.White,
-            textContentColor = Color.White.copy(alpha = 0.7f)
+            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
         )
     }
 
@@ -342,13 +406,13 @@ fun EditAccountScreen(
             onDismissRequest = { showDiscardDialog = false },
             title = { Text("Discard changes?") },
             confirmButton = {
-                TextButton(onClick = onBack) { Text("Discard", color = Color.Red) }
+                TextButton(onClick = onBack) { Text("Discard", color = RedBalance) }
             },
             dismissButton = {
-                TextButton(onClick = { showDiscardDialog = false }) { Text("Keep Editing", color = LimeGreen) }
+                TextButton(onClick = { showDiscardDialog = false }) { Text("Keep Editing", color = accentColor) }
             },
-            containerColor = Color(0xFF1A1A1A),
-            titleContentColor = Color.White
+            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+            titleContentColor = MaterialTheme.colorScheme.onSurface
         )
     }
 }

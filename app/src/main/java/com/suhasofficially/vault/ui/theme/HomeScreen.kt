@@ -41,6 +41,8 @@ import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
 import com.suhasofficially.vault.ui.EditTransactionBottomSheet
+import com.suhasofficially.vault.ui.AddAccountScreen
+import com.suhasofficially.vault.ui.EditAccountScreen
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -57,7 +59,7 @@ import com.github.mikephil.charting.formatter.ValueFormatter
 import com.github.mikephil.charting.components.XAxis
 import android.graphics.drawable.GradientDrawable
 
-enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT }
+enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,13 +79,11 @@ fun HomeScreen(
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
 
-    var showAccountDialog by remember { mutableStateOf(false) }
-    var accountToEdit by remember { mutableStateOf<Account?>(null) }
-    var accountToDelete by remember { mutableStateOf<Account?>(null) }
+    var currentSettingsScreen by remember { mutableStateOf(SettingsScreenType.NONE) }
+    var accountIdToEdit by remember { mutableStateOf<String?>(null) }
     
     var showTxDialog by remember { mutableStateOf(false) }
     var txTypeForDialog by remember { mutableStateOf("expense") }
-    var currentSettingsScreen by remember { mutableStateOf(SettingsScreenType.NONE) }
     
     var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
     var showEditTxSheet by remember { mutableStateOf(false) }
@@ -101,6 +101,8 @@ fun HomeScreen(
             SettingsScreenType.CURRENCY -> SettingsScreenType.SETTINGS
             SettingsScreenType.CATEGORIES -> SettingsScreenType.MANAGE_ACCOUNTS
             SettingsScreenType.MANAGE_ACCOUNTS -> SettingsScreenType.NONE
+            SettingsScreenType.ADD_ACCOUNT -> SettingsScreenType.NONE
+            SettingsScreenType.EDIT_ACCOUNT -> SettingsScreenType.NONE
             else -> SettingsScreenType.NONE
         }
     }
@@ -225,7 +227,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         item {
-                            AddAccountCard { showAccountDialog = true }
+                            AddAccountCard { currentSettingsScreen = SettingsScreenType.ADD_ACCOUNT }
                         }
                         items(accounts) { account ->
                             AccountCard(
@@ -233,7 +235,10 @@ fun HomeScreen(
                                 currencySymbol = currencySymbol,
                                 isBalanceVisible = isBalanceVisible,
                                 isDarkMode = isDarkMode,
-                                onClick = { accountToEdit = account }
+                                onClick = { 
+                                    accountIdToEdit = account.id
+                                    currentSettingsScreen = SettingsScreenType.EDIT_ACCOUNT
+                                }
                             )
                         }
                     }
@@ -377,63 +382,26 @@ fun HomeScreen(
                         viewModel = viewModel,
                         onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS }
                     )
+                    SettingsScreenType.ADD_ACCOUNT -> AddAccountScreen(
+                        viewModel = viewModel,
+                        onBack = { currentSettingsScreen = SettingsScreenType.NONE }
+                    )
+                    SettingsScreenType.EDIT_ACCOUNT -> {
+                        accountIdToEdit?.let { id ->
+                            EditAccountScreen(
+                                accountId = id,
+                                viewModel = viewModel,
+                                onBack = {
+                                    currentSettingsScreen = SettingsScreenType.NONE
+                                    accountIdToEdit = null
+                                }
+                            )
+                        }
+                    }
                     else -> {}
                 }
             }
         }
-    }
-
-    if (showAccountDialog) {
-        AddAccountDialog(
-            onDismiss = { showAccountDialog = false },
-            onAdd = { name, type, balance, icon, color, category, accountNumber, creditLimit, billingDate, dueDate ->
-                viewModel.addAccount(name, type, balance, icon, color, category, accountNumber, creditLimit, billingDate, dueDate)
-                showAccountDialog = false
-            }
-        )
-    }
-
-    if (accountToEdit != null) {
-        AddAccountDialog(
-            account = accountToEdit,
-            onDismiss = { accountToEdit = null },
-            onAdd = { name, type, balance, icon, color, category, accountNumber, creditLimit, billingDate, dueDate ->
-                viewModel.updateAccount(accountToEdit!!.copy(
-                    name = name, type = type, balance = balance, icon = icon,
-                    color = color, category = category, accountNumber = accountNumber,
-                    creditLimit = creditLimit, billingDate = billingDate, dueDate = dueDate
-                ))
-                accountToEdit = null
-            },
-            onDelete = {
-                accountToDelete = accountToEdit
-                accountToEdit = null
-            }
-        )
-    }
-
-    if (accountToDelete != null) {
-        AlertDialog(
-            onDismissRequest = { accountToDelete = null },
-            title = { Text("Remove Account?", color = RedBalance) },
-            text = { Text("Are you sure you want to remove '${accountToDelete?.name}'? This action cannot be undone and will not delete associated transactions (they will show as 'Unknown' account).") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.deleteAccount(accountToDelete!!)
-                        accountToDelete = null
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = RedBalance)
-                ) {
-                    Text("REMOVE", color = Color.White)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { accountToDelete = null }) {
-                    Text("CANCEL", color = accentColor)
-                }
-            }
-        )
     }
 
     if (showTxDialog) {
