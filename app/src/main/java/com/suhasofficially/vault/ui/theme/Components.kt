@@ -25,6 +25,23 @@ fun TransactionListItem(
     isVisible: Boolean = true,
     onClick: (() -> Unit)? = null
 ) {
+    // Determine icon based on category or linked planning feature
+    val iconId = when {
+        transaction.loanId != null -> "bank"
+        transaction.linkedGoalId != null -> "target"
+        transaction.debtId != null -> "handshake"
+        category != null -> category.icon
+        else -> "miscellaneous"
+    }
+
+    val iconColor = when {
+        transaction.loanId != null -> "#2196F3"
+        transaction.linkedGoalId != null -> "#C6FF00"
+        transaction.debtId != null -> "#FF9800"
+        category != null -> category.color
+        else -> null
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = Color.Transparent,
@@ -40,8 +57,8 @@ fun TransactionListItem(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     CategoryIcon(
-                        iconId = category?.icon ?: "miscellaneous",
-                        categoryColor = category?.color,
+                        iconId = iconId,
+                        categoryColor = iconColor,
                         size = 44.dp,
                     )
                     Spacer(modifier = Modifier.width(16.dp))

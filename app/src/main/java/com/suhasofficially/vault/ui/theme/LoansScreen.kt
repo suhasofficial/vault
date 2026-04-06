@@ -26,6 +26,7 @@ import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Loan
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import kotlinx.coroutines.delay
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,68 +40,97 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
 
     var showAddSheet by remember { mutableStateOf(false) }
     var selectedLoanForDetail by remember { mutableStateOf<Loan?>(null) }
+    var showConfetti by remember { mutableStateOf(false) }
 
     val activeLoans = loans.filter { it.isActive }
     val totalRemaining = activeLoans.sumOf { it.remainingAmount }
     val totalEMI = activeLoans.sumOf { it.emiAmount }
 
-    Scaffold(
-        containerColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5),
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("LOANS", style = MaterialTheme.typography.labelSmall, color = accentColor) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent)
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddSheet = true },
-                containerColor = accentColor,
-                contentColor = Color.Black,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Loan")
+    // Detect loan completion for confetti
+    var lastActiveLoanIds by remember { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(loans) {
+        val currentActiveLoanIds = loans.filter { it.isActive }.map { it.id }.toSet()
+        if (lastActiveLoanIds != null && lastActiveLoanIds!!.size > currentActiveLoanIds.size) {
+            // Check if it was a completion (and not a deletion)
+            val completedLoanId = (lastActiveLoanIds!! - currentActiveLoanIds).firstOrNull()
+            val completedLoan = loans.find { it.id == completedLoanId }
+            if (completedLoan != null && !completedLoan.isActive && completedLoan.remainingAmount <= 0) {
+                showConfetti = true
             }
         }
-    ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
-            // Header Summary
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
-                shape = RoundedCornerShape(20.dp)
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        SummaryItem("Active Loans", activeLoans.size.toString(), isDarkMode)
-                        SummaryItem("Total EMI", formatCurrency(totalEMI, currencySymbol), isDarkMode, accentColor)
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("Total Remaining Balance", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
-                    Text(formatCurrency(totalRemaining, currencySymbol), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
-                }
-            }
+        lastActiveLoanIds = currentActiveLoanIds
+    }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(loans) { loan ->
-                    LoanCard(
-                        loan = loan,
-                        currencySymbol = currencySymbol,
-                        isDarkMode = isDarkMode,
-                        accentColor = accentColor,
-                        onClick = { selectedLoanForDetail = loan }
-                    )
+    LaunchedEffect(showConfetti) {
+        if (showConfetti) {
+            delay(3000)
+            showConfetti = false
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5),
+            topBar = {
+                CenterAlignedTopAppBar(
+                    title = { Text("LOANS", style = MaterialTheme.typography.labelSmall, color = accentColor) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
+                        }
+                    },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent)
+                )
+            },
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = { showAddSheet = true },
+                    containerColor = accentColor,
+                    contentColor = Color.Black,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Add Loan")
                 }
             }
+        ) { padding ->
+            Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+                // Header Summary
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            SummaryItem("Active Loans", activeLoans.size.toString(), isDarkMode)
+                            SummaryItem("Total EMI", formatCurrency(totalEMI, currencySymbol), isDarkMode, accentColor)
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text("Total Remaining Balance", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                        Text(formatCurrency(totalRemaining, currencySymbol), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
+                    }
+                }
+
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(loans) { loan ->
+                        LoanCard(
+                            loan = loan,
+                            currencySymbol = currencySymbol,
+                            isDarkMode = isDarkMode,
+                            accentColor = accentColor,
+                            onClick = { selectedLoanForDetail = loan }
+                        )
+                    }
+                }
+            }
+        }
+        
+        if (showConfetti) {
+            ConfettiAnimation()
         }
     }
 
