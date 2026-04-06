@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,6 +30,7 @@ import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlinx.coroutines.delay
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -165,7 +168,12 @@ fun LoanCard(
     accentColor: Color,
     onClick: () -> Unit
 ) {
-    val progress = if (loan.totalAmount > 0) ((loan.totalAmount - loan.remainingAmount) / loan.totalAmount).toFloat().coerceIn(0f, 1f) else 0f
+    val targetProgress = if (loan.totalAmount > 0) ((loan.totalAmount - loan.remainingAmount) / loan.totalAmount).toFloat().coerceIn(0f, 1f) else 0f
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = tween(durationMillis = 1000),
+        label = "loanProgress"
+    )
     
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
@@ -209,13 +217,13 @@ fun LoanCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = if (isDarkMode) Color.White else Color.Black
                 )
-                Text("${(progress * 100).toInt()}% paid", style = MaterialTheme.typography.bodySmall, color = accentColor)
+                Text("${(targetProgress * 100).roundToInt()}% paid", style = MaterialTheme.typography.bodySmall, color = accentColor)
             }
             Spacer(modifier = Modifier.height(8.dp))
             LinearProgressIndicator(
-                progress = { progress },
+                progress = { animatedProgress },
                 modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                color = accentColor,
+                color = if (targetProgress >= 1f) Color(0xFF4CAF50) else accentColor,
                 trackColor = if (isDarkMode) Color.DarkGray else Color.LightGray
             )
             

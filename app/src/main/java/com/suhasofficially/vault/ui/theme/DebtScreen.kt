@@ -38,6 +38,7 @@ import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.TimeUnit
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -286,7 +287,7 @@ fun DebtCard(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        "${(progress * 100).toInt()}%",
+                        "${(progress * 100).roundToInt()}%",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = progressBarColor

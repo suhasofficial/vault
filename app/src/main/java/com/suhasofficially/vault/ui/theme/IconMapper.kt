@@ -121,6 +121,8 @@ object IconMapper {
         IconOption("baby", Icons.Default.ChildCare, "Baby", "Others"),
         IconOption("repair", Icons.Default.Build, "Repair", "Others"),
         IconOption("charity", Icons.Default.VolunteerActivism, "Charity", "Others"),
+        IconOption("person", Icons.Default.Person, "Person", "Others"),
+        IconOption("handshake", Icons.Default.Handshake, "Handshake", "Others"),
         IconOption("miscellaneous", Icons.Default.Category, "Miscellaneous", "Others"),
         IconOption("target", Icons.Default.TrackChanges, "Target", "Others"),
         IconOption("laptop", Icons.Default.Laptop, "Laptop", "Others"),

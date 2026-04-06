@@ -215,7 +215,7 @@ fun AddTransactionDialog(
                 
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .weight(1f)
                         .verticalScroll(rememberScrollState())
                 ) {
                     // Type Toggle
@@ -605,55 +605,57 @@ fun AddTransactionDialog(
                     }
 
                     Spacer(modifier = Modifier.height(32.dp))
+                }
+                
+                // STICKY BOTTOM ACTIONS
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(top = 16.dp, bottom = 75.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    val isSaveEnabled = name.isNotBlank() && amount.isNotBlank() && selectedAccountId.isNotBlank() && (type != "transfer" || targetAccountId.isNotBlank())
                     
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 32.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        val isSaveEnabled = name.isNotBlank() && amount.isNotBlank() && selectedAccountId.isNotBlank() && (type != "transfer" || targetAccountId.isNotBlank())
-                        
-                        Button(
-                            onClick = {
-                                if (isSaveEnabled) {
-                                    val amountVal = amount.replace(",", ".").toDoubleOrNull() ?: 0.0
-                                    if (type == "transfer") {
-                                        onAdd(name.ifEmpty { "Transfer" }, description, amountVal, "transfer", "Transfer", "$selectedAccountId->$targetAccountId", dateMillis.toString(), null, null, null)
-                                    } else {
-                                        val finalCategory = if (selectedDebt != null) "Debt" else if (selectedLoan != null) "Loan" else (selectedCategory?.name ?: "Other")
-                                        onAdd(name, description, amountVal, type, finalCategory, selectedAccountId, dateMillis.toString(), null, selectedLoan?.id, selectedDebt?.id)
-                                    }
+                    Button(
+                        onClick = {
+                            if (isSaveEnabled) {
+                                val amountVal = amount.replace(",", ".").toDoubleOrNull() ?: 0.0
+                                if (type == "transfer") {
+                                    onAdd(name.ifEmpty { "Transfer" }, description, amountVal, "transfer", "Transfer", "$selectedAccountId->$targetAccountId", dateMillis.toString(), null, null, null)
+                                } else {
+                                    val finalCategory = if (selectedDebt != null) "Debt" else if (selectedLoan != null) "Loan" else (selectedCategory?.name ?: "Other")
+                                    onAdd(name, description, amountVal, type, finalCategory, selectedAccountId, dateMillis.toString(), null, selectedLoan?.id, selectedDebt?.id)
                                 }
-                            },
-                            enabled = isSaveEnabled,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(56.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = currentAccent,
-                                contentColor = if (isDarkMode) Color.Black else Color.White,
-                                disabledContainerColor = if (isDarkMode) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.05f),
-                                disabledContentColor = secondaryTextColor
-                            )
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(20.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(if (transaction != null) "Update transaction" else "Add transaction", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             }
+                        },
+                        enabled = isSaveEnabled,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = currentAccent,
+                            contentColor = if (isDarkMode) Color.Black else Color.White,
+                            disabledContainerColor = if (isDarkMode) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.05f),
+                            disabledContentColor = secondaryTextColor
+                        )
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(if (transaction != null) "Update transaction" else "Add transaction", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         }
-                        
-                        IconButton(
-                            onClick = onDismiss,
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
-                        ) {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
-                        }
+                    }
+                    
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
+                    ) {
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
                     }
                 }
             }

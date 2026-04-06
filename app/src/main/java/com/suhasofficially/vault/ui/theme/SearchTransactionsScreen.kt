@@ -43,6 +43,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val debts by viewModel.debts.collectAsState(initial = emptyList())
     val loans by viewModel.loans.collectAsState(initial = emptyList())
+    val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
     val accentColor by viewModel.accentColor.collectAsState()
 
     var searchQuery by remember { mutableStateOf("") }
@@ -311,12 +312,19 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                     items(txList) { transaction ->
                         val category = categories.find { it.name == transaction.category }
                         val account = accounts.find { it.id == transaction.accountId }
+                        val debt = debts.find { it.id == transaction.debtId }
+                        val loan = loans.find { it.id == transaction.loanId }
+                        val goal = savingsGoals.find { it.id == transaction.linkedGoalId }
+                        
                         TransactionListItem(
                             transaction = transaction,
                             category = category,
                             account = account,
                             currencySymbol = currencySymbol,
                             isDarkMode = isDarkMode,
+                            debt = debt,
+                            loan = loan,
+                            goal = goal,
                             onClick = { selectedTransaction = transaction }
                         )
                     }
@@ -461,6 +469,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
             account = accounts.find { it.id == transaction.accountId },
             debt = debts.find { it.id == transaction.debtId },
             loan = loans.find { it.id == transaction.loanId },
+            goal = savingsGoals.find { it.id == transaction.linkedGoalId },
             currencySymbol = currencySymbol,
             onDismiss = { selectedTransaction = null },
             onEdit = { 

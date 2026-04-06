@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +33,7 @@ import com.suhasofficially.vault.data.model.Budget
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.*
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -105,13 +108,19 @@ fun BudgetScreen(viewModel: MainViewModel) {
                 it.type == "expense"
             }
             val totalSpent = currentMonthTransactions.sumOf { it.amount }
-            val totalPercent = if (totalBudget > 0) (totalSpent / totalBudget) else 0.0
+            val totalPercent = if (totalBudget > 0) (totalSpent / totalBudget).toFloat() else 0f
             val isTotalOver = totalBudget > 0 && totalSpent >= totalBudget
 
             val calendar = Calendar.getInstance()
             val today = calendar.get(Calendar.DAY_OF_MONTH)
             val maxDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
             val daysLeft = maxDays - today
+            
+            val animatedTotalPercent by animateFloatAsState(
+                targetValue = totalPercent.coerceIn(0f, 1f),
+                animationSpec = tween(durationMillis = 1000),
+                label = "totalBudgetProgress"
+            )
 
             Card(
                 modifier = Modifier
@@ -139,13 +148,13 @@ fun BudgetScreen(viewModel: MainViewModel) {
                             drawArc(
                                 color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
                                 startAngle = -90f,
-                                sweepAngle = (totalPercent * 360f).toFloat().coerceAtMost(360f),
+                                sweepAngle = (animatedTotalPercent * 360f),
                                 useCenter = false,
                                 style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
                             )
                         }
                         Text(
-                            text = "${(totalPercent * 100).toInt()}%",
+                            text = "${(totalPercent * 100).roundToInt()}%",
                             color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else textColor,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
@@ -188,8 +197,14 @@ fun BudgetScreen(viewModel: MainViewModel) {
                         .filter { it.category == budget.category }
                         .sumOf { it.amount }
                     
-                    val percent = if (budget.limit > 0) (categorySpent / budget.limit) else 0.0
+                    val percent = if (budget.limit > 0) (categorySpent / budget.limit).toFloat() else 0f
                     val isOver = budget.limit > 0 && categorySpent >= budget.limit
+                    
+                    val animatedPercent by animateFloatAsState(
+                        targetValue = percent.coerceIn(0f, 1f),
+                        animationSpec = tween(durationMillis = 1000),
+                        label = "categoryBudgetProgress"
+                    )
 
                     Card(
                         modifier = Modifier
@@ -221,7 +236,7 @@ fun BudgetScreen(viewModel: MainViewModel) {
                                         shape = RoundedCornerShape(8.dp)
                                     ) {
                                         Text(
-                                            if (isOver) "OVER" else "${(percent * 100).toInt()}% used",
+                                            if (isOver) "OVER" else "${(percent * 100).roundToInt()}% used",
                                             color = if (isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                             fontSize = 10.sp,
@@ -235,7 +250,7 @@ fun BudgetScreen(viewModel: MainViewModel) {
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             LinearProgressIndicator(
-                                progress = { percent.toFloat().coerceAtMost(1f) },
+                                progress = { animatedPercent },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(6.dp)

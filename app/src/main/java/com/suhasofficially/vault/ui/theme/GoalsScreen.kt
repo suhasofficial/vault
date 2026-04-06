@@ -36,6 +36,7 @@ import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlinx.coroutines.flow.collectLatest
 import java.text.SimpleDateFormat
 import java.util.*
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -182,6 +183,12 @@ fun GoalsSummaryCard(
     val totalTarget = activeGoals.sumOf { it.targetAmount }
     val totalSaved = activeGoals.sumOf { it.currentAmount }
     val overallProgress = if (totalTarget > 0) (totalSaved / totalTarget).toFloat() else 0f
+    
+    val animatedOverallProgress by animateFloatAsState(
+        targetValue = overallProgress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 1000),
+        label = "overallGoalProgress"
+    )
 
     Card(
         modifier = Modifier
@@ -212,12 +219,12 @@ fun GoalsSummaryCard(
             Spacer(modifier = Modifier.height(8.dp))
             
             LinearProgressIndicator(
-                progress = { overallProgress },
+                progress = { animatedOverallProgress },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(CircleShape),
-                color = accentColor,
+                color = if (overallProgress >= 1f) Color(0xFF4CAF50) else accentColor,
                 trackColor = accentColor.copy(alpha = 0.1f)
             )
         }
@@ -235,6 +242,12 @@ fun GoalCard(
 ) {
     val progress = (goal.currentAmount / goal.targetAmount).toFloat().coerceIn(0f, 1f)
     val remaining = (goal.targetAmount - goal.currentAmount).coerceAtLeast(0.0)
+    
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = tween(durationMillis = 1000),
+        label = "goalCardProgress"
+    )
     
     val progressColor = when {
         goal.isCompleted -> Color(0xFF4CAF50)
@@ -280,7 +293,7 @@ fun GoalCard(
                         color = if (isDarkMode) Color.White else Color.Black
                     )
                     Text(
-                        "${formatCurrency(goal.currentAmount, currencySymbol)} of ${formatCurrency(goal.targetAmount, currencySymbol)} saved",
+                        "${formatCurrency(goal.currentAmount, currencySymbol)} of ${formatCurrency(goal.targetAmount, currencySymbol)} saved (${(progress * 100).roundToInt()}%)",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.Gray
                     )
@@ -294,7 +307,7 @@ fun GoalCard(
             Spacer(modifier = Modifier.height(16.dp))
             
             LinearProgressIndicator(
-                progress = { progress },
+                progress = { animatedProgress },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp)

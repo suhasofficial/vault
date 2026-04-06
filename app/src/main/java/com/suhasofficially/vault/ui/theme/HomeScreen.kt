@@ -73,6 +73,7 @@ fun HomeScreen(
     val categories by viewModel.categories.collectAsState(initial = emptyList())
     val debts by viewModel.debts.collectAsState(initial = emptyList())
     val loans by viewModel.loans.collectAsState(initial = emptyList())
+    val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
     val userPhoto by viewModel.userPhoto.collectAsState()
@@ -308,6 +309,10 @@ fun HomeScreen(
                     items(transactionsInGroup) { transaction ->
                         val category = categories.find { it.name == transaction.category }
                         val account = accounts.find { it.id == transaction.accountId }
+                        val debt = debts.find { it.id == transaction.debtId }
+                        val loan = loans.find { it.id == transaction.loanId }
+                        val goal = savingsGoals.find { it.id == transaction.linkedGoalId }
+                        
                         TransactionListItem(
                             transaction = transaction,
                             category = category,
@@ -315,6 +320,9 @@ fun HomeScreen(
                             currencySymbol = currencySymbol,
                             isDarkMode = isDarkMode,
                             isVisible = isBalanceVisible,
+                            debt = debt,
+                            loan = loan,
+                            goal = goal,
                             onClick = { selectedTransaction = transaction }
                         )
                     }
@@ -425,6 +433,7 @@ fun HomeScreen(
             account = accounts.find { it.id == selectedTransaction?.accountId },
             debt = debts.find { it.id == selectedTransaction?.debtId },
             loan = loans.find { it.id == selectedTransaction?.loanId },
+            goal = savingsGoals.find { it.id == selectedTransaction?.linkedGoalId },
             currencySymbol = currencySymbol,
             onDismiss = { selectedTransaction = null },
             onDelete = {

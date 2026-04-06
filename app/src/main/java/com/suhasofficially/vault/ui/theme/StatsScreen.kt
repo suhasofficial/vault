@@ -55,6 +55,7 @@ fun StatsScreen(viewModel: MainViewModel) {
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
     val debts by viewModel.debts.collectAsState(initial = emptyList())
     val loans by viewModel.loans.collectAsState(initial = emptyList())
+    val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
 
     var showReport by remember { mutableStateOf(false) }
     var selectedType by remember { mutableStateOf("expense") }
@@ -210,6 +211,10 @@ fun StatsScreen(viewModel: MainViewModel) {
                                 items(transactionsInGroup) { transaction ->
                                     val category = categories.find { it.name == transaction.category }
                                     val account = accounts.find { it.id == transaction.accountId }
+                                    val debt = debts.find { it.id == transaction.debtId }
+                                    val loan = loans.find { it.id == transaction.loanId }
+                                    val goal = savingsGoals.find { it.id == transaction.linkedGoalId }
+
                                     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                                         TransactionListItem(
                                             transaction = transaction, 
@@ -218,6 +223,9 @@ fun StatsScreen(viewModel: MainViewModel) {
                                             currencySymbol = currencySymbol, 
                                             isDarkMode = isDarkMode, 
                                             isVisible = isBalanceVisible,
+                                            debt = debt,
+                                            loan = loan,
+                                            goal = goal,
                                             onClick = { selectedTransaction = transaction }
                                         )
                                     }
@@ -236,6 +244,7 @@ fun StatsScreen(viewModel: MainViewModel) {
                 account = accounts.find { it.id == transaction.accountId },
                 debt = debts.find { it.id == transaction.debtId },
                 loan = loans.find { it.id == transaction.loanId },
+                goal = savingsGoals.find { it.id == transaction.linkedGoalId },
                 currencySymbol = currencySymbol,
                 onDismiss = { selectedTransaction = null },
                 onDelete = {

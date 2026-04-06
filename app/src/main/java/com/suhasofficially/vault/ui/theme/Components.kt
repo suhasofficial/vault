@@ -10,9 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.suhasofficially.vault.data.model.Account
-import com.suhasofficially.vault.data.model.Category
-import com.suhasofficially.vault.data.model.VaultTransaction
+import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.ui.formatCurrency
 
 @Composable
@@ -23,6 +21,9 @@ fun TransactionListItem(
     currencySymbol: String,
     isDarkMode: Boolean,
     isVisible: Boolean = true,
+    debt: Debt? = null,
+    loan: Loan? = null,
+    goal: SavingsGoal? = null,
     onClick: (() -> Unit)? = null
 ) {
     Surface(
@@ -39,8 +40,15 @@ fun TransactionListItem(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    val iconId = when {
+                        goal != null -> goal.emoji
+                        loan != null -> "bank"
+                        debt != null -> if (debt.isBank) "bank" else "person"
+                        else -> category?.icon ?: "miscellaneous"
+                    }
+
                     CategoryIcon(
-                        iconId = category?.icon ?: "miscellaneous",
+                        iconId = iconId,
                         categoryColor = category?.color,
                         size = 44.dp,
                     )

@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,6 +30,7 @@ import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,6 +42,7 @@ fun LoanDetailScreen(
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
     val categories by viewModel.categories.collectAsState(initial = emptyList())
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
@@ -46,7 +50,14 @@ fun LoanDetailScreen(
     val loanTransactions = transactions.filter { it.loanId == loan.id }.sortedByDescending { it.date.toLongOrNull() ?: 0L }
     val totalPaid = loanTransactions.sumOf { it.amount }
     
-    val progress = if (loan.totalAmount > 0) (totalPaid / loan.totalAmount).toFloat().coerceIn(0f, 1f) else 0f
+    // Use targetProgress based on actual remaining amount for accuracy
+    val targetProgress = if (loan.totalAmount > 0) ((loan.totalAmount - loan.remainingAmount) / loan.totalAmount).toFloat().coerceIn(0f, 1f) else 0f
+    
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = tween(durationMillis = 1000),
+        label = "loanDetailProgress"
+    )
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -108,13 +119,13 @@ fun LoanDetailScreen(
                             
                             Spacer(modifier = Modifier.height(16.dp))
                             LinearProgressIndicator(
-                                progress = { progress },
+                                progress = { animatedProgress },
                                 modifier = Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)),
-                                color = accentColor,
+                                color = if (targetProgress >= 1f) Color(0xFF4CAF50) else accentColor,
                                 trackColor = if (isDarkMode) Color.DarkGray else Color.LightGray
                             )
                             Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("${(progress * 100).toInt()}% Paid", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                Text("${(targetProgress * 100).roundToInt()}% Paid", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                                 Text("Total: ${formatCurrency(loan.totalAmount, currencySymbol)}", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                             }
                         }
@@ -163,12 +174,15 @@ fun LoanDetailScreen(
                     items(loanTransactions) { tx ->
                         val category = categories.find { it.name == tx.category }
                         val account = accounts.find { it.id == tx.accountId }
+                        val goal = savingsGoals.find { it.id == tx.linkedGoalId }
                         TransactionListItem(
                             transaction = tx,
                             category = category,
                             account = account,
                             currencySymbol = currencySymbol,
                             isDarkMode = isDarkMode,
+                            loan = loan,
+                            goal = goal,
                             onClick = { /* Show transaction details if needed */ }
                         )
                     }

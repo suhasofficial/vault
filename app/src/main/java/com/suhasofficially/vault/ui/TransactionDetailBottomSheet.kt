@@ -37,6 +37,7 @@ fun TransactionDetailBottomSheet(
     account: Account?,
     debt: Debt? = null,
     loan: Loan? = null,
+    goal: SavingsGoal? = null,
     currencySymbol: String,
     onDismiss: () -> Unit,
     onEdit: (VaultTransaction) -> Unit,
@@ -108,8 +109,15 @@ fun TransactionDetailBottomSheet(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // ICON SECTION
+                val iconId = when {
+                    goal != null -> goal.emoji
+                    loan != null -> "bank"
+                    debt != null -> if (debt.isBank) "bank" else "person"
+                    else -> category?.icon ?: "miscellaneous"
+                }
+
                 CategoryIcon(
-                    iconId = category?.icon ?: "miscellaneous",
+                    iconId = iconId,
                     size = 80.dp,
                     backgroundColors = Color(0xFF1A1A1A)
                 )
@@ -159,7 +167,7 @@ fun TransactionDetailBottomSheet(
                         modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        DetailRow("Category", category?.name ?: "Other")
+                        DetailRow("Category", category?.name ?: transaction.category)
                         
                         // Account Detail Row
                         Row(
@@ -211,6 +219,10 @@ fun TransactionDetailBottomSheet(
 
                         if (loan != null) {
                             DetailRow("Loan", "🏠 ${loan.name}")
+                        }
+                        
+                        if (goal != null) {
+                            DetailRow("Goal", "🎯 ${goal.name}")
                         }
                     }
                 }
