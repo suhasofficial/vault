@@ -32,6 +32,7 @@ import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Debt
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.TimeUnit
@@ -53,6 +54,7 @@ fun DebtScreen(
     var selectedTab by remember { mutableIntStateOf(0) } // 0: I Lent, 1: I Borrowed
     var showAddSheet by remember { mutableStateOf(false) }
     var editingDebt by remember { mutableStateOf<Debt?>(null) }
+    var showConfetti by remember { mutableStateOf(false) }
 
     val activeDebts = debts.filter { !it.isSettled }
     val lentDebts = activeDebts.filter { it.type == "lent" }
@@ -62,124 +64,140 @@ fun DebtScreen(
     val totalBorrowed = borrowedDebts.sumOf { calculateCurrentDebtTotal(it) }
     val netAmount = totalLent - totalBorrowed
 
-    Scaffold(
-        containerColor = if (isDarkMode) Color.Black else Color(0xFFF8F9FA),
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        "DEBT TRACKER",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = accentColor,
-                        letterSpacing = 2.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
+    LaunchedEffect(showConfetti) {
+        if (showConfetti) {
+            delay(3000)
+            showConfetti = false
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = if (isDarkMode) Color.Black else Color(0xFFF8F9FA),
+            topBar = {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(
+                            "DEBT TRACKER",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accentColor,
+                            letterSpacing = 2.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
+                        }
+                    },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent)
+                )
+            },
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = { 
+                        editingDebt = null
+                        showAddSheet = true 
+                    },
+                    containerColor = accentColor,
+                    contentColor = Color.Black,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Add Debt")
+                }
+            }
+        ) { padding ->
+            Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+                // Header Summary Card
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF121212) else Color.White),
+                    shape = RoundedCornerShape(24.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(modifier = Modifier.padding(24.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column {
+                                Text("They Owe You", color = Color.Gray, style = MaterialTheme.typography.labelMedium)
+                                Text(formatCurrency(totalLent, currencySymbol), color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("You Owe Them", color = Color.Gray, style = MaterialTheme.typography.labelMedium)
+                                Text(formatCurrency(totalBorrowed, currencySymbol), color = Color.Red, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                            }
+                        }
+                        
+                        Spacer(modifier = Modifier.height(24.dp))
+                        
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column {
+                                Text("Net Balance", color = if (isDarkMode) Color.White else Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text(
+                                    when {
+                                        netAmount > 0 -> "You are in the green"
+                                        netAmount < 0 -> "You owe more than you are owed"
+                                        else -> "Everything is balanced"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.Gray
+                                )
+                            }
+                            Text(formatCurrency(netAmount, currencySymbol), color = if (netAmount >= 0) Color(0xFF4CAF50) else Color.Red, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
+                        }
                     }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent)
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { 
-                    editingDebt = null
-                    showAddSheet = true 
-                },
-                containerColor = accentColor,
-                contentColor = Color.Black,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Debt")
+                }
+
+                // Tabs
+                TabRow(
+                    selectedTabIndex = selectedTab,
+                    containerColor = Color.Transparent,
+                    contentColor = accentColor,
+                    indicator = { tabPositions ->
+                        TabRowDefaults.SecondaryIndicator(
+                            Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                            color = accentColor,
+                            height = 3.dp
+                        )
+                    },
+                    divider = {}
+                ) {
+                    Tab(
+                        selected = selectedTab == 0, 
+                        onClick = { selectedTab = 0 }, 
+                        text = { Text("I LENT", fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
+                    )
+                    Tab(
+                        selected = selectedTab == 1, 
+                        onClick = { selectedTab = 1 }, 
+                        text = { Text("I BORROWED", fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
+                    )
+                }
+
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    items(if (selectedTab == 0) lentDebts else borrowedDebts) { debt ->
+                        DebtCard(
+                            debt = debt,
+                            currencySymbol = currencySymbol,
+                            isDarkMode = isDarkMode,
+                            accentColor = accentColor,
+                            onSettle = { accId -> 
+                                viewModel.settleDebt(debt, true, accId)
+                                showConfetti = true
+                            },
+                            onNavigateToDetail = { onNavigateToDetail(debt.id) },
+                            accounts = accounts
+                        )
+                    }
+                }
             }
         }
-    ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
-            // Header Summary Card
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF121212) else Color.White),
-                shape = RoundedCornerShape(24.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column {
-                            Text("They Owe You", color = Color.Gray, style = MaterialTheme.typography.labelMedium)
-                            Text(formatCurrency(totalLent, currencySymbol), color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("You Owe Them", color = Color.Gray, style = MaterialTheme.typography.labelMedium)
-                            Text(formatCurrency(totalBorrowed, currencySymbol), color = Color.Red, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                        }
-                    }
-                    
-                    Spacer(modifier = Modifier.height(24.dp))
-                    
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column {
-                            Text("Net Balance", color = if (isDarkMode) Color.White else Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text(
-                                when {
-                                    netAmount > 0 -> "You are in the green"
-                                    netAmount < 0 -> "You owe more than you are owed"
-                                    else -> "Everything is balanced"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.Gray
-                            )
-                        }
-                        Text(formatCurrency(netAmount, currencySymbol), color = if (netAmount >= 0) Color(0xFF4CAF50) else Color.Red, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
-                    }
-                }
-            }
-
-            // Tabs
-            TabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = Color.Transparent,
-                contentColor = accentColor,
-                indicator = { tabPositions ->
-                    TabRowDefaults.SecondaryIndicator(
-                        Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                        color = accentColor,
-                        height = 3.dp
-                    )
-                },
-                divider = {}
-            ) {
-                Tab(
-                    selected = selectedTab == 0, 
-                    onClick = { selectedTab = 0 }, 
-                    text = { Text("I LENT", fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
-                )
-                Tab(
-                    selected = selectedTab == 1, 
-                    onClick = { selectedTab = 1 }, 
-                    text = { Text("I BORROWED", fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
-                )
-            }
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                items(if (selectedTab == 0) lentDebts else borrowedDebts) { debt ->
-                    DebtCard(
-                        debt = debt,
-                        currencySymbol = currencySymbol,
-                        isDarkMode = isDarkMode,
-                        accentColor = accentColor,
-                        onSettle = { accId -> viewModel.settleDebt(debt, true, accId) },
-                        onNavigateToDetail = { onNavigateToDetail(debt.id) },
-                        accounts = accounts
-                    )
-                }
-            }
+        
+        if (showConfetti) {
+            ConfettiAnimation()
         }
     }
 
@@ -387,13 +405,30 @@ fun DebtCard(
                 Column {
                     Text("Select account to ${if(debt.type == "lent") "receive" else "pay"} funds:")
                     Spacer(modifier = Modifier.height(16.dp))
-                    accounts.forEach { acc ->
+                    
+                    AccountPicker(
+                        accounts = accounts,
+                        selectedAccountId = selectedAccId,
+                        onAccountSelected = { selectedAccId = it }
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Surface(
+                        color = accentColor.copy(alpha = 0.1f),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().clickable { selectedAccId = acc.id }.padding(vertical = 8.dp),
+                            modifier = Modifier.padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(selected = selectedAccId == acc.id, onClick = { selectedAccId = acc.id })
-                            Text(acc.name, modifier = Modifier.padding(start = 8.dp))
+                            Icon(Icons.Default.Info, contentDescription = null, tint = accentColor, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                "A transaction will be added to your account history.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isDarkMode) Color.White.copy(alpha = 0.7f) else Color.Black.copy(alpha = 0.7f)
+                            )
                         }
                     }
                 }
@@ -578,6 +613,10 @@ fun AddDebtSheet(
                         )
                     }
                 }
+            }
+
+            if (repaymentFreq != "none") {
+                 // Not showing anything special for freq for now.
             }
 
             Spacer(modifier = Modifier.height(16.dp))
