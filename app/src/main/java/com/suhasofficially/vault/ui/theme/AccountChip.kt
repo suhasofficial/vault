@@ -81,3 +81,27 @@ fun AccountChip(
         )
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AccountPicker(
+    accounts: List<Account>,
+    selectedAccountId: String,
+    onAccountSelected: (String) -> Unit,
+    currencySymbol: String = "",
+    isDarkMode: Boolean = false
+) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        accounts.forEach { account ->
+            AccountChip(
+                account = account,
+                isSelected = account.id == selectedAccountId,
+                onClick = { onAccountSelected(account.id) }
+            )
+        }
+    }
+}
