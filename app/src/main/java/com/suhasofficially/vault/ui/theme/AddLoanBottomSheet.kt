@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.data.model.Account
+import com.suhasofficially.vault.data.model.Loan
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -34,21 +35,23 @@ fun AddLoanBottomSheet(
     currencySymbol: String,
     isDarkMode: Boolean,
     accentColor: Color,
+    loanToEdit: Loan? = null,
     onDismiss: () -> Unit,
-    onSave: (String, String, Double, Double, Double, Double, String, String, Int, String, String, String, Boolean) -> Unit
+    onSave: (String, String, Double, Double, Double, Double, String, String, Int, String, String, String, Boolean) -> Unit,
+    onUpdate: (Loan) -> Unit = {}
 ) {
-    var type by remember { mutableStateOf("Home") }
-    var name by remember { mutableStateOf("") }
-    var bankName by remember { mutableStateOf("") }
-    var totalAmount by remember { mutableStateOf("") }
-    var remainingAmount by remember { mutableStateOf("") }
-    var emiAmount by remember { mutableStateOf("") }
-    var interestRate by remember { mutableStateOf("") }
-    var startDate by remember { mutableStateOf("") }
-    var endDate by remember { mutableStateOf("") }
-    var dayOfMonth by remember { mutableStateOf("5") }
-    var selectedAccountId by remember { mutableStateOf(accounts.firstOrNull()?.id ?: "") }
-    var note by remember { mutableStateOf("") }
+    var type by remember { mutableStateOf(loanToEdit?.type ?: "Home") }
+    var name by remember { mutableStateOf(loanToEdit?.name ?: "") }
+    var bankName by remember { mutableStateOf(loanToEdit?.bankName ?: "") }
+    var totalAmount by remember { mutableStateOf(loanToEdit?.totalAmount?.toString() ?: "") }
+    var remainingAmount by remember { mutableStateOf(loanToEdit?.remainingAmount?.toString() ?: "") }
+    var emiAmount by remember { mutableStateOf(loanToEdit?.emiAmount?.toString() ?: "") }
+    var interestRate by remember { mutableStateOf(loanToEdit?.interestRate?.toString() ?: "") }
+    var startDate by remember { mutableStateOf(loanToEdit?.startDate ?: "") }
+    var endDate by remember { mutableStateOf(loanToEdit?.endDate ?: "") }
+    var dayOfMonth by remember { mutableStateOf(loanToEdit?.dayOfMonth?.toString() ?: "5") }
+    var selectedAccountId by remember { mutableStateOf(loanToEdit?.accountId ?: (accounts.firstOrNull()?.id ?: "")) }
+    var note by remember { mutableStateOf(loanToEdit?.note ?: "") }
     var createReminder by remember { mutableStateOf(true) }
 
     var showStartDatePicker by remember { mutableStateOf(false) }
@@ -96,7 +99,7 @@ fun AddLoanBottomSheet(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                 ) {
-                    Text("Add New Loan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = textColor)
+                    Text(if (loanToEdit != null) "Edit Loan" else "Add New Loan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = textColor)
                     Spacer(modifier = Modifier.height(24.dp))
 
                     Text("LOAN TYPE", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
@@ -152,7 +155,10 @@ fun AddLoanBottomSheet(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedTextField(
                             value = totalAmount, 
-                            onValueChange = { totalAmount = it; if(remainingAmount.isEmpty()) remainingAmount = it }, 
+                            onValueChange = { 
+                                totalAmount = it 
+                                // REMOVED: if(remainingAmount.isEmpty()) remainingAmount = it
+                            },
                             label = { Text("Total Amount") }, 
                             modifier = Modifier.weight(1f), 
                             shape = RoundedCornerShape(12.dp),
@@ -310,36 +316,58 @@ fun AddLoanBottomSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 32.dp),
+                            .navigationBarsPadding()
+                            .padding(bottom = 75.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Button(
                             onClick = {
                                 if (name.isNotEmpty() && totalAmount.isNotEmpty() && emiAmount.isNotEmpty()) {
-                                    onSave(
-                                        name, bankName, totalAmount.toDoubleOrNull() ?: 0.0,
-                                        remainingAmount.toDoubleOrNull() ?: totalAmount.toDoubleOrNull() ?: 0.0,
-                                        emiAmount.toDoubleOrNull() ?: 0.0, interestRate.toDoubleOrNull() ?: 0.0,
-                                        startDate, endDate, dayOfMonth.toIntOrNull() ?: 5,
-                                        type, selectedAccountId, note, createReminder
-                                    )
+                                    val tAmount = totalAmount.toDoubleOrNull() ?: 0.0
+                                    val rAmount = remainingAmount.toDoubleOrNull() ?: tAmount
+                                    val eAmount = emiAmount.toDoubleOrNull() ?: 0.0
+                                    val iRate = interestRate.toDoubleOrNull() ?: 0.0
+                                    val dMonth = dayOfMonth.toIntOrNull() ?: 5
+                                    
+                                    if (loanToEdit != null) {
+                                        onUpdate(loanToEdit.copy(
+                                            name = name,
+                                            bankName = bankName,
+                                            totalAmount = tAmount,
+                                            remainingAmount = rAmount,
+                                            emiAmount = eAmount,
+                                            interestRate = iRate,
+                                            startDate = startDate,
+                                            endDate = endDate,
+                                            dayOfMonth = dMonth,
+                                            type = type,
+                                            accountId = selectedAccountId,
+                                            note = note,
+                                            isActive = rAmount > 0
+                                        ))
+                                    } else {
+                                        onSave(
+                                            name, bankName, tAmount, rAmount, eAmount, iRate,
+                                            startDate, endDate, dMonth, type, selectedAccountId, note, createReminder
+                                        )
+                                    }
                                 }
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(44.dp),
+                                .height(52.dp),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black)
                         ) {
                             Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Save Loan", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(if (loanToEdit != null) "Update Loan" else "Save Loan", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                         
                         IconButton(
                             onClick = onDismiss,
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(52.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
                         ) {

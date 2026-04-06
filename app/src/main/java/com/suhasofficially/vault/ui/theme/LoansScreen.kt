@@ -168,7 +168,10 @@ fun LoanCard(
     accentColor: Color,
     onClick: () -> Unit
 ) {
-    val targetProgress = if (loan.totalAmount > 0) ((loan.totalAmount - loan.remainingAmount) / loan.totalAmount).toFloat().coerceIn(0f, 1f) else 0f
+    // Corrected progress: (Total - Remaining) / Total
+    val paidAmount = (loan.totalAmount - loan.remainingAmount).coerceAtLeast(0.0)
+    val targetProgress = if (loan.totalAmount > 0) (paidAmount / loan.totalAmount).toFloat().coerceIn(0f, 1f) else 0f
+    
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
         animationSpec = tween(durationMillis = 1000),
@@ -217,7 +220,7 @@ fun LoanCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = if (isDarkMode) Color.White else Color.Black
                 )
-                Text("${(targetProgress * 100).roundToInt()}% paid", style = MaterialTheme.typography.bodySmall, color = accentColor)
+                Text("${(targetProgress * 100).roundToInt()}% paid", style = MaterialTheme.typography.bodySmall, color = if (targetProgress >= 1f) Color(0xFF4CAF50) else accentColor)
             }
             Spacer(modifier = Modifier.height(8.dp))
             LinearProgressIndicator(

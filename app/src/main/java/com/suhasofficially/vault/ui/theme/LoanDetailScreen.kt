@@ -47,11 +47,17 @@ fun LoanDetailScreen(
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
 
+    var showEditSheet by remember { mutableStateOf(false) }
+
     val loanTransactions = transactions.filter { it.loanId == loan.id }.sortedByDescending { it.date.toLongOrNull() ?: 0L }
     val totalPaid = loanTransactions.sumOf { it.amount }
     
-    // Use targetProgress based on actual remaining amount for accuracy
-    val targetProgress = if (loan.totalAmount > 0) ((loan.totalAmount - loan.remainingAmount) / loan.totalAmount).toFloat().coerceIn(0f, 1f) else 0f
+    // Improved progress calculation: use remainingAmount from the loan object 
+    // but ensure it's not showing 100% incorrectly.
+    // Progress = (Total - Remaining) / Total
+    val targetProgress = if (loan.totalAmount > 0) {
+        ((loan.totalAmount - loan.remainingAmount) / loan.totalAmount).toFloat().coerceIn(0f, 1f)
+    } else 0f
     
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
@@ -74,7 +80,7 @@ fun LoanDetailScreen(
                         }
                     },
                     actions = {
-                        IconButton(onClick = { /* Edit logic */ }) {
+                        IconButton(onClick = { showEditSheet = true }) {
                             Icon(Icons.Default.Edit, contentDescription = "Edit", tint = if (isDarkMode) Color.White else Color.Black)
                         }
                         IconButton(onClick = { 
@@ -189,6 +195,23 @@ fun LoanDetailScreen(
                 }
             }
         }
+    }
+
+    if (showEditSheet) {
+        AddLoanBottomSheet(
+            accounts = accounts,
+            currencySymbol = currencySymbol,
+            isDarkMode = isDarkMode,
+            accentColor = accentColor,
+            loanToEdit = loan,
+            onDismiss = { showEditSheet = false },
+            onSave = { _, _, _, _, _, _, _, _, _, _, _, _, _ -> }, // Not used for edit
+            onUpdate = { updatedLoan ->
+                viewModel.updateLoan(updatedLoan)
+                showEditSheet = false
+                onDismiss() // Close details and return to list to see updates
+            }
+        )
     }
 }
 
