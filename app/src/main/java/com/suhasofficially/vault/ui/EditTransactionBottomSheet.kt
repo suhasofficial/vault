@@ -49,6 +49,7 @@ fun EditTransactionBottomSheet(
     val debts by viewModel.debts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
 
     var name by remember { mutableStateOf(transaction.name) }
     var description by remember { mutableStateOf(transaction.description) }
@@ -264,12 +265,13 @@ fun EditTransactionBottomSheet(
             Spacer(modifier = Modifier.height(24.dp))
 
             // Account Selection
-            SectionHeader("ACCOUNT")
+            SectionHeader("ACCOUNT", isDarkMode = isDarkMode)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(accounts) { acc ->
                     AccountChip(
                         account = acc,
                         isSelected = selectedAccountId == acc.id,
+                        isDarkMode = isDarkMode,
                         accentColor = accentColor,
                         onClick = { selectedAccountId = acc.id }
                     )
@@ -280,12 +282,13 @@ fun EditTransactionBottomSheet(
 
             // Category Selection
             if (type != "transfer") {
-                SectionHeader("CATEGORY")
+                SectionHeader("CATEGORY", isDarkMode = isDarkMode)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(filteredCategories) { cat ->
                         CategoryChip(
                             category = cat,
                             isSelected = selectedCategory?.id == cat.id,
+                            isDarkMode = isDarkMode,
                             onClick = { selectedCategory = cat }
                         )
                     }
@@ -299,6 +302,7 @@ fun EditTransactionBottomSheet(
                     title = "Linked Debt",
                     subtitle = selectedDebt?.personName ?: "None",
                     isExpanded = debtExpanded,
+                    isDarkMode = isDarkMode,
                     accentColor = accentColor,
                     onToggle = { debtExpanded = !debtExpanded }
                 ) {

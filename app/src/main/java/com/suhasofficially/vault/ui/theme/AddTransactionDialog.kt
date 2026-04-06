@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -50,6 +51,16 @@ fun AddTransactionDialog(
     onDismiss: () -> Unit,
     onAdd: (String, String, Double, String, String, String, String, String?, String?) -> Unit
 ) {
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val accentColor by viewModel.accentColor.collectAsState()
+    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
+    
+    val backgroundColor = if (isDarkMode) Color.Black else LightSurface
+    val inputBgColor = if (isDarkMode) Color(0xFF111111) else Color(0xFFF9FAFB)
+    val textColor = if (isDarkMode) Color.White else LightTextPrimary
+    val secondaryTextColor = if (isDarkMode) Color.White.copy(alpha = 0.4f) else LightTextSecondary
+    val dividerColor = if (isDarkMode) Color.White.copy(alpha = 0.05f) else LightDivider
+
     var name by remember { mutableStateOf(transaction?.name ?: "") }
     var description by remember { mutableStateOf(transaction?.description ?: "") }
     var amount by remember { mutableStateOf(transaction?.amount?.toString() ?: "") }
@@ -63,7 +74,6 @@ fun AddTransactionDialog(
     var showCalculator by remember { mutableStateOf(false) }
 
     val categories by viewModel.categories.collectAsState(initial = emptyList())
-    // Remove "Debt" and "Loan" from categories if they exist
     val filteredCategories = categories.filter { it.type == type && it.name != "Debt" && it.name != "Loan" }
     var selectedCategory by remember { mutableStateOf<Category?>(null) }
     
@@ -73,7 +83,6 @@ fun AddTransactionDialog(
     var debtExpanded by remember { mutableStateOf(false) }
     var debtTab by remember { mutableIntStateOf(0) } // 0 for I Lent, 1 for I Borrowed
 
-    // Initial selection logic for Category
     LaunchedEffect(filteredCategories, transaction) {
         if (transaction != null && selectedCategory == null) {
             selectedCategory = categories.find { it.name == transaction.category }
@@ -89,10 +98,7 @@ fun AddTransactionDialog(
 
     var selectedAccountId by remember { mutableStateOf(transaction?.accountId ?: "") }
     var targetAccountId by remember { mutableStateOf("") }
-    var accountExpanded by remember { mutableStateOf(false) }
-    var targetAccountExpanded by remember { mutableStateOf(false) }
 
-    // Update selected accounts when accounts list becomes available
     LaunchedEffect(accounts) {
         if (transaction == null) {
             if (selectedAccountId.isEmpty() && accounts.isNotEmpty()) {
@@ -118,11 +124,14 @@ fun AddTransactionDialog(
                     calendar.set(Calendar.MINUTE, timeCalendar.get(Calendar.MINUTE))
                     dateMillis = calendar.timeInMillis
                     showDatePicker = false
-                }) { Text("OK") }
+                }) { Text("OK", color = currentAccent) }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
-            }
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancel", color = textColor.copy(alpha = 0.6f)) }
+            },
+            colors = DatePickerDefaults.colors(
+                containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+            )
         ) {
             DatePicker(state = datePickerState)
         }
@@ -144,11 +153,12 @@ fun AddTransactionDialog(
                     finalCalendar.set(Calendar.MINUTE, timePickerState.minute)
                     dateMillis = finalCalendar.timeInMillis
                     showTimePicker = false
-                }) { Text("OK") }
+                }) { Text("OK", color = currentAccent) }
             },
             dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) { Text("Cancel") }
+                TextButton(onClick = { showTimePicker = false }) { Text("Cancel", color = textColor.copy(alpha = 0.6f)) }
             },
+            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
             text = {
                 TimePicker(state = timePickerState)
             }
@@ -158,6 +168,8 @@ fun AddTransactionDialog(
     if (showCalculator) {
         SimpleCalculatorDialog(
             initialValue = amount,
+            isDarkMode = isDarkMode,
+            accentColor = currentAccent,
             onDismiss = { showCalculator = false },
             onConfirm = { 
                 amount = it
@@ -176,7 +188,7 @@ fun AddTransactionDialog(
                 .fillMaxHeight()
                 .padding(top = 16.dp)
                 .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)),
-            color = Color.Black
+            color = backgroundColor
         ) {
             Column(
                 modifier = Modifier
@@ -194,11 +206,10 @@ fun AddTransactionDialog(
                         modifier = Modifier
                             .size(width = 40.dp, height = 4.dp)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(Color.White.copy(alpha = 0.2f))
+                            .background(if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.Black.copy(alpha = 0.1f))
                     )
                 }
                 
-                // Scrollable Content including the button at the bottom
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -210,7 +221,7 @@ fun AddTransactionDialog(
                             .fillMaxWidth()
                             .padding(vertical = 12.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFF1A1A1A))
+                            .background(if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6))
                             .padding(4.dp)
                     ) {
                         listOf("expense" to "Expense", "income" to "Income", "transfer" to "Transfer").forEach { (id, label) ->
@@ -218,14 +229,14 @@ fun AddTransactionDialog(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(if (type == id) Color.White.copy(alpha = 0.08f) else Color.Transparent)
+                                    .background(if (type == id) (if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color.White) else Color.Transparent)
                                     .clickable { type = id }
                                     .padding(vertical = 10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     label,
-                                    color = if (type == id) (viewModel.accentColor.collectAsState().value) else Color.White.copy(alpha = 0.4f),
+                                    color = if (type == id) currentAccent else secondaryTextColor,
                                     fontWeight = if (type == id) FontWeight.Bold else FontWeight.Normal,
                                     fontSize = 14.sp
                                 )
@@ -240,18 +251,18 @@ fun AddTransactionDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFF111111))
+                            .background(inputBgColor)
                             .padding(16.dp)
                     ) {
                         BasicTextField(
                             value = name,
                             onValueChange = { name = it },
-                            textStyle = MaterialTheme.typography.titleLarge.copy(color = Color.White, fontWeight = FontWeight.SemiBold),
+                            textStyle = MaterialTheme.typography.titleLarge.copy(color = textColor, fontWeight = FontWeight.SemiBold),
                             modifier = Modifier.fillMaxWidth(),
-                            accentColor = viewModel.accentColor.collectAsState().value,
+                            accentColor = currentAccent,
                             decorationBox = { innerTextField ->
                                 if (name.isEmpty()) {
-                                    Text("What is this for?", color = Color.White.copy(alpha = 0.2f), style = MaterialTheme.typography.titleLarge)
+                                    Text("What is this for?", color = if (isDarkMode) Color.White.copy(alpha = 0.2f) else LightTextTertiary, style = MaterialTheme.typography.titleLarge)
                                 }
                                 innerTextField()
                             }
@@ -269,11 +280,11 @@ fun AddTransactionDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFF111111))
+                                .background(inputBgColor)
                                 .padding(horizontal = 16.dp, vertical = 14.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("₹", color = viewModel.accentColor.collectAsState().value, fontWeight = FontWeight.Bold, fontSize = 24.sp, modifier = Modifier.padding(end = 8.dp))
+                                Text("₹", color = currentAccent, fontWeight = FontWeight.Bold, fontSize = 24.sp, modifier = Modifier.padding(end = 8.dp))
                                 BasicTextField(
                                     value = amount,
                                     onValueChange = { 
@@ -281,13 +292,13 @@ fun AddTransactionDialog(
                                             amount = it.replace(",", ".")
                                         }
                                     },
-                                    textStyle = MaterialTheme.typography.headlineMedium.copy(color = Color.White, fontWeight = FontWeight.Bold),
+                                    textStyle = MaterialTheme.typography.headlineMedium.copy(color = textColor, fontWeight = FontWeight.Bold),
                                     modifier = Modifier.weight(1f),
-                                    accentColor = viewModel.accentColor.collectAsState().value,
+                                    accentColor = currentAccent,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     decorationBox = { innerTextField ->
                                         if (amount.isEmpty()) {
-                                            Text("0", color = Color.White.copy(alpha = 0.1f), style = MaterialTheme.typography.headlineMedium)
+                                            Text("0", color = if (isDarkMode) Color.White.copy(alpha = 0.1f) else LightTextTertiary.copy(alpha = 0.5f), style = MaterialTheme.typography.headlineMedium)
                                         }
                                         innerTextField()
                                     }
@@ -300,9 +311,9 @@ fun AddTransactionDialog(
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFF111111))
+                                .background(inputBgColor)
                         ) {
-                            Icon(Icons.Default.Calculate, contentDescription = "Calculator", tint = viewModel.accentColor.collectAsState().value)
+                            Icon(Icons.Default.Calculate, contentDescription = "Calculator", tint = currentAccent)
                         }
                     }
 
@@ -313,18 +324,18 @@ fun AddTransactionDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFF111111))
+                            .background(inputBgColor)
                             .padding(16.dp)
                     ) {
                         BasicTextField(
                             value = description,
                             onValueChange = { description = it },
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = textColor),
                             modifier = Modifier.fillMaxWidth(),
-                            accentColor = viewModel.accentColor.collectAsState().value,
+                            accentColor = currentAccent,
                             decorationBox = { innerTextField ->
                                 if (description.isEmpty()) {
-                                    Text("Add a note (optional)", color = Color.White.copy(alpha = 0.2f), style = MaterialTheme.typography.bodyMedium)
+                                    Text("Add a note (optional)", color = if (isDarkMode) Color.White.copy(alpha = 0.2f) else LightTextTertiary, style = MaterialTheme.typography.bodyMedium)
                                 }
                                 innerTextField()
                             }
@@ -342,28 +353,28 @@ fun AddTransactionDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFF111111))
+                                .background(inputBgColor)
                                 .clickable { showDatePicker = true }
                                 .padding(16.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color.White.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.CalendarToday, contentDescription = null, tint = secondaryTextColor, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(12.dp))
-                                Text(dateTimeSdf.format(Date(dateMillis)), color = Color.White, fontSize = 14.sp)
+                                Text(dateTimeSdf.format(Date(dateMillis)), color = textColor, fontSize = 14.sp)
                             }
                         }
                         Box(
                             modifier = Modifier
                                 .weight(0.7f)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFF111111))
+                                .background(inputBgColor)
                                 .clickable { showTimePicker = true }
                                 .padding(16.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.AccessTime, contentDescription = null, tint = Color.White.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.AccessTime, contentDescription = null, tint = secondaryTextColor, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(12.dp))
-                                Text(timeSdf.format(Date(dateMillis)), color = Color.White, fontSize = 14.sp)
+                                Text(timeSdf.format(Date(dateMillis)), color = textColor, fontSize = 14.sp)
                             }
                         }
                     }
@@ -371,7 +382,7 @@ fun AddTransactionDialog(
                     Spacer(modifier = Modifier.height(24.dp))
 
                     // Account Selection
-                    SectionHeader("ACCOUNT")
+                    SectionHeader("ACCOUNT", isDarkMode)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -381,7 +392,8 @@ fun AddTransactionDialog(
                             AccountChip(
                                 account = acc,
                                 isSelected = selectedAccountId == acc.id,
-                                accentColor = viewModel.accentColor.collectAsState().value,
+                                isDarkMode = isDarkMode,
+                                accentColor = currentAccent,
                                 onClick = { selectedAccountId = acc.id }
                             )
                         }
@@ -389,7 +401,7 @@ fun AddTransactionDialog(
 
                     if (type == "transfer") {
                         Spacer(modifier = Modifier.height(12.dp))
-                        SectionHeader("TO ACCOUNT")
+                        SectionHeader("TO ACCOUNT", isDarkMode)
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -399,7 +411,8 @@ fun AddTransactionDialog(
                                 AccountChip(
                                     account = acc,
                                     isSelected = targetAccountId == acc.id,
-                                    accentColor = viewModel.accentColor.collectAsState().value,
+                                    isDarkMode = isDarkMode,
+                                    accentColor = currentAccent,
                                     onClick = { targetAccountId = acc.id }
                                 )
                             }
@@ -408,9 +421,9 @@ fun AddTransactionDialog(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Category Selection (only for income/expense)
+                    // Category Selection
                     if (type != "transfer") {
-                        SectionHeader("CATEGORY")
+                        SectionHeader("CATEGORY", isDarkMode)
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -420,9 +433,8 @@ fun AddTransactionDialog(
                                 CategoryChip(
                                     category = category,
                                     isSelected = selectedCategory?.id == category.id,
-                                    onClick = { 
-                                        selectedCategory = category
-                                    }
+                                    isDarkMode = isDarkMode,
+                                    onClick = { selectedCategory = category }
                                 )
                             }
                         }
@@ -435,10 +447,9 @@ fun AddTransactionDialog(
                             title = "Debt",
                             subtitle = selectedDebt?.personName ?: "Select Debt",
                             isExpanded = debtExpanded,
-                            accentColor = viewModel.accentColor.collectAsState().value,
-                            onToggle = { 
-                                debtExpanded = !debtExpanded
-                            }
+                            isDarkMode = isDarkMode,
+                            accentColor = currentAccent,
+                            onToggle = { debtExpanded = !debtExpanded }
                         ) {
                             Column {
                                 Row(
@@ -446,7 +457,7 @@ fun AddTransactionDialog(
                                         .fillMaxWidth()
                                         .padding(bottom = 12.dp)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(Color.White.copy(alpha = 0.05f))
+                                        .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
                                         .padding(4.dp)
                                 ) {
                                     listOf("I Lent", "I Borrowed").forEachIndexed { index, label ->
@@ -454,12 +465,12 @@ fun AddTransactionDialog(
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .clip(RoundedCornerShape(8.dp))
-                                                .background(if (debtTab == index) Color.White.copy(alpha = 0.1f) else Color.Transparent)
+                                                .background(if (debtTab == index) (if (isDarkMode) Color.White.copy(alpha = 0.1f) else Color.White) else Color.Transparent)
                                                 .clickable { debtTab = index }
                                                 .padding(vertical = 8.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Text(label, color = if (debtTab == index) (viewModel.accentColor.collectAsState().value) else Color.White.copy(alpha = 0.4f), fontSize = 13.sp)
+                                            Text(label, color = if (debtTab == index) currentAccent else secondaryTextColor, fontSize = 13.sp)
                                         }
                                     }
                                 }
@@ -477,15 +488,15 @@ fun AddTransactionDialog(
                                         Surface(
                                             onClick = { selectedDebt = debt },
                                             shape = RoundedCornerShape(12.dp),
-                                            color = if (selectedDebt?.id == debt.id) (viewModel.accentColor.collectAsState().value).copy(alpha = 0.15f) else Color(0xFF1A1A1A),
-                                            border = BorderStroke(1.dp, if (selectedDebt?.id == debt.id) (viewModel.accentColor.collectAsState().value) else Color.White.copy(alpha = 0.05f))
+                                            color = if (selectedDebt?.id == debt.id) currentAccent.copy(alpha = 0.15f) else (if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6)),
+                                            border = BorderStroke(1.dp, if (selectedDebt?.id == debt.id) currentAccent else dividerColor)
                                         ) {
                                             Row(
                                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(if (debt.isBank) "🏦" else "👤", modifier = Modifier.padding(end = 6.dp))
-                                                Text(debt.personName, color = Color.White, fontSize = 13.sp)
+                                                Text(debt.personName, color = textColor, fontSize = 13.sp)
                                             }
                                         }
                                     }
@@ -494,6 +505,7 @@ fun AddTransactionDialog(
                                 if (selectedDebt != null) {
                                     DebtLoanPreview(
                                         title = selectedDebt!!.personName,
+                                        isDarkMode = isDarkMode,
                                         details = listOf(
                                             "Principal: ₹${selectedDebt!!.amount}",
                                             "Paid: ₹${selectedDebt!!.paidAmount} • Remaining: ₹${selectedDebt!!.remainingAmount}"
@@ -514,7 +526,7 @@ fun AddTransactionDialog(
                                         Text(
                                             text = if (selectedDebt!!.type == "lent") "This income will reduce ${selectedDebt!!.personName}'s debt by ₹$amountVal"
                                                    else "This expense will reduce your debt to ${selectedDebt!!.personName} by ₹$amountVal",
-                                            color = viewModel.accentColor.collectAsState().value,
+                                            color = currentAccent,
                                             fontSize = 12.sp,
                                             modifier = Modifier.padding(top = 8.dp, start = 4.dp)
                                         )
@@ -533,7 +545,6 @@ fun AddTransactionDialog(
 
                     Spacer(modifier = Modifier.height(32.dp))
                     
-                    // Bottom Button Bar - Moved inside Scrollable Content
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -547,30 +558,10 @@ fun AddTransactionDialog(
                                 if (isSaveEnabled) {
                                     val amountVal = amount.replace(",", ".").toDoubleOrNull() ?: 0.0
                                     if (type == "transfer") {
-                                        onAdd(
-                                            name.ifEmpty { "Transfer" },
-                                            description,
-                                            amountVal,
-                                            "transfer",
-                                            "Transfer",
-                                            "$selectedAccountId->$targetAccountId",
-                                            dateMillis.toString(),
-                                            null,
-                                            null
-                                        )
+                                        onAdd(name.ifEmpty { "Transfer" }, description, amountVal, "transfer", "Transfer", "$selectedAccountId->$targetAccountId", dateMillis.toString(), null, null)
                                     } else {
                                         val finalCategory = if (selectedDebt != null) "Debt" else (selectedCategory?.name ?: "Other")
-                                        onAdd(
-                                            name,
-                                            description,
-                                            amountVal,
-                                            type,
-                                            finalCategory,
-                                            selectedAccountId,
-                                            dateMillis.toString(),
-                                            null, // loanId removed for now
-                                            selectedDebt?.id
-                                        )
+                                        onAdd(name, description, amountVal, type, finalCategory, selectedAccountId, dateMillis.toString(), null, selectedDebt?.id)
                                     }
                                 }
                             },
@@ -580,10 +571,10 @@ fun AddTransactionDialog(
                                 .height(56.dp),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = viewModel.accentColor.collectAsState().value,
-                                contentColor = Color.Black,
-                                disabledContainerColor = Color.White.copy(alpha = 0.1f),
-                                disabledContentColor = Color.White.copy(alpha = 0.3f)
+                                containerColor = currentAccent,
+                                contentColor = if (isDarkMode) Color.Black else Color.White,
+                                disabledContainerColor = if (isDarkMode) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.05f),
+                                disabledContentColor = secondaryTextColor
                             )
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -598,9 +589,9 @@ fun AddTransactionDialog(
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Color.White.copy(alpha = 0.05f))
+                                .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
                         ) {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = Color.White)
+                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
                         }
                     }
                 }
@@ -610,11 +601,11 @@ fun AddTransactionDialog(
 }
 
 @Composable
-fun SectionHeader(text: String) {
+fun SectionHeader(text: String, isDarkMode: Boolean) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
-        color = Color.White.copy(alpha = 0.4f),
+        color = if (isDarkMode) Color.White.copy(alpha = 0.4f) else LightTextSecondary,
         letterSpacing = 1.sp,
         modifier = Modifier.padding(bottom = 8.dp)
     )
@@ -624,14 +615,19 @@ fun SectionHeader(text: String) {
 fun AccountChip(
     account: Account,
     isSelected: Boolean,
+    isDarkMode: Boolean,
     accentColor: Color,
     onClick: () -> Unit
 ) {
+    val bgColor = if (isSelected) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) Color(0xFF111111) else Color(0xFFF3F4F6))
+    val borderColor = if (isSelected) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else LightDivider)
+    val contentColor = if (isSelected) (if (isDarkMode) Color.White else accentColor) else (if (isDarkMode) Color.White.copy(alpha = 0.6f) else LightTextSecondary)
+
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        color = if (isSelected) accentColor.copy(alpha = 0.15f) else Color(0xFF111111),
-        border = BorderStroke(1.dp, if (isSelected) accentColor else Color.White.copy(alpha = 0.05f))
+        color = bgColor,
+        border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -642,11 +638,11 @@ fun AccountChip(
                 iconId = account.icon,
                 size = 20.dp,
                 backgroundColor = Color.Transparent,
-                tint = if (isSelected) Color.White else Color.White.copy(alpha = 0.6f)
+                tint = contentColor
             )
             Text(
                 account.name,
-                color = if (isSelected) Color.White else Color.White.copy(alpha = 0.6f),
+                color = contentColor,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
             )
@@ -660,14 +656,17 @@ fun ExpandableSection(
     title: String,
     subtitle: String,
     isExpanded: Boolean,
+    isDarkMode: Boolean,
     accentColor: Color,
     onToggle: () -> Unit,
     content: @Composable () -> Unit
 ) {
     val rotation by animateFloatAsState(if (isExpanded) 180f else 0f)
+    val textColor = if (isDarkMode) Color.White else LightTextPrimary
+    val secondaryTextColor = if (isDarkMode) Color.White.copy(alpha = 0.4f) else LightTextSecondary
     
     Column(modifier = Modifier.fillMaxWidth()) {
-        HorizontalDivider(color = Color.White.copy(alpha = 0.05f), thickness = 1.dp)
+        HorizontalDivider(color = if (isDarkMode) Color.White.copy(alpha = 0.05f) else LightDivider, thickness = 1.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -678,13 +677,13 @@ fun ExpandableSection(
             Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                Text(subtitle, color = Color.White.copy(alpha = 0.4f), fontSize = 13.sp)
+                Text(title, color = textColor, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Text(subtitle, color = secondaryTextColor, fontSize = 13.sp)
             }
             Icon(
                 Icons.Default.KeyboardArrowDown,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.3f),
+                tint = secondaryTextColor.copy(alpha = 0.5f),
                 modifier = Modifier.rotate(rotation)
             )
         }
@@ -700,27 +699,31 @@ fun ExpandableSection(
 @Composable
 fun DebtLoanPreview(
     title: String,
+    isDarkMode: Boolean,
     details: List<String>,
     onClear: () -> Unit
 ) {
+    val textColor = if (isDarkMode) Color.White else LightTextPrimary
+    val secondaryTextColor = if (isDarkMode) Color.White.copy(alpha = 0.6f) else LightTextSecondary
+    
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.03f))
-            .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
+            .background(if (isDarkMode) Color.White.copy(alpha = 0.03f) else Color(0xFFF9FAFB))
+            .border(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.05f) else LightDivider, RoundedCornerShape(16.dp))
             .padding(16.dp)
     ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
+                Text(title, color = textColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(onClick = onClear, modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "Clear", tint = Color.White.copy(alpha = 0.3f), modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Close, contentDescription = "Clear", tint = secondaryTextColor.copy(alpha = 0.5f), modifier = Modifier.size(16.dp))
                 }
             }
             details.forEach { detail ->
-                Text(detail, color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+                Text(detail, color = secondaryTextColor, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
             }
         }
     }
@@ -729,111 +732,63 @@ fun DebtLoanPreview(
 @Composable
 fun SimpleCalculatorDialog(
     initialValue: String,
+    isDarkMode: Boolean,
+    accentColor: Color,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
     var expression by remember { mutableStateOf(if (initialValue.isEmpty() || initialValue == "0") "" else initialValue) }
     val liveResult = remember(expression) {
-        try {
-            evaluateExpression(expression).let { 
-                if (it % 1 == 0.0) it.toLong().toString() else it.toString()
-            }
-        } catch (e: Exception) {
-            "0"
-        }
+        try { evaluateExpression(expression).let { if (it % 1 == 0.0) it.toLong().toString() else it.toString() } } catch (e: Exception) { "0" }
     }
+    
+    val backgroundColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+    val textColor = if (isDarkMode) Color.White else LightTextPrimary
     
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier.fillMaxWidth(0.9f),
         confirmButton = {
-            TextButton(onClick = { 
-                onConfirm(liveResult)
-            }) { Text("OK", color = Color(0xFFC6FF00)) }
+            TextButton(onClick = { onConfirm(liveResult) }) { Text("OK", color = accentColor) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = Color.White) }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = textColor.copy(alpha = 0.6f)) }
         },
-        title = { Text("Calculator", color = Color.White) },
-        containerColor = Color(0xFF1A1A1A),
+        title = { Text("Calculator", color = textColor) },
+        containerColor = backgroundColor,
         text = {
             Column {
-                // Expression
-                Text(
-                    text = expression.ifEmpty { "0" },
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color.White.copy(alpha = 0.6f),
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Right
-                )
-                // Live Result
-                Text(
-                    text = liveResult,
-                    style = MaterialTheme.typography.displayMedium,
-                    color = Color.White,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Right,
-                    fontWeight = FontWeight.ExtraBold
-                )
+                Text(expression.ifEmpty { "0" }, style = MaterialTheme.typography.titleLarge, color = textColor.copy(alpha = 0.6f), modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Right)
+                Text(liveResult, style = MaterialTheme.typography.displayMedium, color = textColor, modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Right, fontWeight = FontWeight.ExtraBold)
                 
-                val buttons = listOf(
-                    listOf("7", "8", "9", "/"),
-                    listOf("4", "5", "6", "*"),
-                    listOf("1", "2", "3", "-"),
-                    listOf("C", "0", ".", "+")
-                )
-                
+                val buttons = listOf(listOf("7", "8", "9", "/"), listOf("4", "5", "6", "*"), listOf("1", "2", "3", "-"), listOf("C", "0", ".", "+"))
                 buttons.forEachIndexed { rowIndex, row ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { char ->
                             Button(
                                 onClick = {
-                                    when (char) {
-                                        "C" -> expression = ""
-                                        else -> {
-                                            // Prevent multiple consecutive operators
-                                            if (char in "+-*/" && expression.isNotEmpty() && expression.last() in "+-*/") {
-                                                expression = expression.dropLast(1) + char
-                                            } else {
-                                                expression += char
-                                            }
-                                        }
-                                    }
+                                    if (char == "C") expression = ""
+                                    else if (char in "+-*/" && expression.isNotEmpty() && expression.last() in "+-*/") expression = expression.dropLast(1) + char
+                                    else expression += char
                                 },
                                 modifier = Modifier.weight(1f).aspectRatio(1f),
                                 shape = RoundedCornerShape(8.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (char in "+-*/") Color(0xFFC6FF00).copy(alpha = 0.2f) else if (char == "C") Color.Red.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.1f),
-                                    contentColor = if (char in "+-*/") Color(0xFFC6FF00) else if (char == "C") Color.Red else Color.White
+                                    containerColor = if (char in "+-*/") accentColor.copy(alpha = 0.2f) else if (char == "C") Color.Red.copy(alpha = 0.2f) else (if (isDarkMode) Color.White.copy(alpha = 0.1f) else Color(0xFFF3F4F6)),
+                                    contentColor = if (char in "+-*/") accentColor else if (char == "C") Color.Red else textColor
                                 ),
                                 contentPadding = PaddingValues(0.dp)
-                            ) {
-                                Text(char, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                            }
+                            ) { Text(char, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
                         }
-                        
-                        // Add backspace button in the last row
                         if (rowIndex == buttons.lastIndex) {
                             Button(
-                                onClick = {
-                                    if (expression.isNotEmpty()) {
-                                        expression = expression.dropLast(1)
-                                    }
-                                },
+                                onClick = { if (expression.isNotEmpty()) expression = expression.dropLast(1) },
                                 modifier = Modifier.weight(1f).aspectRatio(1f),
                                 shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.White.copy(alpha = 0.1f),
-                                    contentColor = Color.White
-                                ),
+                                colors = ButtonDefaults.buttonColors(containerColor = if (isDarkMode) Color.White.copy(alpha = 0.1f) else Color(0xFFF3F4F6), contentColor = textColor),
                                 contentPadding = PaddingValues(0.dp)
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Backspace", modifier = Modifier.size(24.dp))
-                            }
+                            ) { Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Backspace", modifier = Modifier.size(24.dp)) }
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -843,64 +798,40 @@ fun SimpleCalculatorDialog(
     )
 }
 
-// Very basic expression evaluator (supports +, -, *, /)
 fun evaluateExpression(expr: String): Double {
     if (expr.isEmpty()) return 0.0
-    
     try {
         val parts = mutableListOf<String>()
         var current = ""
         expr.forEach { char ->
-            if (char in "+-*/") {
-                if (current.isNotEmpty()) parts.add(current)
-                parts.add(char.toString())
-                current = ""
-            } else {
-                current += char
-            }
+            if (char in "+-*/") { if (current.isNotEmpty()) parts.add(current); parts.add(char.toString()); current = "" }
+            else current += char
         }
         if (current.isNotEmpty()) parts.add(current)
-        
         if (parts.isEmpty()) return 0.0
-        
         var result = parts[0].toDoubleOrNull() ?: 0.0
         var i = 1
         while (i < parts.size) {
-            val op = parts[i]
-            val nextVal = parts.getOrNull(i + 1)?.toDoubleOrNull() ?: 0.0
-            
-            // If the operator is at the end (no next value), just return current result
+            val op = parts[i]; val nextVal = parts.getOrNull(i + 1)?.toDoubleOrNull() ?: 0.0
             if (i + 1 >= parts.size && op in "+-*/") break
-
-            result = when (op) {
-                "+" -> result + nextVal
-                "-" -> result - nextVal
-                "*" -> result * nextVal
-                "/" -> if (nextVal != 0.0) result / nextVal else result
-                else -> result
-            }
+            result = when (op) { "+" -> result + nextVal; "-" -> result - nextVal; "*" -> result * nextVal; "/" -> if (nextVal != 0.0) result / nextVal else result; else -> result }
             i += 2
         }
         return result
-    } catch (e: Exception) {
-        return 0.0
-    }
+    } catch (e: Exception) { return 0.0 }
 }
 
 @Composable
 fun CategoryChip(
     category: Category,
     isSelected: Boolean,
+    isDarkMode: Boolean,
     onClick: () -> Unit
 ) {
-    val categoryColor = try {
-        Color(android.graphics.Color.parseColor(category.color))
-    } catch (e: Exception) {
-        Color(0xFFC6FF00)
-    }
-
-    val borderColor = if (isSelected) categoryColor else categoryColor.copy(alpha = 0.3f)
-    val bgColor = if (isSelected) categoryColor.copy(alpha = 0.2f) else Color(0xFF111111)
+    val categoryColor = try { Color(android.graphics.Color.parseColor(category.color)) } catch (e: Exception) { Color(0xFFC6FF00) }
+    val borderColor = if (isSelected) categoryColor else (if (isDarkMode) categoryColor.copy(alpha = 0.3f) else LightDivider)
+    val bgColor = if (isSelected) categoryColor.copy(alpha = 0.2f) else (if (isDarkMode) Color(0xFF111111) else Color(0xFFF3F4F6))
+    val textColor = if (isDarkMode) Color.White else LightTextPrimary
     
     Surface(
         onClick = onClick,
@@ -913,22 +844,12 @@ fun CategoryChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            CategoryIcon(
-                iconId = category.icon,
-                categoryColor = category.color,
-                size = 20.dp
-            )
-            Text(
-                category.name,
-                color = if (isSelected) Color.White else Color.White.copy(alpha = 0.6f),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-            )
+            CategoryIcon(iconId = category.icon, categoryColor = category.color, size = 20.dp)
+            Text(category.name, color = if (isSelected) textColor else textColor.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
         }
     }
 }
 
-// Basic text field for custom look
 @Composable
 fun BasicTextField(
     value: String,
