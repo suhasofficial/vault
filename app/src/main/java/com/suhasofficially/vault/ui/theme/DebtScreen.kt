@@ -250,6 +250,7 @@ fun DebtCard(
 ) {
     val context = LocalContext.current
     var showSettleDialog by remember { mutableStateOf(false) }
+    var showWhatsAppReminder by remember { mutableStateOf(false) }
     val currentTotal = calculateCurrentDebtTotal(debt)
     val progress = if (currentTotal > 0) (debt.paidAmount / currentTotal).toFloat().coerceIn(0f, 1f) else 0f
     
@@ -350,13 +351,7 @@ fun DebtCard(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (debt.type == "lent") {
                     Button(
-                        onClick = {
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, "${debt.personName}: Outstanding amount of ${formatCurrency(currentTotal - debt.paidAmount, currencySymbol)} for ${debt.description.ifEmpty { "our transaction" }}. Please settle when possible.")
-                            }
-                            context.startActivity(Intent.createChooser(shareIntent, "Remind via"))
-                        },
+                        onClick = { showWhatsAppReminder = true },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = if(isDarkMode) Color.DarkGray else Color(0xFFEEEEEE), contentColor = if(isDarkMode) Color.White else Color.Black),
@@ -370,7 +365,7 @@ fun DebtCard(
 
                 Button(
                     onClick = { showSettleDialog = true },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().weight(if (debt.type == "lent") 1f else 2f),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black),
                     contentPadding = PaddingValues(horizontal = 8.dp)
@@ -413,6 +408,16 @@ fun DebtCard(
                 TextButton(onClick = { showSettleDialog = false }) { Text("CANCEL") }
             },
             containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+        )
+    }
+
+    if (showWhatsAppReminder) {
+        WhatsAppReminderBottomSheet(
+            debt = debt,
+            currencySymbol = currencySymbol,
+            isDarkMode = isDarkMode,
+            accentColor = accentColor,
+            onDismiss = { showWhatsAppReminder = false }
         )
     }
 }
