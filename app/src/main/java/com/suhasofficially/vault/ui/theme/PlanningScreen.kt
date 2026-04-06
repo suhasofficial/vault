@@ -24,16 +24,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Debt
+import com.suhasofficially.vault.data.model.Loan
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.Locale
 
-enum class PlanningFeature { MAIN, BILLS, RECURRING, GOALS, DEBT, DEBT_DETAIL }
+enum class PlanningFeature { MAIN, BILLS, RECURRING, GOALS, DEBT, DEBT_DETAIL, LOANS }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null) {
     var currentFeature by remember { mutableStateOf(PlanningFeature.MAIN) }
     var selectedDebtId by remember { mutableStateOf<String?>(null) }
+    var selectedLoanForDetail by remember { mutableStateOf<Loan?>(null) }
     
     // Debt Editing State
     var showAddDebtSheet by remember { mutableStateOf(false) }
@@ -50,6 +52,7 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
     val recurring by viewModel.recurringTransactions.collectAsState(initial = emptyList())
     val goals by viewModel.savingsGoals.collectAsState(initial = emptyList())
     val debts by viewModel.debts.collectAsState(initial = emptyList())
+    val loans by viewModel.loans.collectAsState(initial = emptyList())
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
 
@@ -59,13 +62,18 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
     val upcomingBillsCount = bills.filter { it.isActive }.size
     val activeRecurringCount = recurring.filter { it.isActive }.size
     val activeGoalsCount = goals.filter { !it.isCompleted }.size
+    val activeLoansCount = loans.filter { it.isActive }.size
     
     val totalLent = debts.filter { !it.isSettled && it.type == "lent" }.sumOf { calculateCurrentDebtTotal(it) }
     val totalBorrowed = debts.filter { !it.isSettled && it.type == "borrowed" }.sumOf { calculateCurrentDebtTotal(it) }
     val netDebt = totalLent - totalBorrowed
 
-    BackHandler(enabled = currentFeature != PlanningFeature.MAIN) {
-        currentFeature = if (currentFeature == PlanningFeature.DEBT_DETAIL) PlanningFeature.DEBT else PlanningFeature.MAIN
+    BackHandler(enabled = currentFeature != PlanningFeature.MAIN || selectedLoanForDetail != null) {
+        if (selectedLoanForDetail != null) {
+            selectedLoanForDetail = null
+        } else {
+            currentFeature = if (currentFeature == PlanningFeature.DEBT_DETAIL) PlanningFeature.DEBT else PlanningFeature.MAIN
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize().background(backgroundColor)) {
@@ -155,6 +163,19 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                                 isDarkMode = isDarkMode,
                                 onClick = { currentFeature = PlanningFeature.DEBT }
                             )
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
+
+                        item {
+                            PlanningCard(
+                                icon = Icons.Default.AccountBalance,
+                                title = "Loans",
+                                subtitle = "Track your EMI payments",
+                                badgeText = "$activeLoansCount active",
+                                accentColor = currentAccent,
+                                isDarkMode = isDarkMode,
+                                onClick = { currentFeature = PlanningFeature.LOANS }
+                            )
                             Spacer(modifier = Modifier.height(32.dp))
                         }
                     }
@@ -191,6 +212,12 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                         }
                     )
                 }
+            }
+            PlanningFeature.LOANS -> {
+                LoansScreen(
+                    viewModel = viewModel,
+                    onBack = { currentFeature = PlanningFeature.MAIN }
+                )
             }
         }
 

@@ -350,13 +350,33 @@ fun DebtDetailScreen(
                 Column {
                     Text("This will settle the remaining balance of ${formatCurrency(debt.remainingAmount, currencySymbol)}. Select account to ${if(debt.type == "lent") "receive" else "pay"} funds:")
                     Spacer(modifier = Modifier.height(16.dp))
-                    accounts.forEach { acc ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clickable { selectedAccId = acc.id }.padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(selected = selectedAccId == acc.id, onClick = { selectedAccId = acc.id })
-                            Text("${acc.icon} ${acc.name}", modifier = Modifier.padding(start = 8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        accounts.forEach { acc ->
+                            val accColor = try { Color(android.graphics.Color.parseColor(acc.color)) } catch (e: Exception) { Color(0xFFC6FF00) }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { selectedAccId = acc.id }
+                                    .background(if (selectedAccId == acc.id) accColor.copy(0.1f) else Color.Transparent)
+                                    .padding(vertical = 8.dp, horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = selectedAccId == acc.id, 
+                                    onClick = { selectedAccId = acc.id },
+                                    colors = RadioButtonDefaults.colors(selectedColor = accColor)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                AccountIcon(
+                                    iconId = acc.icon,
+                                    size = 32.dp,
+                                    backgroundColor = accColor.copy(0.2f),
+                                    tint = accColor
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(acc.name, color = if (isDarkMode) Color.White else Color.Black)
+                            }
                         }
                     }
                 }
@@ -402,13 +422,34 @@ fun DebtDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text("Select Account:", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
-                    accounts.forEach { acc ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clickable { selectedAccId = acc.id }.padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(selected = selectedAccId == acc.id, onClick = { selectedAccId = acc.id })
-                            Text("${acc.icon} ${acc.name}", modifier = Modifier.padding(start = 8.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        accounts.forEach { acc ->
+                            val accColor = try { Color(android.graphics.Color.parseColor(acc.color)) } catch (e: Exception) { Color(0xFFC6FF00) }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { selectedAccId = acc.id }
+                                    .background(if (selectedAccId == acc.id) accColor.copy(0.1f) else Color.Transparent)
+                                    .padding(vertical = 8.dp, horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = selectedAccId == acc.id, 
+                                    onClick = { selectedAccId = acc.id },
+                                    colors = RadioButtonDefaults.colors(selectedColor = accColor)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                AccountIcon(
+                                    iconId = acc.icon,
+                                    size = 32.dp,
+                                    backgroundColor = accColor.copy(0.2f),
+                                    tint = accColor
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(acc.name, color = if (isDarkMode) Color.White else Color.Black)
+                            }
                         }
                     }
                 }

@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -358,8 +360,6 @@ fun PayBillDialog(
     onConfirm: (String) -> Unit
 ) {
     var selectedAccountId by remember { mutableStateOf(accounts.firstOrNull()?.id ?: "") }
-    var expanded by remember { mutableStateOf(false) }
-    val selectedAccount = accounts.find { it.id == selectedAccountId }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -371,42 +371,41 @@ fun PayBillDialog(
                 Text(bill.name, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text("${formatCurrency(bill.amount, currencySymbol)} — ${bill.category}", color = Color.Gray)
                 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(24.dp))
                 Text("From account:", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                Spacer(modifier = Modifier.height(8.dp))
                 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isDarkMode) Color.Black.copy(alpha = 0.3f) else Color(0xFFF5F5F5))
-                        .clickable { expanded = true }
-                        .border(1.dp, Color.Gray.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
-                        .padding(12.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(selectedAccount?.let { "${it.icon} ${it.name}" } ?: "Select Account", modifier = Modifier.weight(1f), color = if (isDarkMode) Color.White else Color.Black)
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = if (isDarkMode) Color.White else Color.Black)
-                    }
-                    
-                    DropdownMenu(
-                        expanded = expanded, 
-                        onDismissRequest = { expanded = false },
-                        modifier = Modifier.background(if (isDarkMode) Color(0xFF1A1A1A) else Color.White)
-                    ) {
-                        accounts.forEach { acc ->
-                            DropdownMenuItem(
-                                text = { Text("${acc.icon} ${acc.name}", color = if (isDarkMode) Color.White else Color.Black) },
-                                onClick = {
-                                    selectedAccountId = acc.id
-                                    expanded = false
-                                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    accounts.forEach { acc ->
+                        val accColor = try { Color(android.graphics.Color.parseColor(acc.color)) } catch (e: Exception) { Color(0xFFC6FF00) }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { selectedAccountId = acc.id }
+                                .background(if (selectedAccountId == acc.id) accColor.copy(0.1f) else Color.Transparent)
+                                .padding(vertical = 8.dp, horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = selectedAccountId == acc.id, 
+                                onClick = { selectedAccountId = acc.id },
+                                colors = RadioButtonDefaults.colors(selectedColor = accColor)
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            AccountIcon(
+                                iconId = acc.icon,
+                                size = 32.dp,
+                                backgroundColor = accColor.copy(0.2f),
+                                tint = accColor
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(acc.name, color = if (isDarkMode) Color.White else Color.Black)
                         }
                     }
                 }
                 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(24.dp))
                 Text("This will add an expense of ${formatCurrency(bill.amount, currencySymbol)} to your selected account.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
             }
         },
@@ -423,7 +422,7 @@ fun PayBillDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AddBillSheet(
     bill: Bill?,
@@ -446,7 +445,7 @@ fun AddBillSheet(
         containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
         dragHandle = { BottomSheetDefaults.DragHandle(color = Color.Gray) }
     ) {
-        Column(modifier = Modifier.padding(24.dp).fillMaxWidth().navigationBarsPadding()) {
+        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())) {
             Text(if (bill == null) "New Bill" else "Edit Bill", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -477,25 +476,16 @@ fun AddBillSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text("Category", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-                items(categories.filter { it.type == "expense" }) { cat ->
-                    FilterChip(
-                        selected = selectedCategory == cat.name,
-                        onClick = { selectedCategory = cat.name },
-                        label = { Text(cat.name) },
-                        leadingIcon = {
-                            CategoryIcon(
-                                iconId = cat.icon,
-                                size = 20.dp,
-                                backgroundColors = Color.Transparent,
-                                tint = if (selectedCategory == cat.name) accentColor else (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.7f)
-                            )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = accentColor.copy(alpha = 0.2f), 
-                            selectedLabelColor = accentColor,
-                            labelColor = if (isDarkMode) Color.White else Color.Black
-                        )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+            ) {
+                categories.filter { it.type == "expense" }.forEach { cat ->
+                    CategoryChip(
+                        category = cat,
+                        isSelected = selectedCategory == cat.name,
+                        onClick = { selectedCategory = cat.name }
                     )
                 }
             }

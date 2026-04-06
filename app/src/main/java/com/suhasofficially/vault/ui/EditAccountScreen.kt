@@ -12,12 +12,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.luminance
@@ -45,6 +47,7 @@ fun EditAccountScreen(
     val context = LocalContext.current
     val accentColor by viewModel.accentColor.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val currencySymbol by viewModel.currencySymbol.collectAsState()
 
     // Data handling: Wait for accounts to load before deciding if account is missing
     if (account == null) {
@@ -77,12 +80,16 @@ fun EditAccountScreen(
         billingDate != (account.billingDate?.toString() ?: "") || dueDate != (account.dueDate?.toString() ?: "")
     }
 
-    val categories = listOf("Debit Card", "Credit Card", "Savings", "Current", "Wallet", "Cash", "Bank Account")
-    val quickIcons = listOf("bank", "creditcard", "basket", "money", "coins", "chart", "trending_down", "home", "car", "salary")
+    val categoriesList = listOf("Debit Card", "Credit Card", "Savings", "Current", "Wallet", "Cash", "Bank Account")
+    val quickIcons = listOf("bank", "creditcard", "basket", "money", "coins", "chart", "trending_up", "home", "car", "salary")
     
     val accentHex = String.format(Locale.US, "#%06X", (0xFFFFFF and accentColor.toArgb()))
     val baseColors = listOf("#6B7335", "#E91E63", "#9C27B0", "#673AB7", "#3F51B5", "#2196F3", "#00BCD4", "#009688", "#4CAF50", "#FFC107", "#FF9800", "#FF5722")
     val colors = if (baseColors.any { it.equals(accentHex, ignoreCase = true) }) baseColors else listOf(accentHex) + baseColors
+
+    val parsedColor = remember(selectedColor) {
+        try { Color(android.graphics.Color.parseColor(selectedColor)) } catch (e: Exception) { accentColor }
+    }
 
     Scaffold(
         topBar = {
@@ -115,6 +122,49 @@ fun EditAccountScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
+            // Card Preview
+            val cardGradient = Brush.verticalGradient(
+                colors = listOf(parsedColor, parsedColor.copy(alpha = 0.7f))
+            )
+            
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                ) {
+                    Box(modifier = Modifier.fillMaxSize().background(cardGradient)) {
+                        Column(modifier = Modifier.padding(24.dp).fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(category.uppercase(), color = Color.White.copy(0.7f), fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.2f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    AccountIcon(iconId = selectedIcon, size = 24.dp, backgroundColor = Color.Transparent, tint = Color.White)
+                                }
+                            }
+                            
+                            Column {
+                                Text(name.ifEmpty { "Account Name" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    if (balance.isEmpty()) "${currencySymbol}0.00" else "${currencySymbol}${balance}",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 24.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Account Name
             OutlinedTextField(
                 value = name,
@@ -152,7 +202,7 @@ fun EditAccountScreen(
                     expanded = categoryExpanded,
                     onDismissRequest = { categoryExpanded = false }
                 ) {
-                    categories.forEach { selectionOption ->
+                    categoriesList.forEach { selectionOption ->
                         DropdownMenuItem(
                             text = { Text(selectionOption) },
                             onClick = {
@@ -262,11 +312,13 @@ fun EditAccountScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 quickIcons.forEach { iconId ->
+                    val isSelected = selectedIcon == iconId
                     Box(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(if (selectedIcon == iconId) accentColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                            .background(if (isSelected) parsedColor.copy(0.2f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                            .border(width = if (isSelected) 2.dp else 0.dp, color = if (isSelected) parsedColor else Color.Transparent, shape = CircleShape)
                             .clickable { selectedIcon = iconId },
                         contentAlignment = Alignment.Center
                     ) {
@@ -274,11 +326,7 @@ fun EditAccountScreen(
                             iconId = iconId,
                             size = 32.dp,
                             backgroundColor = Color.Transparent,
-                            tint = if (selectedIcon == iconId) {
-                                if (accentColor.luminance() > 0.5f) Color.Black else Color.White
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            }
+                            tint = if (isSelected) parsedColor else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -304,18 +352,24 @@ fun EditAccountScreen(
             ) {
                 colors.forEach { colorHex ->
                     val color = try { Color(android.graphics.Color.parseColor(colorHex)) } catch (e: Exception) { Color.Gray }
+                    val isSelected = selectedColor.equals(colorHex, ignoreCase = true)
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
-                            .background(color)
+                            .background(Brush.verticalGradient(listOf(color, color.copy(alpha = 0.6f))))
                             .border(
-                                width = if (selectedColor.equals(colorHex, ignoreCase = true)) 2.dp else 0.dp,
-                                color = if (selectedColor.equals(colorHex, ignoreCase = true)) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                                width = if (isSelected) 3.dp else 0.dp,
+                                color = if (isSelected) (if (isDarkMode) Color.White else Color.Black) else Color.Transparent,
                                 shape = CircleShape
                             )
-                            .clickable { selectedColor = colorHex }
-                    )
+                            .clickable { selectedColor = colorHex },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isSelected) {
+                            Icon(Icons.Default.Check, contentDescription = null, tint = if (color.luminance() > 0.5f) Color.Black else Color.White, modifier = Modifier.size(20.dp))
+                        }
+                    }
                 }
             }
 
@@ -373,7 +427,7 @@ fun EditAccountScreen(
             currentIconId = selectedIcon,
             onIconSelected = { selectedIcon = it },
             onDismiss = { showIconPicker = false },
-            accentColor = accentColor
+            accentColor = parsedColor
         )
     }
 

@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -32,7 +34,7 @@ import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val recurringTransactions by viewModel.recurringTransactions.collectAsState(initial = emptyList())
@@ -362,7 +364,7 @@ private fun getDaySuffix(day: Int): String {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AddRecurringSheet(
     rt: RecurringTransaction?,
@@ -381,8 +383,7 @@ fun AddRecurringSheet(
     val filteredCategories = categories.filter { it.type == type && !it.name.trim().equals("Debt", ignoreCase = true) && !it.name.trim().equals("Loan", ignoreCase = true) }
     var selectedCategory by remember { mutableStateOf(rt?.category ?: filteredCategories.firstOrNull()?.name ?: "") }
     
-    val uniqueAccounts = remember(accounts) { accounts.distinctBy { it.name } }
-    var selectedAccountId by remember { mutableStateOf(rt?.accountId ?: uniqueAccounts.firstOrNull()?.id ?: "") }
+    var selectedAccountId by remember { mutableStateOf(rt?.accountId ?: accounts.firstOrNull()?.id ?: "") }
     
     var frequency by remember { mutableStateOf(rt?.frequency ?: "monthly") }
     var dayOfMonth by remember { mutableIntStateOf(rt?.dayOfMonth ?: 1) }
@@ -394,7 +395,7 @@ fun AddRecurringSheet(
         containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
         dragHandle = { BottomSheetDefaults.DragHandle(color = Color.Gray) }
     ) {
-        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).fillMaxWidth().navigationBarsPadding()) {
+        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())) {
             Text(if (rt == null) "New Recurring" else "Edit Recurring", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
             
             Spacer(modifier = Modifier.height(16.dp))
@@ -425,37 +426,31 @@ fun AddRecurringSheet(
             
             Spacer(modifier = Modifier.height(16.dp))
             Text("Category", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-                items(filteredCategories) { cat ->
-                    FilterChip(
-                        selected = selectedCategory == cat.name,
-                        onClick = { selectedCategory = cat.name },
-                        label = { Text(cat.name) },
-                        leadingIcon = {
-                            CategoryIcon(
-                                iconId = cat.icon,
-                                size = 20.dp,
-                                backgroundColors = Color.Transparent,
-                                tint = if (selectedCategory == cat.name) accentColor else (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.7f)
-                            )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = accentColor.copy(alpha = 0.2f), selectedLabelColor = accentColor)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+            ) {
+                filteredCategories.forEach { cat ->
+                    CategoryChip(
+                        category = cat,
+                        isSelected = selectedCategory == cat.name,
+                        onClick = { selectedCategory = cat.name }
                     )
                 }
             }
 
             Text("Account", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-            val currentSelectedAccount = remember(selectedAccountId, accounts) { accounts.find { it.id == selectedAccountId } }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-                items(uniqueAccounts) { acc ->
-                    FilterChip(
-                        selected = currentSelectedAccount?.name == acc.name,
-                        onClick = { selectedAccountId = acc.id },
-                        label = { Text(acc.name) },
-                        leadingIcon = {
-                            Text(acc.icon, fontSize = 14.sp)
-                        },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = accentColor.copy(alpha = 0.2f), selectedLabelColor = accentColor)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+            ) {
+                accounts.forEach { acc ->
+                    AccountChip(
+                        account = acc,
+                        isSelected = selectedAccountId == acc.id,
+                        onClick = { selectedAccountId = acc.id }
                     )
                 }
             }

@@ -411,8 +411,8 @@ fun HomeScreen(
             accounts = accounts,
             initialType = txTypeForDialog,
             onDismiss = { showTxDialog = false },
-            onAdd = { name, description, amount, type, category, accId, date, loanId, debtId ->
-                viewModel.addTransaction(name, description, amount, type, category, accId, date, loanId = loanId, debtId = debtId)
+            onAdd = { name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId ->
+                viewModel.addTransaction(name, description, amount, type, category, accId, date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId)
                 showTxDialog = false
             }
         )
@@ -461,7 +461,7 @@ fun groupTransactionsByDate(transactions: List<VaultTransaction>): Map<String, L
 
     transactions.forEach { tx ->
         val header = VaultDateUtils.formatDateHeader(tx.date)
-        
+
         if (!grouped.containsKey(header)) {
             grouped[header] = mutableListOf()
         }
@@ -743,7 +743,7 @@ fun SettingsDetailsScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             SettingsDetailItem(Icons.Default.Palette, "Personalisation", "Manage themes and accent colors", onClick = onPersonalisationClick)
-            
+
             // App Lock Switch in Settings
             Card(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),

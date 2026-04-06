@@ -32,6 +32,7 @@ import com.suhasofficially.vault.ui.theme.CategoryChip
 import com.suhasofficially.vault.ui.theme.ExpandableSection
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.SectionHeader
+import com.suhasofficially.vault.ui.theme.DebtLoanPreview
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -47,6 +48,7 @@ fun EditTransactionBottomSheet(
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val categories by viewModel.categories.collectAsState(initial = emptyList())
     val debts by viewModel.debts.collectAsState(initial = emptyList())
+    val loans by viewModel.loans.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
@@ -62,10 +64,12 @@ fun EditTransactionBottomSheet(
     val filteredCategories = categories.filter { it.type == type && !it.name.trim().equals("Debt", ignoreCase = true) && !it.name.trim().equals("Loan", ignoreCase = true) }
     var selectedCategory by remember { mutableStateOf(categories.find { it.name == transaction.category && it.type == type } ?: filteredCategories.firstOrNull()) }
     var selectedDebt by remember { mutableStateOf(debts.find { it.id == transaction.debtId }) }
+    var selectedLoan by remember { mutableStateOf(loans.find { it.id == transaction.loanId }) }
 
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var debtExpanded by remember { mutableStateOf(false) }
+    var loanExpanded by remember { mutableStateOf(false) }
 
     val timeSdf = SimpleDateFormat("HH:mm", Locale.getDefault())
 
@@ -265,15 +269,14 @@ fun EditTransactionBottomSheet(
 
             // Account Selection
             SectionHeader("ACCOUNT", isDarkMode = isDarkMode)
-            val uniqueAccounts = remember(accounts) { accounts.distinctBy { it.name } }
-            val currentSelectedAccount = remember(selectedAccountId, accounts) { accounts.find { it.id == selectedAccountId } }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(uniqueAccounts) { acc ->
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(accounts) { acc ->
                     AccountChip(
                         account = acc,
-                        isSelected = currentSelectedAccount?.name == acc.name,
-                        isDarkMode = isDarkMode,
-                        accentColor = accentColor,
+                        isSelected = selectedAccountId == acc.id,
                         onClick = { selectedAccountId = acc.id }
                     )
                 }
@@ -284,12 +287,14 @@ fun EditTransactionBottomSheet(
             // Category Selection
             if (type != "transfer") {
                 SectionHeader("CATEGORY", isDarkMode = isDarkMode)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     items(filteredCategories) { cat ->
                         CategoryChip(
                             category = cat,
                             isSelected = selectedCategory?.id == cat.id,
-                            isDarkMode = isDarkMode,
                             onClick = { selectedCategory = cat }
                         )
                     }
@@ -305,7 +310,10 @@ fun EditTransactionBottomSheet(
                     isExpanded = debtExpanded,
                     isDarkMode = isDarkMode,
                     accentColor = accentColor,
-                    onToggle = { debtExpanded = !debtExpanded }
+                    onToggle = { 
+                        debtExpanded = !debtExpanded
+                        if (debtExpanded) loanExpanded = false
+                    }
                 ) {
                     val activeDebts = debts.filter { !it.isSettled }
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -333,6 +341,61 @@ fun EditTransactionBottomSheet(
                         }
                     }
                 }
+
+                if (type == "expense") {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    ExpandableSection(
+                        icon = Icons.Default.AccountBalance,
+                        title = "Linked Loan",
+                        subtitle = selectedLoan?.name ?: "None",
+                        isExpanded = loanExpanded,
+                        isDarkMode = isDarkMode,
+                        accentColor = accentColor,
+                        onToggle = { 
+                            loanExpanded = !loanExpanded
+                            if (loanExpanded) debtExpanded = false
+                        }
+                    ) {
+                        val activeLoans = loans.filter { it.isActive }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item {
+                                Surface(
+                                    onClick = { selectedLoan = null },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (selectedLoan == null) accentColor.copy(alpha = 0.15f) else Color(0xFF1A1A1A),
+                                    border = BorderStroke(1.dp, if (selectedLoan == null) accentColor else Color.White.copy(alpha = 0.05f))
+                                ) {
+                                    Text("None", color = Color.White, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                                }
+                            }
+                            items(activeLoans) { l ->
+                                Surface(
+                                    onClick = { 
+                                        selectedLoan = l
+                                        amount = l.emiAmount.toString()
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (selectedLoan?.id == l.id) accentColor.copy(alpha = 0.15f) else Color(0xFF1A1A1A),
+                                    border = BorderStroke(1.dp, if (selectedLoan?.id == l.id) accentColor else Color.White.copy(alpha = 0.05f))
+                                ) {
+                                    Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(l.name, color = Color.White)
+                                    }
+                                }
+                            }
+                        }
+                        
+                        if (selectedLoan != null) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            DebtLoanPreview(
+                                title = "${selectedLoan!!.name} — ${selectedLoan!!.bankName}",
+                                isDarkMode = isDarkMode,
+                                details = listOf("EMI: ₹${selectedLoan!!.emiAmount} • Remaining: ₹${selectedLoan!!.remainingAmount}"),
+                                onClear = { selectedLoan = null }
+                            )
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -341,7 +404,7 @@ fun EditTransactionBottomSheet(
             Button(
                 onClick = {
                     if (name.isNotEmpty() && amount.isNotEmpty() && selectedAccountId.isNotEmpty()) {
-                        val finalCategory = if (selectedDebt != null) "Debt" else (selectedCategory?.name ?: "Miscellaneous")
+                        val finalCategory = if (selectedDebt != null) "Debt" else if (selectedLoan != null) "Loan" else (selectedCategory?.name ?: "Miscellaneous")
                         val updatedTx = transaction.copy(
                             name = name,
                             description = description,
@@ -350,7 +413,8 @@ fun EditTransactionBottomSheet(
                             date = dateMillis.toString(),
                             accountId = selectedAccountId,
                             category = finalCategory,
-                            debtId = selectedDebt?.id
+                            debtId = selectedDebt?.id,
+                            loanId = selectedLoan?.id
                         )
                         onSave(updatedTx)
                     }
