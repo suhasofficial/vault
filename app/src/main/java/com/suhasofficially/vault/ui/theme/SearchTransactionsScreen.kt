@@ -29,8 +29,8 @@ import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
 import com.suhasofficially.vault.ui.EditTransactionBottomSheet
+import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
-import java.text.SimpleDateFormat
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -524,21 +524,9 @@ private fun SummaryItemSearch(label: String, value: AnnotatedString, isDarkMode:
 
 private fun groupTransactionsForSearch(transactions: List<VaultTransaction>): Map<String, List<VaultTransaction>> {
     val grouped = mutableMapOf<String, MutableList<VaultTransaction>>()
-    val now = Calendar.getInstance()
-    
-    val dateFormat = SimpleDateFormat("MMMM dd", Locale.getDefault())
-    val dayFormat = SimpleDateFormat("EEEE", Locale.getDefault())
 
     transactions.forEach { tx ->
-        val txTime = tx.date.toLongOrNull() ?: 0L
-        val txDate = Calendar.getInstance().apply { timeInMillis = txTime }
-        
-        val header = when {
-            DateUtils.isToday(txTime) -> "TODAY"
-            SearchUtils.isYesterday(txTime) -> "YESTERDAY"
-            SearchUtils.isSameWeek(txDate, now) -> dayFormat.format(txDate.time).uppercase()
-            else -> dateFormat.format(txDate.time).uppercase()
-        }
+        val header = VaultDateUtils.formatDateHeader(tx.date)
         
         if (!grouped.containsKey(header)) {
             grouped[header] = mutableListOf()
@@ -546,18 +534,4 @@ private fun groupTransactionsForSearch(transactions: List<VaultTransaction>): Ma
         grouped[header]?.add(tx)
     }
     return grouped
-}
-
-object SearchUtils {
-    fun isYesterday(time: Long): Boolean {
-        val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
-        val txDate = Calendar.getInstance().apply { timeInMillis = time }
-        return yesterday.get(Calendar.YEAR) == txDate.get(Calendar.YEAR) && 
-               yesterday.get(Calendar.DAY_OF_YEAR) == txDate.get(Calendar.DAY_OF_YEAR)
-    }
-
-    fun isSameWeek(cal1: Calendar, cal2: Calendar): Boolean {
-        return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) && 
-               cal1.get(Calendar.WEEK_OF_YEAR) == cal2.get(Calendar.WEEK_OF_YEAR)
-    }
 }

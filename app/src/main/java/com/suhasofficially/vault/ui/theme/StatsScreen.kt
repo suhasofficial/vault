@@ -1,6 +1,5 @@
 package com.suhasofficially.vault.ui.theme
 
-import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -33,8 +32,8 @@ import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
 import com.suhasofficially.vault.ui.EditTransactionBottomSheet
+import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
-import java.text.SimpleDateFormat
 import java.util.*
 
 val CategoryPalette = listOf(
@@ -377,21 +376,9 @@ fun AccountSlidingCard(
 
 private fun groupTransactionsByDateStats(transactions: List<VaultTransaction>): Map<String, List<VaultTransaction>> {
     val grouped = mutableMapOf<String, MutableList<VaultTransaction>>()
-    val now = Calendar.getInstance()
-    
-    val dateFormat = SimpleDateFormat("MMMM dd", Locale.getDefault())
-    val dayFormat = SimpleDateFormat("EEEE", Locale.getDefault())
 
     transactions.forEach { tx ->
-        val txTime = tx.date.toLongOrNull() ?: 0L
-        val txDate = Calendar.getInstance().apply { timeInMillis = txTime }
-        
-        val header = when {
-            DateUtils.isToday(txTime) -> "TODAY"
-            isYesterdayStats(txTime) -> "YESTERDAY"
-            isSameWeekStats(txDate, now) -> dayFormat.format(txDate.time).uppercase()
-            else -> dateFormat.format(txDate.time).uppercase()
-        }
+        val header = VaultDateUtils.formatDateHeader(tx.date)
         
         if (!grouped.containsKey(header)) {
             grouped[header] = mutableListOf()
@@ -399,15 +386,6 @@ private fun groupTransactionsByDateStats(transactions: List<VaultTransaction>): 
         grouped[header]?.add(tx)
     }
     return grouped
-}
-
-private fun isYesterdayStats(time: Long): Boolean {
-    return DateUtils.isToday(time + DateUtils.DAY_IN_MILLIS)
-}
-
-private fun isSameWeekStats(cal1: Calendar, cal2: Calendar): Boolean {
-    return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
-           cal1.get(Calendar.WEEK_OF_YEAR) == cal2.get(Calendar.WEEK_OF_YEAR)
 }
 
 @Composable
@@ -465,6 +443,15 @@ fun TransactionSummaryCard(
             // Donut Chart
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(240.dp)) {
                 Canvas(modifier = Modifier.size(200.dp)) {
+                    // Draw the background ring (empty part)
+                    drawArc(
+                        color = if (isDarkMode) Color(0xFF2A2A2A) else Color.Gray.copy(alpha = 0.5f),
+                        startAngle = 0f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        style = Stroke(width = 30.dp.toPx(), cap = StrokeCap.Round)
+                    )
+
                     if (totalAmount > 0) {
                         var startAngle = -90f
                         categoryTotals.forEachIndexed { index, (catName, amount) ->
@@ -490,14 +477,6 @@ fun TransactionSummaryCard(
                             )
                             startAngle += sweepAngle
                         }
-                    } else {
-                        drawArc(
-                            color = if (isDarkMode) Color.Gray.copy(alpha = 0.2f) else Color.Gray.copy(alpha = 0.5f),
-                            startAngle = 0f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            style = Stroke(width = 30.dp.toPx(), cap = StrokeCap.Round)
-                        )
                     }
                 }
                 

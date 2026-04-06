@@ -32,6 +32,7 @@ import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Debt
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -201,13 +202,13 @@ fun DebtDetailScreen(
                     DetailRow(
                         icon = Icons.Default.CalendarToday,
                         label = "Start date",
-                        value = formatDateDetailed(debt.date)
+                        value = VaultDateUtils.formatDate(debt.date)
                     )
                     if (debt.dueDate.isNotEmpty()) {
                         DetailRow(
                             icon = Icons.Default.Event,
                             label = "End date",
-                            value = formatDateDetailed(debt.dueDate)
+                            value = VaultDateUtils.formatDate(debt.dueDate)
                         )
                     }
                     DetailRow(
@@ -434,9 +435,8 @@ fun DebtDetailScreen(
 @Composable
 fun PaymentHistoryItem(tx: VaultTransaction, accountName: String, currencySymbol: String, isDarkMode: Boolean, accentColor: Color) {
     val timeSdf = SimpleDateFormat("HH:mm", Locale.getDefault())
-    val dateSdf = SimpleDateFormat("dd MMM, yyyy", Locale.getDefault())
     val formattedTime = try { timeSdf.format(Date(tx.date.toLong())) } catch (e: Exception) { "" }
-    val formattedDate = try { dateSdf.format(Date(tx.date.toLong())) } catch (e: Exception) { tx.date }
+    val formattedDate = VaultDateUtils.formatDate(tx.date)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -609,19 +609,5 @@ fun DetailRow(icon: ImageVector, label: String, value: AnnotatedString) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
             Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
         }
-    }
-}
-
-private fun formatDateDetailed(dateString: String): String {
-    return try {
-        // Try millis first
-        val date = if (dateString.toLongOrNull() != null) {
-            Date(dateString.toLong())
-        } else {
-            SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).parse(dateString)
-        }
-        SimpleDateFormat("MMMM dd, yyyy", Locale.getDefault()).format(date!!)
-    } catch (e: Exception) {
-        dateString
     }
 }

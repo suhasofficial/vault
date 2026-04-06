@@ -58,20 +58,19 @@ fun EditTransactionBottomSheet(
     var dateMillis by remember { mutableStateOf(transaction.date.toLongOrNull() ?: System.currentTimeMillis()) }
     
     var selectedAccountId by remember { mutableStateOf(transaction.accountId) }
-    var selectedCategory by remember { mutableStateOf(categories.find { it.name == transaction.category }) }
+    
+    val filteredCategories = categories.filter { it.type == type && !it.name.trim().equals("Debt", ignoreCase = true) && !it.name.trim().equals("Loan", ignoreCase = true) }
+    var selectedCategory by remember { mutableStateOf(categories.find { it.name == transaction.category && it.type == type } ?: filteredCategories.firstOrNull()) }
     var selectedDebt by remember { mutableStateOf(debts.find { it.id == transaction.debtId }) }
-
-    val filteredCategories = categories.filter { it.type == type && it.name != "Debt" && it.name != "Loan" }
 
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var debtExpanded by remember { mutableStateOf(false) }
 
-    val dateTimeSdf = SimpleDateFormat("dd / MM / yyyy", Locale.getDefault())
     val timeSdf = SimpleDateFormat("HH:mm", Locale.getDefault())
 
     LaunchedEffect(categories, type) {
-        if (selectedCategory == null || selectedCategory?.type != type) {
+        if (selectedCategory == null || selectedCategory?.type != type || selectedCategory?.name?.trim()?.equals("Debt", ignoreCase = true) == true) {
             selectedCategory = categories.find { it.name == transaction.category && it.type == type } 
                 ?: filteredCategories.firstOrNull()
         }
@@ -194,7 +193,7 @@ fun EditTransactionBottomSheet(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.CalendarToday, contentDescription = null, tint = accentColor, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text(dateTimeSdf.format(Date(dateMillis)), color = Color.White, fontSize = 14.sp)
+                        Text(VaultDateUtils.formatDate(dateMillis), color = Color.White, fontSize = 14.sp)
                     }
                 }
                 Box(
@@ -266,11 +265,13 @@ fun EditTransactionBottomSheet(
 
             // Account Selection
             SectionHeader("ACCOUNT", isDarkMode = isDarkMode)
+            val uniqueAccounts = remember(accounts) { accounts.distinctBy { it.name } }
+            val currentSelectedAccount = remember(selectedAccountId, accounts) { accounts.find { it.id == selectedAccountId } }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(accounts) { acc ->
+                items(uniqueAccounts) { acc ->
                     AccountChip(
                         account = acc,
-                        isSelected = selectedAccountId == acc.id,
+                        isSelected = currentSelectedAccount?.name == acc.name,
                         isDarkMode = isDarkMode,
                         accentColor = accentColor,
                         onClick = { selectedAccountId = acc.id }
@@ -326,7 +327,6 @@ fun EditTransactionBottomSheet(
                                 border = BorderStroke(1.dp, if (selectedDebt?.id == d.id) accentColor else Color.White.copy(alpha = 0.05f))
                             ) {
                                 Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(if (d.isBank) "🏦" else "👤", modifier = Modifier.padding(end = 6.dp))
                                     Text(d.personName, color = Color.White)
                                 }
                             }
@@ -335,38 +335,33 @@ fun EditTransactionBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(32.dp))
 
-            // Update Button
-            val isEnabled = name.isNotBlank() && amount.isNotBlank() && selectedAccountId.isNotBlank()
+            // Save Button
             Button(
                 onClick = {
-                    if (isEnabled) {
+                    if (name.isNotEmpty() && amount.isNotEmpty() && selectedAccountId.isNotEmpty()) {
+                        val finalCategory = if (selectedDebt != null) "Debt" else (selectedCategory?.name ?: "Miscellaneous")
                         val updatedTx = transaction.copy(
                             name = name,
                             description = description,
                             amount = amount.toDoubleOrNull() ?: 0.0,
                             type = type,
-                            category = if (selectedDebt != null) "Debt" else (selectedCategory?.name ?: "Other"),
-                            accountId = selectedAccountId,
                             date = dateMillis.toString(),
+                            accountId = selectedAccountId,
+                            category = finalCategory,
                             debtId = selectedDebt?.id
                         )
                         onSave(updatedTx)
                     }
                 },
-                enabled = isEnabled,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = accentColor,
-                    contentColor = Color.Black,
-                    disabledContainerColor = Color.White.copy(alpha = 0.1f)
-                )
+                colors = ButtonDefaults.buttonColors(containerColor = accentColor)
             ) {
-                Text("Update Transaction", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("Save Changes", fontWeight = FontWeight.Bold, color = Color.Black, fontSize = 16.sp)
             }
         }
     }

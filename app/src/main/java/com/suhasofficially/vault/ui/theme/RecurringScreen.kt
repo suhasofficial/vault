@@ -377,8 +377,13 @@ fun AddRecurringSheet(
     var name by remember { mutableStateOf(rt?.name ?: "") }
     var amount by remember { mutableStateOf(rt?.amount?.toString() ?: "") }
     var type by remember { mutableStateOf(rt?.type ?: "expense") }
-    var selectedCategory by remember { mutableStateOf(rt?.category ?: categories.firstOrNull { it.type == type }?.name ?: "") }
-    var selectedAccountId by remember { mutableStateOf(rt?.accountId ?: accounts.firstOrNull()?.id ?: "") }
+    
+    val filteredCategories = categories.filter { it.type == type && !it.name.trim().equals("Debt", ignoreCase = true) && !it.name.trim().equals("Loan", ignoreCase = true) }
+    var selectedCategory by remember { mutableStateOf(rt?.category ?: filteredCategories.firstOrNull()?.name ?: "") }
+    
+    val uniqueAccounts = remember(accounts) { accounts.distinctBy { it.name } }
+    var selectedAccountId by remember { mutableStateOf(rt?.accountId ?: uniqueAccounts.firstOrNull()?.id ?: "") }
+    
     var frequency by remember { mutableStateOf(rt?.frequency ?: "monthly") }
     var dayOfMonth by remember { mutableIntStateOf(rt?.dayOfMonth ?: 1) }
     var dayOfWeek by remember { mutableIntStateOf(rt?.dayOfWeek ?: 2) } // Mon = 2
@@ -403,7 +408,7 @@ fun AddRecurringSheet(
                             .background(if (isSelected) accentColor else Color.Transparent)
                             .clickable { 
                                 type = id 
-                                selectedCategory = categories.firstOrNull { it.type == id }?.name ?: ""
+                                selectedCategory = categories.filter { it.type == id && !it.name.trim().equals("Debt", ignoreCase = true) && !it.name.trim().equals("Loan", ignoreCase = true) }.firstOrNull()?.name ?: ""
                             }.padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -421,7 +426,7 @@ fun AddRecurringSheet(
             Spacer(modifier = Modifier.height(16.dp))
             Text("Category", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-                items(categories.filter { it.type == type }) { cat ->
+                items(filteredCategories) { cat ->
                     FilterChip(
                         selected = selectedCategory == cat.name,
                         onClick = { selectedCategory = cat.name },
@@ -440,10 +445,11 @@ fun AddRecurringSheet(
             }
 
             Text("Account", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+            val currentSelectedAccount = remember(selectedAccountId, accounts) { accounts.find { it.id == selectedAccountId } }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-                items(accounts) { acc ->
+                items(uniqueAccounts) { acc ->
                     FilterChip(
-                        selected = selectedAccountId == acc.id,
+                        selected = currentSelectedAccount?.name == acc.name,
                         onClick = { selectedAccountId = acc.id },
                         label = { Text(acc.name) },
                         leadingIcon = {

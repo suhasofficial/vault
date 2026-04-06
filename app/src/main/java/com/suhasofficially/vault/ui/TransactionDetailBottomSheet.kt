@@ -28,7 +28,6 @@ import com.suhasofficially.vault.ui.theme.AccountIcon
 import com.suhasofficially.vault.ui.theme.CategoryIcon
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.RedBalance
-import java.text.SimpleDateFormat
 import java.util.*
 
 @Composable
@@ -43,12 +42,7 @@ fun TransactionDetailBottomSheet(
     onEdit: (VaultTransaction) -> Unit,
     onDelete: (VaultTransaction) -> Unit
 ) {
-    val dateSdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-    val dateStr = try {
-        dateSdf.format(Date(transaction.date.toLong()))
-    } catch (e: Exception) {
-        transaction.date
-    }
+    val dateStr = VaultDateUtils.formatDate(transaction.date)
 
     var showDeleteDialog by remember { mutableStateOf(false) }
 

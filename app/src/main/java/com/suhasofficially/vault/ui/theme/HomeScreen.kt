@@ -2,7 +2,6 @@ package com.suhasofficially.vault.ui.theme
 
 import android.content.Intent
 import android.net.Uri
-import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,6 +43,7 @@ import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
 import com.suhasofficially.vault.ui.EditTransactionBottomSheet
 import com.suhasofficially.vault.ui.AddAccountScreen
 import com.suhasofficially.vault.ui.EditAccountScreen
+import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -458,21 +458,9 @@ fun HomeScreen(
 
 fun groupTransactionsByDate(transactions: List<VaultTransaction>): Map<String, List<VaultTransaction>> {
     val grouped = mutableMapOf<String, MutableList<VaultTransaction>>()
-    val now = Calendar.getInstance()
-
-    val dateFormat = SimpleDateFormat("dd MMM", Locale.getDefault())
-    val dayFormat = SimpleDateFormat("EEEE", Locale.getDefault())
 
     transactions.forEach { tx ->
-        val txTime = tx.date.toLongOrNull() ?: 0L
-        val txDate = Calendar.getInstance().apply { timeInMillis = txTime }
-        
-        val header = when {
-            DateUtils.isToday(txTime) -> "TODAY"
-            isYesterday(txTime) -> "YESTERDAY"
-            isSameWeek(txDate, now) -> dayFormat.format(txDate.time).uppercase()
-            else -> dateFormat.format(txDate.time).uppercase()
-        }
+        val header = VaultDateUtils.formatDateHeader(tx.date)
         
         if (!grouped.containsKey(header)) {
             grouped[header] = mutableListOf()
@@ -480,18 +468,6 @@ fun groupTransactionsByDate(transactions: List<VaultTransaction>): Map<String, L
         grouped[header]?.add(tx)
     }
     return grouped
-}
-
-fun isYesterday(time: Long): Boolean {
-    val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
-    val txDate = Calendar.getInstance().apply { timeInMillis = time }
-    return yesterday.get(Calendar.YEAR) == txDate.get(Calendar.YEAR) &&
-           yesterday.get(Calendar.DAY_OF_YEAR) == txDate.get(Calendar.DAY_OF_YEAR)
-}
-
-fun isSameWeek(cal1: Calendar, cal2: Calendar): Boolean {
-    return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
-           cal1.get(Calendar.WEEK_OF_YEAR) == cal2.get(Calendar.WEEK_OF_YEAR)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

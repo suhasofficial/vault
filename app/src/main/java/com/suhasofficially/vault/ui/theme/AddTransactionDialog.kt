@@ -74,7 +74,7 @@ fun AddTransactionDialog(
     var showCalculator by remember { mutableStateOf(false) }
 
     val categories by viewModel.categories.collectAsState(initial = emptyList())
-    val filteredCategories = categories.filter { it.type == type && it.name != "Debt" && it.name != "Loan" }
+    val filteredCategories = categories.filter { it.type == type && !it.name.trim().equals("Debt", ignoreCase = true) && !it.name.trim().equals("Loan", ignoreCase = true) }
     var selectedCategory by remember { mutableStateOf<Category?>(null) }
     
     val debts by viewModel.debts.collectAsState(initial = emptyList())
@@ -87,7 +87,7 @@ fun AddTransactionDialog(
         if (transaction != null && selectedCategory == null) {
             selectedCategory = categories.find { it.name == transaction.category }
         }
-        if (selectedCategory == null || selectedCategory?.type != type || selectedCategory?.name == "Debt") {
+        if (selectedCategory == null || selectedCategory?.type != type || selectedCategory?.name?.trim()?.equals("Debt", ignoreCase = true) == true) {
             selectedCategory = filteredCategories.firstOrNull()
         }
         
@@ -383,15 +383,17 @@ fun AddTransactionDialog(
 
                     // Account Selection
                     SectionHeader("ACCOUNT", isDarkMode)
+                    val uniqueAccounts = remember(accounts) { accounts.distinctBy { it.name } }
+                    val currentSelectedAccount = remember(selectedAccountId, accounts) { accounts.find { it.id == selectedAccountId } }
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                     ) {
-                        accounts.forEach { acc ->
+                        uniqueAccounts.forEach { acc ->
                             AccountChip(
                                 account = acc,
-                                isSelected = selectedAccountId == acc.id,
+                                isSelected = currentSelectedAccount?.name == acc.name,
                                 isDarkMode = isDarkMode,
                                 accentColor = currentAccent,
                                 onClick = { selectedAccountId = acc.id }
@@ -402,15 +404,16 @@ fun AddTransactionDialog(
                     if (type == "transfer") {
                         Spacer(modifier = Modifier.height(12.dp))
                         SectionHeader("TO ACCOUNT", isDarkMode)
+                        val currentTargetAccount = remember(targetAccountId, accounts) { accounts.find { it.id == targetAccountId } }
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                         ) {
-                            accounts.forEach { acc ->
+                            uniqueAccounts.forEach { acc ->
                                 AccountChip(
                                     account = acc,
-                                    isSelected = targetAccountId == acc.id,
+                                    isSelected = currentTargetAccount?.name == acc.name,
                                     isDarkMode = isDarkMode,
                                     accentColor = currentAccent,
                                     onClick = { targetAccountId = acc.id }

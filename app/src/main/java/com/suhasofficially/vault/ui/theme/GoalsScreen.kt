@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.SavingsGoal
 import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlinx.coroutines.flow.collectLatest
 import java.text.SimpleDateFormat
@@ -318,7 +319,7 @@ fun GoalCard(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        "Due: ${goal.deadline.ifEmpty { "No date" }}",
+                        "Due: ${if (goal.deadline.isEmpty()) "No date" else VaultDateUtils.formatDate(goal.deadline)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.Gray
                     )
