@@ -426,41 +426,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // 🤝 DEBT TRACKER
-    fun addDebt(personName: String, amount: Double, type: String, date: String, dueDate: String, description: String, accountId: String) {
+    fun insertDebt(debt: Debt) {
         viewModelScope.launch(Dispatchers.IO) {
-            val debt = Debt(UUID.randomUUID().toString(), personName, amount, type, date, dueDate, description, accountId, false, "", false, 0.0, "simple", "monthly", "none", amount, 0.0, amount, "")
-            db.debtDao().insertDebt(debt)
-        }
-    }
-    
-    fun addDebtExtended(personName: String, amount: Double, type: String, date: String, dueDate: String, description: String, accountId: String, isBank: Boolean, interestRate: Double) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val debt = Debt(UUID.randomUUID().toString(), personName, amount, type, date, dueDate, description, accountId, false, "", isBank, interestRate, principalAmount = amount, remainingAmount = amount)
-            db.debtDao().insertDebt(debt)
-        }
-    }
-
-    fun addDebtProfessional(name: String, amt: Double, type: String, desc: String, accId: String, isBank: Boolean, interest: Double, intType: String, compFreq: String, repayFreq: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val debt = Debt(
-                id = UUID.randomUUID().toString(),
-                personName = name,
-                amount = amt,
-                type = type,
-                date = System.currentTimeMillis().toString(),
-                dueDate = "",
-                description = desc,
-                accountId = accId,
-                isSettled = false,
-                settledDate = "",
-                isBank = isBank,
-                interestRate = interest,
-                interestType = intType,
-                compoundingFrequency = compFreq,
-                repaymentFrequency = repayFreq,
-                principalAmount = amt,
-                remainingAmount = amt
-            )
             db.debtDao().insertDebt(debt)
         }
     }
@@ -530,26 +497,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     debtId = debt.id
                 )
             }
-        }
-    }
-    
-    private fun calculateProfessionalDebtTotal(debt: Debt): Double {
-        if (debt.interestRate <= 0) return debt.amount
-        
-        val startDate = debt.date.toLongOrNull() ?: System.currentTimeMillis()
-        val days = java.util.concurrent.TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - startDate).coerceAtLeast(0)
-        val years = days.toDouble() / 365.0
-        
-        return if (debt.interestType == "simple") {
-            debt.amount * (1 + (debt.interestRate / 100.0) * years)
-        } else {
-            val n = when (debt.compoundingFrequency) {
-                "monthly" -> 12.0
-                "quarterly" -> 4.0
-                "annually" -> 1.0
-                else -> 12.0
-            }
-            debt.amount * (1 + (debt.interestRate / 100.0) / n).pow(n * years)
         }
     }
 
@@ -720,11 +667,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("type", debt.type); put("date", debt.date); put("dueDate", debt.dueDate)
                             put("description", debt.description); put("accountId", debt.accountId)
                             put("isSettled", debt.isSettled); put("settledDate", debt.settledDate)
-                            put("isBank", debt.isBank); put("interestRate", debt.interestRate)
-                            put("interestType", debt.interestType); put("compoundingFrequency", debt.compoundingFrequency)
-                            put("repaymentFrequency", debt.repaymentFrequency); put("principalAmount", debt.principalAmount)
+                            put("isBank", debt.isBank); put("principalAmount", debt.principalAmount)
                             put("paidAmount", debt.paidAmount); put("remainingAmount", debt.remainingAmount)
-                            put("notes", debt.notes)
+                            put("notes", debt.notes); put("phoneNumber", debt.phoneNumber)
                         })
                     }
                 })
@@ -896,10 +841,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                     o.optString("type"), o.optString("date"), o.optString("dueDate"),
                                     o.optString("description"), o.optString("accountId"),
                                     o.optBoolean("isSettled"), o.optString("settledDate"),
-                                    o.optBoolean("isBank"), o.optDouble("interestRate"),
-                                    o.optString("interestType"), o.optString("compoundingFrequency"),
-                                    o.optString("repaymentFrequency"), o.optDouble("principalAmount"),
-                                    o.optDouble("paidAmount"), o.optDouble("remainingAmount"), o.optString("notes")
+                                    o.optBoolean("isBank"), o.optString("phoneNumber"),
+                                    o.optDouble("principalAmount"), o.optDouble("paidAmount"),
+                                    o.optDouble("remainingAmount"), o.optString("notes")
                                 ))
                             }
                         }

@@ -30,7 +30,6 @@ fun WhatsAppReminderBottomSheet(
 ) {
     val context = LocalContext.current
     val startDate = try {
-        // Handle both "yyyy-MM-dd" string and millisecond string
         val dateObj = if (debt.date.contains("-")) {
             SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).parse(debt.date)
         } else {
@@ -42,9 +41,9 @@ fun WhatsAppReminderBottomSheet(
     }
 
     val initialMessage = if (debt.type == "lent") {
-        "Hey ${debt.personName}! 👋 Just a friendly reminder about the $currencySymbol${debt.amount} I lent you on $startDate. No rush, whenever you get a chance 😊\n— Sent from Vault App"
+        "Hey ${debt.personName}! 👋 Just a friendly reminder about the $currencySymbol${debt.amount} I lent you on $startDate. No rush! 😊\n— Sent via Vault"
     } else {
-        "Hey ${debt.personName}! 👋 Just wanted to let you know I haven't forgotten about the $currencySymbol${debt.amount} I owe you. Will settle soon! 🙏\n— Sent from Vault App"
+        "Hey ${debt.personName}! 👋 Just a reminder that I owe you $currencySymbol${debt.amount} from $startDate. Will settle soon! 🙏\n— Sent via Vault"
     }
 
     var message by remember { mutableStateOf(initialMessage) }
@@ -61,11 +60,20 @@ fun WhatsAppReminderBottomSheet(
                 .fillMaxWidth()
         ) {
             Text(
-                text = "Send Reminder",
+                text = if (debt.phoneNumber.isEmpty()) "No phone number saved for ${debt.personName}" else "Send Reminder",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = if (isDarkMode) Color.White else Color.Black
             )
+            
+            if (debt.phoneNumber.isEmpty()) {
+                Text(
+                    text = "Send reminder via:",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
             
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -77,7 +85,9 @@ fun WhatsAppReminderBottomSheet(
                 label = { Text("Message Preview") },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accentColor,
-                    unfocusedBorderColor = if (isDarkMode) Color.DarkGray else Color.LightGray
+                    unfocusedBorderColor = if (isDarkMode) Color.DarkGray else Color.LightGray,
+                    focusedTextColor = if (isDarkMode) Color.White else Color.Black,
+                    unfocusedTextColor = if (isDarkMode) Color.White else Color.Black
                 )
             )
 
@@ -86,7 +96,13 @@ fun WhatsAppReminderBottomSheet(
             Button(
                 onClick = {
                     val encodedMsg = Uri.encode(message)
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/?text=$encodedMsg"))
+                    val phone = debt.phoneNumber.replace("+", "").replace(" ", "")
+                    val uri = if (phone.isNotEmpty()) {
+                        "https://wa.me/$phone?text=$encodedMsg"
+                    } else {
+                        "https://wa.me/?text=$encodedMsg"
+                    }
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
                     context.startActivity(intent)
                     onDismiss()
                 },
@@ -99,14 +115,15 @@ fun WhatsAppReminderBottomSheet(
             ) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
                 Spacer(modifier = Modifier.width(12.dp))
-                Text("Send via WhatsApp", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("WhatsApp", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
             OutlinedButton(
                 onClick = {
-                    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"))
+                    val phone = debt.phoneNumber.replace("+", "").replace(" ", "")
+                    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$phone"))
                     intent.putExtra("sms_body", message)
                     context.startActivity(intent)
                     onDismiss()
@@ -119,7 +136,7 @@ fun WhatsAppReminderBottomSheet(
             ) {
                 Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null)
                 Spacer(modifier = Modifier.width(12.dp))
-                Text("Send via SMS", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("SMS", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.data.model.Account
+import java.text.SimpleDateFormat
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -48,6 +50,10 @@ fun AddLoanBottomSheet(
     var selectedAccountId by remember { mutableStateOf(accounts.firstOrNull()?.id ?: "") }
     var note by remember { mutableStateOf("") }
     var createReminder by remember { mutableStateOf(true) }
+
+    var showStartDatePicker by remember { mutableStateOf(false) }
+    var showEndDatePicker by remember { mutableStateOf(false) }
+    val sdf = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
 
     val loanTypes = listOf("Home", "Car", "Personal", "Education", "Other")
 
@@ -122,7 +128,9 @@ fun AddLoanBottomSheet(
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor
+                            focusedLabelColor = accentColor,
+                            unfocusedTextColor = textColor,
+                            focusedTextColor = textColor
                         )
                     )
                     Spacer(modifier = Modifier.height(12.dp))
@@ -134,7 +142,9 @@ fun AddLoanBottomSheet(
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor
+                            focusedLabelColor = accentColor,
+                            unfocusedTextColor = textColor,
+                            focusedTextColor = textColor
                         )
                     )
                     
@@ -149,7 +159,9 @@ fun AddLoanBottomSheet(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = accentColor,
-                                focusedLabelColor = accentColor
+                                focusedLabelColor = accentColor,
+                                unfocusedTextColor = textColor,
+                                focusedTextColor = textColor
                             )
                         )
                         OutlinedTextField(
@@ -161,7 +173,9 @@ fun AddLoanBottomSheet(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = accentColor,
-                                focusedLabelColor = accentColor
+                                focusedLabelColor = accentColor,
+                                unfocusedTextColor = textColor,
+                                focusedTextColor = textColor
                             )
                         )
                     }
@@ -177,7 +191,9 @@ fun AddLoanBottomSheet(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = accentColor,
-                                focusedLabelColor = accentColor
+                                focusedLabelColor = accentColor,
+                                unfocusedTextColor = textColor,
+                                focusedTextColor = textColor
                             )
                         )
                         OutlinedTextField(
@@ -189,35 +205,51 @@ fun AddLoanBottomSheet(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = accentColor,
-                                focusedLabelColor = accentColor
+                                focusedLabelColor = accentColor,
+                                unfocusedTextColor = textColor,
+                                focusedTextColor = textColor
                             )
                         )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(
-                            value = startDate, 
-                            onValueChange = { startDate = it }, 
-                            label = { Text("Start Date") }, 
-                            modifier = Modifier.weight(1f), 
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = accentColor,
-                                focusedLabelColor = accentColor
+                        Box(modifier = Modifier.weight(1f)) {
+                            OutlinedTextField(
+                                value = startDate, 
+                                onValueChange = { }, 
+                                label = { Text("Start Date") }, 
+                                readOnly = true,
+                                modifier = Modifier.fillMaxWidth(), 
+                                shape = RoundedCornerShape(12.dp),
+                                trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = accentColor) },
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = accentColor,
+                                    focusedLabelColor = accentColor,
+                                    unfocusedTextColor = textColor,
+                                    focusedTextColor = textColor
+                                )
                             )
-                        )
-                        OutlinedTextField(
-                            value = endDate, 
-                            onValueChange = { endDate = it }, 
-                            label = { Text("End Date") }, 
-                            modifier = Modifier.weight(1f), 
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = accentColor,
-                                focusedLabelColor = accentColor
+                            Box(modifier = Modifier.matchParentSize().clickable { showStartDatePicker = true })
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            OutlinedTextField(
+                                value = endDate, 
+                                onValueChange = { }, 
+                                label = { Text("End Date") }, 
+                                readOnly = true,
+                                modifier = Modifier.fillMaxWidth(), 
+                                shape = RoundedCornerShape(12.dp),
+                                trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = accentColor) },
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = accentColor,
+                                    focusedLabelColor = accentColor,
+                                    unfocusedTextColor = textColor,
+                                    focusedTextColor = textColor
+                                )
                             )
-                        )
+                            Box(modifier = Modifier.matchParentSize().clickable { showEndDatePicker = true })
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -230,7 +262,9 @@ fun AddLoanBottomSheet(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor
+                            focusedLabelColor = accentColor,
+                            unfocusedTextColor = textColor,
+                            focusedTextColor = textColor
                         )
                     )
 
@@ -259,7 +293,9 @@ fun AddLoanBottomSheet(
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor
+                            focusedLabelColor = accentColor,
+                            unfocusedTextColor = textColor,
+                            focusedTextColor = textColor
                         )
                     )
 
@@ -291,25 +327,38 @@ fun AddLoanBottomSheet(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(56.dp),
-                            shape = RoundedCornerShape(16.dp),
+                                .height(44.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black)
                         ) {
-                            Icon(Icons.Default.Save, contentDescription = null)
+                            Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Save Loan", fontWeight = FontWeight.Bold)
+                            Text("Save Loan", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                         
                         IconButton(
                             onClick = onDismiss,
                             modifier = Modifier
-                                .size(56.dp)
-                                .clip(RoundedCornerShape(16.dp))
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
                         ) {
                             Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
                         }
                     }
+                }
+
+                if (showStartDatePicker) {
+                    DatePickerModal(
+                        onDateSelected = { it?.let { startDate = sdf.format(Date(it)) } },
+                        onDismiss = { showStartDatePicker = false }
+                    )
+                }
+                if (showEndDatePicker) {
+                    DatePickerModal(
+                        onDateSelected = { it?.let { endDate = sdf.format(Date(it)) } },
+                        onDismiss = { showEndDatePicker = false }
+                    )
                 }
             }
         }

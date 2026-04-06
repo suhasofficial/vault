@@ -16,10 +16,7 @@ data class Debt(
     val isSettled: Boolean,
     val settledDate: String,
     val isBank: Boolean = false,
-    val interestRate: Double = 0.0, // Annual percentage
-    val interestType: String = "simple", // "simple" or "compound"
-    val compoundingFrequency: String = "monthly", // "monthly", "quarterly", "annually"
-    val repaymentFrequency: String = "none", // "weekly", "monthly", "quarterly", "none"
+    val phoneNumber: String = "",
     // New fields
     val principalAmount: Double = 0.0,
     val paidAmount: Double = 0.0,

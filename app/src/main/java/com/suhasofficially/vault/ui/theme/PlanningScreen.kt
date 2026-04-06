@@ -28,7 +28,7 @@ import com.suhasofficially.vault.data.model.Loan
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.Locale
 
-enum class PlanningFeature { MAIN, BILLS, RECURRING, GOALS, DEBT, DEBT_DETAIL, LOANS }
+enum class PlanningFeature { MAIN, BILLS, RECURRING, GOALS, DEBT, DEBT_DETAIL, LOANS, ADD_DEBT, EDIT_DEBT }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,10 +37,6 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
     var selectedDebtId by remember { mutableStateOf<String?>(null) }
     var selectedLoanForDetail by remember { mutableStateOf<Loan?>(null) }
     
-    // Debt Editing State
-    var showAddDebtSheet by remember { mutableStateOf(false) }
-    var editingDebt by remember { mutableStateOf<Debt?>(null) }
-
     LaunchedEffect(resetFeature) {
         currentFeature = PlanningFeature.MAIN
     }
@@ -72,7 +68,12 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
         if (selectedLoanForDetail != null) {
             selectedLoanForDetail = null
         } else {
-            currentFeature = if (currentFeature == PlanningFeature.DEBT_DETAIL) PlanningFeature.DEBT else PlanningFeature.MAIN
+            currentFeature = when (currentFeature) {
+                PlanningFeature.DEBT_DETAIL -> PlanningFeature.DEBT
+                PlanningFeature.ADD_DEBT -> PlanningFeature.DEBT
+                PlanningFeature.EDIT_DEBT -> PlanningFeature.DEBT_DETAIL
+                else -> PlanningFeature.MAIN
+            }
         }
     }
 
@@ -197,6 +198,9 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                     onNavigateToDetail = { id -> 
                         selectedDebtId = id
                         currentFeature = PlanningFeature.DEBT_DETAIL
+                    },
+                    onNavigateToAddDebt = {
+                        currentFeature = PlanningFeature.ADD_DEBT
                     }
                 )
             }
@@ -207,11 +211,24 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                         viewModel = viewModel,
                         onBack = { currentFeature = PlanningFeature.DEBT },
                         onEdit = { debtId -> 
-                            editingDebt = debts.find { it.id == debtId }
-                            showAddDebtSheet = true
+                            selectedDebtId = debtId
+                            currentFeature = PlanningFeature.EDIT_DEBT
                         }
                     )
                 }
+            }
+            PlanningFeature.ADD_DEBT -> {
+                AddDebtScreen(
+                    viewModel = viewModel,
+                    onBack = { currentFeature = PlanningFeature.DEBT }
+                )
+            }
+            PlanningFeature.EDIT_DEBT -> {
+                AddDebtScreen(
+                    viewModel = viewModel,
+                    debtId = selectedDebtId,
+                    onBack = { currentFeature = PlanningFeature.DEBT_DETAIL }
+                )
             }
             PlanningFeature.LOANS -> {
                 LoansScreen(
@@ -219,40 +236,6 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                     onBack = { currentFeature = PlanningFeature.MAIN }
                 )
             }
-        }
-
-        if (showAddDebtSheet) {
-            AddDebtSheet(
-                editingDebt = editingDebt,
-                accounts = accounts,
-                currencySymbol = currencySymbol,
-                isDarkMode = isDarkMode,
-                accentColor = currentAccent,
-                onDismiss = { 
-                    showAddDebtSheet = false
-                    editingDebt = null
-                },
-                onSave = { name, amt, type, desc, accId, isBank, interest, intType, compFreq, repayFreq ->
-                    if (editingDebt != null) {
-                        viewModel.updateDebt(editingDebt!!.copy(
-                            personName = name,
-                            amount = amt,
-                            type = type,
-                            description = desc,
-                            accountId = accId,
-                            isBank = isBank,
-                            interestRate = interest,
-                            interestType = intType,
-                            compoundingFrequency = compFreq,
-                            repaymentFrequency = repayFreq
-                        ))
-                    } else {
-                        viewModel.addDebtProfessional(name, amt, type, desc, accId, isBank, interest, intType, compFreq, repayFreq)
-                    }
-                    showAddDebtSheet = false
-                    editingDebt = null
-                }
-            )
         }
     }
 }

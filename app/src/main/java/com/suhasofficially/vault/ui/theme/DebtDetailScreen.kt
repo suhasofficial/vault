@@ -15,7 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.automirrored.filled.StickyNote2
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -183,7 +183,7 @@ fun DebtDetailScreen(
                     Spacer(modifier = Modifier.height(20.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         ProgressStat(label = "Paid", value = formatCurrency(debt.paidAmount, currencySymbol), color = if (isDarkMode) Color.White else Color.Black)
-                        ProgressStat(label = "Amount", value = formatCurrency(debt.remainingAmount, currencySymbol), color = Color.Red)
+                        ProgressStat(label = "Remaining", value = formatCurrency(debt.remainingAmount, currencySymbol), color = Color.Red)
                         ProgressStat(label = "Total", value = formatCurrency(debt.principalAmount, currencySymbol), color = if (isDarkMode) Color.White else Color.Black)
                     }
                 }
@@ -192,7 +192,7 @@ fun DebtDetailScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             DetailCard(
-                title = "Loan Details",
+                title = "Debt Details",
                 isDarkMode = isDarkMode
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -213,21 +213,25 @@ fun DebtDetailScreen(
                             value = VaultDateUtils.formatDate(debt.dueDate)
                         )
                     }
-                    DetailRow(
-                        icon = Icons.AutoMirrored.Filled.TrendingUp,
-                        label = "Interest",
-                        value = "${debt.interestRate}% p.a. ${debt.interestType.uppercase()}"
-                    )
-                    DetailRow(
-                        icon = Icons.Default.Update,
-                        label = "Frequency",
-                        value = debt.repaymentFrequency.replaceFirstChar { it.uppercase() }
-                    )
+                    if (debt.phoneNumber.isNotEmpty()) {
+                        DetailRow(
+                            icon = Icons.Default.Phone,
+                            label = "Phone",
+                            value = debt.phoneNumber
+                        )
+                    }
                     if (debt.description.isNotEmpty()) {
                         DetailRow(
                             icon = Icons.AutoMirrored.Filled.Notes,
-                            label = "Notes",
+                            label = "Description",
                             value = debt.description
+                        )
+                    }
+                    if (debt.notes.isNotEmpty()) {
+                        DetailRow(
+                            icon = Icons.AutoMirrored.Filled.StickyNote2,
+                            label = "Notes",
+                            value = debt.notes
                         )
                     }
                 }
@@ -240,26 +244,28 @@ fun DebtDetailScreen(
                     if (debt.type == "lent") {
                         OutlinedButton(
                             onClick = { showWhatsAppReminder = true },
-                            modifier = Modifier.weight(1f).height(60.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(2.dp, accentColor),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = accentColor)
+                            modifier = Modifier.weight(1f).height(44.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.5.dp, accentColor),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = accentColor),
+                            contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Remind", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Remind", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                     }
                     
                     Button(
                         onClick = { showSettleDialog = true },
-                        modifier = Modifier.weight(if (debt.type == "lent") 1.2f else 1f).height(60.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black)
+                        modifier = Modifier.weight(if (debt.type == "lent") 1.2f else 1f).height(44.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black),
+                        contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(24.dp))
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text("Mark as Settled", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Mark as Settled", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                 }
             } else {
@@ -340,8 +346,8 @@ fun DebtDetailScreen(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Delete Loan") },
-            text = { Text("Are you sure you want to delete this loan record? This action cannot be undone.") },
+            title = { Text("Delete Debt") },
+            text = { Text("Are you sure you want to delete this debt record? This action cannot be undone.") },
             confirmButton = {
                 TextButton(
                     onClick = {

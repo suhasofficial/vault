@@ -1,6 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -43,7 +44,8 @@ import kotlin.math.pow
 fun DebtScreen(
     viewModel: MainViewModel, 
     onBack: () -> Unit,
-    onNavigateToDetail: (String) -> Unit = {}
+    onNavigateToDetail: (String) -> Unit = {},
+    onNavigateToAddDebt: () -> Unit = {}
 ) {
     val debts by viewModel.debts.collectAsState(initial = emptyList())
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
@@ -52,16 +54,14 @@ fun DebtScreen(
     val accentColor = Color(0xFFC6FF00)
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0: I Lent, 1: I Borrowed
-    var showAddSheet by remember { mutableStateOf(false) }
-    var editingDebt by remember { mutableStateOf<Debt?>(null) }
     var showConfetti by remember { mutableStateOf(false) }
 
     val activeDebts = debts.filter { !it.isSettled }
     val lentDebts = activeDebts.filter { it.type == "lent" }
     val borrowedDebts = activeDebts.filter { it.type == "borrowed" }
     
-    val totalLent = lentDebts.sumOf { calculateCurrentDebtTotal(it) }
-    val totalBorrowed = borrowedDebts.sumOf { calculateCurrentDebtTotal(it) }
+    val totalLent = lentDebts.sumOf { it.amount }
+    val totalBorrowed = borrowedDebts.sumOf { it.amount }
     val netAmount = totalLent - totalBorrowed
 
     LaunchedEffect(showConfetti) {
@@ -95,10 +95,7 @@ fun DebtScreen(
             },
             floatingActionButton = {
                 FloatingActionButton(
-                    onClick = { 
-                        editingDebt = null
-                        showAddSheet = true 
-                    },
+                    onClick = onNavigateToAddDebt,
                     containerColor = accentColor,
                     contentColor = Color.Black,
                     shape = RoundedCornerShape(16.dp)
@@ -200,60 +197,10 @@ fun DebtScreen(
             ConfettiAnimation()
         }
     }
-
-    if (showAddSheet) {
-        AddDebtSheet(
-            editingDebt = editingDebt,
-            accounts = accounts,
-            currencySymbol = currencySymbol,
-            isDarkMode = isDarkMode,
-            accentColor = accentColor,
-            onDismiss = { 
-                showAddSheet = false
-                editingDebt = null
-            },
-            onSave = { name, amt, type, desc, accId, isBank, interest, intType, compFreq, repayFreq ->
-                if (editingDebt != null) {
-                    viewModel.updateDebt(editingDebt!!.copy(
-                        personName = name,
-                        amount = amt,
-                        type = type,
-                        description = desc,
-                        accountId = accId,
-                        isBank = isBank,
-                        interestRate = interest,
-                        interestType = intType,
-                        compoundingFrequency = compFreq,
-                        repaymentFrequency = repayFreq
-                    ))
-                } else {
-                    viewModel.addDebtProfessional(name, amt, type, desc, accId, isBank, interest, intType, compFreq, repayFreq)
-                }
-                showAddSheet = false
-                editingDebt = null
-            }
-        )
-    }
 }
 
 fun calculateCurrentDebtTotal(debt: Debt): Double {
-    if (debt.interestRate <= 0) return debt.amount
-
-    val startDate = debt.date.toLongOrNull() ?: System.currentTimeMillis()
-    val days = TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - startDate).coerceAtLeast(0)
-    val years = days.toDouble() / 365.0
-
-    return if (debt.interestType == "simple") {
-        debt.amount * (1 + (debt.interestRate / 100.0) * years)
-    } else {
-        val n = when (debt.compoundingFrequency) {
-            "monthly" -> 12.0
-            "quarterly" -> 4.0
-            "annually" -> 1.0
-            else -> 12.0
-        }
-        debt.amount * (1 + (debt.interestRate / 100.0) / n).pow(n * years)
-    }
+    return debt.amount // Interest fields removed
 }
 
 @Composable
@@ -355,11 +302,6 @@ fun DebtCard(
                         Text("Due: ${formatDate(debt.dueDate)}", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
                         Spacer(modifier = Modifier.width(16.dp))
                     }
-                    if (debt.interestRate > 0) {
-                        Icon(Icons.Default.TrendingUp, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color.Gray)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("${debt.interestRate}% Int.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
-                    }
                 }
             }
 
@@ -369,15 +311,29 @@ fun DebtCard(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (debt.type == "lent") {
                     Button(
-                        onClick = { showWhatsAppReminder = true },
+                        onClick = { 
+                            if (debt.phoneNumber.isNotEmpty()) {
+                                val phone = debt.phoneNumber.replace("+", "").replace(" ", "")
+                                val startDate = formatDate(debt.date)
+                                val reminderMessage = "Hey ${debt.personName}! 👋 Just a friendly reminder about the $currencySymbol${debt.amount} I lent you on $startDate. No rush! 😊\n— Sent via Vault"
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$phone?text=${Uri.encode(reminderMessage)}"))
+                                context.startActivity(intent)
+                            } else {
+                                showWhatsAppReminder = true 
+                            }
+                        },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = if(isDarkMode) Color.DarkGray else Color(0xFFEEEEEE), contentColor = if(isDarkMode) Color.White else Color.Black),
+                        colors = if (debt.phoneNumber.isNotEmpty()) {
+                            ButtonDefaults.buttonColors(containerColor = accentColor.copy(alpha = 0.1f), contentColor = accentColor)
+                        } else {
+                            ButtonDefaults.buttonColors(containerColor = if(isDarkMode) Color.DarkGray else Color(0xFFEEEEEE), contentColor = if(isDarkMode) Color.White else Color.Black)
+                        },
                         contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
                         Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Remind", fontSize = 12.sp)
+                        Text("Remind", fontSize = 12.sp, fontWeight = if (debt.phoneNumber.isNotEmpty()) FontWeight.Bold else FontWeight.Normal)
                     }
                 }
 
@@ -494,160 +450,5 @@ fun formatDate(millisStr: String): String {
         sdf.format(Date(millisStr.toLong()))
     } catch (e: Exception) {
         ""
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AddDebtSheet(
-    editingDebt: Debt? = null,
-    accounts: List<Account>,
-    currencySymbol: String,
-    isDarkMode: Boolean,
-    accentColor: Color,
-    onDismiss: () -> Unit,
-    onSave: (String, Double, String, String, String, Boolean, Double, String, String, String) -> Unit
-) {
-    var name by remember { mutableStateOf(editingDebt?.personName ?: "") }
-    var amount by remember { mutableStateOf(editingDebt?.amount?.toString() ?: "") }
-    var type by remember { mutableStateOf(editingDebt?.type ?: "lent") }
-    var description by remember { mutableStateOf(editingDebt?.description ?: "") }
-    var isBank by remember { mutableStateOf(editingDebt?.isBank ?: false) }
-    var interestRate by remember { mutableStateOf(editingDebt?.interestRate?.toString() ?: "") }
-    var interestType by remember { mutableStateOf(editingDebt?.interestType ?: "simple") }
-    var compoundingFreq by remember { mutableStateOf(editingDebt?.compoundingFrequency ?: "monthly") }
-    var repaymentFreq by remember { mutableStateOf(editingDebt?.repaymentFrequency ?: "none") }
-    var selectedAccountId by remember { mutableStateOf(editingDebt?.accountId ?: accounts.firstOrNull()?.id ?: "") }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-        ) {
-            Text(if (editingDebt != null) "Edit Debt Entry" else "New Debt Entry", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Debt Type Toggle
-            Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (isDarkMode) Color.Black else Color(0xFFEEEEEE)).padding(4.dp)) {
-                listOf("lent" to "I Lent", "borrowed" to "I Borrowed").forEach { (id, label) ->
-                    Box(
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
-                            .background(if (type == id) (if (id == "lent") Color(0xFFC6FF00) else Color.Red).copy(alpha = 0.2f) else Color.Transparent)
-                            .clickable { type = id }.padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(label, color = if (type == id) (if (id == "lent") Color(0xFFC6FF00) else Color.Red) else Color.Gray, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            if (type == "borrowed") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = isBank, onCheckedChange = { isBank = it }, colors = CheckboxDefaults.colors(checkedColor = accentColor))
-                    Text("Is this from a Bank?", style = MaterialTheme.typography.bodyMedium)
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-            } else {
-                SideEffect { isBank = false }
-            }
-
-            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(if (isBank) "Bank Name" else "Person Name") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it },
-                    label = { Text("Principal") },
-                    modifier = Modifier.weight(1.5f),
-                    shape = RoundedCornerShape(12.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-                OutlinedTextField(
-                    value = interestRate,
-                    onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) interestRate = it },
-                    label = { Text("Rate (% p.a.)") },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Interest Type Toggle
-            Text("INTEREST CALCULATION", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("simple", "compound").forEach { itType ->
-                    FilterChip(
-                        selected = interestType == itType,
-                        onClick = { interestType = itType },
-                        label = { Text(itType.uppercase()) },
-                        modifier = Modifier.weight(1f),
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = accentColor.copy(alpha = 0.2f), selectedLabelColor = accentColor)
-                    )
-                }
-            }
-
-            if (interestType == "compound") {
-                Spacer(modifier = Modifier.height(16.dp))
-                Text("COMPOUNDING FREQUENCY", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf("monthly", "quarterly", "annually").forEach { freq ->
-                        FilterChip(
-                            selected = compoundingFreq == freq,
-                            onClick = { compoundingFreq = freq },
-                            label = { Text(freq.take(1).uppercase() + freq.substring(1), fontSize = 10.sp) },
-                            modifier = Modifier.weight(1f),
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = accentColor.copy(alpha = 0.2f), selectedLabelColor = accentColor)
-                        )
-                    }
-                }
-            }
-
-            if (repaymentFreq != "none") {
-                 // Not showing anything special for freq for now.
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            Text("REPAYMENT FREQUENCY", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("none", "weekly", "monthly", "quarterly").forEach { freq ->
-                    FilterChip(
-                        selected = repaymentFreq == freq,
-                        onClick = { repaymentFreq = freq },
-                        label = { Text(freq.take(1).uppercase() + freq.substring(1), fontSize = 10.sp) },
-                        modifier = Modifier.weight(1f),
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = accentColor.copy(alpha = 0.2f), selectedLabelColor = accentColor)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Description") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
-
-            Spacer(modifier = Modifier.height(32.dp))
-            Button(
-                onClick = {
-                    if (name.isNotEmpty() && amount.isNotEmpty()) {
-                        onSave(name, amount.toDoubleOrNull() ?: 0.0, type, description, selectedAccountId, isBank, interestRate.toDoubleOrNull() ?: 0.0, interestType, compoundingFreq, repaymentFreq)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black)
-            ) { Text(if (editingDebt != null) "Update Entry" else "Save Professional Entry", fontWeight = FontWeight.Bold) }
-        }
     }
 }
