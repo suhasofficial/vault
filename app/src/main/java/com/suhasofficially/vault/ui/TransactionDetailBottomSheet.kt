@@ -90,23 +90,6 @@ fun TransactionDetailBottomSheet(
         )
     }
 
-    // Determine icon based on category or linked planning feature
-    val iconId = when {
-        transaction.loanId != null -> "bank"
-        transaction.linkedGoalId != null -> "target"
-        transaction.debtId != null -> "handshake"
-        category != null -> category.icon
-        else -> "miscellaneous"
-    }
-
-    val iconColor = when {
-        transaction.loanId != null -> "#2196F3"
-        transaction.linkedGoalId != null -> "#C6FF00"
-        transaction.debtId != null -> "#FF9800"
-        category != null -> category.color
-        else -> null
-    }
-
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -126,8 +109,7 @@ fun TransactionDetailBottomSheet(
             ) {
                 // ICON SECTION
                 CategoryIcon(
-                    iconId = iconId,
-                    categoryColor = iconColor,
+                    iconId = category?.icon ?: "miscellaneous",
                     size = 80.dp,
                     backgroundColors = Color(0xFF1A1A1A)
                 )

@@ -238,11 +238,11 @@ fun DebtScreen(
 
 fun calculateCurrentDebtTotal(debt: Debt): Double {
     if (debt.interestRate <= 0) return debt.amount
-    
+
     val startDate = debt.date.toLongOrNull() ?: System.currentTimeMillis()
     val days = TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - startDate).coerceAtLeast(0)
     val years = days.toDouble() / 365.0
-    
+
     return if (debt.interestType == "simple") {
         debt.amount * (1 + (debt.interestRate / 100.0) * years)
     } else {
@@ -302,8 +302,8 @@ fun DebtCard(
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        debt.personName, 
-                        fontWeight = FontWeight.Bold, 
+                        debt.personName,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         color = if (isDarkMode) Color.White else Color.Black,
                         modifier = Modifier.weight(1f)
@@ -520,7 +520,7 @@ fun AddDebtSheet(
     var selectedAccountId by remember { mutableStateOf(editingDebt?.accountId ?: accounts.firstOrNull()?.id ?: "") }
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss, 
+        onDismissRequest = onDismiss,
         containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
@@ -561,28 +561,28 @@ fun AddDebtSheet(
 
             OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(if (isBank) "Bank Name" else "Person Name") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
             Spacer(modifier = Modifier.height(12.dp))
-            
+
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
-                    value = amount, 
-                    onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it }, 
-                    label = { Text("Principal") }, 
-                    modifier = Modifier.weight(1.5f), 
+                    value = amount,
+                    onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it },
+                    label = { Text("Principal") },
+                    modifier = Modifier.weight(1.5f),
                     shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
                 OutlinedTextField(
-                    value = interestRate, 
-                    onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) interestRate = it }, 
-                    label = { Text("Rate (% p.a.)") }, 
-                    modifier = Modifier.weight(1f), 
+                    value = interestRate,
+                    onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) interestRate = it },
+                    label = { Text("Rate (% p.a.)") },
+                    modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
             }
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             // Interest Type Toggle
             Text("INTEREST CALCULATION", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
             Spacer(modifier = Modifier.height(8.dp))
