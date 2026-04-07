@@ -66,7 +66,10 @@ enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION
 @Composable
 fun HomeScreen(
     viewModel: MainViewModel,
-    onNavigateToStats: () -> Unit = {}
+    onNavigateToStats: () -> Unit = {},
+    externalSettingsScreen: SettingsScreenType = SettingsScreenType.NONE,
+    onSettingsScreenChange: (SettingsScreenType) -> Unit = {},
+    onAccountIdToEditChange: (String?) -> Unit = {}
 ) {
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
@@ -81,9 +84,6 @@ fun HomeScreen(
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
 
-    var currentSettingsScreen by remember { mutableStateOf(SettingsScreenType.NONE) }
-    var accountIdToEdit by remember { mutableStateOf<String?>(null) }
-    
     var showTxDialog by remember { mutableStateOf(false) }
     var txTypeForDialog by remember { mutableStateOf("expense") }
     
@@ -91,24 +91,7 @@ fun HomeScreen(
     var showEditTxSheet by remember { mutableStateOf(false) }
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
 
-    val context = LocalContext.current
     val totalBalance = accounts.sumOf { it.balance }
-
-    BackHandler(enabled = currentSettingsScreen != SettingsScreenType.NONE) {
-        currentSettingsScreen = when (currentSettingsScreen) {
-            SettingsScreenType.SETTINGS -> SettingsScreenType.MANAGE_ACCOUNTS
-            SettingsScreenType.PROFILE_EDIT -> SettingsScreenType.MANAGE_ACCOUNTS
-            SettingsScreenType.PERSONALISATION -> SettingsScreenType.SETTINGS
-            SettingsScreenType.BACKUP -> SettingsScreenType.SETTINGS
-            SettingsScreenType.BACKUP_HISTORY -> SettingsScreenType.BACKUP
-            SettingsScreenType.CURRENCY -> SettingsScreenType.SETTINGS
-            SettingsScreenType.CATEGORIES -> SettingsScreenType.MANAGE_ACCOUNTS
-            SettingsScreenType.MANAGE_ACCOUNTS -> SettingsScreenType.NONE
-            SettingsScreenType.ADD_ACCOUNT -> SettingsScreenType.NONE
-            SettingsScreenType.EDIT_ACCOUNT -> SettingsScreenType.NONE
-            else -> SettingsScreenType.NONE
-        }
-    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -123,7 +106,7 @@ fun HomeScreen(
                         )
                     },
                     actions = {
-                        IconButton(onClick = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS }) {
+                        IconButton(onClick = { onSettingsScreenChange(SettingsScreenType.MANAGE_ACCOUNTS) }) {
                             Box(
                                 modifier = Modifier.size(32.dp).clip(CircleShape),
                                 contentAlignment = Alignment.Center
@@ -173,6 +156,7 @@ fun HomeScreen(
                     .padding(paddingValues)
                     .padding(horizontal = 16.dp)
             ) {
+                // Net Worth Section
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
@@ -193,7 +177,7 @@ fun HomeScreen(
                                 modifier = Modifier.padding(top = 8.dp)
                             )
                             Text(
-                                text = formatCurrency(totalBalance, isVisible = isBalanceVisible).toString(),
+                                text = formatCurrency(totalBalance, currencySymbol = currencySymbol, isVisible = isBalanceVisible).toString(),
                                 style = MaterialTheme.typography.headlineLarge,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -221,6 +205,7 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
+                // Accounts Horizontal Scroll
                 item {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -228,7 +213,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         item {
-                            AddAccountCard { currentSettingsScreen = SettingsScreenType.ADD_ACCOUNT }
+                            AddAccountCard { onSettingsScreenChange(SettingsScreenType.ADD_ACCOUNT) }
                         }
                         items(accounts) { account ->
                             AccountCard(
@@ -237,14 +222,15 @@ fun HomeScreen(
                                 isBalanceVisible = isBalanceVisible,
                                 isDarkMode = isDarkMode,
                                 onClick = { 
-                                    accountIdToEdit = account.id
-                                    currentSettingsScreen = SettingsScreenType.EDIT_ACCOUNT
+                                    onAccountIdToEditChange(account.id)
+                                    onSettingsScreenChange(SettingsScreenType.EDIT_ACCOUNT)
                                 }
                             )
                         }
                     }
                 }
 
+                // Quick Actions Grid
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -281,11 +267,13 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
+                // Spending Overview
                 item {
                     SpendingOverviewCard(transactions, currencySymbol, isBalanceVisible, isDarkMode, onClick = onNavigateToStats)
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
+                // Recent Transactions
                 item {
                     Text(
                         "RECENT TRANSACTIONS",
@@ -326,88 +314,6 @@ fun HomeScreen(
 
                 item {
                     Spacer(modifier = Modifier.height(100.dp))
-                }
-            }
-        }
-
-        if (currentSettingsScreen != SettingsScreenType.NONE) {
-            Surface(
-                modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.background
-            ) {
-                when (currentSettingsScreen) {
-                    SettingsScreenType.MANAGE_ACCOUNTS -> ManageProfileScreen(
-                        userName = userName,
-                        userPhoto = userPhoto,
-                        accentColor = accentColor,
-                        onBack = { currentSettingsScreen = SettingsScreenType.NONE },
-                        onSettingsClick = { currentSettingsScreen = SettingsScreenType.SETTINGS },
-                        onProfileEditClick = { currentSettingsScreen = SettingsScreenType.PROFILE_EDIT },
-                        onCategoriesClick = { currentSettingsScreen = SettingsScreenType.CATEGORIES }
-                    )
-                    SettingsScreenType.SETTINGS -> SettingsDetailsScreen(
-                        viewModel = viewModel,
-                        onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS },
-                        accentColor = accentColor,
-                        onPersonalisationClick = { currentSettingsScreen = SettingsScreenType.PERSONALISATION },
-                        onBackupClick = { currentSettingsScreen = SettingsScreenType.BACKUP },
-                        onCurrencyClick = { currentSettingsScreen = SettingsScreenType.CURRENCY },
-                        onFeedbackClick = {
-                            val intent = Intent(Intent.ACTION_SENDTO).apply {
-                                data = "mailto:suhaskuthnikar0p@gmail.com".toUri()
-                                putExtra(Intent.EXTRA_SUBJECT, "Vault Feedback")
-                            }
-                            context.startActivity(intent)
-                        }
-                    )
-                    SettingsScreenType.PROFILE_EDIT -> ProfileEditScreen(
-                        userName = userName,
-                        userPhoto = userPhoto,
-                        accentColor = accentColor,
-                        onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS },
-                        onSave = { name, photo ->
-                            viewModel.updateProfile(name, photo)
-                            currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS
-                        }
-                    )
-                    SettingsScreenType.PERSONALISATION -> PersonalisationScreen(
-                        viewModel = viewModel,
-                        onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS }
-                    )
-                    SettingsScreenType.BACKUP -> DataBackupScreen(
-                        viewModel = viewModel,
-                        onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS },
-                        onNavigateToHistory = { currentSettingsScreen = SettingsScreenType.BACKUP_HISTORY }
-                    )
-                    SettingsScreenType.BACKUP_HISTORY -> BackupHistoryScreen(
-                        viewModel = viewModel,
-                        onBack = { currentSettingsScreen = SettingsScreenType.BACKUP }
-                    )
-                    SettingsScreenType.CURRENCY -> CurrencyPickerScreen(
-                        viewModel = viewModel,
-                        onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS }
-                    )
-                    SettingsScreenType.CATEGORIES -> CategoriesManagementScreen(
-                        viewModel = viewModel,
-                        onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS }
-                    )
-                    SettingsScreenType.ADD_ACCOUNT -> AddAccountScreen(
-                        viewModel = viewModel,
-                        onBack = { currentSettingsScreen = SettingsScreenType.NONE }
-                    )
-                    SettingsScreenType.EDIT_ACCOUNT -> {
-                        accountIdToEdit?.let { id ->
-                            EditAccountScreen(
-                                accountId = id,
-                                viewModel = viewModel,
-                                onBack = {
-                                    currentSettingsScreen = SettingsScreenType.NONE
-                                    accountIdToEdit = null
-                                }
-                            )
-                        }
-                    }
-                    else -> {}
                 }
             }
         }
@@ -568,6 +474,7 @@ fun ManageProfileScreen(
                 Spacer(modifier = Modifier.height(48.dp))
             }
 
+            // Developer Details Section
             DeveloperInfo(accentColor)
         }
     }
@@ -752,6 +659,7 @@ fun SettingsDetailsScreen(
         ) {
             SettingsDetailItem(Icons.Default.Palette, "Personalisation", "Manage themes and accent colors", onClick = onPersonalisationClick)
 
+            // App Lock Switch in Settings
             Card(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 shape = RoundedCornerShape(20.dp),
@@ -797,6 +705,7 @@ fun SettingsDetailsScreen(
 
             Spacer(modifier = Modifier.height(48.dp))
 
+            // Developer Details Section
             DeveloperInfo(accentColor)
         }
     }
@@ -958,7 +867,7 @@ fun CategoriesManagementScreen(
 
     var categoryToEdit by remember { mutableStateOf<Category?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
-    var selectedTab by remember { mutableStateOf("All") }
+    var selectedTab by remember { mutableStateOf("Income") }
 
     val filteredCategories = remember(categories, selectedTab) {
         when (selectedTab) {
@@ -981,6 +890,7 @@ fun CategoriesManagementScreen(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                 )
 
+                // Filter Tabs
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -989,7 +899,7 @@ fun CategoriesManagementScreen(
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    val tabs = listOf("All", "Income", "Expense")
+                    val tabs = listOf("Income", "Expense")
                     tabs.forEach { tab ->
                         val isSelected = selectedTab == tab
                         val activeColor = when (tab) {
@@ -1159,6 +1069,7 @@ fun AccountCard(
         tintColor = accountColor
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
+            // Account Icon
             AccountIcon(
                 iconId = account.icon,
                 size = 32.dp,
@@ -1167,6 +1078,7 @@ fun AccountCard(
                 modifier = Modifier.align(Alignment.TopStart)
             )
 
+            // Status dot
             Box(
                 modifier = Modifier
                     .size(8.dp)
@@ -1314,6 +1226,7 @@ fun SpendingOverviewCard(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            // Line Chart
             TransactionLineChart(transactions, isDarkMode, currencySymbol, selectedTimeFrame)
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -1329,7 +1242,7 @@ fun SpendingOverviewCard(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                     Text(
-                        formatCurrency(totalExpense, currencySymbol, isVisible = isBalanceVisible),
+                        formatCurrency(totalExpense, currencySymbol = currencySymbol, isVisible = isBalanceVisible),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = RedBalance
@@ -1343,7 +1256,7 @@ fun SpendingOverviewCard(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                     Text(
-                        formatCurrency(totalIncome, currencySymbol, isVisible = isBalanceVisible),
+                        formatCurrency(totalIncome, currencySymbol = currencySymbol, isVisible = isBalanceVisible),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = LimeGreen
@@ -1376,6 +1289,7 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
             }
         }
         "M" -> {
+            // Group by Week numbers for the month (last 4 weeks)
             for (i in 0..3) {
                 labels.add("Week ${i + 1}")
 
