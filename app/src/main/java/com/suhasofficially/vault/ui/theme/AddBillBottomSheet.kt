@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,7 +40,7 @@ fun AddBillBottomSheet(
     val categories by viewModel.categories.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColor = Color(0xFFC6FF00)
+    val accentColor by viewModel.accentColor.collectAsState()
 
     var name by remember { mutableStateOf(bill?.name ?: "") }
     var amount by remember { mutableStateOf(bill?.amount?.toString() ?: "") }
@@ -170,33 +171,44 @@ fun AddBillBottomSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        val options = listOf(
-                            "Day of" to 0,
-                            "1 day before" to 1,
-                            "3 days before" to 3,
-                            "7 days before" to 7
+                        // "Day of" option (Always present and selected)
+                        FilterChip(
+                            selected = true,
+                            onClick = { },
+                            label = { Text("Day of") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = accentColor,
+                                selectedLabelColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+                            )
                         )
-                        
-                        options.forEach { (label, days) ->
+
+                        val options = listOf(1, 3, 5)
+                        options.forEach { days ->
                             FilterChip(
                                 selected = reminderDaysBefore == days,
-                                onClick = { reminderDaysBefore = days },
-                                label = { Text(label) },
+                                onClick = { 
+                                    reminderDaysBefore = if (reminderDaysBefore == days) 0 else days 
+                                },
+                                label = { Text("$days day${if (days > 1) "s" else ""} before") },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = accentColor,
-                                    selectedLabelColor = Color.Black
+                                    selectedLabelColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
+                                    containerColor = textColor.copy(alpha = 0.05f),
+                                    labelColor = textColor.copy(alpha = 0.6f)
                                 )
                             )
                         }
-                        
-                        val isCustom = reminderDaysBefore !in listOf(0, 1, 3, 7)
+
+                        val isCustom = reminderDaysBefore != 0 && reminderDaysBefore !in options
                         FilterChip(
                             selected = isCustom,
                             onClick = { showCustomReminderDialog = true },
                             label = { Text(if (isCustom) "$reminderDaysBefore days before" else "Custom") },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = accentColor,
-                                selectedLabelColor = Color.Black
+                                selectedLabelColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
+                                containerColor = textColor.copy(alpha = 0.05f),
+                                labelColor = textColor.copy(alpha = 0.6f)
                             )
                         )
                     }
@@ -245,7 +257,7 @@ fun AddBillBottomSheet(
                                 .weight(1f)
                                 .height(56.dp),
                             shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black)
+                            colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White)
                         ) {
                             Icon(Icons.Default.Save, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
@@ -268,36 +280,50 @@ fun AddBillBottomSheet(
     }
 
     if (showCustomReminderDialog) {
-        var customDays by remember { mutableStateOf(reminderDaysBefore.toString()) }
-        AlertDialog(
-            onDismissRequest = { showCustomReminderDialog = false },
-            title = { Text("Custom Reminder") },
-            text = {
-                Column {
-                    Text("How many days before the due date should we notify you?")
+        Dialog(onDismissRequest = { showCustomReminderDialog = false }) {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                shape = RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Text("Custom reminder", style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(16.dp))
+                    
+                    var customInput by remember { mutableStateOf(if (reminderDaysBefore != 0 && reminderDaysBefore !in listOf(1, 3, 5)) reminderDaysBefore.toString() else "") }
+                    
                     OutlinedTextField(
-                        value = customDays,
-                        onValueChange = { if (it.all { char -> char.isDigit() }) customDays = it },
-                        label = { Text("Days Before") },
+                        value = customInput,
+                        onValueChange = { if (it.all { char -> char.isDigit() }) customInput = it },
+                        label = { Text("Days before") },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = accentColor,
+                            focusedLabelColor = accentColor,
+                            unfocusedTextColor = textColor,
+                            focusedTextColor = textColor
+                        )
                     )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    reminderDaysBefore = customDays.toIntOrNull() ?: 0
-                    showCustomReminderDialog = false
-                }) {
-                    Text("OK", color = accentColor)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCustomReminderDialog = false }) {
-                    Text("Cancel")
+                    
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = { showCustomReminderDialog = false }) {
+                            Text("Cancel", color = accentColor)
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        TextButton(onClick = {
+                            reminderDaysBefore = customInput.toIntOrNull() ?: 0
+                            showCustomReminderDialog = false
+                        }) {
+                            Text("OK", color = accentColor, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
-        )
+        }
     }
 }

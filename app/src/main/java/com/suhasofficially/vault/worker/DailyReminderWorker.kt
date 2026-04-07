@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.suhasofficially.vault.MainActivity
+import com.suhasofficially.vault.R
 
 class DailyReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -41,7 +42,7 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         val pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
         val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification_small)
             .setContentTitle("Daily Review")
             .setContentText("Don't forget to record your transactions for today!")
             .setAutoCancel(true)

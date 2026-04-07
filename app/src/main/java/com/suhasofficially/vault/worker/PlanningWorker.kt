@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.suhasofficially.vault.MainActivity
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.VaultApplication
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.receiver.BillActionReceiver
@@ -40,17 +41,19 @@ class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
         // 1. Check Bills for notifications
         val bills = database.billDao().getAllBills().first()
-        val currencySymbol = "₹" // This should ideally be fetched from prefs, but hardcoding for now as it's common in this app
+        val currencySymbol = "₹"
         
         for (bill in bills.filter { it.isActive && !it.isPaid }) {
             val daysLeft = bill.dayOfMonth - currentDay
             
-            if (daysLeft == bill.reminderDaysBefore) {
-                val notificationId = 100 + bill.id.hashCode()
+            // Notification logic: Always notify on "Day of" (daysLeft == 0)
+            // Plus notify on the custom offset if one is set (daysLeft == bill.reminderDaysBefore)
+            if (daysLeft == 0 || (bill.reminderDaysBefore > 0 && daysLeft == bill.reminderDaysBefore)) {
+                val notificationId = 100 + bill.id.hashCode() + daysLeft // Unique ID per day/bill
                 
-                val title = "Bill due: ${bill.name}"
+                val title = if (daysLeft == 0) "Bill due today: ${bill.name}" else "Upcoming bill: ${bill.name}"
                 val dateStr = SimpleDateFormat("MMM dd", Locale.getDefault()).format(Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, bill.dayOfMonth) }.time)
-                val content = "${currencySymbol}${String.format("%.2f", bill.amount)} due on $dateStr"
+                val content = "${currencySymbol}${String.format(Locale.getDefault(), "%.2f", bill.amount)} due on $dateStr"
                 
                 showBillNotification(notificationId, bill.id, title, content)
             }
@@ -139,7 +142,7 @@ class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
 
         val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification_small)
             .setContentTitle(title)
             .setContentText(message)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -162,7 +165,7 @@ class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
 
         val notification = NotificationCompat.Builder(applicationContext, channelId)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification_small)
             .setContentTitle(title)
             .setContentText(message)
             .setAutoCancel(true)
