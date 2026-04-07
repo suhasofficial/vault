@@ -47,6 +47,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val debts = db.debtDao().getAllDebts()
     val loans = db.loanDao().getAll()
 
+    val upcomingBills = db.billDao().getActiveBillsSorted()
+    val upcomingRecurring = db.recurringTransactionDao().getActiveRecurringSorted()
+
     // 👤 USER PROFILE
     private val _userName = MutableStateFlow(prefs.getString("user_name", "User") ?: "User")
     val userName = _userName.asStateFlow()

@@ -38,6 +38,7 @@ fun MainScreen(viewModel: MainViewModel) {
     
     // Navigation state for inner screens
     var showBudgetInternal by remember { mutableStateOf(false) }
+    var planningFeature by remember { mutableStateOf(PlanningFeature.MAIN) }
     
     val context = LocalContext.current
 
@@ -94,7 +95,12 @@ fun MainScreen(viewModel: MainViewModel) {
                                 selected = selectedTab == index,
                                 onClick = { 
                                     selectedTab = index 
-                                    if (index != 3) showBudgetInternal = false
+                                    if (index != 3) {
+                                        showBudgetInternal = false
+                                        planningFeature = PlanningFeature.MAIN
+                                    } else {
+                                        planningFeature = PlanningFeature.MAIN
+                                    }
                                 },
                                 label = { Text(label, style = MaterialTheme.typography.labelSmall) },
                                 icon = { Icon(icon, contentDescription = label) },
@@ -125,10 +131,12 @@ fun MainScreen(viewModel: MainViewModel) {
                     onNavigateToBills = {
                         selectedTab = 3
                         showBudgetInternal = false
+                        planningFeature = PlanningFeature.BILLS
                     },
                     onNavigateToRecurring = {
                         selectedTab = 3
                         showBudgetInternal = false
+                        planningFeature = PlanningFeature.RECURRING
                     },
                     externalSettingsScreen = currentSettingsScreen,
                     onSettingsScreenChange = { currentSettingsScreen = it },
@@ -145,7 +153,8 @@ fun MainScreen(viewModel: MainViewModel) {
                     } else {
                         PlanningScreen(
                             viewModel = viewModel,
-                            onNavigateToBudget = { showBudgetInternal = true }
+                            onNavigateToBudget = { showBudgetInternal = true },
+                            initialFeature = planningFeature
                         )
                     }
                 }

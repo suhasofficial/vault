@@ -35,14 +35,14 @@ enum class PlanningFeature { MAIN, BILLS, RECURRING, GOALS, DEBT, DEBT_DETAIL, L
 fun PlanningScreen(
     viewModel: MainViewModel,
     onNavigateToBudget: () -> Unit = {},
-    resetFeature: (() -> Unit)? = null
+    initialFeature: PlanningFeature = PlanningFeature.MAIN
 ) {
-    var currentFeature by remember { mutableStateOf(PlanningFeature.MAIN) }
+    var currentFeature by remember { mutableStateOf(initialFeature) }
     var selectedDebtId by remember { mutableStateOf<String?>(null) }
     var selectedLoanForDetail by remember { mutableStateOf<Loan?>(null) }
     
-    LaunchedEffect(resetFeature) {
-        currentFeature = PlanningFeature.MAIN
+    LaunchedEffect(initialFeature) {
+        currentFeature = initialFeature
     }
 
     val isDarkMode by viewModel.isDarkMode.collectAsState()

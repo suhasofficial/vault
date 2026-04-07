@@ -77,6 +77,9 @@ fun HomeScreen(
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
     val categories by viewModel.categories.collectAsState(initial = emptyList())
+    val budgets by viewModel.budgets.collectAsState(initial = emptyList())
+    val upcomingBills by viewModel.upcomingBills.collectAsState(initial = emptyList())
+    val upcomingRecurring by viewModel.upcomingRecurring.collectAsState(initial = emptyList())
     val debts by viewModel.debts.collectAsState(initial = emptyList())
     val loans by viewModel.loans.collectAsState(initial = emptyList())
     val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
@@ -276,46 +279,39 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
-                // Recent Transactions
+                // New Sections: Bills, Recurring, Budget
                 item {
-                    Text(
-                        "RECENT TRANSACTIONS",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = accentColor
+                    UpcomingBillsSection(
+                        bills = upcomingBills,
+                        currencySymbol = currencySymbol,
+                        isDarkMode = isDarkMode,
+                        accentColor = accentColor,
+                        onSeeAllClick = onNavigateToBills,
+                        onBillClick = { /* Can add direct bill action here if needed */ }
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-
-                val sortedTransactions = transactions.sortedByDescending { it.date.toLongOrNull() ?: 0L }.take(10)
-                val groupedTransactions = groupTransactionsByDate(sortedTransactions)
-
-                groupedTransactions.forEach { (dateHeader, transactionsInGroup) ->
-                    item {
-                        DateHeader(dateHeader, LimeGreen)
-                    }
-                    items(transactionsInGroup) { transaction ->
-                        val category = categories.find { it.name == transaction.category }
-                        val account = accounts.find { it.id == transaction.accountId }
-                        val debt = debts.find { it.id == transaction.debtId }
-                        val loan = loans.find { it.id == transaction.loanId }
-                        val goal = savingsGoals.find { it.id == transaction.linkedGoalId }
-                        
-                        TransactionListItem(
-                            transaction = transaction,
-                            category = category,
-                            account = account,
-                            currencySymbol = currencySymbol,
-                            isDarkMode = isDarkMode,
-                            isVisible = isBalanceVisible,
-                            debt = debt,
-                            loan = loan,
-                            goal = goal,
-                            onClick = { selectedTransaction = transaction }
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
 
                 item {
+                    UpcomingRecurringSection(
+                        recurring = upcomingRecurring,
+                        currencySymbol = currencySymbol,
+                        isDarkMode = isDarkMode,
+                        accentColor = accentColor,
+                        onSeeAllClick = onNavigateToRecurring
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+
+                item {
+                    BudgetStatusCard(
+                        budgets = budgets,
+                        transactions = transactions,
+                        currencySymbol = currencySymbol,
+                        isDarkMode = isDarkMode,
+                        accentColor = accentColor,
+                        onSeeAllClick = onNavigateToBudget
+                    )
                     Spacer(modifier = Modifier.height(100.dp))
                 }
             }
