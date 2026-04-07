@@ -67,6 +67,9 @@ enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION
 fun HomeScreen(
     viewModel: MainViewModel,
     onNavigateToStats: () -> Unit = {},
+    onNavigateToBudget: () -> Unit = {},
+    onNavigateToBills: () -> Unit = {},
+    onNavigateToRecurring: () -> Unit = {},
     externalSettingsScreen: SettingsScreenType = SettingsScreenType.NONE,
     onSettingsScreenChange: (SettingsScreenType) -> Unit = {},
     onAccountIdToEditChange: (String?) -> Unit = {}

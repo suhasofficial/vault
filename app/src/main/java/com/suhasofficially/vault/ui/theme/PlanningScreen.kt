@@ -32,7 +32,11 @@ enum class PlanningFeature { MAIN, BILLS, RECURRING, GOALS, DEBT, DEBT_DETAIL, L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null) {
+fun PlanningScreen(
+    viewModel: MainViewModel,
+    onNavigateToBudget: () -> Unit = {},
+    resetFeature: (() -> Unit)? = null
+) {
     var currentFeature by remember { mutableStateOf(PlanningFeature.MAIN) }
     var selectedDebtId by remember { mutableStateOf<String?>(null) }
     var selectedLoanForDetail by remember { mutableStateOf<Loan?>(null) }
@@ -113,6 +117,19 @@ fun PlanningScreen(viewModel: MainViewModel, resetFeature: (() -> Unit)? = null)
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(32.dp))
+                        }
+
+                        item {
+                            PlanningCard(
+                                icon = Icons.Default.PieChart,
+                                title = "Budgeting",
+                                subtitle = "Manage your monthly limits",
+                                badgeText = "Control spending",
+                                accentColor = currentAccent,
+                                isDarkMode = isDarkMode,
+                                onClick = onNavigateToBudget
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
                         }
 
                         item {
