@@ -9,6 +9,12 @@ interface RecurringTransactionDao {
     @Query("SELECT * FROM recurring_transactions")
     fun getAll(): Flow<List<RecurringTransaction>>
 
+    @Query("SELECT * FROM recurring_transactions WHERE isActive = 1")
+    fun getAllActive(): Flow<List<RecurringTransaction>>
+
+    @Query("SELECT * FROM recurring_transactions WHERE isActive = 1 ORDER BY dayOfMonth ASC")
+    fun getActiveRecurringSorted(): Flow<List<RecurringTransaction>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(rt: RecurringTransaction)
 
@@ -20,7 +26,4 @@ interface RecurringTransactionDao {
 
     @Query("SELECT * FROM recurring_transactions WHERE id = :id")
     suspend fun getById(id: String): RecurringTransaction?
-
-    @Query("SELECT * FROM recurring_transactions WHERE isActive = 1")
-    fun getAllActive(): Flow<List<RecurringTransaction>>
 }

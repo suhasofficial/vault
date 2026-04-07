@@ -9,6 +9,9 @@ interface BillDao {
     @Query("SELECT * FROM bills")
     fun getAllBills(): Flow<List<Bill>>
 
+    @Query("SELECT * FROM bills WHERE isActive = 1 ORDER BY dayOfMonth ASC")
+    fun getActiveBillsSorted(): Flow<List<Bill>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBill(bill: Bill)
 

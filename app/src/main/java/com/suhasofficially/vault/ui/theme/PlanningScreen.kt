@@ -48,6 +48,8 @@ fun PlanningScreen(
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
     
+    val budgets by viewModel.budgets.collectAsState(initial = emptyList())
+    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
     val bills by viewModel.bills.collectAsState(initial = emptyList())
     val recurring by viewModel.recurringTransactions.collectAsState(initial = emptyList())
     val goals by viewModel.savingsGoals.collectAsState(initial = emptyList())
@@ -58,6 +60,11 @@ fun PlanningScreen(
 
     val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
     val backgroundColor = if (isDarkMode) Color.Black else LightBg
+
+    val totalBudget = budgets.sumOf { it.limit }
+    val totalSpent = transactions.filter { it.type == "expense" }.sumOf { it.amount }
+    val budgetBadgeText = if (budgets.isEmpty()) "No budgets set" else "$currencySymbol${String.format(Locale.getDefault(), "%.0f", totalSpent)} used of $currencySymbol${String.format(Locale.getDefault(), "%.0f", totalBudget)}"
+    val budgetBadgeColor = if (totalSpent > totalBudget && budgets.isNotEmpty()) (if (isDarkMode) Color.Red else LightExpense) else currentAccent
 
     val upcomingBillsCount = bills.filter { it.isActive }.size
     val activeRecurringCount = recurring.filter { it.isActive }.size
@@ -121,11 +128,11 @@ fun PlanningScreen(
 
                         item {
                             PlanningCard(
-                                icon = Icons.Default.PieChart,
-                                title = "Budgeting",
-                                subtitle = "Manage your monthly limits",
-                                badgeText = "Control spending",
-                                accentColor = currentAccent,
+                                icon = Icons.Default.AccountBalanceWallet,
+                                title = "Budget",
+                                subtitle = "Track monthly spending",
+                                badgeText = budgetBadgeText,
+                                accentColor = budgetBadgeColor,
                                 isDarkMode = isDarkMode,
                                 onClick = onNavigateToBudget
                             )
