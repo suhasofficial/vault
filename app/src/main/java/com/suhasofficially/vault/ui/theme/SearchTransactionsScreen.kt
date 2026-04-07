@@ -158,10 +158,11 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                 CenterAlignedTopAppBar(
                     title = {
                         Text(
-                            "TRANSACTIONS (TXN)",
+                            "SEARCH TRANSACTIONS",
                             style = MaterialTheme.typography.labelSmall,
                             color = currentAccent,
-                            letterSpacing = 2.sp
+                            letterSpacing = 2.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(

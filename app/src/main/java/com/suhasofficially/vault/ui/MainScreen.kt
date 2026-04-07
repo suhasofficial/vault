@@ -83,19 +83,20 @@ fun MainScreen(viewModel: MainViewModel) {
                         containerColor = navBarColor,
                         tonalElevation = if (isDarkMode) 8.dp else 0.dp
                     ) {
-                        val tabs = listOf(
-                            "HOME" to Icons.Default.Home,
-                            "ACCOUNTS" to Icons.Default.AccountBalance,
-                            "TXN" to Icons.Default.ReceiptLong,
-                            "PLANNING" to Icons.Default.CalendarMonth
+                        val navItems = listOf(
+                            Triple("HOME", Icons.Default.Home, "home"),
+                            Triple("STATS", Icons.Default.BarChart, "stats"),
+                            Triple("SEARCH", Icons.Default.Search, "search"),
+                            Triple("ACCOUNTS", Icons.Default.AccountBalance, "accounts"),
+                            Triple("PLANNING", Icons.Default.CalendarMonth, "planning")
                         )
                         
-                        tabs.forEachIndexed { index, (label, icon) ->
+                        navItems.forEachIndexed { index, (label, icon, _) ->
                             NavigationBarItem(
                                 selected = selectedTab == index,
                                 onClick = { 
                                     selectedTab = index 
-                                    if (index != 3) {
+                                    if (index != 4) {
                                         showBudgetInternal = false
                                         planningFeature = PlanningFeature.MAIN
                                     } else {
@@ -125,16 +126,16 @@ fun MainScreen(viewModel: MainViewModel) {
                     viewModel = viewModel,
                     onNavigateToStats = { selectedTab = 1 },
                     onNavigateToBudget = {
-                        selectedTab = 3
+                        selectedTab = 4
                         showBudgetInternal = true
                     },
                     onNavigateToBills = {
-                        selectedTab = 3
+                        selectedTab = 4
                         showBudgetInternal = false
                         planningFeature = PlanningFeature.BILLS
                     },
                     onNavigateToRecurring = {
-                        selectedTab = 3
+                        selectedTab = 4
                         showBudgetInternal = false
                         planningFeature = PlanningFeature.RECURRING
                     },
@@ -144,7 +145,8 @@ fun MainScreen(viewModel: MainViewModel) {
                 )
                 1 -> StatsScreen(viewModel, onBack = { selectedTab = 0 })
                 2 -> SearchTransactionsScreen(viewModel)
-                3 -> {
+                3 -> AccountsScreen(viewModel = viewModel)
+                4 -> {
                     if (showBudgetInternal) {
                         BudgetScreen(
                             viewModel = viewModel,

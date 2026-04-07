@@ -67,6 +67,7 @@ fun StatsScreen(
     val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState(initial = "₹")
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState(initial = true)
+    val accentColor by viewModel.accentColor.collectAsState()
     
     var selectedType by remember { mutableStateOf("expense") }
     var selectedPeriod by remember { mutableStateOf("Month") } // Day, Week, Month, Year
@@ -75,6 +76,7 @@ fun StatsScreen(
 
     val textColor = MaterialTheme.colorScheme.onSurface
     val isDarkMode = isSystemInDarkTheme()
+    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
 
     val filteredTransactions = remember(transactions, selectedType, selectedPeriod, currentOffset) {
         val cal = Calendar.getInstance()
@@ -96,14 +98,18 @@ fun StatsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Statistics", style = MaterialTheme.typography.titleLarge, color = textColor) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
-                    }
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        "STATS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = currentAccent,
+                        letterSpacing = 2.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent),
+                windowInsets = WindowInsets(top = 0.dp)
             )
         },
         containerColor = if (isDarkMode) Color.Black else Color(0xFFF8F9FA)
