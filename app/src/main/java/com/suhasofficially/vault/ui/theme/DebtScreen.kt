@@ -117,7 +117,9 @@ fun DebtScreen(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
                                 Text("They Owe You", color = Color.Gray, style = MaterialTheme.typography.labelMedium)
-                                Text(formatCurrency(totalLent, currencySymbol), color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                                Text(formatCurrency(totalLent, currencySymbol), color = Color(
+                                    0xFFC6FF00
+                                ), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text("You Owe Them", color = Color.Gray, style = MaterialTheme.typography.labelMedium)
@@ -140,7 +142,9 @@ fun DebtScreen(
                                     color = Color.Gray
                                 )
                             }
-                            Text(formatCurrency(netAmount, currencySymbol), color = if (netAmount >= 0) Color(0xFF4CAF50) else Color.Red, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
+                            Text(formatCurrency(netAmount, currencySymbol), color = if (netAmount >= 0) Color(
+                                0xFFC6FF00
+                            ) else Color.Red, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
                         }
                     }
                 }
