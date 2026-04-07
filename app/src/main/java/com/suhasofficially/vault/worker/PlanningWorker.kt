@@ -11,6 +11,7 @@ import com.suhasofficially.vault.VaultApplication
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.data.model.RecurringTransaction
 import kotlinx.coroutines.flow.first
+import java.text.SimpleDateFormat
 import java.util.*
 
 class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -19,7 +20,10 @@ class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val database = (applicationContext as VaultApplication).database
         val calendar = Calendar.getInstance()
         val currentDay = calendar.get(Calendar.DAY_OF_MONTH)
-        val currentTimeMillis = System.currentTimeMillis().toString()
+        val currentMonth = calendar.get(Calendar.MONTH) + 1 // 1-12
+        val currentTimeMillis = System.currentTimeMillis()
+        val sdf = SimpleDateFormat("yyyyMMdd", Locale.getDefault())
+        val todayStr = sdf.format(Date(currentTimeMillis))
 
         // 0. Reset Bills on 1st of month
         if (currentDay == 1) {
@@ -45,6 +49,14 @@ class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWork
         // 2. Check Recurring Transactions
         val recurring = database.recurringTransactionDao().getAll().first()
         for (rt in recurring.filter { it.isActive }) {
+            // Prevent duplicates if already executed today
+            if (rt.lastExecuted.isNotEmpty()) {
+                try {
+                    val lastDateStr = sdf.format(Date(rt.lastExecuted.toLong()))
+                    if (lastDateStr == todayStr) continue
+                } catch (e: Exception) { e.printStackTrace() }
+            }
+
             var shouldExecute = false
             when (rt.frequency) {
                 "daily" -> shouldExecute = true
@@ -55,29 +67,32 @@ class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 "monthly" -> {
                     if (currentDay == rt.dayOfMonth) shouldExecute = true
                 }
+                "yearly" -> {
+                    if (currentDay == rt.dayOfMonth && currentMonth == rt.dayOfWeek) shouldExecute = true
+                }
             }
 
             if (shouldExecute) {
-                // Check if already executed today to prevent duplicates if worker runs twice
                 val tx = VaultTransaction(
                     id = UUID.randomUUID().toString(),
                     name = rt.name,
-                    description = "Automated Recurring Transaction",
+                    description = rt.note.ifEmpty { "Automated Recurring Transaction" },
                     amount = rt.amount,
                     type = rt.type,
                     category = rt.category,
                     accountId = rt.accountId,
-                    date = currentTimeMillis
+                    date = currentTimeMillis.toString()
                 )
-                database.transactionDao().insert(tx)
                 
                 val account = database.accountDao().getById(rt.accountId)
-                val newBalance = if (rt.type == "income") account.balance + rt.amount else account.balance - rt.amount
-                database.accountDao().update(account.copy(balance = newBalance))
-                
-                database.recurringTransactionDao().update(rt.copy(lastExecuted = currentTimeMillis))
-                
-                showNotification(200 + rt.id.hashCode(), "Auto Transaction Added", "${rt.name} added automatically ✓")
+                if (account != null) {
+                    database.transactionDao().insert(tx)
+                    val newBalance = if (rt.type == "income") account.balance + rt.amount else account.balance - rt.amount
+                    database.accountDao().update(account.copy(balance = newBalance))
+                    database.recurringTransactionDao().update(rt.copy(lastExecuted = currentTimeMillis.toString()))
+                    
+                    showNotification(200 + rt.id.hashCode(), "Auto Transaction Added", "${rt.name} added automatically ✓")
+                }
             }
         }
 

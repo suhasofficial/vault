@@ -225,8 +225,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addTransaction(name: String, description: String, amount: Double, type: String, category: String, accountId: String, date: String, linkedGoalId: String? = null, loanId: String? = null, debtId: String? = null) {
         viewModelScope.launch(Dispatchers.IO) {
-            val acc = db.accountDao().getById(accountId) ?: return@launch
-
             if (type == "transfer") {
                 val parts = accountId.split("->")
                 if (parts.size == 2) {
@@ -244,6 +242,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             } else {
+                val acc = db.accountDao().getById(accountId) ?: return@launch
                 val tx = VaultTransaction(id = UUID.randomUUID().toString(), name = name, description = description, amount = amount, type = type, category = category, accountId = accountId, date = date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId)
                 db.transactionDao().insert(tx)
                 val updatedBalance = if (type == "income") acc.balance + amount else acc.balance - amount
@@ -508,6 +507,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 db.debtDao().updateDebt(updatedDebt)
             }
         }
+    }
+
+    // 🤝 DEBT TRACKER TOTAL CALCULATION
+    fun calculateCurrentDebtTotal(debt: Debt): Double {
+        return debt.remainingAmount
     }
 
     // 🏦 LOANS

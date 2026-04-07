@@ -1,519 +1,386 @@
 package com.suhasofficially.vault.ui.theme
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import android.graphics.Typeface
+import android.view.ViewGroup
+import androidx.compose.animation.*
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.toColorInt
-import com.suhasofficially.vault.data.model.Account
-import com.suhasofficially.vault.data.model.Category as ModelCategory
-import com.suhasofficially.vault.data.model.VaultTransaction
+import com.github.mikephil.charting.animation.Easing
+import com.github.mikephil.charting.charts.BarChart
+import com.github.mikephil.charting.charts.LineChart
+import com.github.mikephil.charting.charts.PieChart
+import com.github.mikephil.charting.components.XAxis
+import com.github.mikephil.charting.data.*
+import com.github.mikephil.charting.formatter.ValueFormatter
+import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.ui.formatCurrency
-import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
-import com.suhasofficially.vault.ui.EditTransactionBottomSheet
-import com.suhasofficially.vault.ui.VaultDateUtils
+import com.suhasofficially.vault.ui.theme.RedBalance
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.text.SimpleDateFormat
 import java.util.*
 
 val CategoryPalette = listOf(
-    Color(0xFFC6FF00), Color(0xFFFF5252), Color(0xFF448AFF),
-    Color(0xFFFFD740), Color(0xFFE040FB), Color(0xFF18FFFF),
-    Color(0xFFFF9800), Color(0xFF4CAF50), Color(0xFF00BCD4),
-    Color(0xFFE91E63), Color(0xFF9C27B0), Color(0xFF673AB7)
+    Color(0xFFC6FF00), // Lime
+    Color(0xFF18FFFF), // Cyan
+    Color(0xFFFF4081), // Pink
+    Color(0xFF7C4DFF), // Deep Purple
+    Color(0xFF00E676), // Green
+    Color(0xFFFFAB40), // Orange
+    Color(0xFF448AFF), // Blue
+    Color(0xFFFF5252), // Red
+    Color(0xFFE040FB), // Purple
+    Color(0xFF00B0FF), // Light Blue
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen(viewModel: MainViewModel) {
-    val accentColor by viewModel.accentColor.collectAsState()
-    val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val currencySymbol by viewModel.currencySymbol.collectAsState()
+fun StatsScreen(
+    viewModel: MainViewModel,
+    onBack: () -> Unit
+) {
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
-    val categories by viewModel.categories.collectAsState(initial = emptyList<ModelCategory>())
+    val categories by viewModel.categories.collectAsState(initial = emptyList())
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
-    val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
     val debts by viewModel.debts.collectAsState(initial = emptyList())
     val loans by viewModel.loans.collectAsState(initial = emptyList())
     val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
-
-    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
-
-    var showReport by remember { mutableStateOf(false) }
+    val currencySymbol by viewModel.currencySymbol.collectAsState(initial = "₹")
+    val isBalanceVisible by viewModel.isBalanceVisible.collectAsState(initial = true)
+    
     var selectedType by remember { mutableStateOf("expense") }
-    
-    var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
-    var showEditTxSheet by remember { mutableStateOf(false) }
-    var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
+    var selectedPeriod by remember { mutableStateOf("Month") } // Day, Week, Month, Year
+    val calendar = remember { Calendar.getInstance() }
+    var currentOffset by remember { mutableIntStateOf(0) }
 
-    val pagerState = rememberPagerState(pageCount = { accounts.size })
-    val selectedAccount = if (accounts.isNotEmpty()) accounts[pagerState.currentPage] else null
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val isDarkMode = isSystemInDarkTheme()
 
-    val textColor = if (isDarkMode) Color.White else Color.Black
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                CenterAlignedTopAppBar(
-                    title = {
-                        Text(
-                            "ACCOUNTS",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = currentAccent,
-                            letterSpacing = 2.sp
-                        )
-                    },
-                    actions = {
-                        IconButton(onClick = { viewModel.toggleBalanceVisibility() }) {
-                            Icon(
-                                imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                contentDescription = "Toggle Visibility",
-                                tint = textColor.copy(alpha = 0.6f)
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
-                    ),
-                    windowInsets = WindowInsets(top = 0.dp)
-                )
-            }
-        ) { paddingValues ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-            ) {
-                if (accounts.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No accounts found", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 80.dp)
-                    ) {
-                        item {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                HorizontalPager(
-                                    state = pagerState,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    pageSpacing = 16.dp,
-                                    contentPadding = PaddingValues(horizontal = 0.dp)
-                                ) { page ->
-                                    val account = accounts[page]
-                                    val accountTransactions = transactions.filter { it.accountId == account.id }
-                                    val income = accountTransactions.filter { it.type == "income" }.sumOf { it.amount }
-                                    val expense = accountTransactions.filter { it.type == "expense" }.sumOf { it.amount }
-                                    
-                                    AccountSlidingCard(
-                                        account = account,
-                                        isDarkMode = isDarkMode,
-                                        currencySymbol = currencySymbol,
-                                        totalIncome = income,
-                                        totalExpense = expense,
-                                        isVisible = isBalanceVisible,
-                                        onClick = { showReport = !showReport }
-                                    )
-                                }
-                                
-                                Spacer(modifier = Modifier.height(16.dp))
-                                
-                                // Page Indicators
-                                Row(
-                                    modifier = Modifier.padding(bottom = 16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    repeat(accounts.size) { iteration ->
-                                        val color = if (pagerState.currentPage == iteration) (if (isDarkMode) accentColor else Color.Black) else (if (isDarkMode) Color(0xFF262626) else Color.LightGray)
-                                        Box(
-                                            modifier = Modifier
-                                                .size(8.dp)
-                                                .clip(CircleShape)
-                                                .background(color)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        item {
-                            AnimatedVisibility(visible = showReport) {
-                                val accountTransactions = transactions.filter { it.accountId == selectedAccount?.id }
-                                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                    TransactionSummaryCard(
-                                        transactions = accountTransactions,
-                                        categories = categories,
-                                        selectedType = selectedType,
-                                        onTypeChange = { selectedType = it },
-                                        accentColor = accentColor,
-                                        currencySymbol = currencySymbol,
-                                        isDarkMode = isDarkMode,
-                                        isVisible = isBalanceVisible
-                                    )
-                                    Spacer(modifier = Modifier.height(24.dp))
-                                }
-                            }
-                        }
-
-                        item {
-                            Text(
-                                "Recent transactions",
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = currentAccent,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        val filteredTransactions = transactions
-                            .filter { it.accountId == selectedAccount?.id }
-                            .sortedByDescending { it.date.toLongOrNull() ?: 0L }
-
-                        if (filteredTransactions.isEmpty()) {
-                            item {
-                                Text(
-                                    "No transactions for this account",
-                                    modifier = Modifier.padding(16.dp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        } else {
-                            val groupedTransactions = groupTransactionsByDateStats(filteredTransactions)
-                            
-                            groupedTransactions.forEach { (dateHeader, transactionsInGroup) ->
-                                item {
-                                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                        DateHeader(label = dateHeader, color = currentAccent)
-                                    }
-                                }
-                                items(transactionsInGroup) { transaction ->
-                                    val category = categories.find { it.name == transaction.category }
-                                    val account = accounts.find { it.id == transaction.accountId }
-                                    val debt = debts.find { it.id == transaction.debtId }
-                                    val loan = loans.find { it.id == transaction.loanId }
-                                    val goal = savingsGoals.find { it.id == transaction.linkedGoalId }
-
-                                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                        TransactionListItem(
-                                            transaction = transaction, 
-                                            category = category, 
-                                            account = account, 
-                                            currencySymbol = currencySymbol, 
-                                            isDarkMode = isDarkMode, 
-                                            isVisible = isBalanceVisible,
-                                            debt = debt,
-                                            loan = loan,
-                                            goal = goal,
-                                            onClick = { selectedTransaction = transaction }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+    val filteredTransactions = remember(transactions, selectedType, selectedPeriod, currentOffset) {
+        val cal = Calendar.getInstance()
+        when (selectedPeriod) {
+            "Day" -> cal.add(Calendar.DAY_OF_YEAR, currentOffset)
+            "Week" -> cal.add(Calendar.WEEK_OF_YEAR, currentOffset)
+            "Month" -> cal.add(Calendar.MONTH, currentOffset)
+            "Year" -> cal.add(Calendar.YEAR, currentOffset)
         }
+        
+        val startOfPeriod = getStartOfPeriod(cal, selectedPeriod)
+        val endOfPeriod = getEndOfPeriod(cal, selectedPeriod)
 
-        selectedTransaction?.let { transaction ->
-            TransactionDetailBottomSheet(
-                transaction = transaction,
-                category = categories.find { it.name == transaction.category },
-                account = accounts.find { it.id == transaction.accountId },
-                debt = debts.find { it.id == transaction.debtId },
-                loan = loans.find { it.id == transaction.loanId },
-                goal = savingsGoals.find { it.id == transaction.linkedGoalId },
-                currencySymbol = currencySymbol,
-                onDismiss = { selectedTransaction = null },
-                onDelete = {
-                    viewModel.deleteTransaction(it)
-                    selectedTransaction = null
-                },
-                onEdit = {
-                    transactionToEdit = it
-                    showEditTxSheet = true
-                    selectedTransaction = null
-                }
-            )
-        }
-
-        if (showEditTxSheet && transactionToEdit != null) {
-            EditTransactionBottomSheet(
-                viewModel = viewModel,
-                transaction = transactionToEdit!!,
-                onDismiss = {
-                    showEditTxSheet = false
-                    transactionToEdit = null
-                },
-                onSave = { updatedTx ->
-                    viewModel.updateTransaction(updatedTx)
-                    showEditTxSheet = false
-                    transactionToEdit = null
-                }
-            )
+        transactions.filter { tx ->
+            val txDate = tx.date.toLongOrNull() ?: 0L
+            tx.type == selectedType && txDate in startOfPeriod..endOfPeriod
         }
     }
-}
 
-@Composable
-fun AccountSlidingCard(
-    account: Account,
-    isDarkMode: Boolean,
-    currencySymbol: String,
-    totalIncome: Double,
-    totalExpense: Double,
-    isVisible: Boolean,
-    onClick: () -> Unit
-) {
-    val accountColor = try {
-        Color(account.color.toColorInt())
-    } catch (e: Exception) {
-        Color(0xFF3F51B5)
-    }
-    
-    val textColor = if (isDarkMode) Color.White else Color.Black
-
-    GlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(220.dp)
-            .clickable { onClick() },
-        isDarkMode = isDarkMode,
-        tintColor = accountColor,
-        padding = 24.dp
-    ) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Statistics", style = MaterialTheme.typography.titleLarge, color = textColor) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+            )
+        },
+        containerColor = if (isDarkMode) Color.Black else Color(0xFFF8F9FA)
+    ) { paddingValues ->
         Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column {
-                    Text(
-                        text = account.category.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = textColor.copy(alpha = 0.7f),
-                        letterSpacing = 1.sp
-                    )
-                    Text(
-                        text = account.name,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = textColor,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-
-                // Account Icon
-                AccountIcon(
-                    iconId = account.icon,
-                    size = 40.dp,
-                    backgroundColor = if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.Black.copy(alpha = 0.05f),
-                    tint = textColor
-                )
-            }
-
-            Text(
-                text = account.accountNumber?.chunked(4)?.joinToString(" ") ?: "•••• •••• •••• ••••",
-                style = MaterialTheme.typography.headlineSmall,
-                color = textColor,
-                letterSpacing = 2.sp,
-                fontWeight = FontWeight.Medium
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Column {
-                    Text(
-                        text = "Total Balance",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = textColor.copy(alpha = 0.7f)
-                    )
-                    Text(
-                        text = formatCurrency(account.balance, currencySymbol, isVisible = isVisible),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = textColor
-                    )
-                }
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = "Income ${formatCurrency(totalIncome, currencySymbol, isVisible = isVisible)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = textColor,
-                        fontWeight = FontWeight.Light
-                    )
-                    Text(
-                        text = "Expense ${formatCurrency(totalExpense, currencySymbol, isVisible = isVisible)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = textColor,
-                        fontWeight = FontWeight.Light
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun groupTransactionsByDateStats(transactions: List<VaultTransaction>): Map<String, List<VaultTransaction>> {
-    val grouped = mutableMapOf<String, MutableList<VaultTransaction>>()
-
-    transactions.forEach { tx ->
-        val header = VaultDateUtils.formatDateHeader(tx.date)
-        
-        if (!grouped.containsKey(header)) {
-            grouped[header] = mutableListOf()
-        }
-        grouped[header]?.add(tx)
-    }
-    return grouped
-}
-
-@Composable
-fun TransactionSummaryCard(
-    transactions: List<VaultTransaction>,
-    categories: List<ModelCategory>,
-    selectedType: String,
-    onTypeChange: (String) -> Unit,
-    accentColor: Color,
-    currencySymbol: String,
-    isDarkMode: Boolean,
-    isVisible: Boolean = true
-) {
-    val filteredTransactions = transactions.filter { it.type == selectedType }
-    val totalAmount = filteredTransactions.sumOf { it.amount }
-    
-    val categoryTotals = filteredTransactions
-        .groupBy { it.category }
-        .mapValues { it.value.sumOf { tx -> tx.amount } }
-        .toList()
-        .sortedByDescending { it.second }
-        
-    val textColor = if (isDarkMode) Color.White else Color.Black
-    val barBgColor = if (isDarkMode) Color(0xFF262626) else Color.Black.copy(alpha = 0.05f)
-
-    GlassCard(isDarkMode = isDarkMode, padding = 16.dp) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // Type Selector (Expense / Income / Transfer)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(barBgColor, RoundedCornerShape(12.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .background(if (isDarkMode) Color(0xFF1A1A1A) else Color.White, RoundedCornerShape(12.dp))
+                    .padding(4.dp)
             ) {
-                TabButton(
-                    label = "EXPENSES",
-                    isSelected = selectedType == "expense",
-                    activeColor = Color(0xFFE57373),
-                    isDarkMode = isDarkMode,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onTypeChange("expense") }
-                )
-                TabButton(
-                    label = "INCOME",
-                    isSelected = selectedType == "income",
-                    activeColor = Color(0xFF81C784),
-                    isDarkMode = isDarkMode,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onTypeChange("income") }
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(32.dp))
-            
-            // Donut Chart
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(240.dp)) {
-                Canvas(modifier = Modifier.size(200.dp)) {
-                    // Draw the background ring (empty part)
-                    drawArc(
-                        color = if (isDarkMode) Color(0xFF2A2A2A) else Color.Gray.copy(alpha = 0.5f),
-                        startAngle = 0f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        style = Stroke(width = 30.dp.toPx(), cap = StrokeCap.Round)
-                    )
-
-                    if (totalAmount > 0) {
-                        var startAngle = -90f
-                        categoryTotals.forEachIndexed { index, (catName, amount) ->
-                            val cat = categories.find { it.name == catName }
-                            val color = try { 
-                                val catColor = cat?.color
-                                if (catColor != null && catColor != "#757575") {
-                                    Color(catColor.toColorInt())
-                                } else {
-                                    CategoryPalette[index % CategoryPalette.size]
-                                }
-                            } catch(e: Exception) { 
-                                CategoryPalette[index % CategoryPalette.size] 
-                            }
-                            
-                            val sweepAngle = (amount / totalAmount * 360f).toFloat()
-                            drawArc(
-                                color = color,
-                                startAngle = startAngle,
-                                sweepAngle = sweepAngle,
-                                useCenter = false,
-                                style = Stroke(width = 30.dp.toPx(), cap = StrokeCap.Round)
-                            )
-                            startAngle += sweepAngle
-                        }
+                listOf("expense" to "Expense", "income" to "Income", "transfer" to "Transfer").forEach { (type, label) ->
+                    val isSelected = selectedType == type
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (isSelected) (if (isDarkMode) Color(0xFF333333) else Color(0xFFE9ECEF)) else Color.Transparent)
+                            .clickable { selectedType = type },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (isSelected) textColor else textColor.copy(alpha = 0.5f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                        )
                     }
                 }
+            }
+
+            // Period Selector
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { currentOffset-- }) {
+                    Icon(Icons.Default.ChevronLeft, contentDescription = "Prev", tint = textColor)
+                }
                 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = if (selectedType == "expense") "Spent" else "Earned",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = textColor.copy(alpha = 0.7f)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.CalendarMonth, 
+                        contentDescription = null, 
+                        modifier = Modifier.size(16.dp), 
+                        tint = textColor.copy(alpha = 0.6f)
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = formatCurrency(totalAmount, currencySymbol, isVisible = isVisible),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = textColor
+                        text = getPeriodLabel(selectedPeriod, currentOffset),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = textColor,
+                        fontWeight = FontWeight.Bold
                     )
+                }
+
+                IconButton(onClick = { currentOffset++ }) {
+                    Icon(Icons.Default.ChevronRight, contentDescription = "Next", tint = textColor)
+                }
+            }
+
+            // Tabs for Period Length
+            val selectedTabIndex = listOf("Day", "Week", "Month", "Year").indexOf(selectedPeriod)
+            ScrollableTabRow(
+                selectedTabIndex = selectedTabIndex,
+                containerColor = Color.Transparent,
+                contentColor = textColor,
+                edgePadding = 16.dp,
+                divider = {},
+                indicator = { tabPositions ->
+                    TabRowDefaults.SecondaryIndicator(
+                        modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
+                        color = if (selectedType == "expense") RedBalance else LimeGreen
+                    )
+                }
+            ) {
+                listOf("Day", "Week", "Month", "Year").forEach { period ->
+                    Tab(
+                        selected = selectedPeriod == period,
+                        onClick = { 
+                            selectedPeriod = period
+                            currentOffset = 0
+                        },
+                        text = { Text(period) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            if (filteredTransactions.isEmpty()) {
+                Box(modifier = Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("No data available for this period", color = textColor.copy(alpha = 0.4f))
+                    }
+                }
+            } else {
+                // Total Summary Card
+                val totalAmount = filteredTransactions.sumOf { it.amount }
+                SummaryCard(totalAmount, selectedType, currencySymbol, isBalanceVisible, isDarkMode)
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Pie Chart for Categories
+                CategoryDistributionCard(filteredTransactions, categories, currencySymbol, isBalanceVisible, isDarkMode)
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Trend Chart (Line/Bar)
+                TrendChartCard(filteredTransactions, selectedPeriod, selectedType, isDarkMode)
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // List of Transactions in this period
+                Text(
+                    "Details",
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = textColor
+                )
+                
+                Column(modifier = Modifier.padding(16.dp)) {
+                    filteredTransactions.sortedByDescending { it.date.toLongOrNull() ?: 0L }.forEach { transaction ->
+                        val category = categories.find { it.name == transaction.category }
+                        val account = accounts.find { it.id == transaction.accountId }
+                        val debt = debts.find { it.id == transaction.debtId }
+                        val loan = loans.find { it.id == transaction.loanId }
+                        val goal = savingsGoals.find { it.id == transaction.linkedGoalId }
+                        
+                        TransactionListItem(
+                            transaction = transaction,
+                            category = category,
+                            account = account,
+                            currencySymbol = currencySymbol,
+                            isDarkMode = isDarkMode,
+                            debt = debt,
+                            loan = loan,
+                            goal = goal,
+                            onClick = { /* Detail dialog could go here */ }
+                        )
+                    }
                 }
             }
             
             Spacer(modifier = Modifier.height(32.dp))
+        }
+    }
+}
+
+@Composable
+fun SummaryCard(amount: Double, type: String, currency: String, isVisible: Boolean, isDarkMode: Boolean) {
+    val color = when (type) {
+        "expense" -> RedBalance
+        "income" -> LimeGreen
+        else -> Color(0xFF18FFFF)
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
+        shape = RoundedCornerShape(24.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                "Total ${type.replaceFirstChar { it.uppercase() }}",
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = formatCurrency(amount, currency, isVisible = isVisible),
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.ExtraBold,
+                color = color
+            )
+        }
+    }
+}
+
+@Composable
+fun CategoryDistributionCard(
+    transactions: List<VaultTransaction>,
+    categories: List<Category>,
+    currencySymbol: String,
+    isVisible: Boolean,
+    isDarkMode: Boolean
+) {
+    val categoryTotals = transactions.groupBy { it.category }
+        .mapValues { it.value.sumOf { tx -> tx.amount } }
+        .toList()
+        .sortedByDescending { it.second }
+
+    val textColor = MaterialTheme.colorScheme.onSurface
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
+        shape = RoundedCornerShape(24.dp)
+    ) {
+        Column(modifier = Modifier.padding(24.dp)) {
+            Text("Category Distribution", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor)
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Pie Chart
+            Box(modifier = Modifier.fillMaxWidth().height(250.dp)) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { context ->
+                        PieChart(context).apply {
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT
+                            )
+                            description.isEnabled = false
+                            isDrawHoleEnabled = true
+                            setHoleColor(if (isDarkMode) android.graphics.Color.TRANSPARENT else android.graphics.Color.WHITE)
+                            setTransparentCircleColor(android.graphics.Color.TRANSPARENT)
+                            setTransparentCircleAlpha(0)
+                            holeRadius = 75f
+                            legend.isEnabled = false
+                            setEntryLabelColor(android.graphics.Color.WHITE)
+                            setEntryLabelTextSize(12f)
+                            animateY(1000, Easing.EaseInOutQuad)
+                        }
+                    },
+                    update = { pieChart ->
+                        val entries = categoryTotals.map { PieEntry(it.second.toFloat(), it.first) }
+                        val dataSet = PieDataSet(entries, "").apply {
+                            val colors = categoryTotals.mapIndexed { index, (catName, _) ->
+                                try {
+                                    val cat = categories.find { it.name == catName }
+                                    val colorHex = if (catName == "Transfer") "#18FFFF" else cat?.color
+                                    if (colorHex != null && colorHex != "#757575") {
+                                        android.graphics.Color.parseColor(colorHex)
+                                    } else {
+                                        CategoryPalette[index % CategoryPalette.size].toArgb()
+                                    }
+                                } catch (e: Exception) {
+                                    CategoryPalette[index % CategoryPalette.size].toArgb()
+                                }
+                            }
+                            setColors(colors)
+                            setDrawValues(false)
+                        }
+                        pieChart.data = PieData(dataSet)
+                        pieChart.invalidate()
+                    }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
             
             // Legend
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 categoryTotals.forEachIndexed { index, (catName, amount) ->
                     val cat = categories.find { it.name == catName }
                     val color = try { 
-                        val catColor = cat?.color
+                        val catColor = if (catName == "Transfer") "#18FFFF" else cat?.color
                         if (catColor != null && catColor != "#757575") {
                             Color(catColor.toColorInt())
                         } else {
@@ -529,9 +396,12 @@ fun TransactionSummaryCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            val iconId = if (catName == "Transfer") "transfer" else (cat?.icon ?: "miscellaneous")
+                            val finalCatColor = if (catName == "Transfer") "#18FFFF" else cat?.color
+
                             CategoryIcon(
-                                iconId = cat?.icon ?: "miscellaneous",
-                                categoryColor = cat?.color,
+                                iconId = iconId,
+                                categoryColor = finalCatColor,
                                 size = 40.dp,
                                 backgroundColors = if (isDarkMode) Color(0xFF262626) else Color.Black.copy(alpha = 0.05f)
                             )
@@ -552,30 +422,190 @@ fun TransactionSummaryCard(
 }
 
 @Composable
-fun TabButton(
-    label: String,
-    isSelected: Boolean,
-    activeColor: Color,
-    isDarkMode: Boolean = true,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
+fun TrendChartCard(
+    transactions: List<VaultTransaction>,
+    period: String,
+    type: String,
+    isDarkMode: Boolean
 ) {
-    val containerColor = if (isSelected) activeColor.copy(alpha = 0.2f) else Color.Transparent
-    val contentColor = if (isSelected) activeColor else (if (isDarkMode) Color.White.copy(alpha = 0.4f) else Color.Black.copy(alpha = 0.4f))
-    
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(containerColor)
-            .clickable { onClick() }
-            .padding(vertical = 10.dp),
-        contentAlignment = Alignment.Center
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val primaryColor = if (type == "expense") RedBalance else if (type == "income") LimeGreen else Color(0xFF18FFFF)
+    val chartTextColor = textColor.toArgb()
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
+        shape = RoundedCornerShape(24.dp)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = contentColor
-        )
+        Column(modifier = Modifier.padding(24.dp)) {
+            Text("${type.replaceFirstChar { it.uppercase() }} Trend", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor)
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Box(modifier = Modifier.fillMaxWidth().height(200.dp)) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { context ->
+                        BarChart(context).apply {
+                            description.isEnabled = false
+                            legend.isEnabled = false
+                            setDrawGridBackground(false)
+                            setDrawBarShadow(false)
+                            setDrawValueAboveBar(true)
+                            setPinchZoom(false)
+                            setDoubleTapToZoomEnabled(false)
+                            
+                            xAxis.apply {
+                                position = XAxis.XAxisPosition.BOTTOM
+                                setDrawGridLines(false)
+                                setTextColor(chartTextColor)
+                                granularity = 1f
+                            }
+                            
+                            axisLeft.apply {
+                                setDrawGridLines(true)
+                                gridColor = if (isDarkMode) 0x1AFFFFFF else 0x1A000000
+                                setTextColor(chartTextColor)
+                                axisMinimum = 0f
+                            }
+                            
+                            axisRight.isEnabled = false
+                            animateY(1000)
+                        }
+                    },
+                    update = { chart ->
+                        val entries = mutableListOf<BarEntry>()
+                        val labels = mutableListOf<String>()
+                        
+                        // Grouping logic based on period
+                        val sdf = SimpleDateFormat("dd MMM", Locale.getDefault())
+                        val grouped = transactions.groupBy { tx ->
+                            val cal = Calendar.getInstance()
+                            cal.timeInMillis = tx.date.toLongOrNull() ?: 0L
+                            when (period) {
+                                "Day" -> SimpleDateFormat("HH:00", Locale.getDefault()).format(cal.time)
+                                "Week" -> SimpleDateFormat("EEE", Locale.getDefault()).format(cal.time)
+                                "Month" -> SimpleDateFormat("dd", Locale.getDefault()).format(cal.time)
+                                "Year" -> SimpleDateFormat("MMM", Locale.getDefault()).format(cal.time)
+                                else -> sdf.format(cal.time)
+                            }
+                        }
+
+                        // This is a simplified sort/map for the chart data
+                        var i = 0f
+                        grouped.toSortedMap().forEach { (label, txs) ->
+                            entries.add(BarEntry(i, txs.sumOf { it.amount }.toFloat()))
+                            labels.add(label)
+                            i++
+                        }
+
+                        val dataSet = BarDataSet(entries, "").apply {
+                            setColor(primaryColor.toArgb())
+                            setDrawValues(false)
+                        }
+                        
+                        chart.xAxis.valueFormatter = object : ValueFormatter() {
+                            override fun getFormattedValue(value: Float): String {
+                                return if (value.toInt() in labels.indices) labels[value.toInt()] else ""
+                            }
+                        }
+                        
+                        chart.data = BarData(dataSet)
+                        chart.invalidate()
+                    }
+                )
+            }
+        }
     }
+}
+
+// Utility functions for dates
+fun getStartOfPeriod(cal: Calendar, period: String): Long {
+    val temp = cal.clone() as Calendar
+    when (period) {
+        "Day" -> {
+            temp.set(Calendar.HOUR_OF_DAY, 0)
+            temp.set(Calendar.MINUTE, 0)
+            temp.set(Calendar.SECOND, 0)
+            temp.set(Calendar.MILLISECOND, 0)
+        }
+        "Week" -> {
+            temp.set(Calendar.DAY_OF_WEEK, temp.firstDayOfWeek)
+            temp.set(Calendar.HOUR_OF_DAY, 0)
+            temp.set(Calendar.MINUTE, 0)
+            temp.set(Calendar.SECOND, 0)
+        }
+        "Month" -> {
+            temp.set(Calendar.DAY_OF_MONTH, 1)
+            temp.set(Calendar.HOUR_OF_DAY, 0)
+            temp.set(Calendar.MINUTE, 0)
+            temp.set(Calendar.SECOND, 0)
+        }
+        "Year" -> {
+            temp.set(Calendar.DAY_OF_YEAR, 1)
+            temp.set(Calendar.HOUR_OF_DAY, 0)
+            temp.set(Calendar.MINUTE, 0)
+            temp.set(Calendar.SECOND, 0)
+        }
+    }
+    return temp.timeInMillis
+}
+
+fun getEndOfPeriod(cal: Calendar, period: String): Long {
+    val temp = cal.clone() as Calendar
+    when (period) {
+        "Day" -> {
+            temp.set(Calendar.HOUR_OF_DAY, 23)
+            temp.set(Calendar.MINUTE, 59)
+            temp.set(Calendar.SECOND, 59)
+        }
+        "Week" -> {
+            temp.set(Calendar.DAY_OF_WEEK, temp.firstDayOfWeek)
+            temp.add(Calendar.DAY_OF_WEEK, 6)
+            temp.set(Calendar.HOUR_OF_DAY, 23)
+            temp.set(Calendar.MINUTE, 59)
+            temp.set(Calendar.SECOND, 59)
+        }
+        "Month" -> {
+            temp.set(Calendar.DAY_OF_MONTH, temp.getActualMaximum(Calendar.DAY_OF_MONTH))
+            temp.set(Calendar.HOUR_OF_DAY, 23)
+            temp.set(Calendar.MINUTE, 59)
+            temp.set(Calendar.SECOND, 59)
+        }
+        "Year" -> {
+            temp.set(Calendar.DAY_OF_YEAR, temp.getActualMaximum(Calendar.DAY_OF_YEAR))
+            temp.set(Calendar.HOUR_OF_DAY, 23)
+            temp.set(Calendar.MINUTE, 59)
+            temp.set(Calendar.SECOND, 59)
+        }
+    }
+    return temp.timeInMillis
+}
+
+fun getPeriodLabel(period: String, offset: Int): String {
+    val cal = Calendar.getInstance()
+    when (period) {
+        "Day" -> {
+            cal.add(Calendar.DAY_OF_YEAR, offset)
+            return SimpleDateFormat("dd MMM, yyyy", Locale.getDefault()).format(cal.time)
+        }
+        "Week" -> {
+            cal.add(Calendar.WEEK_OF_YEAR, offset)
+            val start = cal.clone() as Calendar
+            start.set(Calendar.DAY_OF_WEEK, start.firstDayOfWeek)
+            val end = start.clone() as Calendar
+            end.add(Calendar.DAY_OF_WEEK, 6)
+            return "${SimpleDateFormat("dd MMM", Locale.getDefault()).format(start.time)} - ${SimpleDateFormat("dd MMM", Locale.getDefault()).format(end.time)}"
+        }
+        "Month" -> {
+            cal.add(Calendar.MONTH, offset)
+            return SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(cal.time)
+        }
+        "Year" -> {
+            cal.add(Calendar.YEAR, offset)
+            return SimpleDateFormat("yyyy", Locale.getDefault()).format(cal.time)
+        }
+    }
+    return ""
 }

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Loan
 import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -238,7 +239,7 @@ fun LoanCard(
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text("DUE DATE", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                    Text("${loan.dayOfMonth}${getDaySuffix(loan.dayOfMonth)} every month", fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
+                    Text("${loan.dayOfMonth}${VaultDateUtils.getDaySuffix(loan.dayOfMonth)} every month", fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
                 }
             }
             
@@ -264,15 +265,5 @@ private fun SummaryItem(label: String, value: AnnotatedString, isDarkMode: Boole
     Column {
         Text(label, color = Color.Gray, style = MaterialTheme.typography.labelSmall)
         Text(value, fontWeight = FontWeight.Bold, color = valueColor ?: (if (isDarkMode) Color.White else Color.Black))
-    }
-}
-
-private fun getDaySuffix(day: Int): String {
-    if (day in 11..13) return "th"
-    return when (day % 10) {
-        1 -> "st"
-        2 -> "nd"
-        3 -> "rd"
-        else -> "th"
     }
 }

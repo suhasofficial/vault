@@ -27,6 +27,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.data.model.Loan
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -150,7 +151,7 @@ fun LoanDetailScreen(
                             DetailRow("Interest Rate", "${loan.interestRate}% p.a.")
                             DetailRow("Start Date", loan.startDate)
                             DetailRow("End Date", loan.endDate)
-                            DetailRow("Due Day", "${loan.dayOfMonth}${getDaySuffix(loan.dayOfMonth)} of month")
+                            DetailRow("Due Day", "${loan.dayOfMonth}${VaultDateUtils.getDaySuffix(loan.dayOfMonth)} of month")
                             val account = accounts.find { it.id == loan.accountId }
                             DetailRow("Linked Account", account?.let { "${it.icon} ${it.name}" } ?: "Unknown")
                             if (loan.note.isNotEmpty()) {
@@ -228,15 +229,5 @@ fun DetailRow(label: String, value: AnnotatedString) {
     ) {
         Text(label, color = Color.Gray, style = MaterialTheme.typography.bodyMedium)
         Text(value, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-private fun getDaySuffix(day: Int): String {
-    if (day in 11..13) return "th"
-    return when (day % 10) {
-        1 -> "st"
-        2 -> "nd"
-        3 -> "rd"
-        else -> "th"
     }
 }

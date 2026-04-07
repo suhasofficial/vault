@@ -113,11 +113,18 @@ fun TransactionDetailBottomSheet(
                     goal != null -> goal.emoji
                     loan != null -> "bank"
                     debt != null -> if (debt.isBank) "bank" else "person"
+                    transaction.category == "Transfer" -> "transfer"
                     else -> category?.icon ?: "miscellaneous"
+                }
+
+                val categoryColor = when {
+                    transaction.category == "Transfer" -> "#18FFFF"
+                    else -> category?.color
                 }
 
                 CategoryIcon(
                     iconId = iconId,
+                    categoryColor = categoryColor,
                     size = 80.dp,
                     backgroundColors = Color(0xFF1A1A1A)
                 )
@@ -133,7 +140,7 @@ fun TransactionDetailBottomSheet(
                 val amountColor = when (transaction.type) {
                     "expense" -> RedBalance
                     "income" -> LimeGreen
-                    else -> LimeGreen
+                    else -> Color(0xFF18FFFF)
                 }
 
                 val displayAmount = if (transaction.amount % 1.0 == 0.0) 

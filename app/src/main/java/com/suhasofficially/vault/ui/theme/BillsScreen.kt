@@ -280,7 +280,7 @@ fun BillCard(
                 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(bill.name, fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black, fontSize = 18.sp)
-                    Text("Due ${bill.dayOfMonth}${getDaySuffix(bill.dayOfMonth)} • Every month", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                    Text("Due ${bill.dayOfMonth}${VaultDateUtils.getDaySuffix(bill.dayOfMonth)} • Every month", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
                 }
                 
                 Text(
@@ -336,16 +336,6 @@ fun BillCard(
                 }
             }
         }
-    }
-}
-
-private fun getDaySuffix(day: Int): String {
-    if (day in 11..13) return "th"
-    return when (day % 10) {
-        1 -> "st"
-        2 -> "nd"
-        3 -> "rd"
-        else -> "th"
     }
 }
 

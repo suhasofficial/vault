@@ -44,12 +44,18 @@ fun TransactionListItem(
                         goal != null -> goal.emoji
                         loan != null -> "bank"
                         debt != null -> if (debt.isBank) "bank" else "person"
+                        transaction.category == "Transfer" -> "transfer"
                         else -> category?.icon ?: "miscellaneous"
+                    }
+                    
+                    val categoryColor = when {
+                        transaction.category == "Transfer" -> "#18FFFF"
+                        else -> category?.color
                     }
 
                     CategoryIcon(
                         iconId = iconId,
-                        categoryColor = category?.color,
+                        categoryColor = categoryColor,
                         size = 44.dp,
                     )
                     Spacer(modifier = Modifier.width(16.dp))

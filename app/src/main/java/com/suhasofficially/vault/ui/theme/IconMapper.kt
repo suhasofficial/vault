@@ -95,6 +95,7 @@ object IconMapper {
         IconOption("chart", Icons.Default.BarChart, "Chart", "Finance & Money"),
         IconOption("tax", Icons.Default.Receipt, "Tax", "Finance & Money"),
         IconOption("insurance", Icons.Default.Security, "Insurance", "Finance & Money"),
+        IconOption("transfer", Icons.Default.SwapHoriz, "Transfer", "Finance & Money"),
 
         // GROUP 8 — Entertainment
         IconOption("game", Icons.Default.SportsEsports, "Game", "Entertainment"),

@@ -10,7 +10,7 @@ interface AccountDao {
     @Query("SELECT * FROM Account")
     fun getAll(): Flow<List<Account>>
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(account: Account)
 
     @Update
@@ -20,5 +20,5 @@ interface AccountDao {
     suspend fun delete(account: Account)
 
     @Query("SELECT * FROM Account WHERE id = :id")
-    suspend fun getById(id: String): Account
+    suspend fun getById(id: String): Account?
 }

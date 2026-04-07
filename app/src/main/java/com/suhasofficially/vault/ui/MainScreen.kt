@@ -142,7 +142,7 @@ fun MainScreen(viewModel: MainViewModel) {
                     onSettingsScreenChange = { currentSettingsScreen = it },
                     onAccountIdToEditChange = { accountIdToEdit = it }
                 )
-                1 -> StatsScreen(viewModel)
+                1 -> StatsScreen(viewModel, onBack = { selectedTab = 0 })
                 2 -> SearchTransactionsScreen(viewModel)
                 3 -> {
                     if (showBudgetInternal) {
@@ -231,10 +231,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                 EditAccountScreen(
                                     accountId = id,
                                     viewModel = viewModel,
-                                    onBack = {
-                                        currentSettingsScreen = SettingsScreenType.NONE
-                                        accountIdToEdit = null
-                                    }
+                                    onBack = { currentSettingsScreen = SettingsScreenType.NONE }
                                 )
                             }
                         }
@@ -243,21 +240,5 @@ fun MainScreen(viewModel: MainViewModel) {
                 }
             }
         }
-    }
-
-    if (exceededCategory != null) {
-        AlertDialog(
-            onDismissRequest = { exceededCategory = null },
-            title = { Text("Budget Warning", color = if (isDarkMode) RedBalance else LightExpense) },
-            text = { Text("You have exceeded your budget for $exceededCategory!") },
-            confirmButton = {
-                TextButton(onClick = { exceededCategory = null }) {
-                    Text("OK", color = selectedNavColor)
-                }
-            },
-            containerColor = if (isDarkMode) CardGrey else Color.White,
-            titleContentColor = if (isDarkMode) Color.White else LightTextPrimary,
-            textContentColor = if (isDarkMode) Color.White else LightTextSecondary
-        )
     }
 }
