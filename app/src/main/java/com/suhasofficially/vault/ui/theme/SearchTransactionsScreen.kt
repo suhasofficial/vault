@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.*
@@ -21,21 +24,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.PdfExporter
+import com.suhasofficially.vault.ui.PdfPreviewDialog
 import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
 import com.suhasofficially.vault.ui.EditTransactionBottomSheet
 import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.io.File
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SearchTransactionsScreen(viewModel: MainViewModel) {
+    val context = LocalContext.current
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
@@ -53,6 +61,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     var dateRangeFilter by remember { mutableStateOf("All time") }
     var amountRangeFilter by remember { mutableStateOf("Any amount") }
     var categoryFilter by remember { mutableStateOf("Show all") }
+    var accountFilter by remember { mutableStateOf("All accounts") }
     
     var showFilterSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState()
@@ -63,10 +72,12 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     var showEditSheet by remember { mutableStateOf(false) }
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
 
-    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
-    val isFilterActive = typeFilter != "All" || dateRangeFilter != "All time" || amountRangeFilter != "Any amount" || categoryFilter != "Show all"
+    var pdfPreviewFile by remember { mutableStateOf<File?>(null) }
 
-    val filteredTransactions = remember(transactions, searchQuery, selectedTabFilter, typeFilter, dateRangeFilter, amountRangeFilter, categoryFilter, sortOrder) {
+    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
+    val isFilterActive = typeFilter != "All" || dateRangeFilter != "All time" || amountRangeFilter != "Any amount" || categoryFilter != "Show all" || accountFilter != "All accounts"
+
+    val filteredTransactions = remember(transactions, searchQuery, selectedTabFilter, typeFilter, dateRangeFilter, amountRangeFilter, categoryFilter, accountFilter, sortOrder) {
         var filtered = if (searchQuery.isEmpty()) {
             transactions
         } else {
@@ -133,6 +144,11 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
         if (categoryFilter != "Show all") {
             filtered = filtered.filter { it.category == categoryFilter }
         }
+
+        if (accountFilter != "All accounts") {
+            val selectedAccountId = accounts.find { it.name == accountFilter }?.id
+            filtered = filtered.filter { it.accountId == selectedAccountId }
+        }
         
         when (sortOrder) {
             "new-old" -> filtered.sortedByDescending { it.date.toLongOrNull() ?: 0L }
@@ -164,6 +180,21 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                             letterSpacing = 2.sp,
                             fontWeight = FontWeight.Bold
                         )
+                    },
+                    actions = {
+                        IconButton(onClick = {
+                            pdfPreviewFile = PdfExporter.exportTransactions(
+                                context = context,
+                                transactions = filteredTransactions,
+                                currencySymbol = currencySymbol
+                            )
+                        }) {
+                            Icon(
+                                imageVector = Icons.Default.PictureAsPdf,
+                                contentDescription = "Export PDF",
+                                tint = currentAccent
+                            )
+                        }
                     },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                         containerColor = backgroundColor
@@ -369,6 +400,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 40.dp)
+                    .verticalScroll(rememberScrollState())
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -381,6 +413,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                         dateRangeFilter = "All time"
                         amountRangeFilter = "Any amount"
                         categoryFilter = "Show all"
+                        accountFilter = "All accounts"
                     }) {
                         Text("Reset All", color = currentAccent)
                     }
@@ -397,6 +430,28 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                                 isDarkMode = isDarkMode,
                                 accentColor = currentAccent,
                                 onClick = { typeFilter = type }
+                            )
+                        }
+                    }
+                }
+
+                FilterSection(title = "ACCOUNTS") {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterOptionChip(
+                            label = "All accounts",
+                            isSelected = accountFilter == "All accounts",
+                            isDarkMode = isDarkMode,
+                            accentColor = currentAccent,
+                            onClick = { accountFilter = "All accounts" }
+                        )
+                        accounts.forEach { account ->
+                            val accountColor = try { Color(android.graphics.Color.parseColor(account.color)) } catch (e: Exception) { currentAccent }
+                            FilterOptionChip(
+                                label = account.name,
+                                isSelected = accountFilter == account.name,
+                                isDarkMode = isDarkMode,
+                                accentColor = accountColor,
+                                onClick = { accountFilter = account.name }
                             )
                         }
                     }
@@ -495,6 +550,17 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                 viewModel.updateTransaction(updatedTx)
                 showEditSheet = false
                 transactionToEdit = null
+            }
+        )
+    }
+
+    pdfPreviewFile?.let { file ->
+        PdfPreviewDialog(
+            pdfFile = file,
+            onDismiss = { pdfPreviewFile = null },
+            onConfirm = {
+                PdfExporter.saveToDownloads(context, file)
+                pdfPreviewFile = null
             }
         )
     }

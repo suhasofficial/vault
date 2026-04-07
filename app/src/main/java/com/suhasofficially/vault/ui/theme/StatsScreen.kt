@@ -103,9 +103,7 @@ fun StatsScreen(
                     Text(
                         "STATS",
                         style = MaterialTheme.typography.labelSmall,
-                        color = currentAccent,
-                        letterSpacing = 2.sp,
-                        fontWeight = FontWeight.Bold
+                        color = currentAccent
                     )
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent),

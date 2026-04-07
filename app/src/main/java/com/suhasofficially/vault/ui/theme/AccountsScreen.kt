@@ -61,9 +61,7 @@ fun AccountsScreen(viewModel: MainViewModel) {
                     Text(
                         "ACCOUNTS",
                         style = MaterialTheme.typography.labelSmall,
-                        color = currentAccent,
-                        letterSpacing = 2.sp,
-                        fontWeight = FontWeight.Bold
+                        color = currentAccent
                     )
                 },
                 actions = {
