@@ -86,7 +86,7 @@ fun MainScreen(viewModel: MainViewModel) {
                         val tabs = listOf(
                             "HOME" to Icons.Default.Home,
                             "ACCOUNTS" to Icons.Default.AccountBalance,
-                            "SEARCH" to Icons.Default.Search,
+                            "TXN" to Icons.Default.ReceiptLong,
                             "PLANNING" to Icons.Default.CalendarMonth
                         )
                         

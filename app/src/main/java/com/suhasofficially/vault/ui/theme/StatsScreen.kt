@@ -57,6 +57,8 @@ fun StatsScreen(viewModel: MainViewModel) {
     val loans by viewModel.loans.collectAsState(initial = emptyList())
     val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
 
+    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
+
     var showReport by remember { mutableStateOf(false) }
     var selectedType by remember { mutableStateOf("expense") }
     
@@ -78,7 +80,7 @@ fun StatsScreen(viewModel: MainViewModel) {
                         Text(
                             "ACCOUNTS",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isDarkMode) Color(0xFFC6FF00) else Color.Black,
+                            color = currentAccent,
                             letterSpacing = 2.sp
                         )
                     },
@@ -147,7 +149,7 @@ fun StatsScreen(viewModel: MainViewModel) {
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     repeat(accounts.size) { iteration ->
-                                        val color = if (pagerState.currentPage == iteration) (if (isDarkMode) Color(0xFFC6FF00) else Color.Black) else (if (isDarkMode) Color(0xFF262626) else Color.LightGray)
+                                        val color = if (pagerState.currentPage == iteration) (if (isDarkMode) accentColor else Color.Black) else (if (isDarkMode) Color(0xFF262626) else Color.LightGray)
                                         Box(
                                             modifier = Modifier
                                                 .size(8.dp)
@@ -183,7 +185,7 @@ fun StatsScreen(viewModel: MainViewModel) {
                                 "Recent transactions",
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                 style = MaterialTheme.typography.titleMedium,
-                                color = if (isDarkMode) Color(0xFFC6FF00) else Color.Black,
+                                color = currentAccent,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -205,7 +207,7 @@ fun StatsScreen(viewModel: MainViewModel) {
                             groupedTransactions.forEach { (dateHeader, transactionsInGroup) ->
                                 item {
                                     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                        DateHeader(label = dateHeader, color = if (isDarkMode) Color(0xFFC6FF00) else Color.Black)
+                                        DateHeader(label = dateHeader, color = currentAccent)
                                     }
                                 }
                                 items(transactionsInGroup) { transaction ->

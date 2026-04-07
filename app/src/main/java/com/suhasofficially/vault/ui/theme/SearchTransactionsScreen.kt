@@ -80,6 +80,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
         filtered = when (selectedTabFilter) {
             "Income" -> filtered.filter { it.type == "income" }
             "Expense" -> filtered.filter { it.type == "expense" }
+            "Transfer" -> filtered.filter { it.category == "Transfer" }
             "This Week" -> {
                 val now = Calendar.getInstance()
                 filtered.filter { 
@@ -154,19 +155,19 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
         containerColor = backgroundColor,
         topBar = {
             Column(modifier = Modifier.background(backgroundColor)) {
-                TopAppBar(
-                    title = { Text("Search", color = textColor, fontWeight = FontWeight.Bold) },
-                    navigationIcon = {
-                        IconButton(onClick = { /* Handle back if needed */ }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
-                        }
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(
+                            "TRANSACTIONS (TXN)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = currentAccent,
+                            letterSpacing = 2.sp
+                        )
                     },
-                    actions = {
-                        IconButton(onClick = { /* Export to CSV */ }) {
-                            Icon(Icons.Default.TableChart, contentDescription = "Export CSV", tint = textColor)
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = backgroundColor)
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = backgroundColor
+                    ),
+                    windowInsets = WindowInsets(top = 0.dp)
                 )
 
                 Surface(
@@ -217,7 +218,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                     }
                 }
 
-                val filterChips = listOf("All", "Income", "Expense", "This Week", "This Month")
+                val filterChips = listOf("All", "Income", "Expense", "Transfer", "This Week", "This Month")
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
