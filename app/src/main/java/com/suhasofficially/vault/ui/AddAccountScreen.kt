@@ -192,8 +192,9 @@ fun AddAccountScreen(
             // Account Number
             OutlinedTextField(
                 value = accountNumber,
-                onValueChange = { accountNumber = it },
-                label = { Text("Account Number (Optional)") },
+                onValueChange = { if (it.length <= 4) accountNumber = it },
+                label = { Text("Card/Acc No. (Last 4 digits)") },
+                placeholder = { Text("Ex: 1234") },
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 colors = OutlinedTextFieldDefaults.colors(

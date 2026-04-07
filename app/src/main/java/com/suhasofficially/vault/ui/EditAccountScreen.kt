@@ -81,7 +81,7 @@ fun EditAccountScreen(
     }
 
     val categoriesList = listOf("Debit Card", "Credit Card", "Savings", "Current", "Wallet", "Cash", "Bank Account")
-    val quickIcons = listOf("bank", "creditcard", "basket", "money", "coins", "chart", "trending_up", "home", "car", "salary")
+    val quickIcons = listOf("bank", "creditcard", "basket", "money", "coins", "chart", "trending_down", "home", "car", "salary")
     
     val accentHex = String.format(Locale.US, "#%06X", (0xFFFFFF and accentColor.toArgb()))
     val baseColors = listOf("#6B7335", "#E91E63", "#9C27B0", "#673AB7", "#3F51B5", "#2196F3", "#00BCD4", "#009688", "#4CAF50", "#FFC107", "#FF9800", "#FF5722")
@@ -217,8 +217,9 @@ fun EditAccountScreen(
             // Account Number
             OutlinedTextField(
                 value = accountNumber,
-                onValueChange = { accountNumber = it },
-                label = { Text("Account Number (Optional)") },
+                onValueChange = { if (it.length <= 4) accountNumber = it },
+                label = { Text("Last 4 digit of card/account number") },
+                placeholder = { Text("Ex: 1234") },
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 colors = OutlinedTextFieldDefaults.colors(

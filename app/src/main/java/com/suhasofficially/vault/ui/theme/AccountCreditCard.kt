@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +30,18 @@ fun AccountCreditCard(
     
     val income = transactions.filter { it.type == "income" }.sumOf { it.amount }
     val expense = transactions.filter { it.type == "expense" }.sumOf { it.amount }
+
+    // Format account number to show **** **** followed by last 4 digits
+    val formattedAccountNumber = remember(account.accountNumber) {
+        val rawNumber = account.accountNumber ?: ""
+        if (rawNumber.length >= 4) {
+            "**** **** ${rawNumber.takeLast(4)}"
+        } else if (rawNumber.isNotEmpty()) {
+            "**** **** $rawNumber"
+        } else {
+            "**** **** ****"
+        }
+    }
 
     Card(
         modifier = Modifier
@@ -72,7 +85,7 @@ fun AccountCreditCard(
                         )
                     }
                     
-                    // Icon Circle top right - FIXED: Uses IconMapper
+                    // Icon Circle top right
                     Box(
                         modifier = Modifier
                             .size(40.dp)
@@ -92,7 +105,7 @@ fun AccountCreditCard(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Text(
-                    text = account.accountNumber ?: "•••• •••• •••• ••••",
+                    text = formattedAccountNumber,
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                     letterSpacing = 2.sp
