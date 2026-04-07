@@ -16,5 +16,6 @@ data class Bill(
     val isActive: Boolean,
     val lastNotified: String,
     val isPaid: Boolean = false,
-    val lastPaidDate: String = ""
+    val lastPaidDate: String = "",
+    val reminderDaysBefore: Int = 0 // 0 for day of, 1 for 1 day before, etc.
 )

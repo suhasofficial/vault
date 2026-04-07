@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui.theme
 
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -60,7 +61,7 @@ import com.github.mikephil.charting.formatter.ValueFormatter
 import com.github.mikephil.charting.components.XAxis
 import android.graphics.drawable.GradientDrawable
 
-enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY }
+enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY, NOTIFICATIONS }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -183,7 +184,7 @@ fun HomeScreen(
                                 modifier = Modifier.padding(top = 8.dp)
                             )
                             Text(
-                                text = formatCurrency(totalBalance, currencySymbol = currencySymbol, isVisible = isBalanceVisible).toString(),
+                                text = formatCurrency(totalBalance, currencySymbol = "", isVisible = isBalanceVisible).toString(),
                                 style = MaterialTheme.typography.headlineLarge,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -632,7 +633,8 @@ fun SettingsDetailsScreen(
     onPersonalisationClick: () -> Unit,
     onBackupClick: () -> Unit,
     onCurrencyClick: () -> Unit,
-    onFeedbackClick: () -> Unit
+    onFeedbackClick: () -> Unit,
+    onNotificationsClick: () -> Unit = {}
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
     val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
@@ -657,6 +659,8 @@ fun SettingsDetailsScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             SettingsDetailItem(Icons.Default.Palette, "Personalisation", "Manage themes and accent colors", onClick = onPersonalisationClick)
+            
+            SettingsDetailItem(Icons.Default.Notifications, "Notifications & Reminders", "Daily review and bill alerts", onClick = onNotificationsClick)
 
             // App Lock Switch in Settings
             Card(
@@ -706,6 +710,178 @@ fun SettingsDetailsScreen(
 
             // Developer Details Section
             DeveloperInfo(accentColor)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NotificationsSettingsScreen(
+    viewModel: MainViewModel,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val accentColor by viewModel.accentColor.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val textColor = MaterialTheme.colorScheme.onSurface
+    
+    val isDailyReminderEnabled by viewModel.isDailyReminderEnabled.collectAsState()
+    val reminderTime by viewModel.reminderTime.collectAsState()
+    val isBillReminderEnabled by viewModel.isBillReminderEnabled.collectAsState()
+    val defaultReminderOffset by viewModel.defaultReminderOffset.collectAsState()
+    val isNotificationSoundEnabled by viewModel.isNotificationSoundEnabled.collectAsState()
+    val isNotificationVibrateEnabled by viewModel.isNotificationVibrateEnabled.collectAsState()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Notifications", color = textColor) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+            )
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .padding(paddingValues)
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = textColor.copy(alpha = 0.05f))
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    // Daily transaction reminder
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Daily transaction reminder", color = textColor, style = MaterialTheme.typography.bodyLarge)
+                            Text("Get a reminder every day to review or record your transactions.", color = textColor.copy(alpha = 0.5f), style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(
+                            checked = isDailyReminderEnabled,
+                            onCheckedChange = { viewModel.setDailyReminderEnabled(it) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = accentColor)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // Reminder time
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Reminder time", color = textColor, style = MaterialTheme.typography.bodyLarge)
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(textColor.copy(alpha = 0.05f))
+                                .clickable {
+                                    val parts = reminderTime.split(":")
+                                    TimePickerDialog(context, { _, h, m ->
+                                        viewModel.setReminderTime(String.format("%02d:%02d", h, m))
+                                    }, parts[0].toInt(), parts[1].toInt(), true).show()
+                                }
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            Text(reminderTime, color = textColor)
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 20.dp), color = textColor.copy(alpha = 0.1f))
+
+                    // Bill reminders
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Bill reminders", color = textColor, style = MaterialTheme.typography.bodyLarge)
+                            Text("Get notified before bills are due.", color = textColor.copy(alpha = 0.5f), style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(
+                            checked = isBillReminderEnabled,
+                            onCheckedChange = { viewModel.setBillReminderEnabled(it) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = accentColor)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text("Default reminder offsets", color = textColor.copy(alpha = 0.4f), style = MaterialTheme.typography.labelSmall)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val offsets = listOf("Day-of" to 0, "1 day before" to 1, "3 days before" to 3, "7 days before" to 7)
+                        offsets.forEach { (label, value) ->
+                            val isSelected = defaultReminderOffset == value
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(CircleShape)
+                                    .background(if (isSelected) accentColor else textColor.copy(alpha = 0.05f))
+                                    .clickable { viewModel.setDefaultReminderOffset(value) }
+                                    .padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    label, 
+                                    style = MaterialTheme.typography.labelSmall, 
+                                    color = if (isSelected) (if (accentColor.luminance() > 0.5f) Color.Black else Color.White) else textColor.copy(alpha = 0.6f),
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 20.dp), color = textColor.copy(alpha = 0.1f))
+
+                    // Sound
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Sound", color = textColor, style = MaterialTheme.typography.bodyLarge)
+                        Switch(
+                            checked = isNotificationSoundEnabled,
+                            onCheckedChange = { viewModel.setNotificationSoundEnabled(it) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = accentColor)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // Vibrate
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Vibrate", color = textColor, style = MaterialTheme.typography.bodyLarge)
+                        Switch(
+                            checked = isNotificationVibrateEnabled,
+                            onCheckedChange = { viewModel.setNotificationVibrateEnabled(it) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = accentColor)
+                        )
+                    }
+                }
+            }
         }
     }
 }

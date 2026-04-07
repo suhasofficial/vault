@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -46,6 +47,8 @@ fun AddBillBottomSheet(
     var dayOfMonth by remember { mutableIntStateOf(bill?.dayOfMonth ?: 1) }
     var isRecurring by remember { mutableStateOf(bill?.isRecurring ?: true) }
     var isActive by remember { mutableStateOf(bill?.isActive ?: true) }
+    var reminderDaysBefore by remember { mutableIntStateOf(bill?.reminderDaysBefore ?: 0) }
+    var showCustomReminderDialog by remember { mutableStateOf(false) }
 
     val backgroundColor = if (isDarkMode) Color.Black else Color.White
     val textColor = if (isDarkMode) Color.White else Color.Black
@@ -157,6 +160,47 @@ fun AddBillBottomSheet(
                         colors = SliderDefaults.colors(thumbColor = accentColor, activeTrackColor = accentColor)
                     )
 
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Text("REMINDER NOTIFICATION", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        val options = listOf(
+                            "Day of" to 0,
+                            "1 day before" to 1,
+                            "3 days before" to 3,
+                            "7 days before" to 7
+                        )
+                        
+                        options.forEach { (label, days) ->
+                            FilterChip(
+                                selected = reminderDaysBefore == days,
+                                onClick = { reminderDaysBefore = days },
+                                label = { Text(label) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = accentColor,
+                                    selectedLabelColor = Color.Black
+                                )
+                            )
+                        }
+                        
+                        val isCustom = reminderDaysBefore !in listOf(0, 1, 3, 7)
+                        FilterChip(
+                            selected = isCustom,
+                            onClick = { showCustomReminderDialog = true },
+                            label = { Text(if (isCustom) "$reminderDaysBefore days before" else "Custom") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = accentColor,
+                                selectedLabelColor = Color.Black
+                            )
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -184,11 +228,12 @@ fun AddBillBottomSheet(
                                         viewModel.updateBill(bill.copy(
                                             name = name, amount = amt,
                                             category = selectedCategory, dayOfMonth = dayOfMonth,
-                                            isRecurring = isRecurring, isActive = isActive
+                                            isRecurring = isRecurring, isActive = isActive,
+                                            reminderDaysBefore = reminderDaysBefore
                                         ))
                                         Toast.makeText(context, "Bill updated", Toast.LENGTH_SHORT).show()
                                     } else {
-                                        viewModel.addBill(name, "", amt, selectedCategory, dayOfMonth, "09:00", isRecurring, isActive)
+                                        viewModel.addBill(name, "", amt, selectedCategory, dayOfMonth, "09:00", isRecurring, isActive, reminderDaysBefore = reminderDaysBefore)
                                         Toast.makeText(context, "Reminder set! ✅", Toast.LENGTH_SHORT).show()
                                     }
                                     onDismiss()
@@ -220,5 +265,39 @@ fun AddBillBottomSheet(
                 }
             }
         }
+    }
+
+    if (showCustomReminderDialog) {
+        var customDays by remember { mutableStateOf(reminderDaysBefore.toString()) }
+        AlertDialog(
+            onDismissRequest = { showCustomReminderDialog = false },
+            title = { Text("Custom Reminder") },
+            text = {
+                Column {
+                    Text("How many days before the due date should we notify you?")
+                    Spacer(modifier = Modifier.height(16.dp))
+                    OutlinedTextField(
+                        value = customDays,
+                        onValueChange = { if (it.all { char -> char.isDigit() }) customDays = it },
+                        label = { Text("Days Before") },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    reminderDaysBefore = customDays.toIntOrNull() ?: 0
+                    showCustomReminderDialog = false
+                }) {
+                    Text("OK", color = accentColor)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCustomReminderDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }

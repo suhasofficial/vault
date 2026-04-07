@@ -12,6 +12,7 @@ import com.suhasofficially.vault.data.AppDatabase
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.data.model.Currency
 import com.suhasofficially.vault.ui.theme.*
+import com.suhasofficially.vault.worker.DailyReminderWorker
 import com.suhasofficially.vault.worker.ScheduledBackupWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -142,6 +143,92 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         prefs.edit().putBoolean("is_biometric_enabled", enabled).apply()
     }
 
+    // 🔔 NOTIFICATION SETTINGS
+    private val _isDailyReminderEnabled = MutableStateFlow(prefs.getBoolean("is_daily_reminder_enabled", true))
+    val isDailyReminderEnabled = _isDailyReminderEnabled.asStateFlow()
+
+    private val _reminderTime = MutableStateFlow(prefs.getString("reminder_time", "20:00") ?: "20:00")
+    val reminderTime = _reminderTime.asStateFlow()
+
+    private val _isBillReminderEnabled = MutableStateFlow(prefs.getBoolean("is_bill_reminder_enabled", true))
+    val isBillReminderEnabled = _isBillReminderEnabled.asStateFlow()
+
+    private val _defaultReminderOffset = MutableStateFlow(prefs.getInt("default_reminder_offset", 0))
+    val defaultReminderOffset = _defaultReminderOffset.asStateFlow()
+
+    private val _isNotificationSoundEnabled = MutableStateFlow(prefs.getBoolean("is_notification_sound_enabled", true))
+    val isNotificationSoundEnabled = _isNotificationSoundEnabled.asStateFlow()
+
+    private val _isNotificationVibrateEnabled = MutableStateFlow(prefs.getBoolean("is_notification_vibrate_enabled", true))
+    val isNotificationVibrateEnabled = _isNotificationVibrateEnabled.asStateFlow()
+
+    fun setDailyReminderEnabled(enabled: Boolean) {
+        _isDailyReminderEnabled.value = enabled
+        prefs.edit().putBoolean("is_daily_reminder_enabled", enabled).apply()
+        scheduleDailyReminder()
+    }
+
+    fun setReminderTime(time: String) {
+        _reminderTime.value = time
+        prefs.edit().putString("reminder_time", time).apply()
+        scheduleDailyReminder()
+    }
+
+    fun setBillReminderEnabled(enabled: Boolean) {
+        _isBillReminderEnabled.value = enabled
+        prefs.edit().putBoolean("is_bill_reminder_enabled", enabled).apply()
+    }
+
+    fun setDefaultReminderOffset(offset: Int) {
+        _defaultReminderOffset.value = offset
+        prefs.edit().putInt("default_reminder_offset", offset).apply()
+    }
+
+    fun setNotificationSoundEnabled(enabled: Boolean) {
+        _isNotificationSoundEnabled.value = enabled
+        prefs.edit().putBoolean("is_notification_sound_enabled", enabled).apply()
+    }
+
+    fun setNotificationVibrateEnabled(enabled: Boolean) {
+        _isNotificationVibrateEnabled.value = enabled
+        prefs.edit().putBoolean("is_notification_vibrate_enabled", enabled).apply()
+    }
+
+    private fun scheduleDailyReminder() {
+        val isEnabled = _isDailyReminderEnabled.value
+        val time = _reminderTime.value
+        
+        WorkManager.getInstance(getApplication()).cancelUniqueWork("DailyReminderWorker")
+        
+        if (!isEnabled) return
+
+        val parts = time.split(":")
+        val hour = parts[0].toInt()
+        val minute = parts[1].toInt()
+
+        val calendar = Calendar.getInstance()
+        val now = calendar.timeInMillis
+        calendar.set(Calendar.HOUR_OF_DAY, hour)
+        calendar.set(Calendar.MINUTE, minute)
+        calendar.set(Calendar.SECOND, 0)
+        
+        if (calendar.timeInMillis <= now) {
+            calendar.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        
+        val initialDelay = calendar.timeInMillis - now
+
+        val workRequest = PeriodicWorkRequestBuilder<DailyReminderWorker>(24, TimeUnit.HOURS)
+            .setInitialDelay(initialDelay, TimeUnit.MILLISECONDS)
+            .build()
+
+        WorkManager.getInstance(getApplication()).enqueueUniquePeriodicWork(
+            "DailyReminderWorker",
+            ExistingPeriodicWorkPolicy.REPLACE,
+            workRequest
+        )
+    }
+
     // ⚠️ BUDGET WARNING EVENT
     private val _budgetExceededEvent = MutableSharedFlow<String>()
     val budgetExceededEvent = _budgetExceededEvent.asSharedFlow()
@@ -163,6 +250,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 db.categoryDao().insert(Category("7", "Debt", "miscellaneous", "expense", "#607D8B"))
             }
         }
+        scheduleDailyReminder() // Initialize scheduling on startup
     }
 
     fun addCategory(name: String, icon: String, type: String, color: String = "#C6FF00") {
@@ -342,9 +430,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // 🔔 BILLS
-    fun addBill(name: String, description: String, amount: Double, category: String, dayOfMonth: Int, time: String, isRecurring: Boolean, isActive: Boolean) {
+    fun addBill(name: String, description: String, amount: Double, category: String, dayOfMonth: Int, time: String, isRecurring: Boolean, isActive: Boolean, reminderDaysBefore: Int = 0) {
         viewModelScope.launch(Dispatchers.IO) {
-            val bill = Bill(UUID.randomUUID().toString(), name, description, amount, category, dayOfMonth, time, isRecurring, isActive, "")
+            val bill = Bill(UUID.randomUUID().toString(), name, description, amount, category, dayOfMonth, time, isRecurring, isActive, "", reminderDaysBefore = reminderDaysBefore)
             db.billDao().insertBill(bill)
         }
     }
@@ -645,6 +733,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("amount", bill.amount); put("category", bill.category); put("dayOfMonth", bill.dayOfMonth)
                             put("time", bill.time); put("isRecurring", bill.isRecurring); put("isActive", bill.isActive)
                             put("lastNotified", bill.lastNotified); put("isPaid", bill.isPaid); put("lastPaidDate", bill.lastPaidDate)
+                            put("reminderDaysBefore", bill.reminderDaysBefore)
                         })
                     }
                 })
@@ -808,7 +897,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                     o.optString("id"), o.optString("name"), o.optString("description"),
                                     o.optDouble("amount"), o.optString("category"), o.optInt("dayOfMonth"),
                                     o.optString("time"), o.optBoolean("isRecurring"), o.optBoolean("isActive"),
-                                    o.optString("lastNotified"), o.optBoolean("isPaid"), o.optString("lastPaidDate")
+                                    o.optString("lastNotified"), o.optBoolean("isPaid"), o.optString("lastPaidDate"),
+                                    o.optInt("reminderDaysBefore", 0)
                                 ))
                             }
                         }
@@ -914,6 +1004,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _accentColor.value = LimeGreen
                 _isBalanceVisible.value = true
                 _isBiometricEnabled.value = false
+                _isDailyReminderEnabled.value = true
+                _reminderTime.value = "20:00"
+                _isBillReminderEnabled.value = true
+                _defaultReminderOffset.value = 0
+                _isNotificationSoundEnabled.value = true
+                _isNotificationVibrateEnabled.value = true
             }
             db.categoryDao().insert(Category("1", "Food", "fastfood", "expense", "#FF5722"))
             db.categoryDao().insert(Category("2", "Travel", "car", "expense", "#2196F3"))

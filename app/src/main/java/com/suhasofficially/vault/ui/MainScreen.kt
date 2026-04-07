@@ -57,6 +57,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 SettingsScreenType.SETTINGS -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.PROFILE_EDIT -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.PERSONALISATION -> SettingsScreenType.SETTINGS
+                SettingsScreenType.NOTIFICATIONS -> SettingsScreenType.SETTINGS
                 SettingsScreenType.BACKUP -> SettingsScreenType.SETTINGS
                 SettingsScreenType.BACKUP_HISTORY -> SettingsScreenType.BACKUP
                 SettingsScreenType.CURRENCY -> SettingsScreenType.SETTINGS
@@ -183,6 +184,7 @@ fun MainScreen(viewModel: MainViewModel) {
                             onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS },
                             accentColor = accentColor,
                             onPersonalisationClick = { currentSettingsScreen = SettingsScreenType.PERSONALISATION },
+                            onNotificationsClick = { currentSettingsScreen = SettingsScreenType.NOTIFICATIONS },
                             onBackupClick = { currentSettingsScreen = SettingsScreenType.BACKUP },
                             onCurrencyClick = { currentSettingsScreen = SettingsScreenType.CURRENCY },
                             onFeedbackClick = {
@@ -204,6 +206,10 @@ fun MainScreen(viewModel: MainViewModel) {
                             }
                         )
                         SettingsScreenType.PERSONALISATION -> PersonalisationScreen(
+                            viewModel = viewModel,
+                            onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS }
+                        )
+                        SettingsScreenType.NOTIFICATIONS -> NotificationsSettingsScreen(
                             viewModel = viewModel,
                             onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS }
                         )
