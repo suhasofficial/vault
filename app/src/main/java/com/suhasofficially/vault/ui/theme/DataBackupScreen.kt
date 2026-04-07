@@ -1,0 +1,505 @@
+package com.suhasofficially.vault.ui.theme
+
+import android.app.TimePickerDialog
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.documentfile.provider.DocumentFile
+import com.suhasofficially.vault.data.ProManager
+import com.suhasofficially.vault.utils.BackupPreferences
+import com.suhasofficially.vault.viewmodel.MainViewModel
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.*
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DataBackupScreen(
+    viewModel: MainViewModel,
+    onBack: () -> Unit,
+    onNavigateToHistory: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val accentColor by viewModel.accentColor.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val backupPrefs = remember { BackupPreferences(context) }
+    val proManager = remember { ProManager(context) }
+    
+    // Defaulting to false for demonstration of Pro lock
+    // val isPro = proManager.isProUser()
+    var isPro by remember { mutableStateOf(false) }
+
+    var scheduledEnabled by remember { mutableStateOf(backupPrefs.isScheduledBackupEnabled) }
+    var selectedFrequency by remember { mutableStateOf(backupPrefs.backupFrequency) }
+    var backupHour by remember { mutableStateOf(backupPrefs.backupHour) }
+    var backupMinute by remember { mutableStateOf(backupPrefs.backupMinute) }
+    var folderUri by remember { mutableStateOf(backupPrefs.backupFolderUri) }
+    
+    val folderPath = remember(folderUri) {
+        folderUri?.let { Uri.parse(it).path?.split(":")?.lastOrNull() } ?: "Not set"
+    }
+
+    val lastBackupTime = backupPrefs.lastBackupTime
+    val lastBackupSize = backupPrefs.lastBackupSize
+    val lastBackupInfo = if (lastBackupTime == 0L) "Never" else {
+        val df = SimpleDateFormat("dd/MM/yyyy 'at' HH:mm", Locale.getDefault())
+        "${df.format(Date(lastBackupTime))} • $lastBackupSize"
+    }
+
+    var showClearDataDialog by remember { mutableStateOf(false) }
+
+    val backupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
+        onResult = { uri -> uri?.let { viewModel.backupData(it, context) } }
+    )
+
+    val restoreLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+        onResult = { uri -> uri?.let { viewModel.restoreData(it, context) } }
+    )
+
+    val folderLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree(),
+        onResult = { uri ->
+            uri?.let {
+                context.contentResolver.takePersistableUriPermission(
+                    it,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+                backupPrefs.backupFolderUri = it.toString()
+                folderUri = it.toString()
+            }
+        }
+    )
+
+    val csvExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv"),
+        onResult = { uri -> uri?.let { viewModel.exportToCsv(it, context) } }
+    )
+
+    if (showClearDataDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDataDialog = false },
+            title = { Text("Clear All Data", color = Color.Red) },
+            text = { Text("Permanently delete everything. This cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.clearAllData()
+                    showClearDataDialog = false
+                }) {
+                    Text("CLEAR ALL", color = Color.Red)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearDataDialog = false }) {
+                    Text("CANCEL")
+                }
+            },
+            containerColor = if (isDarkMode) CardGrey else Color.White
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Data & Backup", color = if (isDarkMode) Color.White else Color.Black) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+            )
+        },
+        containerColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5)
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                BackupSectionHeader("LOCAL BACKUP", accentColor)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) CardGrey else Color.White)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                "Backup creates a .vault file with your accounts, categories, transactions, budgets, planning data and settings.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (isDarkMode) Color.Gray else Color.DarkGray
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Button(
+                                onClick = { 
+                                    val fileName = "vault_backup_${SimpleDateFormat("dd_MM_yyyy_HH_mm", Locale.getDefault()).format(Date())}.vault"
+                                    backupLauncher.launch(fileName) 
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = LimeGreen),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("CREATE BACKUP", color = Color.Black, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) CardGrey else Color.White)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                "Restore will replace all your local data with the contents of a .vault backup file.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (isDarkMode) Color.Gray else Color.DarkGray
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            OutlinedButton(
+                                onClick = { restoreLauncher.launch(arrayOf("*/*")) },
+                                modifier = Modifier.fillMaxWidth(),
+                                border = BorderStroke(1.dp, if (isDarkMode) Color.DarkGray else Color.LightGray),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("RESTORE BACKUP", color = if (isDarkMode) Color.White else Color.Black)
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                BackupSectionHeader("SCHEDULED BACKUP", accentColor)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = if (isDarkMode) CardGrey else Color.White)
+                ) {
+                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(accentColor.copy(alpha = 0.1f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.Folder, contentDescription = null, tint = accentColor)
+                            }
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Backup Folder", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(folderPath, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TextButton(onClick = { folderLauncher.launch(null) }) {
+                                Text("Choose Folder", color = accentColor)
+                            }
+                            TextButton(onClick = { 
+                                backupPrefs.clearFolder()
+                                folderUri = null
+                            }) {
+                                Text("Clear", color = Color.Gray)
+                            }
+                        }
+
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = if (isDarkMode) BorderGrey else Color(0xFFEEEEEE))
+
+                        Row(
+                            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Enable Scheduled Backup", fontWeight = FontWeight.Medium)
+                            Switch(
+                                checked = scheduledEnabled,
+                                onCheckedChange = {
+                                    scheduledEnabled = it
+                                    backupPrefs.isScheduledBackupEnabled = it
+                                    if (it) {
+                                        viewModel.scheduleBackup(selectedFrequency, backupHour, backupMinute)
+                                    } else {
+                                        viewModel.cancelBackup()
+                                    }
+                                },
+                                colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = LimeGreen)
+                            )
+                        }
+
+                        if (scheduledEnabled) {
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = if (isDarkMode) BorderGrey else Color(0xFFEEEEEE))
+
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Text("BACKUP FREQUENCY", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf("Daily", "Weekly", "Monthly").forEach { freq ->
+                                        val isSelected = selectedFrequency == freq
+                                        Surface(
+                                            modifier = Modifier.clickable {
+                                                selectedFrequency = freq
+                                                backupPrefs.backupFrequency = freq
+                                                viewModel.scheduleBackup(freq, backupHour, backupMinute)
+                                            },
+                                            shape = RoundedCornerShape(50),
+                                            color = if (isSelected) accentColor else (if (isDarkMode) Color.DarkGray else Color(0xFFEEEEEE)),
+                                            contentColor = if (isSelected) Color.Black else (if (isDarkMode) Color.White else Color.Black)
+                                        ) {
+                                            Text(
+                                                text = freq,
+                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = if (isDarkMode) BorderGrey else Color(0xFFEEEEEE))
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        TimePickerDialog(
+                                            context,
+                                            { _, h, m ->
+                                                backupHour = h
+                                                backupMinute = m
+                                                backupPrefs.backupHour = h
+                                                backupPrefs.backupMinute = m
+                                                viewModel.scheduleBackup(selectedFrequency, h, m)
+                                            },
+                                            backupHour,
+                                            backupMinute,
+                                            false
+                                        ).show()
+                                    }
+                                    .padding(16.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Backup Time", fontWeight = FontWeight.Medium)
+                                Text(
+                                    String.format("%02d:%02d", backupHour, backupMinute),
+                                    color = accentColor,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = if (isDarkMode) BorderGrey else Color(0xFFEEEEEE))
+
+                        Row(
+                            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Last Backup", fontWeight = FontWeight.Medium)
+                            Text(lastBackupInfo, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                        }
+
+                        TextButton(
+                            onClick = {
+                                scope.launch {
+                                    try {
+                                        val backupData = viewModel.getBackupData()
+                                        val timeStamp = SimpleDateFormat("dd_MM_yyyy_HH_mm", Locale.getDefault()).format(Date())
+                                        val fileName = "vault_backup_$timeStamp.vault"
+                                        
+                                        val targetUri = folderUri?.let { Uri.parse(it) }
+                                        if (targetUri != null) {
+                                            val directory = DocumentFile.fromTreeUri(context, targetUri)
+                                            val file = directory?.createFile("application/octet-stream", fileName)
+                                            file?.let { docFile ->
+                                                val uri = docFile.uri
+                                                context.contentResolver.openOutputStream(uri)?.use { it.write(backupData.toByteArray()) }
+                                                backupPrefs.lastBackupTime = System.currentTimeMillis()
+                                                backupPrefs.lastBackupSize = formatFileSize(backupData.length.toLong())
+                                                backupPrefs.lastBackupPath = fileName
+                                                android.widget.Toast.makeText(context, "Backup saved to folder ✓", android.widget.Toast.LENGTH_SHORT).show()
+                                            }
+                                        } else {
+                                            android.widget.Toast.makeText(context, "Please choose a backup folder first", android.widget.Toast.LENGTH_SHORT).show()
+                                        }
+                                    } catch (e: Exception) { e.printStackTrace() }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(8.dp)
+                        ) {
+                            Text("Run Backup Now", color = accentColor, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
+            item {
+                BackupSectionHeader("CLOUD BACKUP", accentColor)
+                BackupSettingItem(
+                    icon = Icons.Default.CloudQueue,
+                    title = "Google Drive Backup",
+                    subtitle = "Backup and restore to Google Drive",
+                    isPro = true,
+                    isProUser = isPro,
+                    onClick = { /* Pro logic */ }
+                )
+            }
+
+            item {
+                BackupSectionHeader("IMPORT / EXPORT", accentColor)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BackupSettingItem(
+                        icon = Icons.Default.FileDownload,
+                        title = "Export to CSV",
+                        subtitle = "Export data to spreadsheet",
+                        isPro = true,
+                        isProUser = isPro,
+                        onClick = { 
+                            val fileName = "vault_transactions_${System.currentTimeMillis()}.csv"
+                            csvExportLauncher.launch(fileName)
+                        }
+                    )
+                    BackupSettingItem(
+                        icon = Icons.Default.FileUpload,
+                        title = "Import from CSV",
+                        subtitle = "Import from other apps",
+                        isPro = false,
+                        isProUser = isPro,
+                        onClick = { /* TODO: CSV Import */ }
+                    )
+                }
+            }
+
+            item {
+                BackupSectionHeader("DANGER ZONE", Color.Red)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { showClearDataDialog = true },
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.Red.copy(alpha = 0.05f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.DeleteForever, contentDescription = null, tint = Color.Red)
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Column {
+                                Text("Clear All Data", color = Color.Red, fontWeight = FontWeight.Bold)
+                                Text("Permanently delete everything. Cannot be undone.", style = MaterialTheme.typography.bodySmall, color = Color.Red.copy(alpha = 0.7f))
+                            }
+                        }
+                    }
+
+                    BackupSettingItem(
+                        icon = Icons.Default.History,
+                        title = "History",
+                        subtitle = "View backup history",
+                        isPro = false,
+                        isProUser = isPro,
+                        onClick = onNavigateToHistory
+                    )
+                }
+                Spacer(modifier = Modifier.height(32.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun BackupSectionHeader(title: String, color: Color) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelSmall,
+        color = color,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(bottom = 8.dp)
+    )
+}
+
+@Composable
+fun BackupSettingItem(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    isPro: Boolean,
+    isProUser: Boolean,
+    onClick: () -> Unit
+) {
+    val isDarkMode = isSystemInDarkTheme()
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable { onClick() },
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) CardGrey else Color.White)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(if (isDarkMode) Color.Black else Color(0xFFF5F5F5)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = if (isDarkMode) Color.White else Color.Black, modifier = Modifier.size(20.dp))
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    if (isPro && !isProUser) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        // Professional crown icon
+                        Icon(Icons.Default.Stars, contentDescription = "Pro", tint = Color(0xFFFFD700), modifier = Modifier.size(16.dp))
+                    }
+                }
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+            }
+            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.Gray)
+        }
+    }
+}
+
+private fun formatFileSize(size: Long): String {
+    if (size <= 0) return "0 B"
+    val units = arrayOf("B", "KB", "MB", "GB", "TB")
+    val digitGroups = (Math.log10(size.toDouble()) / Math.log10(1024.0)).toInt()
+    return String.format(Locale.getDefault(), "%.1f %s", size / Math.pow(1024.0, digitGroups.toDouble()), units[digitGroups])
+}

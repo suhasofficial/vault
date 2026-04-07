@@ -6,11 +6,13 @@ import android.net.Uri
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.*
+import androidx.work.*
 import com.suhasofficially.vault.VaultApplication
 import com.suhasofficially.vault.data.AppDatabase
 import com.suhasofficially.vault.data.model.*
-import com.suhasofficially.vault.data.model.Currency // Explicitly import our Currency class
+import com.suhasofficially.vault.data.model.Currency
 import com.suhasofficially.vault.ui.theme.*
+import com.suhasofficially.vault.worker.ScheduledBackupWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,6 +26,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.OutputStream
 import java.util.*
+import java.util.concurrent.TimeUnit
 import kotlin.math.pow
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -79,7 +82,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 e.printStackTrace()
             }
         }
-        // Fallback to old symbol or default
         val oldSymbol = prefs.getString("currency_symbol", "₹") ?: "₹"
         return CurrencyData.allCurrencies.find { it.symbol == oldSymbol } 
             ?: Currency("INR", "Indian Rupee", "₹", "🇮🇳")
@@ -254,7 +256,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 
-                // Update debt record
                 debtId?.let { id ->
                     db.debtDao().getDebtById(id)?.let { debt ->
                         val newPaidAmount = debt.paidAmount + amount
@@ -269,7 +270,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
 
-                // Update loan record
                 loanId?.let { id ->
                     db.loanDao().getById(id)?.let { loan ->
                         val newRemaining = (loan.remainingAmount - amount).coerceAtLeast(0.0)
@@ -293,9 +293,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val updatedBalance = if (tx.type == "income") newAcc.balance + tx.amount else newAcc.balance - tx.amount
             db.accountDao().update(newAcc.copy(balance = updatedBalance))
             db.transactionDao().update(tx)
-            
-            // Note: In a complete implementation, we should also reconcile 
-            // Loan, Debt, and Goal amounts if the transaction amount changed.
         }
     }
 
@@ -341,8 +338,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun getTransactionsForDebt(debtId: String): Flow<List<VaultTransaction>> {
         return db.transactionDao().getByDebtId(debtId)
     }
-
-    // --- NEW PLANNING METHODS ---
 
     // 🔔 BILLS
     fun addBill(name: String, description: String, amount: Double, category: String, dayOfMonth: Int, time: String, isRecurring: Boolean, isActive: Boolean) {
@@ -408,7 +403,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // 🎯 SAVINGS GOAL CELEBRATION EVENT
+    // 🎯 SAVINGS GOAL
     fun addSavingsGoal(name: String, emoji: String, targetAmount: Double, currentAmount: Double, deadline: String, linkedAccountId: String, note: String) {
         viewModelScope.launch(Dispatchers.IO) {
             val goal = SavingsGoal(UUID.randomUUID().toString(), name, emoji, targetAmount, currentAmount, deadline, linkedAccountId, note, false, System.currentTimeMillis().toString())
@@ -468,7 +463,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addDebtPayment(debt: Debt, amount: Double, accountId: String, note: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            // Updated: addTransaction handles debt balance update now
             val txType = if (debt.type == "lent") "income" else "expense"
             val txName = if (debt.type == "lent") "Debt Payment: ${debt.personName}" else "Debt Payment to: ${debt.personName}"
             
@@ -494,7 +488,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 addTransaction(
                     name = txName,
                     description = "Full settlement for debt: ${debt.personName}",
-                    amount = debt.remainingAmount, // Settle the current remaining balance
+                    amount = debt.remainingAmount,
                     type = txType,
                     category = "Debt",
                     accountId = accountId,
@@ -506,7 +500,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     isSettled = true,
                     settledDate = System.currentTimeMillis().toString(),
                     remainingAmount = 0.0,
-                    paidAmount = debt.amount // Mark full principal as paid
+                    paidAmount = debt.amount
                 )
                 db.debtDao().updateDebt(updatedDebt)
             }
@@ -531,7 +525,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun recordLoanPayment(loan: Loan, amount: Double, accountId: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            // Fixed: removed double deduction. addTransaction already updates the loan.
             addTransaction(
                 name = "Loan EMI: ${loan.name}",
                 description = "Repayment for ${loan.bankName}",
@@ -545,8 +538,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // --- END PLANNING METHODS ---
-
     // 📤 BACKUP DATA
     fun backupData(uri: Uri, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -554,6 +545,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val data = getBackupData()
                 context.contentResolver.openOutputStream(uri)?.use { 
                     exportToStream(it, data)
+                }
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(context, "Backup saved ✓", android.widget.Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) { e.printStackTrace() }
         }
@@ -586,7 +580,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     put("is_balance_visible", _isBalanceVisible.value)
                     put("is_biometric_enabled", _isBiometricEnabled.value)
                     
-                    // Add full currency object to backup if available
                     val curr = _selectedCurrency.value
                     put("selected_currency", JSONObject().apply {
                         put("code", curr.code)
@@ -681,7 +674,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("isSettled", debt.isSettled); put("settledDate", debt.settledDate)
                             put("isBank", debt.isBank); put("principalAmount", debt.principalAmount)
                             put("paidAmount", debt.paidAmount); put("remainingAmount", debt.remainingAmount)
-                            put("notes", debt.notes); put("phoneNumber", debt.phoneNumber)
+                            put("notes", debt.notes); put("phoneNumber", debt.phoneNumber ?: "")
                         })
                     }
                 })
@@ -715,14 +708,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val json = JSONObject(jsonString)
                     val version = json.optInt("vault_backup_version", 1)
 
-                    // 1. Restore Profile
                     json.optJSONObject("profile")?.let { p ->
                         withContext(Dispatchers.Main) {
                             updateProfile(p.optString("name", "User"), p.optString("photo", ""))
                         }
                     }
 
-                    // 2. Restore Settings (v2 only)
                     json.optJSONObject("settings")?.let { s ->
                         withContext(Dispatchers.Main) {
                             _currencySymbol.value = s.optString("currency_symbol", "₹")
@@ -731,7 +722,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             _isBalanceVisible.value = s.optBoolean("is_balance_visible", true)
                             _isBiometricEnabled.value = s.optBoolean("is_biometric_enabled", false)
                             
-                            // Restore full currency object if present
                             s.optJSONObject("selected_currency")?.let { c ->
                                 val curr = Currency(
                                     c.optString("code", "INR"),
@@ -741,11 +731,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 )
                                 _selectedCurrency.value = curr
                                 _currencySymbol.value = curr.symbol
-                                
                                 prefs.edit().putString("selected_currency", c.toString()).apply()
                             }
                             
-                            // Apply to SharedPreferences
                             prefs.edit()
                                 .putString("currency_symbol", _currencySymbol.value)
                                 .putBoolean("is_dark_mode", _isDarkMode.value)
@@ -756,7 +744,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     }
 
-                    // 3. Restore Core Data
                     val accArray = json.optJSONArray("accounts") ?: JSONArray()
                     for (i in 0 until accArray.length()) {
                         val obj = accArray.getJSONObject(i)
@@ -806,7 +793,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         ))
                     }
 
-                    // 4. Restore Planning Data (v2 only)
                     if (version >= 2) {
                         json.optJSONArray("bills")?.let { arr ->
                             for (i in 0 until arr.length()) {
@@ -873,22 +859,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 ))
                             }
                         }
-                    } else {
-                        withContext(Dispatchers.Main) {
-                            android.widget.Toast.makeText(context, "Old backup — planning data not included", android.widget.Toast.LENGTH_LONG).show()
-                        }
                     }
-
-                    // 5. Reschedule Background Tasks
-                    val workRequest = androidx.work.PeriodicWorkRequestBuilder<com.suhasofficially.vault.worker.PlanningWorker>(24, java.util.concurrent.TimeUnit.HOURS)
-                        .setInitialDelay(1, java.util.concurrent.TimeUnit.HOURS)
-                        .build()
-
-                    androidx.work.WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                        "PlanningDailyWorker",
-                        androidx.work.ExistingPeriodicWorkPolicy.REPLACE,
-                        workRequest
-                    )
 
                     withContext(Dispatchers.Main) {
                         android.widget.Toast.makeText(context, "Data restored successfully ✓", android.widget.Toast.LENGTH_SHORT).show()
@@ -917,6 +888,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 context.contentResolver.openOutputStream(uri)?.use {
                     it.write(csvContent.toString().toByteArray())
                 }
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(context, "CSV exported ✓", android.widget.Toast.LENGTH_SHORT).show()
+                }
             } catch (e: Exception) { e.printStackTrace() }
         }
     }
@@ -941,5 +915,46 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             db.categoryDao().insert(Category("5", "Salary", "salary", "income", "#4CAF50"))
             db.categoryDao().insert(Category("6", "Freelance", "laptop", "income", "#00BCD4"))
         }
+    }
+
+    // 🕒 WORKMANAGER SCHEDULING
+    fun scheduleBackup(frequency: String, hour: Int, minute: Int) {
+        val intervalDays = when (frequency) {
+            "Daily" -> 1L
+            "Weekly" -> 7L
+            "Monthly" -> 30L
+            else -> 1L
+        }
+
+        val constraints = Constraints.Builder()
+            .setRequiresBatteryNotLow(true)
+            .setRequiresStorageNotLow(true)
+            .build()
+
+        // Calculate initial delay to run at specific time
+        val calendar = Calendar.getInstance()
+        val now = calendar.timeInMillis
+        calendar.set(Calendar.HOUR_OF_DAY, hour)
+        calendar.set(Calendar.MINUTE, minute)
+        calendar.set(Calendar.SECOND, 0)
+        if (calendar.timeInMillis <= now) {
+            calendar.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        val initialDelay = calendar.timeInMillis - now
+
+        val workRequest = PeriodicWorkRequestBuilder<ScheduledBackupWorker>(intervalDays, TimeUnit.DAYS)
+            .setConstraints(constraints)
+            .setInitialDelay(initialDelay, TimeUnit.MILLISECONDS)
+            .build()
+
+        WorkManager.getInstance(getApplication()).enqueueUniquePeriodicWork(
+            "ScheduledBackupWorker",
+            ExistingPeriodicWorkPolicy.REPLACE,
+            workRequest
+        )
+    }
+
+    fun cancelBackup() {
+        WorkManager.getInstance(getApplication()).cancelUniqueWork("ScheduledBackupWorker")
     }
 }

@@ -60,7 +60,7 @@ import com.github.mikephil.charting.formatter.ValueFormatter
 import com.github.mikephil.charting.components.XAxis
 import android.graphics.drawable.GradientDrawable
 
-enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT }
+enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,6 +100,7 @@ fun HomeScreen(
             SettingsScreenType.PROFILE_EDIT -> SettingsScreenType.MANAGE_ACCOUNTS
             SettingsScreenType.PERSONALISATION -> SettingsScreenType.SETTINGS
             SettingsScreenType.BACKUP -> SettingsScreenType.SETTINGS
+            SettingsScreenType.BACKUP_HISTORY -> SettingsScreenType.BACKUP
             SettingsScreenType.CURRENCY -> SettingsScreenType.SETTINGS
             SettingsScreenType.CATEGORIES -> SettingsScreenType.MANAGE_ACCOUNTS
             SettingsScreenType.MANAGE_ACCOUNTS -> SettingsScreenType.NONE
@@ -172,7 +173,6 @@ fun HomeScreen(
                     .padding(paddingValues)
                     .padding(horizontal = 16.dp)
             ) {
-                // Net Worth Section
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
@@ -221,7 +221,6 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
-                // Accounts Horizontal Scroll
                 item {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -246,7 +245,6 @@ fun HomeScreen(
                     }
                 }
 
-                // Quick Actions Grid
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -283,13 +281,11 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
-                // Spending Overview
                 item {
                     SpendingOverviewCard(transactions, currencySymbol, isBalanceVisible, isDarkMode, onClick = onNavigateToStats)
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
-                // Recent Transactions
                 item {
                     Text(
                         "RECENT TRANSACTIONS",
@@ -334,7 +330,6 @@ fun HomeScreen(
             }
         }
 
-        // Full Screen Overlay for Settings
         if (currentSettingsScreen != SettingsScreenType.NONE) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
@@ -379,9 +374,14 @@ fun HomeScreen(
                         viewModel = viewModel,
                         onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS }
                     )
-                    SettingsScreenType.BACKUP -> BackupRestoreScreen(
+                    SettingsScreenType.BACKUP -> DataBackupScreen(
                         viewModel = viewModel,
-                        onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS }
+                        onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS },
+                        onNavigateToHistory = { currentSettingsScreen = SettingsScreenType.BACKUP_HISTORY }
+                    )
+                    SettingsScreenType.BACKUP_HISTORY -> BackupHistoryScreen(
+                        viewModel = viewModel,
+                        onBack = { currentSettingsScreen = SettingsScreenType.BACKUP }
                     )
                     SettingsScreenType.CURRENCY -> CurrencyPickerScreen(
                         viewModel = viewModel,
@@ -568,7 +568,6 @@ fun ManageProfileScreen(
                 Spacer(modifier = Modifier.height(48.dp))
             }
 
-            // Developer Details Section
             DeveloperInfo(accentColor)
         }
     }
@@ -753,7 +752,6 @@ fun SettingsDetailsScreen(
         ) {
             SettingsDetailItem(Icons.Default.Palette, "Personalisation", "Manage themes and accent colors", onClick = onPersonalisationClick)
 
-            // App Lock Switch in Settings
             Card(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 shape = RoundedCornerShape(20.dp),
@@ -799,7 +797,6 @@ fun SettingsDetailsScreen(
 
             Spacer(modifier = Modifier.height(48.dp))
 
-            // Developer Details Section
             DeveloperInfo(accentColor)
         }
     }
@@ -950,161 +947,6 @@ fun PersonalisationScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BackupRestoreScreen(
-    viewModel: MainViewModel,
-    onBack: () -> Unit
-) {
-    val context = LocalContext.current
-    val textColor = MaterialTheme.colorScheme.onSurface
-
-    var showClearDataDialog by remember { mutableStateOf(false) }
-
-    val backupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-        onResult = { uri -> uri?.let { viewModel.backupData(it, context) } }
-    )
-
-    val restoreLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-        onResult = { uri -> uri?.let { viewModel.restoreData(it, context) } }
-    )
-
-    val csvLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/csv"),
-        onResult = { uri -> uri?.let { viewModel.exportToCsv(it, context) } }
-    )
-
-    if (showClearDataDialog) {
-        AlertDialog(
-            onDismissRequest = { showClearDataDialog = false },
-            title = { Text("Clear all data?") },
-            text = { Text("Permanently delete all your data from the app. This action cannot be undone.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.clearAllData()
-                        showClearDataDialog = false
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)
-                ) {
-                    Text("CLEAR ALL")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearDataDialog = false }) {
-                    Text("CANCEL")
-                }
-            }
-        )
-    }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Data & Backup", color = textColor) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-            )
-        }
-    ) { paddingValues ->
-        LazyColumn(modifier = Modifier.padding(paddingValues).padding(horizontal = 16.dp)) {
-            item {
-                Text("Cloud Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor, modifier = Modifier.padding(vertical = 16.dp))
-
-                DataBackupItem(
-                    icon = Icons.Default.CloudUpload,
-                    title = "Google Drive Backup 🔒",
-                    description = "Backup and restore your data to Google Drive",
-                    onClick = { backupLauncher.launch("vault_backup_${System.currentTimeMillis()}.vault") }
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Text("New Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor, modifier = Modifier.padding(bottom = 16.dp))
-
-                DataBackupItem(
-                    icon = Icons.Default.Inventory,
-                    title = "Create Local Backup",
-                    description = "Save all your data to a backup file",
-                    onClick = { backupLauncher.launch("vault_backup_${System.currentTimeMillis()}.vault") }
-                )
-
-                DataBackupItem(
-                    icon = Icons.Default.Restore,
-                    title = "Restore Local Backup",
-                    description = "Restore your data from a backup file",
-                    onClick = { restoreLauncher.launch(arrayOf("*/*")) }
-                )
-
-                DataBackupItem(
-                    icon = Icons.Default.TableChart,
-                    title = "Export to CSV 🔒",
-                    description = "Export your data to a CSV file, Not intended for backup purposes",
-                    onClick = { csvLauncher.launch("vault_transactions_${System.currentTimeMillis()}.csv") }
-                )
-
-                DataBackupItem(
-                    icon = Icons.Default.UploadFile,
-                    title = "Import from CSV",
-                    description = "Migrate your data from other apps using a standardized CSV template",
-                    onClick = { /* TODO: Implement CSV import */ }
-                )
-
-                DataBackupItem(
-                    icon = Icons.Default.DeleteForever,
-                    title = "Clear all data",
-                    description = "Permanently delete all your data from the app. This action cannot be undone.",
-                    onClick = { showClearDataDialog = true }
-                )
-
-                DataBackupItem(
-                    icon = Icons.Default.History,
-                    title = "History",
-                    description = "",
-                    onClick = { }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun DataBackupItem(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                if (description.isNotEmpty()) {
-                    Text(description, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 fun CategoriesManagementScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit
@@ -1139,7 +981,6 @@ fun CategoriesManagementScreen(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                 )
 
-                // Filter Tabs
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1318,7 +1159,6 @@ fun AccountCard(
         tintColor = accountColor
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // Account Icon
             AccountIcon(
                 iconId = account.icon,
                 size = 32.dp,
@@ -1327,7 +1167,6 @@ fun AccountCard(
                 modifier = Modifier.align(Alignment.TopStart)
             )
 
-            // Status dot
             Box(
                 modifier = Modifier
                     .size(8.dp)
@@ -1475,7 +1314,6 @@ fun SpendingOverviewCard(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Line Chart
             TransactionLineChart(transactions, isDarkMode, currencySymbol, selectedTimeFrame)
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -1538,7 +1376,6 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
             }
         }
         "M" -> {
-            // Group by Week numbers for the month (last 4 weeks)
             for (i in 0..3) {
                 labels.add("Week ${i + 1}")
 
