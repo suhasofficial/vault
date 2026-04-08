@@ -247,7 +247,7 @@ fun HomeScreen(
                         QuickActionItem(
                             icon = Icons.Default.Payments,
                             label = "Expense",
-                            iconColor = RedBalance,
+                            iconColor = if (isDarkMode) RedBalance else LightExpense,
                             modifier = Modifier.weight(1f)
                         ) {
                             txTypeForDialog = "expense"
@@ -256,7 +256,7 @@ fun HomeScreen(
                         QuickActionItem(
                             icon = Icons.Default.AccountBalanceWallet,
                             label = "Income",
-                            iconColor = LimeGreen,
+                            iconColor = if (isDarkMode) LimeGreen else DarkLimeGreen,
                             modifier = Modifier.weight(1f)
                         ) {
                             txTypeForDialog = "income"
@@ -265,7 +265,7 @@ fun HomeScreen(
                         QuickActionItem(
                             icon = Icons.Default.SwapHoriz,
                             label = "Transfer",
-                            iconColor = Color(0xFF18FFFF),
+                            iconColor = if (isDarkMode) Color(0xFF18FFFF) else LightTransfer,
                             modifier = Modifier.weight(1f)
                         ) {
                             txTypeForDialog = "transfer"
@@ -1348,7 +1348,8 @@ fun QuickActionItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val bgColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+    val isDarkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val bgColor = if (isDarkMode) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f) else Color(0xFFF0F0F0)
 
     Column(
         modifier = modifier
@@ -1419,7 +1420,7 @@ fun SpendingOverviewCard(
                 Text(
                     "OVERVIEW",
                     style = MaterialTheme.typography.labelSmall,
-                    color = LimeGreen,
+                    color = if (isDarkMode) LimeGreen else DarkLimeGreen,
                     letterSpacing = 1.sp
                 )
 
@@ -1433,7 +1434,7 @@ fun SpendingOverviewCard(
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(if (selectedTimeFrame == time) LimeGreen else Color.Transparent)
+                                .background(if (selectedTimeFrame == time) (if (isDarkMode) LimeGreen else LightAccent) else Color.Transparent)
                                 .clickable { selectedTimeFrame = time }
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                             contentAlignment = Alignment.Center
@@ -1470,7 +1471,7 @@ fun SpendingOverviewCard(
                         formatCurrency(totalExpense, currencySymbol = currencySymbol, isVisible = isBalanceVisible),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = RedBalance
+                        color = if (isDarkMode) RedBalance else LightExpense
                     )
                 }
 
@@ -1484,7 +1485,7 @@ fun SpendingOverviewCard(
                         formatCurrency(totalIncome, currencySymbol = currencySymbol, isVisible = isBalanceVisible),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = LimeGreen
+                        color = if (isDarkMode) LimeGreen else LightIncome
                     )
                 }
             }
