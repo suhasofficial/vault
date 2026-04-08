@@ -42,7 +42,6 @@ fun DataBackupScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val accentColor by viewModel.accentColor.collectAsState()
-    val isDarkMode by viewModel.isDarkMode.collectAsState()
     val backupPrefs = remember { BackupPreferences(context) }
     val proManager = remember { ProManager(context) }
     
@@ -116,23 +115,23 @@ fun DataBackupScreen(
                     Text("CANCEL")
                 }
             },
-            containerColor = if (isDarkMode) CardGrey else Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         )
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Data & Backup", color = if (isDarkMode) Color.White else Color.Black) },
+                title = { Text("Data & Backup", color = MaterialTheme.colorScheme.onSurface) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
-        containerColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5)
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -147,13 +146,13 @@ fun DataBackupScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) CardGrey else Color.White)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 "Backup creates a .vault file with your accounts, categories, transactions, budgets, planning data and settings.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (isDarkMode) Color.Gray else Color.DarkGray
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Button(
@@ -173,22 +172,22 @@ fun DataBackupScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) CardGrey else Color.White)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 "Restore will replace all your local data with the contents of a .vault backup file.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (isDarkMode) Color.Gray else Color.DarkGray
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             OutlinedButton(
                                 onClick = { restoreLauncher.launch(arrayOf("*/*")) },
                                 modifier = Modifier.fillMaxWidth(),
-                                border = BorderStroke(1.dp, if (isDarkMode) Color.DarkGray else Color.LightGray),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("RESTORE BACKUP", color = if (isDarkMode) Color.White else Color.Black)
+                                Text("RESTORE BACKUP", color = MaterialTheme.colorScheme.onSurface)
                             }
                         }
                     }
@@ -200,7 +199,7 @@ fun DataBackupScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = if (isDarkMode) CardGrey else Color.White)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Column(modifier = Modifier.padding(vertical = 8.dp)) {
                         Row(
@@ -218,8 +217,8 @@ fun DataBackupScreen(
                             }
                             Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Backup Folder", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                Text(folderPath, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                                Text("Backup Folder", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(folderPath, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         Row(
@@ -233,18 +232,18 @@ fun DataBackupScreen(
                                 backupPrefs.clearFolder()
                                 folderUri = null
                             }) {
-                                Text("Clear", color = Color.Gray)
+                                Text("Clear", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
 
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = if (isDarkMode) BorderGrey else Color(0xFFEEEEEE))
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
                         Row(
                             modifier = Modifier.padding(16.dp).fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Enable Scheduled Backup", fontWeight = FontWeight.Medium)
+                            Text("Enable Scheduled Backup", fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
                             Switch(
                                 checked = scheduledEnabled,
                                 onCheckedChange = {
@@ -261,10 +260,10 @@ fun DataBackupScreen(
                         }
 
                         if (scheduledEnabled) {
-                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = if (isDarkMode) BorderGrey else Color(0xFFEEEEEE))
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
                             Column(modifier = Modifier.padding(16.dp)) {
-                                Text("BACKUP FREQUENCY", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                Text("BACKUP FREQUENCY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf("Daily", "Weekly", "Monthly").forEach { freq ->
@@ -276,8 +275,8 @@ fun DataBackupScreen(
                                                 viewModel.scheduleBackup(freq, backupHour, backupMinute)
                                             },
                                             shape = RoundedCornerShape(50),
-                                            color = if (isSelected) accentColor else (if (isDarkMode) Color.DarkGray else Color(0xFFEEEEEE)),
-                                            contentColor = if (isSelected) Color.Black else (if (isDarkMode) Color.White else Color.Black)
+                                            color = if (isSelected) accentColor else MaterialTheme.colorScheme.surface,
+                                            contentColor = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurface
                                         ) {
                                             Text(
                                                 text = freq,
@@ -290,7 +289,7 @@ fun DataBackupScreen(
                                 }
                             }
 
-                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = if (isDarkMode) BorderGrey else Color(0xFFEEEEEE))
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
                             Row(
                                 modifier = Modifier
@@ -314,7 +313,7 @@ fun DataBackupScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Backup Time", fontWeight = FontWeight.Medium)
+                                Text("Backup Time", fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
                                 Text(
                                     String.format("%02d:%02d", backupHour, backupMinute),
                                     color = accentColor,
@@ -323,15 +322,15 @@ fun DataBackupScreen(
                             }
                         }
 
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = if (isDarkMode) BorderGrey else Color(0xFFEEEEEE))
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
                         Row(
                             modifier = Modifier.padding(16.dp).fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Last Backup", fontWeight = FontWeight.Medium)
-                            Text(lastBackupInfo, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                            Text("Last Backup", fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+                            Text(lastBackupInfo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
 
                         TextButton(
@@ -398,7 +397,7 @@ fun DataBackupScreen(
                         icon = Icons.Default.FileUpload,
                         title = "Import from CSV",
                         subtitle = "Import from other apps",
-                        isPro = false,
+                        isPro = true,
                         isProUser = isPro,
                         onClick = { /* TODO: CSV Import */ }
                     )
@@ -461,11 +460,10 @@ fun BackupSettingItem(
     isProUser: Boolean,
     onClick: () -> Unit
 ) {
-    val isDarkMode = isSystemInDarkTheme()
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) CardGrey else Color.White)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -475,24 +473,24 @@ fun BackupSettingItem(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(if (isDarkMode) Color.Black else Color(0xFFF5F5F5)),
+                    .background(MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = if (isDarkMode) Color.White else Color.Black, modifier = Modifier.size(20.dp))
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                     if (isPro && !isProUser) {
                         Spacer(modifier = Modifier.width(8.dp))
                         // Professional crown icon
                         Icon(Icons.Default.Stars, contentDescription = "Pro", tint = Color(0xFFFFD700), modifier = Modifier.size(16.dp))
                     }
                 }
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.Gray)
+            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

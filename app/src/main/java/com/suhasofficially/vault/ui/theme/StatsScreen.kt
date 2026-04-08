@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -67,16 +68,15 @@ fun StatsScreen(
     val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState(initial = "₹")
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState(initial = true)
-    val accentColor by viewModel.accentColor.collectAsState()
     
     var selectedType by remember { mutableStateOf("expense") }
     var selectedPeriod by remember { mutableStateOf("Month") } // Day, Week, Month, Year
     val calendar = remember { Calendar.getInstance() }
     var currentOffset by remember { mutableIntStateOf(0) }
 
-    val textColor = MaterialTheme.colorScheme.onSurface
     val isDarkMode = isSystemInDarkTheme()
-    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val accentColor = MaterialTheme.colorScheme.primary
 
     val filteredTransactions = remember(transactions, selectedType, selectedPeriod, currentOffset) {
         val cal = Calendar.getInstance()
@@ -103,14 +103,14 @@ fun StatsScreen(
                     Text(
                         "STATS",
                         style = MaterialTheme.typography.labelSmall,
-                        color = currentAccent
+                        color = accentColor
                     )
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent),
                 windowInsets = WindowInsets(top = 0.dp)
             )
         },
-        containerColor = if (isDarkMode) Color.Black else Color(0xFFF8F9FA)
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -123,7 +123,7 @@ fun StatsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .background(if (isDarkMode) Color(0xFF1A1A1A) else Color.White, RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
                     .padding(4.dp)
             ) {
                 listOf("expense" to "Expense", "income" to "Income", "transfer" to "Transfer").forEach { (type, label) ->
@@ -133,13 +133,17 @@ fun StatsScreen(
                             .weight(1f)
                             .height(40.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSelected) (if (isDarkMode) Color(0xFF333333) else Color(0xFFE9ECEF)) else Color.Transparent)
+                            .background(
+                                if (isSelected) MaterialTheme.colorScheme.onSurface 
+                                else Color.Transparent
+                            )
                             .clickable { selectedType = type },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = label,
-                            color = if (isSelected) textColor else textColor.copy(alpha = 0.5f),
+                            color = if (isSelected) MaterialTheme.colorScheme.surface 
+                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                         )
@@ -218,17 +222,17 @@ fun StatsScreen(
             } else {
                 // Total Summary Card
                 val totalAmount = filteredTransactions.sumOf { it.amount }
-                SummaryCard(totalAmount, selectedType, currencySymbol, isBalanceVisible, isDarkMode)
+                SummaryCard(totalAmount, selectedType, currencySymbol, isBalanceVisible)
 
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Pie Chart for Categories
-                CategoryDistributionCard(filteredTransactions, categories, currencySymbol, isBalanceVisible, isDarkMode)
+                CategoryDistributionCard(filteredTransactions, categories, currencySymbol, isBalanceVisible)
 
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Trend Chart (Line/Bar)
-                TrendChartCard(filteredTransactions, selectedPeriod, selectedType, isDarkMode)
+                TrendChartCard(filteredTransactions, selectedPeriod, selectedType)
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -270,7 +274,7 @@ fun StatsScreen(
 }
 
 @Composable
-fun SummaryCard(amount: Double, type: String, currency: String, isVisible: Boolean, isDarkMode: Boolean) {
+fun SummaryCard(amount: Double, type: String, currency: String, isVisible: Boolean) {
     val color = when (type) {
         "expense" -> RedBalance
         "income" -> LimeGreen
@@ -281,7 +285,7 @@ fun SummaryCard(amount: Double, type: String, currency: String, isVisible: Boole
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         shape = RoundedCornerShape(24.dp)
     ) {
         Column(
@@ -309,8 +313,7 @@ fun CategoryDistributionCard(
     transactions: List<VaultTransaction>,
     categories: List<Category>,
     currencySymbol: String,
-    isVisible: Boolean,
-    isDarkMode: Boolean
+    isVisible: Boolean
 ) {
     val categoryTotals = transactions.groupBy { it.category }
         .mapValues { it.value.sumOf { tx -> tx.amount } }
@@ -318,12 +321,13 @@ fun CategoryDistributionCard(
         .sortedByDescending { it.second }
 
     val textColor = MaterialTheme.colorScheme.onSurface
+    val isDarkMode = isSystemInDarkTheme()
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         shape = RoundedCornerShape(24.dp)
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
@@ -342,7 +346,7 @@ fun CategoryDistributionCard(
                             )
                             description.isEnabled = false
                             isDrawHoleEnabled = true
-                            setHoleColor(if (isDarkMode) android.graphics.Color.TRANSPARENT else android.graphics.Color.WHITE)
+                            setHoleColor(android.graphics.Color.TRANSPARENT)
                             setTransparentCircleColor(android.graphics.Color.TRANSPARENT)
                             setTransparentCircleAlpha(0)
                             holeRadius = 75f
@@ -429,18 +433,18 @@ fun CategoryDistributionCard(
 fun TrendChartCard(
     transactions: List<VaultTransaction>,
     period: String,
-    type: String,
-    isDarkMode: Boolean
+    type: String
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
     val primaryColor = if (type == "expense") RedBalance else if (type == "income") LimeGreen else Color(0xFF18FFFF)
     val chartTextColor = textColor.toArgb()
+    val isDarkMode = isSystemInDarkTheme()
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         shape = RoundedCornerShape(24.dp)
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
