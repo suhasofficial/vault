@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,19 +34,21 @@ fun AddCategoryDialog(
     var selectedColor by remember { mutableStateOf(category?.color ?: "#C6FF00") }
     var showIconPicker by remember { mutableStateOf(false) }
 
-    val textColor = Color.White
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val currentAccent = MaterialTheme.colorScheme.primary
+    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     
     val colorOptions = listOf(
         "#F44336", "#E91E63", "#9C27B0", "#673AB7",
         "#2196F3", "#03A9F4", "#00BCD4", "#009688",
         "#4CAF50", "#8BC34A", "#CDDC39", "#FFEB3B",
         "#FFC107", "#FF9800", "#FF5722", "#795548",
-        "#9E9E9E", "#607D8B", "#C6FF00", "#FFFFFF"
+        "#9E9E9E", "#607D8B", "#C6FF00", "#E0E0E0" // Changed off-white to a more visible #E0E0E0
     )
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1A1A1A),
+        containerColor = MaterialTheme.colorScheme.surface,
         confirmButton = {
             Button(
                 onClick = {
@@ -62,8 +65,8 @@ fun AddCategoryDialog(
                     }
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFC6FF00),
-                    contentColor = Color.Black
+                    containerColor = currentAccent,
+                    contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -73,7 +76,7 @@ fun AddCategoryDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = Color(0xFFC6FF00))
+                Text("Cancel", color = currentAccent)
             }
         },
         title = {
@@ -85,7 +88,7 @@ fun AddCategoryDialog(
                 Surface(
                     color = Color.Transparent,
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+                    border = BorderStroke(1.dp, textColor.copy(alpha = 0.1f)),
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 ) {
                     Row(
@@ -114,7 +117,7 @@ fun AddCategoryDialog(
                             size = 64.dp
                         )
                         TextButton(onClick = { showIconPicker = true }) {
-                            Text("Choose Icon", color = Color(0xFFC6FF00))
+                            Text("Choose Icon", color = currentAccent)
                         }
                     }
                 }
@@ -125,11 +128,11 @@ fun AddCategoryDialog(
                     label = { Text("Category Name") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color(0xFFC6FF00),
-                        focusedLabelColor = Color(0xFFC6FF00),
+                        focusedBorderColor = currentAccent,
+                        focusedLabelColor = currentAccent,
                         unfocusedTextColor = textColor,
                         focusedTextColor = textColor,
-                        unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f)
+                        unfocusedBorderColor = textColor.copy(alpha = 0.2f)
                     ),
                     shape = RoundedCornerShape(12.dp)
                 )
@@ -138,8 +141,8 @@ fun AddCategoryDialog(
                     Button(
                         onClick = { type = "expense" },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (type == "expense") Color(0xFFC6FF00) else Color.White.copy(alpha = 0.05f),
-                            contentColor = if (type == "expense") Color.Black else Color.White
+                            containerColor = if (type == "expense") currentAccent else textColor.copy(alpha = 0.05f),
+                            contentColor = if (type == "expense") (if (currentAccent.luminance() > 0.5f) Color.Black else Color.White) else textColor.copy(alpha = 0.6f)
                         ),
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
@@ -149,8 +152,8 @@ fun AddCategoryDialog(
                     Button(
                         onClick = { type = "income" },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (type == "income") Color(0xFFC6FF00) else Color.White.copy(alpha = 0.05f),
-                            contentColor = if (type == "income") Color.Black else Color.White
+                            containerColor = if (type == "income") currentAccent else textColor.copy(alpha = 0.05f),
+                            contentColor = if (type == "income") (if (currentAccent.luminance() > 0.5f) Color.Black else Color.White) else textColor.copy(alpha = 0.6f)
                         ),
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
@@ -159,7 +162,7 @@ fun AddCategoryDialog(
                     }
                 }
 
-                Text("Accent Color", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                Text("Accent Color", style = MaterialTheme.typography.labelMedium, color = textColor.copy(alpha = 0.6f))
                 
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(5),
@@ -176,7 +179,7 @@ fun AddCategoryDialog(
                                 .background(color)
                                 .border(
                                     width = if (selectedColor == colorHex) 2.dp else 0.dp,
-                                    color = if (selectedColor == colorHex) Color.White else Color.Transparent,
+                                    color = if (selectedColor == colorHex) (if(isDarkTheme) Color.White else Color.Black) else Color.Transparent,
                                     shape = CircleShape
                                 )
                                 .clickable { selectedColor = colorHex },

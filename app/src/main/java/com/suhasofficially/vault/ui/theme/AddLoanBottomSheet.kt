@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -60,8 +61,8 @@ fun AddLoanBottomSheet(
 
     val loanTypes = listOf("Home", "Car", "Personal", "Education", "Other")
 
-    val backgroundColor = if (isDarkMode) Color.Black else Color.White
-    val textColor = if (isDarkMode) Color.White else Color.Black
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val textColor = MaterialTheme.colorScheme.onSurface
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -90,7 +91,7 @@ fun AddLoanBottomSheet(
                         modifier = Modifier
                             .size(width = 40.dp, height = 4.dp)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.Black.copy(alpha = 0.1f))
+                            .background(textColor.copy(alpha = 0.1f))
                     )
                 }
 
@@ -116,8 +117,9 @@ fun AddLoanBottomSheet(
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = accentColor.copy(alpha = 0.2f),
                                     selectedLabelColor = accentColor,
-                                    labelColor = if (isDarkMode) Color.White else Color.Black
-                                )
+                                    labelColor = textColor.copy(alpha = 0.6f)
+                                ),
+                                shape = RoundedCornerShape(12.dp)
                             )
                         }
                     }
@@ -155,10 +157,7 @@ fun AddLoanBottomSheet(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedTextField(
                             value = totalAmount, 
-                            onValueChange = { 
-                                totalAmount = it 
-                                // REMOVED: if(remainingAmount.isEmpty()) remainingAmount = it
-                            },
+                            onValueChange = { totalAmount = it },
                             label = { Text("Total Amount") }, 
                             modifier = Modifier.weight(1f), 
                             shape = RoundedCornerShape(12.dp),
@@ -357,7 +356,10 @@ fun AddLoanBottomSheet(
                                 .weight(1f)
                                 .height(52.dp),
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = accentColor, 
+                                contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+                            )
                         ) {
                             Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
@@ -369,7 +371,7 @@ fun AddLoanBottomSheet(
                             modifier = Modifier
                                 .size(52.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
+                                .background(textColor.copy(alpha = 0.05f))
                         ) {
                             Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
                         }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -75,7 +76,7 @@ fun AccountChip(
         Spacer(Modifier.width(8.dp))
         Text(
             text = account.name,
-            color = if (isSelected) color else Color.White,
+            color = if (isSelected) color else MaterialTheme.colorScheme.onSurface,
             fontSize = 13.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
         )
