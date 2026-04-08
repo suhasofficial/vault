@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -20,13 +22,15 @@ fun CategoryIcon(
     iconId: String,
     modifier: Modifier = Modifier,
     categoryColor: String? = null,
-    tint: Color = Color.White,
-    backgroundColors: Color = Color(0xFF1a1a1a),
+    tint: Color? = null,
+    backgroundColors: Color? = null,
     size: Dp = 40.dp
 ) {
     val vector = IconMapper.getIconById(iconId)
     val isKnownId = iconId.isNotEmpty() && IconMapper.icons.any { it.id == iconId }
     val isEmoji = !isKnownId && iconId.isNotEmpty() && iconId.any { it.code > 127 || it.isSurrogate() }
+
+    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
     val finalTint: Color
     val finalBg: Color
@@ -35,13 +39,13 @@ fun CategoryIcon(
         val parsedColor = try {
             Color(android.graphics.Color.parseColor(categoryColor))
         } catch (e: Exception) {
-            Color(0xFFC6FF00)
+            if (isDarkTheme) LimeGreen else DarkLimeGreen
         }
         finalTint = parsedColor
-        finalBg = parsedColor.copy(alpha = 0.2f)
+        finalBg = parsedColor.copy(alpha = 0.15f)
     } else {
-        finalTint = tint
-        finalBg = backgroundColors
+        finalTint = tint ?: (if (isDarkTheme) Color.White else Color.Black)
+        finalBg = backgroundColors ?: (if (isDarkTheme) Color(0xFF1A1A1A) else Color(0xFFF0F0F0))
     }
 
     Box(
@@ -60,7 +64,7 @@ fun CategoryIcon(
             Icon(
                 imageVector = vector,
                 contentDescription = null,
-                modifier = Modifier.size(size * 0.6f),
+                modifier = Modifier.size(size * 0.55f),
                 tint = finalTint
             )
         }

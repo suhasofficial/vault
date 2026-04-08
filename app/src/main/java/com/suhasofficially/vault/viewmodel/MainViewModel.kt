@@ -30,6 +30,8 @@ import java.util.*
 import java.util.concurrent.TimeUnit
 import kotlin.math.pow
 
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = application.getSharedPreferences("vault_prefs", Context.MODE_PRIVATE)
@@ -109,15 +111,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // 🎨 THEME STATE
+    private val _themeMode = MutableStateFlow(ThemeMode.valueOf(prefs.getString("theme_mode", ThemeMode.SYSTEM.name) ?: ThemeMode.SYSTEM.name))
+    val themeMode = _themeMode.asStateFlow()
+
     private val _isDarkMode = MutableStateFlow(prefs.getBoolean("is_dark_mode", true))
     val isDarkMode = _isDarkMode.asStateFlow()
 
     private val _accentColor = MutableStateFlow(Color(prefs.getInt("accent_color", LimeGreen.toArgb())))
     val accentColor = _accentColor.asStateFlow()
 
-    fun toggleTheme(isDark: Boolean) {
+    fun setThemeMode(mode: ThemeMode) {
+        _themeMode.value = mode
+        prefs.edit().putString("theme_mode", mode.name).apply()
+    }
+
+    fun updateEffectiveDarkMode(isDark: Boolean) {
         _isDarkMode.value = isDark
-        prefs.edit().putBoolean("is_dark_mode", isDark).apply()
+        // We only update the manual preference if not in SYSTEM mode
+        if (_themeMode.value != ThemeMode.SYSTEM) {
+            prefs.edit().putBoolean("is_dark_mode", isDark).apply()
+        }
+    }
+
+    fun toggleTheme(isDark: Boolean) {
+        setThemeMode(if (isDark) ThemeMode.DARK else ThemeMode.LIGHT)
     }
 
     fun setAccentColor(color: Color) {
@@ -674,7 +691,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     put("accent_color", _accentColor.value.toArgb())
                     put("is_balance_visible", _isBalanceVisible.value)
                     put("is_biometric_enabled", _isBiometricEnabled.value)
-                    
+                    put("theme_mode", _themeMode.value.name)
+
                     val curr = _selectedCurrency.value
                     put("selected_currency", JSONObject().apply {
                         put("code", curr.code)
@@ -818,6 +836,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             _isBalanceVisible.value = s.optBoolean("is_balance_visible", true)
                             _isBiometricEnabled.value = s.optBoolean("is_biometric_enabled", false)
                             
+                            val modeStr = s.optString("theme_mode", ThemeMode.SYSTEM.name)
+                            _themeMode.value = ThemeMode.valueOf(modeStr)
+
                             s.optJSONObject("selected_currency")?.let { c ->
                                 val curr = Currency(
                                     c.optString("code", "INR"),
@@ -836,6 +857,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 .putInt("accent_color", _accentColor.value.toArgb())
                                 .putBoolean("is_balance_visible", _isBalanceVisible.value)
                                 .putBoolean("is_biometric_enabled", _isBiometricEnabled.value)
+                                .putString("theme_mode", _themeMode.value.name)
                                 .apply()
                         }
                     }
@@ -1010,6 +1032,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _defaultReminderOffset.value = 0
                 _isNotificationSoundEnabled.value = true
                 _isNotificationVibrateEnabled.value = true
+                _themeMode.value = ThemeMode.SYSTEM
             }
             db.categoryDao().insert(Category("1", "Food", "fastfood", "expense", "#FF5722"))
             db.categoryDao().insert(Category("2", "Travel", "car", "expense", "#2196F3"))

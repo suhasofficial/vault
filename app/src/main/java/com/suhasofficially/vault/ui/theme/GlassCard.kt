@@ -24,15 +24,16 @@ fun GlassCard(
     val backgroundColor = if (isDarkMode) {
         Brush.verticalGradient(
             colors = listOf(
-                (tintColor?.copy(alpha = 0.3f) ?: Color(0xFF2C2C2E).copy(alpha = 0.7f)),
-                Color(0xFF1C1C1E).copy(alpha = 0.4f)
+                (tintColor?.copy(alpha = 0.4f) ?: Color(0xFF2C2C2E).copy(alpha = 0.7f)),
+                (tintColor?.copy(alpha = 0.2f) ?: Color(0xFF1C1C1E).copy(alpha = 0.4f))
             )
         )
     } else {
+        // Light mode - higher opacity to "fill the color" while maintaining frosted glass look
         Brush.verticalGradient(
             colors = listOf(
-                (tintColor?.copy(alpha = 0.5f) ?: Color.Black.copy(alpha = 0.2f)),
-                Color.Black.copy(alpha = 0.15f)
+                (tintColor?.copy(alpha = 0.9f) ?: Color.White.copy(alpha = 0.95f)),
+                (tintColor?.copy(alpha = 0.75f) ?: Color.White.copy(alpha = 0.8f))
             )
         )
     }
@@ -40,15 +41,16 @@ fun GlassCard(
     val borderColor = if (isDarkMode) {
         Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.15f),
+                Color.White.copy(alpha = 0.2f),
                 Color.White.copy(alpha = 0.05f)
             )
         )
     } else {
+        // Bright white border for frosted look in light mode
         Brush.verticalGradient(
             colors = listOf(
-                Color.Black.copy(alpha = 0.3f),
-                Color.Black.copy(alpha = 0.2f)
+                Color.White.copy(alpha = 0.8f),
+                Color.White.copy(alpha = 0.4f)
             )
         )
     }
@@ -58,11 +60,25 @@ fun GlassCard(
             .clip(RoundedCornerShape(24.dp))
             .background(backgroundColor)
             .border(
-                width = 1.5.dp,
+                width = 1.2.dp,
                 brush = borderColor,
                 shape = RoundedCornerShape(24.dp)
             )
     ) {
+        // Glass shine effect at the top
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = if (isDarkMode) 0.12f else 0.25f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
+
         Column(
             modifier = Modifier.padding(padding),
             content = content

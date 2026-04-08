@@ -46,6 +46,7 @@ import com.suhasofficially.vault.ui.AddAccountScreen
 import com.suhasofficially.vault.ui.EditAccountScreen
 import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import com.suhasofficially.vault.viewmodel.ThemeMode
 import java.text.SimpleDateFormat
 import java.util.*
 import androidx.compose.ui.graphics.PathEffect
@@ -482,6 +483,7 @@ fun ManageProfileScreen(
 
 @Composable
 fun DeveloperInfo(accentColor: Color) {
+    val textColor = MaterialTheme.colorScheme.onSurface
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -497,18 +499,18 @@ fun DeveloperInfo(accentColor: Color) {
             "Vault",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = textColor
         )
         Text(
             "Designed and Developed by",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            color = textColor.copy(alpha = 0.6f)
         )
         Text(
             "Suhas Kuthnikar",
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = textColor
         )
     }
 }
@@ -944,7 +946,7 @@ fun PersonalisationScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit
 ) {
-    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
 
     val colors = listOf(
@@ -967,65 +969,113 @@ fun PersonalisationScreen(
             )
         }
     ) { paddingValues ->
-        Column(modifier = Modifier.padding(paddingValues).padding(16.dp).verticalScroll(rememberScrollState())) {
+        Column(modifier = Modifier.padding(paddingValues).padding(16.dp)) {
             Text("THEME", style = MaterialTheme.typography.labelSmall, color = accentColor)
-            Spacer(modifier = Modifier.height(8.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = textColor.copy(alpha = 0.05f))
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, textColor.copy(alpha = 0.1f), RoundedCornerShape(24.dp))
+                    .padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Dark Mode", color = textColor)
-                    Switch(
-                        checked = isDarkMode,
-                        onCheckedChange = { viewModel.toggleTheme(it) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = accentColor,
-                            uncheckedThumbColor = Color.Gray,
-                            uncheckedTrackColor = textColor.copy(alpha = 0.1f)
-                        )
-                    )
-                }
+                ThemeOptionItem(
+                    icon = Icons.Default.Smartphone,
+                    label = "Follow System",
+                    isSelected = themeMode == ThemeMode.SYSTEM,
+                    modifier = Modifier.weight(1f),
+                    onClick = { viewModel.setThemeMode(ThemeMode.SYSTEM) }
+                )
+                ThemeOptionItem(
+                    icon = Icons.Default.WbSunny,
+                    label = "Light",
+                    isSelected = themeMode == ThemeMode.LIGHT,
+                    modifier = Modifier.weight(1f),
+                    onClick = { viewModel.setThemeMode(ThemeMode.LIGHT) }
+                )
+                ThemeOptionItem(
+                    icon = Icons.Default.Brightness2,
+                    label = "Dark",
+                    isSelected = themeMode == ThemeMode.DARK,
+                    modifier = Modifier.weight(1f),
+                    onClick = { viewModel.setThemeMode(ThemeMode.DARK) }
+                )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(32.dp))
 
             Text("ACCENT COLOR", style = MaterialTheme.typography.labelSmall, color = accentColor)
             Spacer(modifier = Modifier.height(16.dp))
 
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.height(250.dp)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(colors) { color ->
-                    Box(
-                        modifier = Modifier
-                            .aspectRatio(1f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(color)
-                            .clickable { viewModel.setAccentColor(color) }
-                            .border(
-                                width = 3.dp,
-                                color = if (accentColor == color) textColor else Color.Transparent,
-                                shape = RoundedCornerShape(16.dp)
-                            ),
-                        contentAlignment = Alignment.Center
+                val chunkedColors = colors.chunked(3)
+                chunkedColors.forEach { rowColors ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        if (accentColor == color) {
-                            Icon(Icons.Default.Check, contentDescription = null, tint = if (color.luminance() > 0.5f) Color.Black else Color.White)
+                        rowColors.forEach { color ->
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .aspectRatio(1.5f)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(color)
+                                    .clickable { viewModel.setAccentColor(color) }
+                                    .border(
+                                        width = 3.dp,
+                                        color = if (accentColor == color) textColor else Color.Transparent,
+                                        shape = RoundedCornerShape(16.dp)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (accentColor == color) {
+                                    Icon(Icons.Default.Check, contentDescription = null, tint = if (color.luminance() > 0.5f) Color.Black else Color.White)
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+fun ThemeOptionItem(
+    icon: ImageVector,
+    label: String,
+    isSelected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val textColor = MaterialTheme.colorScheme.onSurface
+    
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (isSelected) textColor.copy(alpha = 0.05f) else Color.Transparent)
+            .clickable { onClick() }
+            .padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (isSelected) textColor else textColor.copy(alpha = 0.4f),
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (isSelected) textColor else textColor.copy(alpha = 0.4f),
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+        )
     }
 }
 

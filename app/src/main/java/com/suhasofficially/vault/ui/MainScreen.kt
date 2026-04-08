@@ -21,13 +21,21 @@ import kotlinx.coroutines.flow.collectLatest
 fun MainScreen(viewModel: MainViewModel) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColor by viewModel.accentColor.collectAsState()
+    val baseAccentColor by viewModel.accentColor.collectAsState()
+    
+    // Dynamic Lime Green logic: Dark Theme -> 0xFF6B9900, Light Theme -> 0xFFC6FF00
+    val accentColor = if (baseAccentColor == LimeGreen || baseAccentColor == DarkLimeGreen) {
+        if (isDarkMode) DarkLimeGreen else LimeGreen
+    } else {
+        baseAccentColor
+    }
+
     val userName by viewModel.userName.collectAsState()
     val userPhoto by viewModel.userPhoto.collectAsState()
 
     val navBarColor = if (isDarkMode) Black else Color.White
     
-    val selectedNavColor = if (isDarkMode) accentColor else (if (accentColor == LimeGreen) LightAccent else accentColor)
+    val selectedNavColor = accentColor
     val unselectedNavColor = if (isDarkMode) TextSecondary else LightTextTertiary
 
     var exceededCategory by remember { mutableStateOf<String?>(null) }

@@ -2,6 +2,7 @@ package com.suhasofficially.vault.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -16,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,10 @@ fun TransactionDetailBottomSheet(
     onDelete: (VaultTransaction) -> Unit
 ) {
     val dateStr = VaultDateUtils.formatDate(transaction.date)
+    val isDarkMode = !MaterialTheme.colorScheme.surface.luminance().let { it > 0.5f }
+    
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -51,7 +57,7 @@ fun TransactionDetailBottomSheet(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = RedBalance) },
-            title = { Text("Delete Transaction?", textAlign = TextAlign.Center) },
+            title = { Text("Delete Transaction?", textAlign = TextAlign.Center, color = textColor) },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                     val amountStr = String.format(Locale.getDefault(), "%,.2f", transaction.amount)
@@ -59,14 +65,14 @@ fun TransactionDetailBottomSheet(
                         "${transaction.name} — $currencySymbol$amountStr",
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
-                        color = Color.White
+                        color = textColor
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         "This will also update your ${account?.name ?: "account"} balance.\nThis action cannot be undone.",
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.7f)
+                        color = secondaryTextColor
                     )
                 }
             },
@@ -83,10 +89,10 @@ fun TransactionDetailBottomSheet(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel", color = Color.White.copy(alpha = 0.6f))
+                    Text("Cancel", color = secondaryTextColor)
                 }
             },
-            containerColor = Color(0xFF1A1A1A),
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(28.dp)
         )
     }
@@ -100,7 +106,8 @@ fun TransactionDetailBottomSheet(
                 .fillMaxWidth(0.92f)
                 .wrapContentHeight()
                 .clip(RoundedCornerShape(28.dp)),
-            color = Color(0xFF0D0D0D)
+            color = if (isDarkMode) MaterialTheme.colorScheme.surface else Color.White,
+            tonalElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier
@@ -126,7 +133,7 @@ fun TransactionDetailBottomSheet(
                     iconId = iconId,
                     categoryColor = categoryColor,
                     size = 80.dp,
-                    backgroundColors = Color(0xFF1A1A1A)
+                    backgroundColors = if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF5F5F5)
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -157,7 +164,7 @@ fun TransactionDetailBottomSheet(
                 Text(
                     text = transaction.name,
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
+                    color = textColor,
                     modifier = Modifier.padding(top = 4.dp),
                     textAlign = TextAlign.Center
                 )
@@ -168,7 +175,9 @@ fun TransactionDetailBottomSheet(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A1A))
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (isDarkMode) Color(0xFF161616) else Color(0xFFF8F8F8)
+                    )
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -182,18 +191,18 @@ fun TransactionDetailBottomSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Account", color = Color.White.copy(alpha = 0.5f), style = MaterialTheme.typography.bodyMedium)
+                            Text("Account", color = secondaryTextColor, style = MaterialTheme.typography.bodyMedium)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (account != null) {
                                     AccountIcon(
                                         iconId = account.icon,
                                         size = 24.dp,
-                                        backgroundColor = Color.White.copy(alpha = 0.1f),
-                                        tint = Color.White
+                                        backgroundColor = if (isDarkMode) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.05f),
+                                        tint = textColor
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                 }
-                                Text(account?.name ?: "Unknown", color = Color.White, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                Text(account?.name ?: "Unknown", color = textColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                             }
                         }
 
@@ -204,7 +213,7 @@ fun TransactionDetailBottomSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Type", color = Color.White.copy(alpha = 0.5f), style = MaterialTheme.typography.bodyMedium)
+                            Text("Type", color = secondaryTextColor, style = MaterialTheme.typography.bodyMedium)
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = amountColor.copy(alpha = 0.15f)
@@ -244,13 +253,13 @@ fun TransactionDetailBottomSheet(
                         Text(
                             "Notes",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.4f),
+                            color = secondaryTextColor,
                             letterSpacing = 1.sp
                         )
                         Text(
                             text = transaction.description,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.Gray,
+                            color = textColor.copy(alpha = 0.7f),
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
@@ -272,8 +281,8 @@ fun TransactionDetailBottomSheet(
                             .weight(1f)
                             .height(50.dp),
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (isDarkMode) Color.White else Color.Black),
+                        border = BorderStroke(1.dp, (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.2f))
                     ) {
                         Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
@@ -300,13 +309,13 @@ fun TransactionDetailBottomSheet(
 }
 
 @Composable
-fun DetailRow(label: String, value: String) {
+private fun DetailRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = Color.White.copy(alpha = 0.5f), style = MaterialTheme.typography.bodyMedium)
-        Text(value, color = Color.White, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Text(value, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
     }
 }

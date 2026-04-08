@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
+import com.suhasofficially.vault.ui.EditTransactionBottomSheet
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -33,6 +35,10 @@ import java.util.*
 fun AccountsScreen(viewModel: MainViewModel) {
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
+    val debts by viewModel.debts.collectAsState(initial = emptyList())
+    val loans by viewModel.loans.collectAsState(initial = emptyList())
+    val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
+    
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
@@ -40,6 +46,10 @@ fun AccountsScreen(viewModel: MainViewModel) {
 
     val categories by viewModel.categories.collectAsState(initial = emptyList())
     
+    var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
+    var showEditTxSheet by remember { mutableStateOf(false) }
+    var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
+
     val pagerState = rememberPagerState(pageCount = { accounts.size })
     val selectedAccount = accounts.getOrNull(pagerState.currentPage)
 
@@ -161,13 +171,23 @@ fun AccountsScreen(viewModel: MainViewModel) {
                         }
                         items(txs) { transaction ->
                             val category = categories.find { it.name == transaction.category }
+                            val debt = debts.find { it.id == transaction.debtId }
+                            val loan = loans.find { it.id == transaction.loanId }
+                            val goal = savingsGoals.find { it.id == transaction.linkedGoalId }
+                            
                             TransactionListItem(
                                 transaction = transaction,
                                 category = category,
-                                account = selectedAccount,
+                                account = accounts.find { it.id == transaction.accountId },
                                 currencySymbol = currencySymbol,
                                 isDarkMode = isDarkMode,
-                                isVisible = isBalanceVisible
+                                isVisible = isBalanceVisible,
+                                debt = debt,
+                                loan = loan,
+                                goal = goal,
+                                onClick = { 
+                                    selectedTransaction = transaction 
+                                }
                             )
                         }
                     }
@@ -175,5 +195,43 @@ fun AccountsScreen(viewModel: MainViewModel) {
                 }
             }
         }
+    }
+
+    if (selectedTransaction != null) {
+        TransactionDetailBottomSheet(
+            transaction = selectedTransaction!!,
+            category = categories.find { it.name == selectedTransaction?.category },
+            account = accounts.find { it.id == selectedTransaction?.accountId },
+            debt = debts.find { it.id == selectedTransaction?.debtId },
+            loan = loans.find { it.id == selectedTransaction?.loanId },
+            goal = savingsGoals.find { it.id == selectedTransaction?.linkedGoalId },
+            currencySymbol = currencySymbol,
+            onDismiss = { selectedTransaction = null },
+            onDelete = {
+                viewModel.deleteTransaction(it)
+                selectedTransaction = null
+            },
+            onEdit = {
+                transactionToEdit = it
+                showEditTxSheet = true
+                selectedTransaction = null
+            }
+        )
+    }
+
+    if (showEditTxSheet && transactionToEdit != null) {
+        EditTransactionBottomSheet(
+            viewModel = viewModel,
+            transaction = transactionToEdit!!,
+            onDismiss = {
+                showEditTxSheet = false
+                transactionToEdit = null
+            },
+            onSave = { updatedTx ->
+                viewModel.updateTransaction(updatedTx)
+                showEditTxSheet = false
+                transactionToEdit = null
+            }
+        )
     }
 }

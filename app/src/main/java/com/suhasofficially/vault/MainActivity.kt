@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -18,6 +19,7 @@ import com.suhasofficially.vault.ui.MainScreen
 import com.suhasofficially.vault.ui.theme.VaultTheme
 import com.suhasofficially.vault.utils.BiometricHelper
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import com.suhasofficially.vault.viewmodel.ThemeMode
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,10 +28,22 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             val vm: MainViewModel = viewModel()
-            val isDarkMode by vm.isDarkMode.collectAsState()
+            val themeMode by vm.themeMode.collectAsState()
             val accentColor by vm.accentColor.collectAsState()
             val isBiometricEnabled by vm.isBiometricEnabled.collectAsState()
             
+            val isSystemDark = isSystemInDarkTheme()
+            val isDarkMode = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemDark
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            
+            // Sync effective dark mode to ViewModel so components can observe it
+            LaunchedEffect(isDarkMode) {
+                vm.updateEffectiveDarkMode(isDarkMode)
+            }
+
             var isAuthenticated by remember { mutableStateOf(!isBiometricEnabled) }
 
             // Permission handling for Android 13+
