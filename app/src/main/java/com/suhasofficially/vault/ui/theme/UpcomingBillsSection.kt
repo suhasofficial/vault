@@ -31,6 +31,7 @@ fun UpcomingBillsSection(
 ) {
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val cardColor = if (isDarkMode) CardGrey else Color.White
+    val sectionHeaderColor = if (isDarkMode) LimeGreen else LightAccent
     
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -41,11 +42,11 @@ fun UpcomingBillsSection(
             Text(
                 "UPCOMING BILLS",
                 style = MaterialTheme.typography.labelSmall,
-                color = LimeGreen,
+                color = sectionHeaderColor,
                 letterSpacing = 1.sp
             )
             TextButton(onClick = onSeeAllClick) {
-                Text("See all →", color = LimeGreen, style = MaterialTheme.typography.labelMedium)
+                Text("See all →", color = sectionHeaderColor, style = MaterialTheme.typography.labelMedium)
             }
         }
 

@@ -28,6 +28,7 @@ fun UpcomingRecurringSection(
 ) {
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val cardColor = if (isDarkMode) CardGrey else Color.White
+    val sectionHeaderColor = if (isDarkMode) LimeGreen else LightAccent
     
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -38,11 +39,11 @@ fun UpcomingRecurringSection(
             Text(
                 "RECURRING",
                 style = MaterialTheme.typography.labelSmall,
-                color = LimeGreen,
+                color = sectionHeaderColor,
                 letterSpacing = 1.sp
             )
             TextButton(onClick = onSeeAllClick) {
-                Text("See all →", color = LimeGreen, style = MaterialTheme.typography.labelMedium)
+                Text("See all →", color = sectionHeaderColor, style = MaterialTheme.typography.labelMedium)
             }
         }
 
@@ -89,14 +90,14 @@ fun UpcomingRecurringSection(
                                 Text(formatCurrency(item.amount, currencySymbol), color = textColor, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Surface(
-                                    color = (if (item.type == "income") LimeGreen else LightExpense).copy(alpha = 0.1f),
+                                    color = (if (item.type == "income") (if (isDarkMode) LimeGreen else LightIncome) else LightExpense).copy(alpha = 0.1f),
                                     shape = RoundedCornerShape(4.dp)
                                 ) {
                                     Text(
                                         item.type.uppercase(),
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (item.type == "income") LimeGreen else LightExpense,
+                                        color = if (item.type == "income") (if (isDarkMode) LimeGreen else LightIncome) else LightExpense,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }

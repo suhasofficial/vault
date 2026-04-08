@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,6 +30,7 @@ fun BudgetStatusCard(
 ) {
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val cardColor = if (isDarkMode) CardGrey else Color.White
+    val sectionHeaderColor = if (isDarkMode) LimeGreen else LightAccent
     
     val totalBudget = budgets.sumOf { it.limit }
     val totalSpent = transactions.filter { it.type == "expense" }.sumOf { it.amount }
@@ -44,11 +46,11 @@ fun BudgetStatusCard(
             Text(
                 "BUDGET STATUS",
                 style = MaterialTheme.typography.labelSmall,
-                color = LimeGreen,
+                color = sectionHeaderColor,
                 letterSpacing = 1.sp
             )
             TextButton(onClick = onSeeAllClick) {
-                Text("See all →", color = LimeGreen, style = MaterialTheme.typography.labelMedium)
+                Text("See all →", color = sectionHeaderColor, style = MaterialTheme.typography.labelMedium)
             }
         }
 
@@ -66,7 +68,7 @@ fun BudgetStatusCard(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("No budgets set", color = if (isDarkMode) TextSecondary else LightTextSecondary)
-                    Text("Tap to add budget →", color = LimeGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Tap to add budget →", color = sectionHeaderColor, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             } else {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -84,7 +86,7 @@ fun BudgetStatusCard(
                         Text(
                             text = "${(totalPercent * 100).roundToInt()}%",
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else accentColor,
+                            color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else (if (accentColor.luminance() > 0.7f && !isDarkMode) LightAccent else accentColor),
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -97,7 +99,7 @@ fun BudgetStatusCard(
                             .fillMaxWidth()
                             .height(8.dp)
                             .clip(RoundedCornerShape(4.dp)),
-                        color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else accentColor,
+                        color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else (if (accentColor.luminance() > 0.7f && !isDarkMode) LightAccent else accentColor),
                         trackColor = if (isDarkMode) Color.DarkGray else Color.LightGray.copy(alpha = 0.3f),
                     )
                     
@@ -126,7 +128,7 @@ fun BudgetStatusCard(
                                     .fillMaxWidth()
                                     .height(4.dp)
                                     .clip(RoundedCornerShape(2.dp)),
-                                color = if (isOver) (if (isDarkMode) Color.Red else LightExpense) else accentColor,
+                                color = if (isOver) (if (isDarkMode) Color.Red else LightExpense) else (if (accentColor.luminance() > 0.7f && !isDarkMode) LightAccent else accentColor),
                                 trackColor = if (isDarkMode) Color.DarkGray else Color.LightGray.copy(alpha = 0.3f),
                             )
                         }

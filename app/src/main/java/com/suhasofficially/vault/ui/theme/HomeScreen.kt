@@ -100,6 +100,7 @@ fun HomeScreen(
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
 
     val totalBalance = accounts.sumOf { it.balance }
+    val sectionHeaderColor = if (isDarkMode) accentColor else LightAccent
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -110,7 +111,7 @@ fun HomeScreen(
                         Text(
                             "VAULT",
                             style = MaterialTheme.typography.labelSmall,
-                            color = accentColor
+                            color = sectionHeaderColor
                         )
                     },
                     actions = {
@@ -149,7 +150,7 @@ fun HomeScreen(
                         txTypeForDialog = "expense"
                         showTxDialog = true
                     },
-                    containerColor = accentColor,
+                    containerColor = sectionHeaderColor,
                     contentColor = if (isDarkMode) Color.Black else Color.White,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.padding(bottom = 16.dp, end = 8.dp)
@@ -170,7 +171,7 @@ fun HomeScreen(
                     Text(
                         "NET WORTH",
                         style = MaterialTheme.typography.labelSmall,
-                        color = accentColor
+                        color = sectionHeaderColor
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1420,7 +1421,7 @@ fun SpendingOverviewCard(
                 Text(
                     "OVERVIEW",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isDarkMode) LimeGreen else DarkLimeGreen,
+                    color = if (isDarkMode) LimeGreen else LightAccent,
                     letterSpacing = 1.sp
                 )
 
