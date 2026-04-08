@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -52,7 +53,8 @@ fun DebtScreen(
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColor = Color(0xFFC6FF00)
+    val accentColorState by viewModel.accentColor.collectAsState()
+    val accentColor = if (isDarkMode) accentColorState else Color(0xFF7AB800)
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0: I Lent, 1: I Borrowed
     var showConfetti by remember { mutableStateOf(false) }
@@ -98,7 +100,7 @@ fun DebtScreen(
                 FloatingActionButton(
                     onClick = onNavigateToAddDebt,
                     containerColor = accentColor,
-                    contentColor = Color.Black,
+                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Add Debt")
@@ -117,9 +119,7 @@ fun DebtScreen(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
                                 Text("They Owe You", color = Color.Gray, style = MaterialTheme.typography.labelMedium)
-                                Text(formatCurrency(totalLent, currencySymbol), color = Color(
-                                    0xFFC6FF00
-                                ), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                                Text(formatCurrency(totalLent, currencySymbol), color = accentColor, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text("You Owe Them", color = Color.Gray, style = MaterialTheme.typography.labelMedium)
@@ -142,9 +142,7 @@ fun DebtScreen(
                                     color = Color.Gray
                                 )
                             }
-                            Text(formatCurrency(netAmount, currencySymbol), color = if (netAmount >= 0) Color(
-                                0xFFC6FF00
-                            ) else Color.Red, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
+                            Text(formatCurrency(netAmount, currencySymbol), color = if (netAmount >= 0) accentColor else Color.Red, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
                         }
                     }
                 }
@@ -346,7 +344,7 @@ fun DebtCard(
                     onClick = { showSettleDialog = true },
                     modifier = Modifier.fillMaxWidth().weight(if (debt.type == "lent") 1f else 2f),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
                     Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))

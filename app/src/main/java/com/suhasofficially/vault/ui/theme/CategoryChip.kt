@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,11 +27,15 @@ fun CategoryChip(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val color = remember(category.color) {
+    val isDarkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val color = remember(category.color, isDarkMode) {
         try {
-            Color(android.graphics.Color.parseColor(category.color))
+            val parsed = Color(android.graphics.Color.parseColor(category.color))
+            // If color is too light in light mode or too dark in dark mode, adjust it? 
+            // For now, just use it.
+            parsed
         } catch (e: Exception) {
-            Color(0xFFC6FF00)
+            if (isDarkMode) LimeGreen else Color(0xFF7AB800)
         }
     }
     
@@ -47,7 +53,7 @@ fun CategoryChip(
                 color = if (isSelected)
                     color
                 else
-                    color.copy(alpha = 0.3f),
+                    if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.Black.copy(alpha = 0.1f),
                 shape = RoundedCornerShape(50)
             )
             .clickable { onClick() }
@@ -75,7 +81,7 @@ fun CategoryChip(
         Spacer(Modifier.width(8.dp))
         Text(
             text = category.name,
-            color = if (isSelected) color else Color.White,
+            color = if (isSelected) color else (if (isDarkMode) Color.White else Color.Black),
             fontSize = 13.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
         )

@@ -74,7 +74,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
 
     var pdfPreviewFile by remember { mutableStateOf<File?>(null) }
 
-    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
+    val currentAccent = if (isDarkMode) accentColor else Color(0xFF7AB800)
     val isFilterActive = typeFilter != "All" || dateRangeFilter != "All time" || amountRangeFilter != "Any amount" || categoryFilter != "Show all" || accountFilter != "All accounts"
 
     val filteredTransactions = remember(transactions, searchQuery, selectedTabFilter, typeFilter, dateRangeFilter, amountRangeFilter, categoryFilter, accountFilter, sortOrder) {
@@ -450,7 +450,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                                 label = account.name,
                                 isSelected = accountFilter == account.name,
                                 isDarkMode = isDarkMode,
-                                accentColor = accountColor,
+                                accentColor = if (isDarkMode) accountColor else Color(0xFF7AB800),
                                 onClick = { accountFilter = account.name }
                             )
                         }

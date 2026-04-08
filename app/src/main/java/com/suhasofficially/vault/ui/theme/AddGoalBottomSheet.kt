@@ -24,7 +24,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -50,7 +52,8 @@ fun AddGoalBottomSheet(
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
-    val accentColor = Color(0xFFC6FF00)
+    val accentColorState by viewModel.accentColor.collectAsState()
+    val currentAccent = if (isDarkMode) accentColorState else Color(0xFF7AB800)
 
     var name by remember { mutableStateOf(goal?.name ?: "") }
     var targetAmount by remember { mutableStateOf(goal?.targetAmount?.toString() ?: "") }
@@ -131,7 +134,7 @@ fun AddGoalBottomSheet(
                         modifier = Modifier
                             .size(80.dp)
                             .clip(CircleShape)
-                            .background(accentColor.copy(alpha = 0.1f))
+                            .background(currentAccent.copy(alpha = 0.1f))
                             .align(Alignment.CenterHorizontally),
                         contentAlignment = Alignment.Center
                     ) {
@@ -139,7 +142,7 @@ fun AddGoalBottomSheet(
                             iconId = selectedIconId,
                             size = 48.dp,
                             backgroundColors = Color.Transparent,
-                            tint = accentColor
+                            tint = currentAccent
                         )
                     }
                     
@@ -156,7 +159,7 @@ fun AddGoalBottomSheet(
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(CircleShape)
-                                    .background(if (selectedIconId == iconId) accentColor.copy(alpha = 0.2f) else Color.Transparent)
+                                    .background(if (selectedIconId == iconId) currentAccent.copy(alpha = 0.2f) else Color.Transparent)
                                     .clickable { selectedIconId = iconId },
                                 contentAlignment = Alignment.Center
                             ) {
@@ -164,7 +167,7 @@ fun AddGoalBottomSheet(
                                     iconId = iconId,
                                     size = 20.dp,
                                     backgroundColors = Color.Transparent,
-                                    tint = if (selectedIconId == iconId) accentColor else (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.5f)
+                                    tint = if (selectedIconId == iconId) currentAccent else (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.5f)
                                 )
                             }
                         }
@@ -180,9 +183,11 @@ fun AddGoalBottomSheet(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
-                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f)
+                            focusedBorderColor = currentAccent,
+                            focusedLabelColor = currentAccent,
+                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f),
+                            unfocusedTextColor = textColor,
+                            focusedTextColor = textColor
                         )
                     )
 
@@ -197,9 +202,11 @@ fun AddGoalBottomSheet(
                             shape = RoundedCornerShape(12.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = accentColor,
-                                focusedLabelColor = accentColor,
-                                unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f)
+                                focusedBorderColor = currentAccent,
+                                focusedLabelColor = currentAccent,
+                                unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f),
+                                unfocusedTextColor = textColor,
+                                focusedTextColor = textColor
                             )
                         )
                         OutlinedTextField(
@@ -210,9 +217,11 @@ fun AddGoalBottomSheet(
                             shape = RoundedCornerShape(12.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = accentColor,
-                                focusedLabelColor = accentColor,
-                                unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f)
+                                focusedBorderColor = currentAccent,
+                                focusedLabelColor = currentAccent,
+                                unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f),
+                                unfocusedTextColor = textColor,
+                                focusedTextColor = textColor
                             )
                         )
                     }
@@ -230,7 +239,7 @@ fun AddGoalBottomSheet(
                         enabled = false,
                         trailingIcon = {
                             IconButton(onClick = { datePicker.show() }) {
-                                Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = accentColor)
+                                Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = currentAccent)
                             }
                         },
                         shape = RoundedCornerShape(12.dp),
@@ -245,14 +254,14 @@ fun AddGoalBottomSheet(
                         Text(
                             "Targeting completion by $deadline",
                             style = MaterialTheme.typography.labelSmall,
-                            color = accentColor,
+                            color = currentAccent,
                             modifier = Modifier.padding(top = 4.dp, start = 4.dp)
                         )
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Text("LINKED ACCOUNT", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text("LINKED ACCOUNT", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -285,9 +294,11 @@ fun AddGoalBottomSheet(
                         shape = RoundedCornerShape(12.dp),
                         minLines = 2,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
-                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f)
+                            focusedBorderColor = currentAccent,
+                            focusedLabelColor = currentAccent,
+                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f),
+                            unfocusedTextColor = textColor,
+                            focusedTextColor = textColor
                         )
                     )
 
@@ -336,7 +347,7 @@ fun AddGoalBottomSheet(
                                 .weight(1f)
                                 .height(56.dp),
                             shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black)
+                            colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White)
                         ) {
                             Icon(Icons.Default.Save, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))

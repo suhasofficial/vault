@@ -61,6 +61,7 @@ import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.formatter.ValueFormatter
 import com.github.mikephil.charting.components.XAxis
 import android.graphics.drawable.GradientDrawable
+import androidx.compose.ui.graphics.toArgb
 
 enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY, NOTIFICATIONS }
 
@@ -100,7 +101,7 @@ fun HomeScreen(
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
 
     val totalBalance = accounts.sumOf { it.balance }
-    val sectionHeaderColor = if (isDarkMode) accentColor else LightAccent
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -111,7 +112,7 @@ fun HomeScreen(
                         Text(
                             "VAULT",
                             style = MaterialTheme.typography.labelSmall,
-                            color = sectionHeaderColor
+                            color = currentAccent
                         )
                     },
                     actions = {
@@ -129,10 +130,10 @@ fun HomeScreen(
                                     )
                                 } else {
                                     Box(
-                                        modifier = Modifier.fillMaxSize().background(accentColor),
+                                        modifier = Modifier.fillMaxSize().background(currentAccent),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(Icons.Default.Person, contentDescription = null, tint = if (accentColor.luminance() > 0.5f) Color.Black else Color.White, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.Person, contentDescription = null, tint = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }
@@ -150,8 +151,8 @@ fun HomeScreen(
                         txTypeForDialog = "expense"
                         showTxDialog = true
                     },
-                    containerColor = sectionHeaderColor,
-                    contentColor = if (isDarkMode) Color.Black else Color.White,
+                    containerColor = currentAccent,
+                    contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.padding(bottom = 16.dp, end = 8.dp)
                 ) {
@@ -171,7 +172,7 @@ fun HomeScreen(
                     Text(
                         "NET WORTH",
                         style = MaterialTheme.typography.labelSmall,
-                        color = sectionHeaderColor
+                        color = currentAccent
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -257,7 +258,7 @@ fun HomeScreen(
                         QuickActionItem(
                             icon = Icons.Default.AccountBalanceWallet,
                             label = "Income",
-                            iconColor = if (isDarkMode) LimeGreen else DarkLimeGreen,
+                            iconColor = currentAccent,
                             modifier = Modifier.weight(1f)
                         ) {
                             txTypeForDialog = "income"
@@ -288,7 +289,7 @@ fun HomeScreen(
                         bills = upcomingBills,
                         currencySymbol = currencySymbol,
                         isDarkMode = isDarkMode,
-                        accentColor = accentColor,
+                        accentColor = currentAccent,
                         onSeeAllClick = onNavigateToBills,
                         onBillClick = { /* Can add direct bill action here if needed */ }
                     )
@@ -300,7 +301,7 @@ fun HomeScreen(
                         recurring = upcomingRecurring,
                         currencySymbol = currencySymbol,
                         isDarkMode = isDarkMode,
-                        accentColor = accentColor,
+                        accentColor = currentAccent,
                         onSeeAllClick = onNavigateToRecurring
                     )
                     Spacer(modifier = Modifier.height(24.dp))
@@ -312,7 +313,7 @@ fun HomeScreen(
                         transactions = transactions,
                         currencySymbol = currencySymbol,
                         isDarkMode = isDarkMode,
-                        accentColor = accentColor,
+                        accentColor = currentAccent,
                         onSeeAllClick = onNavigateToBudget
                     )
                     Spacer(modifier = Modifier.height(100.dp))
@@ -399,6 +400,8 @@ fun ManageProfileScreen(
     onCategoriesClick: () -> Unit
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
+    val isDarkMode = textColor.luminance() > 0.5f
+    val currentAccent = MaterialTheme.colorScheme.primary
     val placeholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
 
     Scaffold(
@@ -477,7 +480,7 @@ fun ManageProfileScreen(
             }
 
             // Developer Details Section
-            DeveloperInfo(accentColor)
+            DeveloperInfo(currentAccent)
         }
     }
 }
@@ -529,6 +532,8 @@ fun ProfileEditScreen(
     var photoUri by remember { mutableStateOf(userPhoto) }
     val context = LocalContext.current
     val textColor = MaterialTheme.colorScheme.onSurface
+    val isDarkMode = textColor.luminance() > 0.5f
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     val photoLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -552,7 +557,7 @@ fun ProfileEditScreen(
                 },
                 actions = {
                     TextButton(onClick = { onSave(name, photoUri) }) {
-                        Text("SAVE", fontWeight = FontWeight.Bold, color = accentColor)
+                        Text("SAVE", fontWeight = FontWeight.Bold, color = currentAccent)
                     }
                 }
             )
@@ -596,8 +601,8 @@ fun ProfileEditScreen(
                 label = { Text("Name") },
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accentColor,
-                    focusedLabelColor = accentColor,
+                    focusedBorderColor = currentAccent,
+                    focusedLabelColor = currentAccent,
                     unfocusedTextColor = textColor,
                     focusedTextColor = textColor
                 )
@@ -640,6 +645,7 @@ fun SettingsDetailsScreen(
     onNotificationsClick: () -> Unit = {}
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
+    val currentAccent = MaterialTheme.colorScheme.primary
     val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
 
     Scaffold(
@@ -689,7 +695,7 @@ fun SettingsDetailsScreen(
                         onCheckedChange = { viewModel.toggleBiometric(it) },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
-                            checkedTrackColor = accentColor,
+                            checkedTrackColor = currentAccent,
                             uncheckedThumbColor = Color.Gray,
                             uncheckedTrackColor = textColor.copy(alpha = 0.1f)
                         )
@@ -712,7 +718,7 @@ fun SettingsDetailsScreen(
             Spacer(modifier = Modifier.height(48.dp))
 
             // Developer Details Section
-            DeveloperInfo(accentColor)
+            DeveloperInfo(currentAccent)
         }
     }
 }
@@ -727,6 +733,7 @@ fun NotificationsSettingsScreen(
     val accentColor by viewModel.accentColor.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val textColor = MaterialTheme.colorScheme.onSurface
+    val currentAccent = MaterialTheme.colorScheme.primary
     
     val isDailyReminderEnabled by viewModel.isDailyReminderEnabled.collectAsState()
     val reminderTime by viewModel.reminderTime.collectAsState()
@@ -773,7 +780,7 @@ fun NotificationsSettingsScreen(
                         Switch(
                             checked = isDailyReminderEnabled,
                             onCheckedChange = { viewModel.setDailyReminderEnabled(it) },
-                            colors = SwitchDefaults.colors(checkedTrackColor = accentColor)
+                            colors = SwitchDefaults.colors(checkedTrackColor = currentAccent)
                         )
                     }
 
@@ -817,7 +824,7 @@ fun NotificationsSettingsScreen(
                         Switch(
                             checked = isBillReminderEnabled,
                             onCheckedChange = { viewModel.setBillReminderEnabled(it) },
-                            colors = SwitchDefaults.colors(checkedTrackColor = accentColor)
+                            colors = SwitchDefaults.colors(checkedTrackColor = currentAccent)
                         )
                     }
 
@@ -837,7 +844,7 @@ fun NotificationsSettingsScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(CircleShape)
-                                    .background(if (isSelected) accentColor else textColor.copy(alpha = 0.05f))
+                                    .background(if (isSelected) currentAccent else textColor.copy(alpha = 0.05f))
                                     .clickable { viewModel.setDefaultReminderOffset(value) }
                                     .padding(vertical = 10.dp),
                                 contentAlignment = Alignment.Center
@@ -845,7 +852,7 @@ fun NotificationsSettingsScreen(
                                 Text(
                                     label, 
                                     style = MaterialTheme.typography.labelSmall, 
-                                    color = if (isSelected) (if (accentColor.luminance() > 0.5f) Color.Black else Color.White) else textColor.copy(alpha = 0.6f),
+                                    color = if (isSelected) (if (currentAccent.luminance() > 0.5f) Color.Black else Color.White) else textColor.copy(alpha = 0.6f),
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                 )
                             }
@@ -864,7 +871,7 @@ fun NotificationsSettingsScreen(
                         Switch(
                             checked = isNotificationSoundEnabled,
                             onCheckedChange = { viewModel.setNotificationSoundEnabled(it) },
-                            colors = SwitchDefaults.colors(checkedTrackColor = accentColor)
+                            colors = SwitchDefaults.colors(checkedTrackColor = currentAccent)
                         )
                     }
 
@@ -880,7 +887,7 @@ fun NotificationsSettingsScreen(
                         Switch(
                             checked = isNotificationVibrateEnabled,
                             onCheckedChange = { viewModel.setNotificationVibrateEnabled(it) },
-                            colors = SwitchDefaults.colors(checkedTrackColor = accentColor)
+                            colors = SwitchDefaults.colors(checkedTrackColor = currentAccent)
                         )
                     }
                 }
@@ -956,6 +963,7 @@ fun PersonalisationScreen(
     )
 
     val textColor = MaterialTheme.colorScheme.onSurface
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     Scaffold(
         topBar = {
@@ -971,7 +979,7 @@ fun PersonalisationScreen(
         }
     ) { paddingValues ->
         Column(modifier = Modifier.padding(paddingValues).padding(16.dp)) {
-            Text("THEME", style = MaterialTheme.typography.labelSmall, color = accentColor)
+            Text("THEME", style = MaterialTheme.typography.labelSmall, color = currentAccent)
             Spacer(modifier = Modifier.height(16.dp))
             
             Row(
@@ -1006,7 +1014,7 @@ fun PersonalisationScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            Text("ACCENT COLOR", style = MaterialTheme.typography.labelSmall, color = accentColor)
+            Text("ACCENT COLOR", style = MaterialTheme.typography.labelSmall, color = currentAccent)
             Spacer(modifier = Modifier.height(16.dp))
 
             Column(
@@ -1028,7 +1036,7 @@ fun PersonalisationScreen(
                                     .clickable { viewModel.setAccentColor(color) }
                                     .border(
                                         width = 3.dp,
-                                        color = if (accentColor == color) textColor else Color.Transparent,
+                                        color = if (accentColor == color) (if (accentColor.luminance() > 0.5f && MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color.Black else Color.White) else Color.Transparent,
                                         shape = RoundedCornerShape(16.dp)
                                     ),
                                 contentAlignment = Alignment.Center
@@ -1067,14 +1075,14 @@ fun ThemeOptionItem(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = if (isSelected) textColor else textColor.copy(alpha = 0.4f),
+            tint = if (isSelected) MaterialTheme.colorScheme.primary else textColor.copy(alpha = 0.4f),
             modifier = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
-            color = if (isSelected) textColor else textColor.copy(alpha = 0.4f),
+            color = if (isSelected) MaterialTheme.colorScheme.primary else textColor.copy(alpha = 0.4f),
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
         )
     }
@@ -1090,6 +1098,7 @@ fun CategoriesManagementScreen(
     val accentColor by viewModel.accentColor.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val textColor = MaterialTheme.colorScheme.onSurface
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     var categoryToEdit by remember { mutableStateOf<Category?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
@@ -1131,7 +1140,7 @@ fun CategoriesManagementScreen(
                         val activeColor = when (tab) {
                             "Income" -> Color(0xFF4CAF50)
                             "Expense" -> Color(0xFFF44336)
-                            else -> accentColor
+                            else -> currentAccent
                         }
 
                         Box(
@@ -1157,8 +1166,8 @@ fun CategoriesManagementScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddDialog = true },
-                containerColor = accentColor,
-                contentColor = if (isDarkMode) Color.Black else Color.White,
+                containerColor = currentAccent,
+                contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Category")
@@ -1311,7 +1320,7 @@ fun AccountCard(
                     .clip(CircleShape)
                     .background(if (account.balance < 0) RedBalance else Color(0xFFC6FF00))
                     .align(Alignment.TopEnd)
-            )
+                )
 
             Column(
                 modifier = Modifier.fillMaxSize().padding(top = 40.dp),
@@ -1407,6 +1416,7 @@ fun SpendingOverviewCard(
 
     val totalExpense = filteredTransactions.filter { it.type == "expense" }.sumOf { it.amount }
     val totalIncome = filteredTransactions.filter { it.type == "income" }.sumOf { it.amount }
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     GlassCard(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
@@ -1421,7 +1431,7 @@ fun SpendingOverviewCard(
                 Text(
                     "OVERVIEW",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isDarkMode) LimeGreen else LightAccent,
+                    color = currentAccent,
                     letterSpacing = 1.sp
                 )
 
@@ -1432,10 +1442,11 @@ fun SpendingOverviewCard(
                         .padding(2.dp)
                 ) {
                     listOf("W", "M", "Y").forEach { time ->
+                        val isSelected = selectedTimeFrame == time
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(if (selectedTimeFrame == time) (if (isDarkMode) LimeGreen else LightAccent) else Color.Transparent)
+                                .background(if (isSelected) currentAccent else Color.Transparent)
                                 .clickable { selectedTimeFrame = time }
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                             contentAlignment = Alignment.Center
@@ -1443,7 +1454,7 @@ fun SpendingOverviewCard(
                             Text(
                                 time,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (selectedTimeFrame == time) Color.Black else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                                color = if (isSelected) (if (currentAccent.luminance() > 0.5f) Color.Black else Color.White) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -1486,7 +1497,7 @@ fun SpendingOverviewCard(
                         formatCurrency(totalIncome, currencySymbol = currencySymbol, isVisible = isBalanceVisible),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = if (isDarkMode) LimeGreen else LightIncome
+                        color = if (isDarkMode) LimeGreen else currentAccent
                     )
                 }
             }
@@ -1499,6 +1510,7 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
     val labels = mutableListOf<String>()
     val incomeEntries = mutableListOf<Entry>()
     val expenseEntries = mutableListOf<Entry>()
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     when (timeFrame) {
         "W" -> {
@@ -1560,6 +1572,8 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
         }
     }
 
+    val accentHex = String.format("#%06X", (0xFFFFFF and currentAccent.toArgb()))
+
     AndroidView(
         factory = { ctx ->
             LineChart(ctx).apply {
@@ -1598,8 +1612,8 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
         },
         update = { chart ->
             val incomeDataSet = LineDataSet(incomeEntries, "Income").apply {
-                color = android.graphics.Color.parseColor("#99CC00")
-                setCircleColor(android.graphics.Color.parseColor("#99CC00"))
+                color = android.graphics.Color.parseColor(accentHex)
+                setCircleColor(android.graphics.Color.parseColor(accentHex))
                 lineWidth = 2.5f
                 circleRadius = 3.5f
                 setDrawCircleHole(false)
@@ -1608,7 +1622,7 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
                 mode = LineDataSet.Mode.HORIZONTAL_BEZIER
                 fillDrawable = GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(android.graphics.Color.parseColor("#4D99CC00"), android.graphics.Color.TRANSPARENT)
+                    intArrayOf(android.graphics.Color.parseColor("#4D" + accentHex.removePrefix("#")), android.graphics.Color.TRANSPARENT)
                 )
             }
 

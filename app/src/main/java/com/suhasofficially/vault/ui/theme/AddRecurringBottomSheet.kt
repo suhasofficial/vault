@@ -1,0 +1,325 @@
+package com.suhasofficially.vault.ui.theme
+
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.suhasofficially.vault.data.model.RecurringTransaction
+import com.suhasofficially.vault.ui.VaultDateUtils
+import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.util.*
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun AddRecurringBottomSheet(
+    viewModel: MainViewModel,
+    rt: RecurringTransaction? = null,
+    onDismiss: () -> Unit
+) {
+    val categories by viewModel.categories.collectAsState(initial = emptyList())
+    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val currencySymbol by viewModel.currencySymbol.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val accentColorState by viewModel.accentColor.collectAsState()
+    val currentAccent = if (isDarkMode) accentColorState else Color(0xFF7AB800)
+
+    var name by remember { mutableStateOf(rt?.name ?: "") }
+    var amount by remember { mutableStateOf(rt?.amount?.toString() ?: "") }
+    var selectedType by remember { mutableStateOf(rt?.type ?: "expense") }
+    var frequency by remember { mutableStateOf(rt?.frequency ?: "monthly") }
+    var dayOfMonth by remember { mutableIntStateOf(rt?.dayOfMonth ?: 1) }
+    var dayOfWeek by remember { mutableIntStateOf(rt?.dayOfWeek ?: 1) }
+    var selectedCategory by remember { mutableStateOf(rt?.category ?: categories.firstOrNull { it.type == selectedType }?.name ?: "Miscellaneous") }
+    var selectedAccountId by remember { mutableStateOf(rt?.accountId ?: accounts.firstOrNull()?.id ?: "") }
+    var note by remember { mutableStateOf(rt?.note ?: "") }
+
+    val backgroundColor = if (isDarkMode) Color.Black else Color.White
+    val textColor = if (isDarkMode) Color.White else Color.Black
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 16.dp)
+                .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)),
+            color = backgroundColor
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp)
+            ) {
+                // Top Header / Dismiss Area
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 40.dp, height = 4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.Black.copy(alpha = 0.1f))
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(if (rt == null) "New Recurring Entry" else "Edit Recurring Entry", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = textColor)
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Text("TRANSACTION TYPE", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                    FlowRow(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("expense", "income", "transfer").forEach { lType ->
+                            FilterChip(
+                                selected = selectedType == lType,
+                                onClick = { 
+                                    selectedType = lType
+                                    if (lType != "transfer") {
+                                        selectedCategory = categories.firstOrNull { it.type == lType }?.name ?: "Miscellaneous"
+                                    } else {
+                                        selectedCategory = "Transfer"
+                                    }
+                                },
+                                label = { Text(lType.replaceFirstChar { it.uppercase() }) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = currentAccent,
+                                    selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
+                                    containerColor = if (isDarkMode) textColor.copy(alpha = 0.05f) else Color(0xFFF3F4F6),
+                                    labelColor = if (isDarkMode) textColor.copy(alpha = 0.6f) else Color.DarkGray
+                                ),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("Name") },
+                        placeholder = { Text("e.g. Monthly Rent, Spotify") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = currentAccent,
+                            focusedLabelColor = currentAccent,
+                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f),
+                            unfocusedTextColor = textColor,
+                            focusedTextColor = textColor
+                        )
+                    )
+                    
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = amount,
+                        onValueChange = { amount = it },
+                        label = { Text("Amount ($currencySymbol)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = currentAccent,
+                            focusedLabelColor = currentAccent,
+                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f),
+                            unfocusedTextColor = textColor,
+                            focusedTextColor = textColor
+                        )
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Text("FREQUENCY", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                    FlowRow(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("daily", "weekly", "monthly", "yearly").forEach { freq ->
+                            FilterChip(
+                                selected = frequency == freq,
+                                onClick = { frequency = freq },
+                                label = { Text(freq.replaceFirstChar { it.uppercase() }) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = currentAccent,
+                                    selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
+                                    containerColor = if (isDarkMode) textColor.copy(alpha = 0.05f) else Color(0xFFF3F4F6),
+                                    labelColor = if (isDarkMode) textColor.copy(alpha = 0.6f) else Color.DarkGray
+                                ),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                        }
+                    }
+
+                    if (frequency == "weekly") {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text("DAY OF WEEK", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                        val days = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+                        FlowRow(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            days.forEachIndexed { index, day ->
+                                FilterChip(
+                                    selected = dayOfWeek == index + 1,
+                                    onClick = { dayOfWeek = index + 1 },
+                                    label = { Text(day) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = currentAccent,
+                                        selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
+                                        containerColor = if (isDarkMode) textColor.copy(alpha = 0.05f) else Color(0xFFF3F4F6),
+                                        labelColor = if (isDarkMode) textColor.copy(alpha = 0.6f) else Color.DarkGray
+                                    ),
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                            }
+                        }
+                    } else if (frequency == "monthly" || frequency == "yearly") {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text("DAY OF MONTH: $dayOfMonth", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                        Slider(
+                            value = dayOfMonth.toFloat(),
+                            onValueChange = { dayOfMonth = it.toInt() },
+                            valueRange = 1f..31f,
+                            steps = 30,
+                            colors = SliderDefaults.colors(thumbColor = currentAccent, activeTrackColor = currentAccent)
+                        )
+                    }
+
+                    if (selectedType != "transfer") {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text("CATEGORY", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                        ) {
+                            categories.filter { it.type == selectedType }.forEach { cat ->
+                                CategoryChip(
+                                    category = cat,
+                                    isSelected = selectedCategory == cat.name,
+                                    onClick = { selectedCategory = cat.name }
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("ACCOUNT", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                    ) {
+                        accounts.forEach { acc ->
+                            AccountChip(
+                                account = acc,
+                                isSelected = selectedAccountId == acc.id,
+                                onClick = { selectedAccountId = acc.id }
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    OutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it },
+                        label = { Text("Note (Optional)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = currentAccent,
+                            focusedLabelColor = currentAccent,
+                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f),
+                            unfocusedTextColor = textColor,
+                            focusedTextColor = textColor
+                        )
+                    )
+
+                    Spacer(modifier = Modifier.height(32.dp))
+                    
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 32.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                if (name.isNotEmpty() && amount.isNotEmpty()) {
+                                    val amountVal = amount.toDoubleOrNull() ?: 0.0
+                                    val newRt = RecurringTransaction(
+                                        id = rt?.id ?: UUID.randomUUID().toString(),
+                                        name = name,
+                                        amount = amountVal,
+                                        type = selectedType,
+                                        frequency = frequency,
+                                        dayOfMonth = dayOfMonth,
+                                        dayOfWeek = dayOfWeek,
+                                        category = selectedCategory,
+                                        accountId = selectedAccountId,
+                                        isActive = rt?.isActive ?: true,
+                                        lastExecuted = rt?.lastExecuted ?: "",
+                                        startDate = rt?.startDate ?: System.currentTimeMillis().toString(),
+                                        note = note
+                                    )
+                                    viewModel.updateRecurringTransaction(newRt)
+                                    onDismiss()
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White)
+                        ) {
+                            Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Save Entry", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        }
+
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
+                        ) {
+                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

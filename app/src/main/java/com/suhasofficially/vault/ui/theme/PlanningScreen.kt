@@ -46,7 +46,6 @@ fun PlanningScreen(
     }
 
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColor by viewModel.accentColor.collectAsState()
     
     val budgets by viewModel.budgets.collectAsState(initial = emptyList())
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
@@ -58,8 +57,8 @@ fun PlanningScreen(
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
 
-    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
-    val backgroundColor = if (isDarkMode) Color.Black else LightBg
+    val currentAccent = MaterialTheme.colorScheme.primary
+    val backgroundColor = MaterialTheme.colorScheme.background
 
     val totalBudget = budgets.sumOf { it.limit }
     val totalSpent = transactions.filter { it.type == "expense" }.sumOf { it.amount }
@@ -100,7 +99,8 @@ fun PlanningScreen(
                                     "PLANNING",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = currentAccent,
-                                    letterSpacing = 2.sp
+                                    letterSpacing = 2.sp,
+                                    fontWeight = FontWeight.Bold
                                 )
                             },
                             colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -120,7 +120,7 @@ fun PlanningScreen(
                             Text(
                                 "Bills, Goals & More",
                                 style = MaterialTheme.typography.headlineSmall,
-                                color = if (isDarkMode) Color.White else LightTextPrimary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(32.dp))
@@ -274,7 +274,7 @@ fun PlanningCard(
     isDarkMode: Boolean,
     onClick: () -> Unit
 ) {
-    val cardColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+    val cardColor = MaterialTheme.colorScheme.surfaceVariant
     val borderColor = if (isDarkMode) accentColor.copy(alpha = 0.3f) else Color.Transparent
 
     Card(
@@ -315,13 +315,13 @@ fun PlanningCard(
                 Text(
                     title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (isDarkMode) Color.White else LightTextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isDarkMode) Color.White.copy(alpha = 0.5f) else LightTextSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -344,7 +344,7 @@ fun PlanningCard(
                 Icons.AutoMirrored.Filled.ArrowForwardIos,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
-                tint = if (isDarkMode) Color.White.copy(alpha = 0.3f) else LightTextTertiary
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
             )
         }
     }

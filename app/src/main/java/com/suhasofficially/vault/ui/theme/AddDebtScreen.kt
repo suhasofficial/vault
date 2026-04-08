@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,7 +47,8 @@ fun AddDebtScreen(
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColor = Color(0xFFC6FF00)
+    val accentColorState by viewModel.accentColor.collectAsState()
+    val currentAccent = if (isDarkMode) accentColorState else Color(0xFF7AB800)
     val context = LocalContext.current
 
     val editingDebt = remember(debtId, debts) {
@@ -162,7 +164,7 @@ fun AddDebtScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // 1. TYPE TOGGLE
-            Text("DEBT TYPE", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+            Text("DEBT TYPE", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
             FlowRow(
                 modifier = Modifier.padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -174,10 +176,12 @@ fun AddDebtScreen(
                         onClick = { type = lType },
                         label = { Text(if(lType == "lent") "I LENT" else "I BORROWED") },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = accentColor.copy(alpha = 0.2f),
-                            selectedLabelColor = accentColor,
-                            labelColor = textColor
-                        )
+                            selectedContainerColor = currentAccent,
+                            selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
+                            containerColor = if (isDarkMode) textColor.copy(alpha = 0.05f) else Color(0xFFF3F4F6),
+                            labelColor = if (isDarkMode) textColor.copy(alpha = 0.6f) else Color.DarkGray
+                        ),
+                        shape = RoundedCornerShape(12.dp)
                     )
                 }
             }
@@ -237,8 +241,8 @@ fun AddDebtScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accentColor,
-                    focusedLabelColor = accentColor,
+                    focusedBorderColor = currentAccent,
+                    focusedLabelColor = currentAccent,
                     unfocusedTextColor = textColor,
                     focusedTextColor = textColor
                 )
@@ -254,8 +258,8 @@ fun AddDebtScreen(
                 shape = RoundedCornerShape(12.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accentColor,
-                    focusedLabelColor = accentColor,
+                    focusedBorderColor = currentAccent,
+                    focusedLabelColor = currentAccent,
                     unfocusedTextColor = textColor,
                     focusedTextColor = textColor
                 )
@@ -264,13 +268,13 @@ fun AddDebtScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // 3. AMOUNT FIELD
-            Text("AMOUNT", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+            Text("AMOUNT", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Text(currencySymbol, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = accentColor)
+                Text(currencySymbol, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = currentAccent)
                 Spacer(modifier = Modifier.width(8.dp))
                 BasicTextField(
                     value = amount,
@@ -282,7 +286,7 @@ fun AddDebtScreen(
                     ),
                     modifier = Modifier.width(IntrinsicSize.Min),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    cursorBrush = SolidColor(accentColor),
+                    cursorBrush = SolidColor(currentAccent),
                     decorationBox = { innerTextField ->
                         Box(contentAlignment = Alignment.CenterStart) {
                             if (amount.isEmpty()) {
@@ -309,10 +313,10 @@ fun AddDebtScreen(
                         readOnly = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = accentColor) },
+                        trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = currentAccent) },
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
+                            focusedBorderColor = currentAccent,
+                            focusedLabelColor = currentAccent,
                             unfocusedTextColor = textColor,
                             focusedTextColor = textColor
                         )
@@ -328,11 +332,11 @@ fun AddDebtScreen(
                         readOnly = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = accentColor) },
+                        trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = currentAccent) },
                         placeholder = { Text("None", color = Color.Gray) },
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
+                            focusedBorderColor = currentAccent,
+                            focusedLabelColor = currentAccent,
                             unfocusedTextColor = textColor,
                             focusedTextColor = textColor
                         )
@@ -357,7 +361,7 @@ fun AddDebtScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // 5. ACCOUNT PICKER
-            Text("LINKED ACCOUNT", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+            Text("LINKED ACCOUNT", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
             LazyRow(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -383,8 +387,8 @@ fun AddDebtScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accentColor,
-                    focusedLabelColor = accentColor,
+                    focusedBorderColor = currentAccent,
+                    focusedLabelColor = currentAccent,
                     unfocusedTextColor = textColor,
                     focusedTextColor = textColor
                 )
@@ -401,8 +405,8 @@ fun AddDebtScreen(
                 minLines = 3,
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accentColor,
-                    focusedLabelColor = accentColor,
+                    focusedBorderColor = currentAccent,
+                    focusedLabelColor = currentAccent,
                     unfocusedTextColor = textColor,
                     focusedTextColor = textColor
                 )
@@ -460,20 +464,20 @@ fun AddDebtScreen(
                     },
                     modifier = Modifier
                         .weight(1f)
-                        .height(44.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black)
+                        .height(56.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White)
                 ) {
                     Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (editingDebt != null) "Update Debt" else "Save Debt", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(if (editingDebt != null) "Update Debt" else "Save Debt", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
 
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
                 ) {
                     Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Back", tint = textColor)

@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -41,7 +42,10 @@ fun DataBackupScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
+    val currentAccent = if (isDarkMode) accentColor else Color(0xFF7AB800)
+    
     val backupPrefs = remember { BackupPreferences(context) }
     val proManager = remember { ProManager(context) }
     
@@ -141,7 +145,7 @@ fun DataBackupScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                BackupSectionHeader("LOCAL BACKUP", accentColor)
+                BackupSectionHeader("LOCAL BACKUP", currentAccent)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -161,10 +165,10 @@ fun DataBackupScreen(
                                     backupLauncher.launch(fileName) 
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = LimeGreen),
+                                colors = ButtonDefaults.buttonColors(containerColor = currentAccent),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Text("CREATE BACKUP", color = Color.Black, fontWeight = FontWeight.Bold)
+                                Text("CREATE BACKUP", color = if (isDarkMode) Color.Black else Color.White, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -195,7 +199,7 @@ fun DataBackupScreen(
             }
 
             item {
-                BackupSectionHeader("SCHEDULED BACKUP", accentColor)
+                BackupSectionHeader("SCHEDULED BACKUP", currentAccent)
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
@@ -210,10 +214,10 @@ fun DataBackupScreen(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(accentColor.copy(alpha = 0.1f)),
+                                    .background(currentAccent.copy(alpha = 0.1f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Default.Folder, contentDescription = null, tint = accentColor)
+                                Icon(Icons.Default.Folder, contentDescription = null, tint = currentAccent)
                             }
                             Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
@@ -226,7 +230,7 @@ fun DataBackupScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             TextButton(onClick = { folderLauncher.launch(null) }) {
-                                Text("Choose Folder", color = accentColor)
+                                Text("Choose Folder", color = currentAccent)
                             }
                             TextButton(onClick = { 
                                 backupPrefs.clearFolder()
@@ -255,7 +259,7 @@ fun DataBackupScreen(
                                         viewModel.cancelBackup()
                                     }
                                 },
-                                colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = LimeGreen)
+                                colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = currentAccent)
                             )
                         }
 
@@ -275,8 +279,8 @@ fun DataBackupScreen(
                                                 viewModel.scheduleBackup(freq, backupHour, backupMinute)
                                             },
                                             shape = RoundedCornerShape(50),
-                                            color = if (isSelected) accentColor else MaterialTheme.colorScheme.surface,
-                                            contentColor = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurface
+                                            color = if (isSelected) currentAccent else MaterialTheme.colorScheme.surface,
+                                            contentColor = if (isSelected) (if (isDarkMode) Color.Black else Color.White) else MaterialTheme.colorScheme.onSurface
                                         ) {
                                             Text(
                                                 text = freq,
@@ -316,7 +320,7 @@ fun DataBackupScreen(
                                 Text("Backup Time", fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
                                 Text(
                                     String.format("%02d:%02d", backupHour, backupMinute),
-                                    color = accentColor,
+                                    color = currentAccent,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -361,14 +365,14 @@ fun DataBackupScreen(
                             },
                             modifier = Modifier.fillMaxWidth().padding(8.dp)
                         ) {
-                            Text("Run Backup Now", color = accentColor, fontWeight = FontWeight.Bold)
+                            Text("Run Backup Now", color = currentAccent, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
 
             item {
-                BackupSectionHeader("CLOUD BACKUP", accentColor)
+                BackupSectionHeader("CLOUD BACKUP", currentAccent)
                 BackupSettingItem(
                     icon = Icons.Default.CloudQueue,
                     title = "Google Drive Backup",
@@ -380,7 +384,7 @@ fun DataBackupScreen(
             }
 
             item {
-                BackupSectionHeader("IMPORT / EXPORT", accentColor)
+                BackupSectionHeader("IMPORT / EXPORT", currentAccent)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     BackupSettingItem(
                         icon = Icons.Default.FileDownload,
@@ -485,7 +489,7 @@ fun BackupSettingItem(
                     if (isPro && !isProUser) {
                         Spacer(modifier = Modifier.width(8.dp))
                         // Professional crown icon
-                        Icon(Icons.Default.Stars, contentDescription = "Pro", tint = Color(0xFFFFD700), modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Stars, contentDescription = "Pro", tint = Color(0xFFFFD740), modifier = Modifier.size(16.dp))
                     }
                 }
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -74,9 +74,14 @@ fun StatsScreen(
     val calendar = remember { Calendar.getInstance() }
     var currentOffset by remember { mutableIntStateOf(0) }
 
-    val isDarkMode = isSystemInDarkTheme()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val baseAccentColor by viewModel.accentColor.collectAsState()
+    
     val textColor = MaterialTheme.colorScheme.onSurface
-    val accentColor = MaterialTheme.colorScheme.primary
+    
+    // Theme-based colors
+    val incomeColor = if (isDarkMode) LimeGreen else Color(0xFF7AB800)
+    val currentAccent = if (isDarkMode) baseAccentColor else Color(0xFF7AB800)
 
     val filteredTransactions = remember(transactions, selectedType, selectedPeriod, currentOffset) {
         val cal = Calendar.getInstance()
@@ -103,7 +108,7 @@ fun StatsScreen(
                     Text(
                         "STATS",
                         style = MaterialTheme.typography.labelSmall,
-                        color = accentColor
+                        color = currentAccent
                     )
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent),
@@ -195,18 +200,24 @@ fun StatsScreen(
                 indicator = { tabPositions ->
                     TabRowDefaults.SecondaryIndicator(
                         modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                        color = if (selectedType == "expense") RedBalance else LimeGreen
+                        color = if (selectedType == "expense") RedBalance else incomeColor
                     )
                 }
             ) {
                 listOf("Day", "Week", "Month", "Year").forEach { period ->
+                    val isSelected = selectedPeriod == period
                     Tab(
-                        selected = selectedPeriod == period,
+                        selected = isSelected,
                         onClick = { 
                             selectedPeriod = period
                             currentOffset = 0
                         },
-                        text = { Text(period) }
+                        text = { 
+                            Text(
+                                text = period,
+                                color = if (isSelected) (if (selectedType == "expense") RedBalance else incomeColor) else textColor.copy(alpha = 0.6f)
+                            ) 
+                        }
                     )
                 }
             }
@@ -222,7 +233,7 @@ fun StatsScreen(
             } else {
                 // Total Summary Card
                 val totalAmount = filteredTransactions.sumOf { it.amount }
-                SummaryCard(totalAmount, selectedType, currencySymbol, isBalanceVisible)
+                SummaryCard(totalAmount, selectedType, currencySymbol, isBalanceVisible, isDarkMode)
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -232,7 +243,7 @@ fun StatsScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Trend Chart (Line/Bar)
-                TrendChartCard(filteredTransactions, selectedPeriod, selectedType)
+                TrendChartCard(filteredTransactions, selectedPeriod, selectedType, isDarkMode)
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -242,7 +253,7 @@ fun StatsScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = textColor
+                    color = currentAccent
                 )
                 
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -274,11 +285,11 @@ fun StatsScreen(
 }
 
 @Composable
-fun SummaryCard(amount: Double, type: String, currency: String, isVisible: Boolean) {
+fun SummaryCard(amount: Double, type: String, currency: String, isVisible: Boolean, isDarkMode: Boolean) {
     val color = when (type) {
         "expense" -> RedBalance
-        "income" -> LimeGreen
-        else -> Color(0xFF18FFFF)
+        "income" -> if (isDarkMode) LimeGreen else Color(0xFF7AB800)
+        else -> if (isDarkMode) Color(0xFF18FFFF) else LightTransfer
     }
 
     Card(
@@ -433,12 +444,12 @@ fun CategoryDistributionCard(
 fun TrendChartCard(
     transactions: List<VaultTransaction>,
     period: String,
-    type: String
+    type: String,
+    isDarkMode: Boolean
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
-    val primaryColor = if (type == "expense") RedBalance else if (type == "income") LimeGreen else Color(0xFF18FFFF)
+    val primaryColor = if (type == "expense") RedBalance else if (type == "income") (if (isDarkMode) LimeGreen else Color(0xFF7AB800)) else (if (isDarkMode) Color(0xFF18FFFF) else LightTransfer)
     val chartTextColor = textColor.toArgb()
-    val isDarkMode = isSystemInDarkTheme()
 
     Card(
         modifier = Modifier

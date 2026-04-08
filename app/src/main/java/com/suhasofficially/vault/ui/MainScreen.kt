@@ -23,11 +23,11 @@ fun MainScreen(viewModel: MainViewModel) {
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val baseAccentColor by viewModel.accentColor.collectAsState()
     
-    // Dynamic Lime Green logic: Dark Theme -> 0xFF6B9900, Light Theme -> 0xFFC6FF00
-    val accentColor = if (baseAccentColor == LimeGreen || baseAccentColor == DarkLimeGreen) {
-        if (isDarkMode) DarkLimeGreen else LimeGreen
+    // Dynamic Accent Logic: Dark Theme uses limegreen by default, Light Theme uses 0xFF7AB800
+    val accentColor = if (isDarkMode) {
+        if (baseAccentColor == Color(0xFF7AB800)) LimeGreen else baseAccentColor
     } else {
-        baseAccentColor
+        if (baseAccentColor == LimeGreen) Color(0xFF7AB800) else baseAccentColor
     }
 
     val userName by viewModel.userName.collectAsState()

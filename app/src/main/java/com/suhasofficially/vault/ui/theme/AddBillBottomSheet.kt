@@ -40,7 +40,8 @@ fun AddBillBottomSheet(
     val categories by viewModel.categories.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColor by viewModel.accentColor.collectAsState()
+    val accentColorState by viewModel.accentColor.collectAsState()
+    val currentAccent = if (isDarkMode) accentColorState else Color(0xFF7AB800)
 
     var name by remember { mutableStateOf(bill?.name ?: "") }
     var amount by remember { mutableStateOf(bill?.amount?.toString() ?: "") }
@@ -107,8 +108,8 @@ fun AddBillBottomSheet(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
+                            focusedBorderColor = currentAccent,
+                            focusedLabelColor = currentAccent,
                             unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f),
                             unfocusedTextColor = textColor,
                             focusedTextColor = textColor
@@ -125,8 +126,8 @@ fun AddBillBottomSheet(
                         shape = RoundedCornerShape(12.dp),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
+                            focusedBorderColor = currentAccent,
+                            focusedLabelColor = currentAccent,
                             unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f),
                             unfocusedTextColor = textColor,
                             focusedTextColor = textColor
@@ -135,7 +136,7 @@ fun AddBillBottomSheet(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Text("CATEGORY", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text("CATEGORY", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -152,18 +153,18 @@ fun AddBillBottomSheet(
                     
                     Spacer(modifier = Modifier.height(24.dp))
                     
-                    Text("DUE DAY: $dayOfMonth${VaultDateUtils.getDaySuffix(dayOfMonth)} of month", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text("DUE DAY: $dayOfMonth${VaultDateUtils.getDaySuffix(dayOfMonth)} of month", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                     Slider(
                         value = dayOfMonth.toFloat(),
                         onValueChange = { dayOfMonth = it.toInt() },
                         valueRange = 1f..31f,
                         steps = 30,
-                        colors = SliderDefaults.colors(thumbColor = accentColor, activeTrackColor = accentColor)
+                        colors = SliderDefaults.colors(thumbColor = currentAccent, activeTrackColor = currentAccent)
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Text("REMINDER NOTIFICATION", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text("REMINDER NOTIFICATION", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                     Spacer(modifier = Modifier.height(8.dp))
                     
                     FlowRow(
@@ -177,9 +178,10 @@ fun AddBillBottomSheet(
                             onClick = { },
                             label = { Text("Day of") },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = accentColor,
-                                selectedLabelColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
-                            )
+                                selectedContainerColor = currentAccent,
+                                selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White
+                            ),
+                            shape = RoundedCornerShape(12.dp)
                         )
 
                         val options = listOf(1, 3, 5)
@@ -191,11 +193,12 @@ fun AddBillBottomSheet(
                                 },
                                 label = { Text("$days day${if (days > 1) "s" else ""} before") },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = accentColor,
-                                    selectedLabelColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
-                                    containerColor = textColor.copy(alpha = 0.05f),
-                                    labelColor = textColor.copy(alpha = 0.6f)
-                                )
+                                    selectedContainerColor = currentAccent,
+                                    selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
+                                    containerColor = if (isDarkMode) textColor.copy(alpha = 0.05f) else Color(0xFFF3F4F6),
+                                    labelColor = if (isDarkMode) textColor.copy(alpha = 0.6f) else Color.DarkGray
+                                ),
+                                shape = RoundedCornerShape(12.dp)
                             )
                         }
 
@@ -205,11 +208,12 @@ fun AddBillBottomSheet(
                             onClick = { showCustomReminderDialog = true },
                             label = { Text(if (isCustom) "$reminderDaysBefore days before" else "Custom") },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = accentColor,
-                                selectedLabelColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
-                                containerColor = textColor.copy(alpha = 0.05f),
-                                labelColor = textColor.copy(alpha = 0.6f)
-                            )
+                                selectedContainerColor = currentAccent,
+                                selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
+                                containerColor = if (isDarkMode) textColor.copy(alpha = 0.05f) else Color(0xFFF3F4F6),
+                                labelColor = if (isDarkMode) textColor.copy(alpha = 0.6f) else Color.DarkGray
+                            ),
+                            shape = RoundedCornerShape(12.dp)
                         )
                     }
 
@@ -219,7 +223,7 @@ fun AddBillBottomSheet(
                         Checkbox(
                             checked = isRecurring, 
                             onCheckedChange = { isRecurring = it }, 
-                            colors = CheckboxDefaults.colors(checkedColor = accentColor)
+                            colors = CheckboxDefaults.colors(checkedColor = currentAccent)
                         )
                         Text("Recurring every month", color = textColor, style = MaterialTheme.typography.bodyMedium)
                     }
@@ -257,7 +261,7 @@ fun AddBillBottomSheet(
                                 .weight(1f)
                                 .height(56.dp),
                             shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White)
+                            colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White)
                         ) {
                             Icon(Icons.Default.Save, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
@@ -299,8 +303,8 @@ fun AddBillBottomSheet(
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
+                            focusedBorderColor = currentAccent,
+                            focusedLabelColor = currentAccent,
                             unfocusedTextColor = textColor,
                             focusedTextColor = textColor
                         )
@@ -312,14 +316,14 @@ fun AddBillBottomSheet(
                         horizontalArrangement = Arrangement.End
                     ) {
                         TextButton(onClick = { showCustomReminderDialog = false }) {
-                            Text("Cancel", color = accentColor)
+                            Text("Cancel", color = currentAccent)
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         TextButton(onClick = {
                             reminderDaysBefore = customInput.toIntOrNull() ?: 0
                             showCustomReminderDialog = false
                         }) {
-                            Text("OK", color = accentColor, fontWeight = FontWeight.Bold)
+                            Text("OK", color = currentAccent, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

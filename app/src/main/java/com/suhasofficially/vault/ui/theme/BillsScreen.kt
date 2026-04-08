@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +39,9 @@ fun BillsScreen(
 ) {
     val bills by viewModel.bills.collectAsState(initial = emptyList())
     val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val accentColorState by viewModel.accentColor.collectAsState()
+    val currentAccent = if (isDarkMode) accentColorState else Color(0xFF7AB800)
+    
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     
     var showAddBill by remember { mutableStateOf(false) }
@@ -45,7 +49,6 @@ fun BillsScreen(
     var showDeleteConfirm by remember { mutableStateOf<Bill?>(null) }
     var showPayConfirm by remember { mutableStateOf<Bill?>(null) }
 
-    val accentColor = Color(0xFFC6FF00)
     val backgroundColor = if (isDarkMode) Color.Black else Color.White
     val textColor = if (isDarkMode) Color.White else Color.Black
 
@@ -74,9 +77,9 @@ fun BillsScreen(
                     billToEdit = null
                     showAddBill = true
                 },
-                containerColor = accentColor,
-                contentColor = Color.Black,
-                shape = CircleShape
+                containerColor = currentAccent,
+                contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Bill")
             }
@@ -110,6 +113,7 @@ fun BillsScreen(
                             bill = bill,
                             currencySymbol = currencySymbol,
                             isDarkMode = isDarkMode,
+                            accentColor = currentAccent,
                             onEdit = {
                                 billToEdit = bill
                                 showAddBill = true
@@ -174,13 +178,13 @@ fun BillItem(
     bill: Bill,
     currencySymbol: String,
     isDarkMode: Boolean,
+    accentColor: Color,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onPay: () -> Unit
 ) {
     val cardColor = if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6)
     val textColor = if (isDarkMode) Color.White else Color.Black
-    val accentColor = Color(0xFFC6FF00)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -239,7 +243,10 @@ fun BillItem(
                 onClick = onPay,
                 modifier = Modifier.fillMaxWidth().height(40.dp),
                 shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accentColor, 
+                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+                )
             ) {
                 Text("Mark as Paid", fontWeight = FontWeight.Bold)
             }
@@ -257,7 +264,9 @@ fun PayBillDialog(
 ) {
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     var selectedAccountId by remember { mutableStateOf("") }
-    val accentColor = Color(0xFFC6FF00)
+    val isDarkModeState by viewModel.isDarkMode.collectAsState()
+    val accentColorState by viewModel.accentColor.collectAsState()
+    val currentAccent = if (isDarkModeState) accentColorState else Color(0xFF7AB800)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -277,7 +286,7 @@ fun PayBillDialog(
                         RadioButton(
                             selected = selectedAccountId == account.id,
                             onClick = { selectedAccountId = account.id },
-                            colors = RadioButtonDefaults.colors(selectedColor = accentColor)
+                            colors = RadioButtonDefaults.colors(selectedColor = currentAccent)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("${account.name} ($${account.balance})", color = if (isDarkMode) Color.White else Color.Black)
@@ -288,7 +297,10 @@ fun PayBillDialog(
         confirmButton = {
             Button(
                 onClick = { if (selectedAccountId.isNotEmpty()) onConfirm(selectedAccountId) },
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = currentAccent, 
+                    contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White
+                )
             ) { Text("Add Transaction", fontWeight = FontWeight.Bold) }
         },
         dismissButton = {

@@ -2,6 +2,7 @@ package com.suhasofficially.vault.ui.theme
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -40,7 +42,8 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColor by viewModel.accentColor.collectAsState()
+    val accentColorState by viewModel.accentColor.collectAsState()
+    val accentColor = if (isDarkMode) accentColorState else Color(0xFF7AB800)
 
     var showAddSheet by remember { mutableStateOf(false) }
     var selectedLoanForDetail by remember { mutableStateOf<Loan?>(null) }
@@ -77,7 +80,12 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             containerColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5),
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text("LOANS", style = MaterialTheme.typography.labelSmall, color = accentColor) },
+                    title = {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("LOANS", style = MaterialTheme.typography.labelSmall, color = accentColor, fontWeight = FontWeight.Bold)
+                            Text("Manage Borrowings", style = MaterialTheme.typography.titleMedium, color = if (isDarkMode) Color.White else Color.Black, fontWeight = FontWeight.Bold)
+                        }
+                    },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
@@ -90,7 +98,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 FloatingActionButton(
                     onClick = { showAddSheet = true },
                     containerColor = accentColor,
-                    contentColor = Color.Black,
+                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Add Loan")
@@ -102,7 +110,8 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
-                    shape = RoundedCornerShape(20.dp)
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f))
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -182,7 +191,8 @@ fun LoanCard(
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

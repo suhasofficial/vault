@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -31,6 +32,9 @@ fun CurrencyPickerScreen(
     onBack: () -> Unit
 ) {
     val accentColor by viewModel.accentColor.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val currentAccent = if (isDarkMode) accentColor else Color(0xFF7AB800)
+    
     val selectedCurrency by viewModel.selectedCurrency.collectAsState()
     val textColor = MaterialTheme.colorScheme.onSurface
     val context = LocalContext.current
@@ -97,7 +101,7 @@ fun CurrencyPickerScreen(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = textColor.copy(alpha = 0.05f),
                         unfocusedContainerColor = textColor.copy(alpha = 0.05f),
-                        focusedBorderColor = accentColor,
+                        focusedBorderColor = currentAccent,
                         unfocusedBorderColor = Color.Transparent,
                         focusedTextColor = textColor,
                         unfocusedTextColor = textColor
@@ -117,7 +121,7 @@ fun CurrencyPickerScreen(
                     Text(
                         "CURRENTLY SELECTED",
                         style = MaterialTheme.typography.labelSmall,
-                        color = accentColor,
+                        color = currentAccent,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                     Card(
@@ -125,8 +129,8 @@ fun CurrencyPickerScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 4.dp),
                         shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(2.dp, accentColor),
-                        colors = CardDefaults.cardColors(containerColor = accentColor.copy(alpha = 0.1f))
+                        border = BorderStroke(2.dp, currentAccent),
+                        colors = CardDefaults.cardColors(containerColor = currentAccent.copy(alpha = 0.1f))
                     ) {
                         Row(
                             modifier = Modifier.padding(16.dp).fillMaxWidth(),
@@ -143,7 +147,7 @@ fun CurrencyPickerScreen(
                     Text(
                         "POPULAR CURRENCIES",
                         style = MaterialTheme.typography.labelSmall,
-                        color = accentColor,
+                        color = currentAccent,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                 }
@@ -151,7 +155,7 @@ fun CurrencyPickerScreen(
                     CurrencyRow(
                         currency = currency,
                         isSelected = selectedCurrency.code == currency.code,
-                        accentColor = accentColor,
+                        accentColor = currentAccent,
                         onClick = {
                             viewModel.setCurrency(currency)
                             Toast.makeText(context, "Currency changed to ${currency.symbol}", Toast.LENGTH_SHORT).show()
@@ -171,7 +175,7 @@ fun CurrencyPickerScreen(
                     Text(
                         "ALL CURRENCIES",
                         style = MaterialTheme.typography.labelSmall,
-                        color = accentColor,
+                        color = currentAccent,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                 }
@@ -189,7 +193,7 @@ fun CurrencyPickerScreen(
                                 text = initial.toString(),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = accentColor
+                                color = currentAccent
                             )
                         }
                     }
@@ -197,7 +201,7 @@ fun CurrencyPickerScreen(
                         CurrencyRow(
                             currency = currency,
                             isSelected = selectedCurrency.code == currency.code,
-                            accentColor = accentColor,
+                            accentColor = currentAccent,
                             onClick = {
                                 viewModel.setCurrency(currency)
                                 Toast.makeText(context, "Currency changed to ${currency.symbol}", Toast.LENGTH_SHORT).show()
@@ -228,7 +232,7 @@ fun CurrencyPickerScreen(
                         CurrencyRow(
                             currency = currency,
                             isSelected = selectedCurrency.code == currency.code,
-                            accentColor = accentColor,
+                            accentColor = currentAccent,
                             onClick = {
                                 viewModel.setCurrency(currency)
                                 Toast.makeText(context, "Currency changed to ${currency.symbol}", Toast.LENGTH_SHORT).show()

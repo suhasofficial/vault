@@ -495,7 +495,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { db.recurringTransactionDao().delete(rt) }
     }
 
-    fun executeRecurringNow(rt: RecurringTransaction) {
+    fun toggleRecurringTransaction(rt: RecurringTransaction) {
+        viewModelScope.launch(Dispatchers.IO) {
+            db.recurringTransactionDao().update(rt.copy(isActive = !rt.isActive))
+        }
+    }
+
+    fun executeRecurringTransaction(rt: RecurringTransaction) {
         viewModelScope.launch(Dispatchers.IO) {
             addTransaction(
                 name = rt.name,

@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -53,7 +54,8 @@ fun DebtDetailScreen(
     
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColor = Color(0xFFC6FF00)
+    val accentColorState by viewModel.accentColor.collectAsState()
+    val accentColor = if (isDarkMode) accentColorState else Color(0xFF7AB800)
 
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSettleDialog by remember { mutableStateOf(false) }
@@ -90,7 +92,7 @@ fun DebtDetailScreen(
             ExtendedFloatingActionButton(
                 onClick = { onEdit(debt.id) },
                 containerColor = accentColor,
-                contentColor = Color.Black,
+                contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                 shape = RoundedCornerShape(16.dp),
                 icon = { Icon(Icons.Default.Edit, contentDescription = null) },
                 text = { Text("Edit", fontWeight = FontWeight.Bold) }
@@ -199,39 +201,45 @@ fun DebtDetailScreen(
                     DetailRow(
                         icon = if (debt.isBank) Icons.Default.AccountBalance else Icons.Default.Person,
                         label = if (debt.type == "lent") "Lent to" else "Borrowed from",
-                        value = debt.personName
+                        value = debt.personName,
+                        isDarkMode = isDarkMode
                     )
                     DetailRow(
                         icon = Icons.Default.CalendarToday,
                         label = "Start date",
-                        value = VaultDateUtils.formatDate(debt.date)
+                        value = VaultDateUtils.formatDate(debt.date),
+                        isDarkMode = isDarkMode
                     )
                     if (debt.dueDate.isNotEmpty()) {
                         DetailRow(
                             icon = Icons.Default.Event,
                             label = "End date",
-                            value = VaultDateUtils.formatDate(debt.dueDate)
+                            value = VaultDateUtils.formatDate(debt.dueDate),
+                            isDarkMode = isDarkMode
                         )
                     }
                     if (debt.phoneNumber.isNotEmpty()) {
                         DetailRow(
                             icon = Icons.Default.Phone,
                             label = "Phone",
-                            value = debt.phoneNumber
+                            value = debt.phoneNumber,
+                            isDarkMode = isDarkMode
                         )
                     }
                     if (debt.description.isNotEmpty()) {
                         DetailRow(
                             icon = Icons.AutoMirrored.Filled.Notes,
                             label = "Description",
-                            value = debt.description
+                            value = debt.description,
+                            isDarkMode = isDarkMode
                         )
                     }
                     if (debt.notes.isNotEmpty()) {
                         DetailRow(
                             icon = Icons.AutoMirrored.Filled.StickyNote2,
                             label = "Notes",
-                            value = debt.notes
+                            value = debt.notes,
+                            isDarkMode = isDarkMode
                         )
                     }
                 }
@@ -260,7 +268,7 @@ fun DebtDetailScreen(
                         onClick = { showSettleDialog = true },
                         modifier = Modifier.weight(if (debt.type == "lent") 1.2f else 1f).height(44.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black),
+                        colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White),
                         contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
                         Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -359,7 +367,7 @@ fun DebtDetailScreen(
                 ) { Text("DELETE", fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) { Text("CANCEL") }
+                TextButton(onClick = { showDeleteDialog = false }) { Text("CANCEL", color = if (isDarkMode) Color.White else Color.Black) }
             },
             containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
         )
@@ -372,7 +380,7 @@ fun DebtDetailScreen(
             title = { Text("Settle Debt") },
             text = {
                 Column {
-                    Text("This will settle the remaining balance of ${formatCurrency(debt.remainingAmount, currencySymbol)}. Select account to ${if(debt.type == "lent") "receive" else "pay"} funds:")
+                    Text("This will settle the remaining balance of ${formatCurrency(debt.remainingAmount, currencySymbol)}. Select account to ${if(debt.type == "lent") "receive" else "pay"} funds:", color = if (isDarkMode) Color.White else Color.Black)
                     Spacer(modifier = Modifier.height(16.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         accounts.forEach { acc ->
@@ -412,7 +420,7 @@ fun DebtDetailScreen(
                 }) { Text("SETTLE", color = accentColor, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showSettleDialog = false }) { Text("CANCEL") }
+                TextButton(onClick = { showSettleDialog = false }) { Text("CANCEL", color = if (isDarkMode) Color.White else Color.Black) }
             },
             containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
         )
@@ -434,7 +442,13 @@ fun DebtDetailScreen(
                         label = { Text("Amount") },
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = accentColor,
+                            focusedLabelColor = accentColor,
+                            unfocusedTextColor = if (isDarkMode) Color.White else Color.Black,
+                            focusedTextColor = if (isDarkMode) Color.White else Color.Black
+                        )
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedTextField(
@@ -442,7 +456,13 @@ fun DebtDetailScreen(
                         onValueChange = { note = it },
                         label = { Text("Note (Optional)") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = accentColor,
+                            focusedLabelColor = accentColor,
+                            unfocusedTextColor = if (isDarkMode) Color.White else Color.Black,
+                            focusedTextColor = if (isDarkMode) Color.White else Color.Black
+                        )
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text("Select Account:", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
@@ -490,7 +510,7 @@ fun DebtDetailScreen(
                 ) { Text("ADD", color = accentColor, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showAddPaymentDialog = false }) { Text("CANCEL") }
+                TextButton(onClick = { showAddPaymentDialog = false }) { Text("CANCEL", color = if (isDarkMode) Color.White else Color.Black) }
             },
             containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
         )
@@ -666,12 +686,12 @@ fun ProgressStat(label: String, value: AnnotatedString, color: Color) {
 }
 
 @Composable
-fun DetailRow(icon: ImageVector, label: String, value: String) {
-    DetailRow(icon, label, AnnotatedString(value))
+fun DetailRow(icon: ImageVector, label: String, value: String, isDarkMode: Boolean) {
+    DetailRow(icon, label, AnnotatedString(value), isDarkMode)
 }
 
 @Composable
-fun DetailRow(icon: ImageVector, label: String, value: AnnotatedString) {
+fun DetailRow(icon: ImageVector, label: String, value: AnnotatedString, isDarkMode: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.Gray.copy(alpha = 0.1f)),
@@ -682,7 +702,7 @@ fun DetailRow(icon: ImageVector, label: String, value: AnnotatedString) {
         Spacer(modifier = Modifier.width(16.dp))
         Column {
             Text(label, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-            Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
         }
     }
 }

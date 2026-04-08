@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,7 +45,8 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val goals by viewModel.savingsGoals.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColor = Color(0xFFC6FF00)
+    val accentColorState by viewModel.accentColor.collectAsState()
+    val accentColor = if (isDarkMode) accentColorState else Color(0xFF7AB800)
 
     var showAddSheet by remember { mutableStateOf(false) }
     var editingGoal by remember { mutableStateOf<SavingsGoal?>(null) }
@@ -82,7 +84,7 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             FloatingActionButton(
                 onClick = { showAddSheet = true },
                 containerColor = accentColor,
-                contentColor = Color.Black,
+                contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Goal")
@@ -278,7 +280,7 @@ fun GoalCard(
                     contentAlignment = Alignment.Center
                 ) {
                     CategoryIcon(
-                        iconId = goal.emoji, // Assuming emoji stores the ID now, or we fallback
+                        iconId = goal.emoji,
                         size = 32.dp,
                         backgroundColors = Color.Transparent,
                         tint = accentColor
@@ -419,7 +421,7 @@ fun EmptyGoalsState(accentColor: Color, isDarkMode: Boolean, onAddClick: () -> U
         Spacer(modifier = Modifier.height(32.dp))
         Button(
             onClick = onAddClick,
-            colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black),
+            colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White),
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.padding(horizontal = 32.dp)
         ) {

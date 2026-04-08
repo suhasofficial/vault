@@ -24,32 +24,37 @@ private fun darkColorScheme(accent: Color) = darkColorScheme(
     surfaceVariant = Color(0xFF1A1A1A),
     secondary = CardGrey,
     onSecondary = Color.White,
-    tertiary = LimeGreen,
-    onTertiary = Color.Black,
+    tertiary = accent,
+    onTertiary = if (accent.luminance() > 0.5f) Color.Black else Color.White,
     error = RedBalance,
     onError = Color.White
 )
 
-private val LightColorSchemeBase = lightColorScheme(
-    primary = LightAccent,
-    onPrimary = LightTextPrimary,
-    primaryContainer = LightAccentContainer,
-    onPrimaryContainer = LightAccent,
-    background = LightBg,
-    surface = LightSurface,
-    onBackground = LightTextPrimary,
-    onSurface = LightTextPrimary,
-    onSurfaceVariant = LightTextSecondary,
-    surfaceVariant = LightSurface,
-    secondary = LightTextSecondary,
-    onSecondary = Color.White,
-    tertiary = LightIncome,
-    onTertiary = Color.White,
-    error = LightExpense,
-    onError = Color.White,
-    outline = LightBorder,
-    outlineVariant = LightDivider
-)
+private fun lightColorScheme(accent: Color): ColorScheme {
+    // Special case for LimeGreen in Light Mode to ensure visibility
+    val effectiveAccent = if (accent == LimeGreen) Color(0xFF7AB800) else accent
+    
+    return lightColorScheme(
+        primary = effectiveAccent,
+        onPrimary = if (effectiveAccent.luminance() > 0.5f) Color.Black else Color.White,
+        primaryContainer = effectiveAccent.copy(alpha = 0.1f),
+        onPrimaryContainer = effectiveAccent,
+        background = LightBg,
+        surface = LightSurface,
+        onBackground = LightTextPrimary,
+        onSurface = LightTextPrimary,
+        onSurfaceVariant = LightTextSecondary,
+        surfaceVariant = LightSurface,
+        secondary = LightTextSecondary,
+        onSecondary = Color.White,
+        tertiary = LightIncome,
+        onTertiary = Color.White,
+        error = LightExpense,
+        onError = Color.White,
+        outline = LightBorder,
+        outlineVariant = LightDivider
+    )
+}
 
 @Composable
 fun VaultTheme(
@@ -60,12 +65,7 @@ fun VaultTheme(
     val colorScheme = if (darkTheme) {
         darkColorScheme(accentColor)
     } else {
-        val primary = if (accentColor == LimeGreen) LightAccent else accentColor
-        LightColorSchemeBase.copy(
-            primary = primary,
-            onPrimaryContainer = primary,
-            primaryContainer = primary.copy(alpha = 0.1f)
-        )
+        lightColorScheme(accentColor)
     }
 
     val view = LocalView.current
