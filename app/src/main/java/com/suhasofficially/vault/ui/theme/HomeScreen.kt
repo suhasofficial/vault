@@ -226,11 +226,12 @@ fun HomeScreen(
                             AddAccountCard { onSettingsScreenChange(SettingsScreenType.ADD_ACCOUNT) }
                         }
                         items(accounts) { account ->
-                            AccountCard(
+                            AccountCardView(
                                 account = account,
-                                currencySymbol = currencySymbol,
                                 isBalanceVisible = isBalanceVisible,
-                                isDarkMode = isDarkMode,
+                                currencySymbol = currencySymbol,
+                                isSmall = true,
+                                modifier = Modifier.width(160.dp).height(157.dp),
                                 onClick = {
                                     onAccountIdToEditChange(account.id)
                                     onSettingsScreenChange(SettingsScreenType.EDIT_ACCOUNT)
@@ -1277,75 +1278,6 @@ fun AddAccountCard(onClick: () -> Unit) {
                 style = MaterialTheme.typography.labelSmall,
                 color = textColor.copy(alpha = 0.6f)
             )
-        }
-    }
-}
-
-@Composable
-fun AccountCard(
-    account: Account,
-    currencySymbol: String,
-    isBalanceVisible: Boolean,
-    isDarkMode: Boolean,
-    onClick: () -> Unit
-) {
-    val accountColor = try {
-        Color(account.color.toColorInt())
-    } catch (e: Exception) {
-        MaterialTheme.colorScheme.primary
-    }
-
-    GlassCard(
-        modifier = Modifier
-            .width(150.dp)
-            .height(160.dp)
-            .clickable { onClick() },
-        isDarkMode = isDarkMode,
-        tintColor = accountColor
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            // Account Icon
-            AccountIcon(
-                iconId = account.icon,
-                size = 32.dp,
-                backgroundColor = Color.White.copy(alpha = 0.2f),
-                tint = Color.White,
-                modifier = Modifier.align(Alignment.TopStart)
-            )
-
-            // Status dot
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(if (account.balance < 0) RedBalance else Color(0xFFC6FF00))
-                    .align(Alignment.TopEnd)
-                )
-
-            Column(
-                modifier = Modifier.fillMaxSize().padding(top = 40.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        account.name,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = Color.White
-                    )
-                    Text(
-                        text = formatCurrency(account.balance, currencySymbol, isVisible = isBalanceVisible),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    Text(
-                        account.category,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.5f)
-                    )
-                }
-            }
         }
     }
 }

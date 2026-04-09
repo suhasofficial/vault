@@ -307,7 +307,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                         ) {
                             SummaryItemSearch(
                                 label = "Income",
-                                value = formatCurrency(totalIncome, currencySymbol),
+                                value = formatCurrency(totalIncome, currencySymbol, isVisible = isBalanceVisible),
                                 isDarkMode = isDarkMode,
                                 valueColor = if (isDarkMode) Color(0xFF81C784) else Color(0xFF2E7D32)
                             )
@@ -316,7 +316,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                             
                             SummaryItemSearch(
                                 label = "Expense",
-                                value = formatCurrency(totalExpense, currencySymbol),
+                                value = formatCurrency(totalExpense, currencySymbol, isVisible = isBalanceVisible),
                                 isDarkMode = isDarkMode,
                                 valueColor = if (isDarkMode) Color(0xFFE57373) else Color(0xFFC62828)
                             )
@@ -325,7 +325,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                             
                             SummaryItemSearch(
                                 label = "Net",
-                                value = formatCurrency(netBalance, currencySymbol),
+                                value = formatCurrency(netBalance, currencySymbol, isVisible = isBalanceVisible),
                                 isDarkMode = isDarkMode,
                                 valueColor = if (netBalance >= 0) (if (isDarkMode) Color(0xFF81C784) else Color(0xFF2E7D32)) else (if (isDarkMode) Color(0xFFE57373) else Color(0xFFC62828))
                             )
@@ -344,7 +344,8 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                             dailyIncome = dailyIncome,
                             dailyExpense = dailyExpense,
                             currencySymbol = currencySymbol,
-                            isDarkMode = isDarkMode
+                            isDarkMode = isDarkMode,
+                            isVisible = isBalanceVisible
                         )
                     }
                     items(txList) { transaction ->
@@ -598,7 +599,7 @@ fun FilterOptionChip(label: String, isSelected: Boolean, isDarkMode: Boolean, ac
 }
 
 @Composable
-private fun SummaryItemSearch(label: String, value: AnnotatedString, isDarkMode: Boolean, valueColor: Color? = null) {
+private fun SummaryItemSearch(label: String, value: androidx.compose.ui.text.AnnotatedString, isDarkMode: Boolean, valueColor: Color? = null) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp)
         Text(value, color = valueColor ?: (if (isDarkMode) Color.White else LightTextPrimary), fontSize = 16.sp, fontWeight = FontWeight.Bold)

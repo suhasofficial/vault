@@ -21,7 +21,8 @@ fun DateGroupHeader(
     dailyIncome: Double,
     dailyExpense: Double,
     currencySymbol: String,
-    isDarkMode: Boolean
+    isDarkMode: Boolean,
+    isVisible: Boolean = true
 ) {
     Row(
         modifier = Modifier
@@ -50,7 +51,7 @@ fun DateGroupHeader(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (dailyIncome > 0) {
                 Text(
-                    text = formatCurrency(dailyIncome, currencySymbol, prefix = "+"),
+                    text = formatCurrency(dailyIncome, currencySymbol, prefix = "+", isVisible = isVisible),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = if (isDarkMode) Color(0xFF81C784) else Color(0xFF2E7D32)
@@ -58,7 +59,7 @@ fun DateGroupHeader(
             }
             if (dailyExpense > 0) {
                 Text(
-                    text = formatCurrency(dailyExpense, currencySymbol, prefix = "-"),
+                    text = formatCurrency(dailyExpense, currencySymbol, prefix = "-", isVisible = isVisible),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = if (isDarkMode) Color(0xFFE57373) else Color(0xFFC62828)

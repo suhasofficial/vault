@@ -110,11 +110,18 @@ fun AccountsScreen(viewModel: MainViewModel) {
                     pageSpacing = 16.dp
                 ) { page ->
                     val account = accounts[page]
-                    AccountCreditCard(
+                    val accTransactions = transactions.filter { it.accountId == account.id }
+                    val income = accTransactions.filter { it.type == "income" }.sumOf { it.amount }
+                    val expense = accTransactions.filter { it.type == "expense" }.sumOf { it.amount }
+
+                    AccountCardView(
                         account = account,
-                        transactions = transactions.filter { it.accountId == account.id },
+                        isBalanceVisible = isBalanceVisible,
                         currencySymbol = currencySymbol,
-                        isBalanceVisible = isBalanceVisible
+                        modifier = Modifier.fillMaxWidth().height(200.dp),
+                        showIncome = true,
+                        income = income,
+                        expense = expense
                     )
                 }
 
@@ -175,7 +182,8 @@ fun AccountsScreen(viewModel: MainViewModel) {
                                 dailyIncome = dailyIncome,
                                 dailyExpense = dailyExpense,
                                 currencySymbol = currencySymbol,
-                                isDarkMode = isDarkMode
+                                isDarkMode = isDarkMode,
+                                isVisible = isBalanceVisible
                             )
                         }
                         items(txs) { transaction ->
