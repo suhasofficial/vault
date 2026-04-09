@@ -1,6 +1,7 @@
 package com.suhasofficially.vault
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -11,11 +12,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.suhasofficially.vault.ui.LockScreen
 import com.suhasofficially.vault.ui.MainScreen
+import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.VaultTheme
 import com.suhasofficially.vault.utils.BiometricHelper
 import com.suhasofficially.vault.viewmodel.MainViewModel
@@ -24,12 +28,23 @@ import com.suhasofficially.vault.viewmodel.ThemeMode
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
+        
+        // Fix white flash — set window background to dark before Compose loads
+        window.decorView.setBackgroundColor(android.graphics.Color.BLACK)
+        
         super.onCreate(savedInstanceState)
+
+        // Read initial theme values synchronously to prevent white flash
+        val prefs = getSharedPreferences("vault_prefs", Context.MODE_PRIVATE)
+        val initialModeName = prefs.getString("theme_mode", ThemeMode.SYSTEM.name) ?: ThemeMode.SYSTEM.name
+        val initialThemeMode = ThemeMode.valueOf(initialModeName)
+        val initialAccentColorInt = prefs.getInt("accent_color", LimeGreen.toArgb())
+        val initialAccentColor = Color(initialAccentColorInt)
 
         setContent {
             val vm: MainViewModel = viewModel()
-            val themeMode by vm.themeMode.collectAsState()
-            val accentColor by vm.accentColor.collectAsState()
+            val themeMode by vm.themeMode.collectAsState(initial = initialThemeMode)
+            val accentColor by vm.accentColor.collectAsState(initial = initialAccentColor)
             val isBiometricEnabled by vm.isBiometricEnabled.collectAsState()
             
             val isSystemDark = isSystemInDarkTheme()

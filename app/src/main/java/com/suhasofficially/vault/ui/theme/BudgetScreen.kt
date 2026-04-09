@@ -53,6 +53,20 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
 
+    val calendar = Calendar.getInstance()
+    val currentYear = calendar.get(Calendar.YEAR)
+    val currentMonth = calendar.get(Calendar.MONTH)
+    
+    val monthStart = Calendar.getInstance().apply {
+        set(currentYear, currentMonth, 1, 0, 0, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    
+    val monthEnd = Calendar.getInstance().apply {
+        set(currentYear, currentMonth, getActualMaximum(Calendar.DAY_OF_MONTH), 23, 59, 59)
+        set(Calendar.MILLISECOND, 999)
+    }.timeInMillis
+
     Scaffold(
         containerColor = backgroundColor,
         topBar = {
@@ -115,13 +129,13 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
 
             val totalBudget = budgets.sumOf { it.limit }
             val currentMonthTransactions = transactions.filter {
-                it.type == "expense"
+                val txDate = it.date.toLongOrNull() ?: 0L
+                it.type == "expense" && txDate in monthStart..monthEnd
             }
             val totalSpent = currentMonthTransactions.sumOf { it.amount }
             val totalPercent = if (totalBudget > 0) (totalSpent / totalBudget).toFloat() else 0f
             val isTotalOver = totalBudget > 0 && totalSpent >= totalBudget
 
-            val calendar = Calendar.getInstance()
             val today = calendar.get(Calendar.DAY_OF_MONTH)
             val maxDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
             val daysLeft = maxDays - today

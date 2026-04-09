@@ -259,7 +259,7 @@ fun HomeScreen(
                         QuickActionItem(
                             icon = Icons.Default.AccountBalanceWallet,
                             label = "Income",
-                            iconColor = currentAccent,
+                            iconColor = if (isDarkMode) LimeGreen else LightIncome,
                             modifier = Modifier.weight(1f)
                         ) {
                             txTypeForDialog = "income"

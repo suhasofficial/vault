@@ -39,21 +39,42 @@ fun BudgetStatusCard(
     accentColor: Color,
     onSeeAllClick: () -> Unit
 ) {
-    val limeGreen = Color(0xFFC6FF00)
-    val cardBackground = Color(0xFF1A1A1A)
-    val borderColor = Color.White.copy(alpha = 0.08f)
-    val dividerColor = Color.White.copy(alpha = 0.06f)
-    val textSecondary = Color(0xFF9E9E9E)
+    // Redesign colors - Following "Budget Status section only" redesign prompt
+    // For "not following theme mode" fix: Use theme-aware colors while keeping redesign aesthetic
+    val cardBackground = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+    val borderColor = if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
+    val dividerColor = if (isDarkMode) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.03f)
+    val textPrimary = if (isDarkMode) Color.White else LightTextPrimary
+    val textSecondary = if (isDarkMode) Color(0xFF9E9E9E) else LightTextSecondary
+    val labelAccent = if (isDarkMode) accentColor else (if (accentColor == LimeGreen) LightAccent else accentColor)
+
+    val calendar = Calendar.getInstance()
+    val currentYear = calendar.get(Calendar.YEAR)
+    val currentMonth = calendar.get(Calendar.MONTH)
+
+    val monthStart = Calendar.getInstance().apply {
+        set(currentYear, currentMonth, 1, 0, 0, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    val monthEnd = Calendar.getInstance().apply {
+        set(currentYear, currentMonth, getActualMaximum(Calendar.DAY_OF_MONTH), 23, 59, 59)
+        set(Calendar.MILLISECOND, 999)
+    }.timeInMillis
+
+    val currentMonthExpenses = transactions.filter {
+        val txDate = it.date.toLongOrNull() ?: 0L
+        it.type == "expense" && txDate in monthStart..monthEnd
+    }
 
     val totalBudget = budgets.sumOf { it.limit }
-    val totalSpent = transactions.filter { it.type == "expense" }.sumOf { it.amount }
+    val totalSpent = currentMonthExpenses.sumOf { it.amount }
     val totalPercent = if (totalBudget > 0) (totalSpent / totalBudget).toFloat() else 0f
     val isTotalOver = totalBudget > 0 && totalSpent > totalBudget
 
-    val calendar = Calendar.getInstance()
-    val daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
-    val currentDay = calendar.get(Calendar.DAY_OF_MONTH)
-    val daysLeft = daysInMonth - currentDay
+    val today = calendar.get(Calendar.DAY_OF_MONTH)
+    val maxDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
+    val daysLeft = maxDays - today
 
     var animationPlayed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -73,7 +94,7 @@ fun BudgetStatusCard(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.2.sp
                 ),
-                color = limeGreen
+                color = labelAccent
             )
             TextButton(
                 onClick = onSeeAllClick,
@@ -108,13 +129,13 @@ fun BudgetStatusCard(
                     Icon(
                         Icons.Default.PieChart,
                         contentDescription = null,
-                        tint = limeGreen,
+                        tint = labelAccent,
                         modifier = Modifier.size(48.dp)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         "No budgets set",
-                        color = Color.White,
+                        color = textPrimary,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
@@ -140,9 +161,9 @@ fun BudgetStatusCard(
                             CircularProgressIndicator(
                                 progress = { animatedMonthlyPercent.coerceIn(0f, 1f) },
                                 modifier = Modifier.fillMaxSize(),
-                                color = if (isTotalOver) Color(0xFFFF3B3B) else limeGreen,
+                                color = if (isTotalOver) Color(0xFFFF3B3B) else labelAccent,
                                 strokeWidth = 5.dp,
-                                trackColor = Color.White.copy(alpha = 0.08f),
+                                trackColor = borderColor,
                                 strokeCap = StrokeCap.Round
                             )
                         }
@@ -152,7 +173,7 @@ fun BudgetStatusCard(
                         Column {
                             Text(
                                 text = "${formatCurrency(totalSpent, currencySymbol)} / ${formatCurrency(totalBudget, currencySymbol)}",
-                                color = Color.White,
+                                color = textPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp
                             )
@@ -170,7 +191,7 @@ fun BudgetStatusCard(
 
                     // Category Budget Rows
                     val budgetData = budgets.map { budget ->
-                        val spent = transactions.filter { it.type == "expense" && it.category == budget.category }.sumOf { it.amount }
+                        val spent = currentMonthExpenses.filter { it.category == budget.category }.sumOf { it.amount }
                         val percent = if (budget.limit > 0) (spent / budget.limit).toFloat() else 0f
                         BudgetInfo(budget, spent, percent)
                     }.sortedByDescending { it.percent }
@@ -180,7 +201,9 @@ fun BudgetStatusCard(
                             info = info,
                             categories = categories,
                             currencySymbol = currencySymbol,
-                            animationPlayed = animationPlayed
+                            animationPlayed = animationPlayed,
+                            accentColor = labelAccent,
+                            isDarkMode = isDarkMode
                         )
                         if (index < 2 && index < budgetData.size - 1) {
                             Spacer(modifier = Modifier.height(14.dp))
@@ -214,15 +237,18 @@ private fun CategoryBudgetRow(
     info: BudgetInfo,
     categories: List<Category>,
     currencySymbol: String,
-    animationPlayed: Boolean
+    animationPlayed: Boolean,
+    accentColor: Color,
+    isDarkMode: Boolean
 ) {
     val category = categories.find { it.name == info.budget.category }
     val iconId = category?.icon ?: "miscellaneous"
     val colorHex = category?.color ?: "#C6FF00"
     val categoryColor = try { Color(colorHex.toColorInt()) } catch (e: Exception) { Color(0xFFC6FF00) }
     
-    val textSecondary = Color(0xFF9E9E9E)
-    val limeGreen = Color(0xFFC6FF00)
+    val textPrimary = if (isDarkMode) Color.White else LightTextPrimary
+    val textSecondary = if (isDarkMode) Color(0xFF9E9E9E) else LightTextSecondary
+    val trackColor = if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
 
     Row(modifier = Modifier.fillMaxWidth()) {
         // Icon
@@ -252,7 +278,7 @@ private fun CategoryBudgetRow(
             ) {
                 Text(
                     text = info.budget.category,
-                    color = Color.White,
+                    color = textPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -306,7 +332,7 @@ private fun CategoryBudgetRow(
                 if (info.spent <= info.budget.limit) {
                     Text(
                         text = " • ${formatCurrency(remaining, currencySymbol)} left",
-                        color = Color(0xFF4CAF50),
+                        color = if (isDarkMode) Color(0xFFC6FF00) else Color(0xFF16A34A),
                         fontSize = 12.sp
                     )
                 } else {
@@ -331,7 +357,7 @@ private fun CategoryBudgetRow(
                 info.percent > 1f -> Color(0xFFFF3B3B)
                 info.percent > 0.8f -> Color(0xFFFF6B35)
                 info.percent > 0.5f -> Color(0xFFFFA500)
-                else -> limeGreen
+                else -> accentColor
             }
 
             LinearProgressIndicator(
@@ -341,7 +367,7 @@ private fun CategoryBudgetRow(
                     .height(6.dp)
                     .clip(RoundedCornerShape(99.dp)),
                 color = barColor,
-                trackColor = Color.White.copy(alpha = 0.08f),
+                trackColor = trackColor,
                 strokeCap = StrokeCap.Round
             )
         }

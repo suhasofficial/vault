@@ -58,7 +58,7 @@ private fun lightColorScheme(accent: Color): ColorScheme {
 
 @Composable
 fun VaultTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = true, // Default to true to prevent white flash
     accentColor: Color = LimeGreen,
     content: @Composable () -> Unit
 ) {
