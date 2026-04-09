@@ -63,7 +63,7 @@ import com.github.mikephil.charting.components.XAxis
 import android.graphics.drawable.GradientDrawable
 import androidx.compose.ui.graphics.toArgb
 
-enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY, NOTIFICATIONS }
+enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY, NOTIFICATIONS, PRIVACY_POLICY }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -644,7 +644,8 @@ fun SettingsDetailsScreen(
     onBackupClick: () -> Unit,
     onCurrencyClick: () -> Unit,
     onFeedbackClick: () -> Unit,
-    onNotificationsClick: () -> Unit = {}
+    onNotificationsClick: () -> Unit = {},
+    onPrivacyPolicyClick: () -> Unit = {}
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
     val currentAccent = MaterialTheme.colorScheme.primary
@@ -707,7 +708,7 @@ fun SettingsDetailsScreen(
 
             SettingsDetailItem(Icons.Default.Backup, "Backup & Restore", "Import or export your data", onClick = onBackupClick)
             SettingsDetailItem(Icons.Default.Language, "Currency", "Change currency symbol", onClick = onCurrencyClick)
-            SettingsDetailItem(Icons.Default.Shield, "Privacy & Policy", "App information and version")
+            SettingsDetailItem(Icons.Default.Shield, "Privacy & Policy", "App information and version", onClick = onPrivacyPolicyClick)
             SettingsDetailItem(Icons.Default.Feedback, "Feedback & Beta", "Send us your feedback!", onClick = onFeedbackClick)
             SettingsDetailItem(Icons.Default.Share, "Share Vault", "")
 

@@ -69,6 +69,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 SettingsScreenType.BACKUP -> SettingsScreenType.SETTINGS
                 SettingsScreenType.BACKUP_HISTORY -> SettingsScreenType.BACKUP
                 SettingsScreenType.CURRENCY -> SettingsScreenType.SETTINGS
+                SettingsScreenType.PRIVACY_POLICY -> SettingsScreenType.SETTINGS
                 SettingsScreenType.CATEGORIES -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.MANAGE_ACCOUNTS -> SettingsScreenType.NONE
                 SettingsScreenType.ADD_ACCOUNT -> SettingsScreenType.NONE
@@ -195,6 +196,7 @@ fun MainScreen(viewModel: MainViewModel) {
                             onNotificationsClick = { currentSettingsScreen = SettingsScreenType.NOTIFICATIONS },
                             onBackupClick = { currentSettingsScreen = SettingsScreenType.BACKUP },
                             onCurrencyClick = { currentSettingsScreen = SettingsScreenType.CURRENCY },
+                            onPrivacyPolicyClick = { currentSettingsScreen = SettingsScreenType.PRIVACY_POLICY },
                             onFeedbackClick = {
                                 val intent = Intent(Intent.ACTION_SENDTO).apply {
                                     data = "mailto:suhaskuthnikar0p@gmail.com".toUri()
@@ -231,6 +233,10 @@ fun MainScreen(viewModel: MainViewModel) {
                             onBack = { currentSettingsScreen = SettingsScreenType.BACKUP }
                         )
                         SettingsScreenType.CURRENCY -> CurrencyPickerScreen(
+                            viewModel = viewModel,
+                            onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS }
+                        )
+                        SettingsScreenType.PRIVACY_POLICY -> PrivacyPolicyScreen(
                             viewModel = viewModel,
                             onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS }
                         )
