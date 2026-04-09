@@ -95,7 +95,7 @@ fun HomeScreen(
 
     var showTxDialog by remember { mutableStateOf(false) }
     var txTypeForDialog by remember { mutableStateOf("expense") }
-    
+
     var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
     var showEditTxSheet by remember { mutableStateOf(false) }
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
@@ -231,7 +231,7 @@ fun HomeScreen(
                                 currencySymbol = currencySymbol,
                                 isBalanceVisible = isBalanceVisible,
                                 isDarkMode = isDarkMode,
-                                onClick = { 
+                                onClick = {
                                     onAccountIdToEditChange(account.id)
                                     onSettingsScreenChange(SettingsScreenType.EDIT_ACCOUNT)
                                 }
@@ -668,7 +668,7 @@ fun SettingsDetailsScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             SettingsDetailItem(Icons.Default.Palette, "Personalisation", "Manage themes and accent colors", onClick = onPersonalisationClick)
-            
+
             SettingsDetailItem(Icons.Default.Notifications, "Notifications & Reminders", "Daily review and bill alerts", onClick = onNotificationsClick)
 
             // App Lock Switch in Settings
@@ -734,7 +734,7 @@ fun NotificationsSettingsScreen(
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val textColor = MaterialTheme.colorScheme.onSurface
     val currentAccent = MaterialTheme.colorScheme.primary
-    
+
     val isDailyReminderEnabled by viewModel.isDailyReminderEnabled.collectAsState()
     val reminderTime by viewModel.reminderTime.collectAsState()
     val isBillReminderEnabled by viewModel.isBillReminderEnabled.collectAsState()
@@ -832,7 +832,7 @@ fun NotificationsSettingsScreen(
 
                     Text("Default reminder offsets", color = textColor.copy(alpha = 0.4f), style = MaterialTheme.typography.labelSmall)
                     Spacer(modifier = Modifier.height(12.dp))
-                    
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -850,8 +850,8 @@ fun NotificationsSettingsScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    label, 
-                                    style = MaterialTheme.typography.labelSmall, 
+                                    label,
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = if (isSelected) (if (currentAccent.luminance() > 0.5f) Color.Black else Color.White) else textColor.copy(alpha = 0.6f),
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                 )
@@ -981,7 +981,7 @@ fun PersonalisationScreen(
         Column(modifier = Modifier.padding(paddingValues).padding(16.dp)) {
             Text("THEME", style = MaterialTheme.typography.labelSmall, color = currentAccent)
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1062,7 +1062,7 @@ fun ThemeOptionItem(
     onClick: () -> Unit
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
-    
+
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
@@ -1586,12 +1586,6 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
                     position = XAxis.XAxisPosition.BOTTOM
                     setDrawGridLines(false)
                     setDrawAxisLine(false)
-                    textColor = if (isDarkMode) android.graphics.Color.GRAY else android.graphics.Color.DKGRAY
-                    valueFormatter = object : ValueFormatter() {
-                        override fun getFormattedValue(value: Float): String {
-                            return labels.getOrNull(value.toInt()) ?: ""
-                        }
-                    }
                     granularity = 1f
                 }
                 axisLeft.apply {
@@ -1637,7 +1631,22 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
                 mode = LineDataSet.Mode.HORIZONTAL_BEZIER
             }
 
+            // FIX: Update xAxis formatter in update{}
+            // so it refreshes when timeFrame changes
+            chart.xAxis.apply {
+                valueFormatter = object : ValueFormatter() {
+                    override fun getFormattedValue(value: Float): String {
+                        return labels.getOrNull(value.toInt()) ?: ""
+                    }
+                }
+                labelCount = labels.size
+                axisMinimum = -0.5f
+                axisMaximum = labels.size - 0.5f
+                textColor = if (isDarkMode) android.graphics.Color.GRAY else android.graphics.Color.DKGRAY
+            }
+
             chart.data = LineData(incomeDataSet, expenseDataSet)
+            chart.notifyDataSetChanged()
             chart.invalidate()
         },
         modifier = Modifier
