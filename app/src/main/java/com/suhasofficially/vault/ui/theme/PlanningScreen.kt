@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Debt
 import com.suhasofficially.vault.data.model.Loan
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.util.Calendar
 import java.util.Locale
 
 enum class PlanningFeature { MAIN, BILLS, RECURRING, GOALS, DEBT, DEBT_DETAIL, LOANS, ADD_DEBT, EDIT_DEBT }
@@ -60,8 +61,26 @@ fun PlanningScreen(
     val currentAccent = MaterialTheme.colorScheme.primary
     val backgroundColor = MaterialTheme.colorScheme.background
 
+    val calendar = Calendar.getInstance()
+    val currentYear = calendar.get(Calendar.YEAR)
+    val currentMonth = calendar.get(Calendar.MONTH)
+
+    val monthStart = Calendar.getInstance().apply {
+        set(currentYear, currentMonth, 1, 0, 0, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    val monthEnd = Calendar.getInstance().apply {
+        set(currentYear, currentMonth, calendar.getActualMaximum(Calendar.DAY_OF_MONTH), 23, 59, 59)
+        set(Calendar.MILLISECOND, 999)
+    }.timeInMillis
+
     val totalBudget = budgets.sumOf { it.limit }
-    val totalSpent = transactions.filter { it.type == "expense" }.sumOf { it.amount }
+    val totalSpent = transactions.filter {
+        val txDate = it.date.toLongOrNull() ?: 0L
+        it.type == "expense" && txDate in monthStart..monthEnd
+    }.sumOf { it.amount }
+
     val budgetBadgeText = if (budgets.isEmpty()) "No budgets set" else "$currencySymbol${String.format(Locale.getDefault(), "%.0f", totalSpent)} used of $currencySymbol${String.format(Locale.getDefault(), "%.0f", totalBudget)}"
     val budgetBadgeColor = if (totalSpent > totalBudget && budgets.isNotEmpty()) (if (isDarkMode) Color.Red else LightExpense) else currentAccent
 
