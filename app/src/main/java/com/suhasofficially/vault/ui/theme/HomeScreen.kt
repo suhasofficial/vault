@@ -312,6 +312,7 @@ fun HomeScreen(
                     BudgetStatusCard(
                         budgets = budgets,
                         transactions = transactions,
+                        categories = categories,
                         currencySymbol = currencySymbol,
                         isDarkMode = isDarkMode,
                         accentColor = currentAccent,
