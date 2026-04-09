@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
@@ -62,6 +63,8 @@ fun AddGoalBottomSheet(
     var deadline by remember { mutableStateOf(goal?.deadline ?: "") }
     var selectedAccountId by remember { mutableStateOf(goal?.linkedAccountId ?: "") }
     var note by remember { mutableStateOf(goal?.note ?: "") }
+    
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
 
     val goalIcons = listOf(
         "target", "home", "car", "flight", "laptop", "phone_mobile", "ring", "school",
@@ -83,6 +86,35 @@ fun AddGoalBottomSheet(
 
     val backgroundColor = if (isDarkMode) Color.Black else Color.White
     val textColor = if (isDarkMode) Color.White else Color.Black
+
+    if (showDeleteConfirmation && goal != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            title = { Text("Delete Goal?") },
+            text = { Text("Are you sure you want to delete '${goal.name}'? This action cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteSavingsGoal(goal)
+                        Toast.makeText(context, "Goal deleted", Toast.LENGTH_SHORT).show()
+                        showDeleteConfirmation = false
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Delete", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmation = false }) {
+                    Text("Cancel", color = textColor.copy(alpha = 0.6f))
+                }
+            },
+            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+            titleContentColor = textColor,
+            textContentColor = textColor.copy(alpha = 0.8f)
+        )
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -149,15 +181,15 @@ fun AddGoalBottomSheet(
                     Spacer(modifier = Modifier.height(16.dp))
                     
                     LazyVerticalGrid(
-                        columns = GridCells.Fixed(8),
-                        modifier = Modifier.height(80.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        columns = GridCells.Fixed(6),
+                        modifier = Modifier.height(140.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(goalIcons) { iconId ->
                             Box(
                                 modifier = Modifier
-                                    .size(32.dp)
+                                    .size(44.dp)
                                     .clip(CircleShape)
                                     .background(if (selectedIconId == iconId) currentAccent.copy(alpha = 0.2f) else Color.Transparent)
                                     .clickable { selectedIconId = iconId },
@@ -165,7 +197,7 @@ fun AddGoalBottomSheet(
                             ) {
                                 CategoryIcon(
                                     iconId = iconId,
-                                    size = 20.dp,
+                                    size = 26.dp,
                                     backgroundColors = Color.Transparent,
                                     tint = if (selectedIconId == iconId) currentAccent else (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.5f)
                                 )
@@ -310,6 +342,22 @@ fun AddGoalBottomSheet(
                             .padding(bottom = 32.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        if (goal != null) {
+                            IconButton(
+                                onClick = { showDeleteConfirmation = true },
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.1f))
+                            ) {
+                                Icon(
+                                    Icons.Default.Delete,
+                                    contentDescription = "Delete Goal",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+
                         Button(
                             onClick = {
                                 if (name.isBlank() || targetAmount.isBlank() || selectedAccountId.isBlank()) {

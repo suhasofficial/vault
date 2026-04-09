@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.filled.*
@@ -670,16 +671,14 @@ fun SettingsDetailsScreen(
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
         ) {
-            SettingsDetailItem(Icons.Default.Palette, "Personalisation", "Manage themes and accent colors", onClick = onPersonalisationClick)
+            // Group 1: Preferences & Tools
+            SettingsSection(title = "PREFERENCES & TOOLS") {
+                SettingsDetailItemInGroup(Icons.Default.Palette, "Personalisation", "Themes and colors", onClick = onPersonalisationClick)
+                SettingsDivider()
+                SettingsDetailItemInGroup(Icons.Default.Notifications, "Notifications & Reminders", "Daily review and bill alerts", onClick = onNotificationsClick)
+                SettingsDivider()
 
-            SettingsDetailItem(Icons.Default.Notifications, "Notifications & Reminders", "Daily review and bill alerts", onClick = onNotificationsClick)
-
-            // App Lock Switch in Settings
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = textColor.copy(alpha = 0.05f))
-            ) {
+                // App Lock Row in Group
                 Row(
                     modifier = Modifier.padding(16.dp).fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -704,25 +703,101 @@ fun SettingsDetailsScreen(
                         )
                     )
                 }
-            }
+                SettingsDivider()
 
-            SettingsDetailItem(Icons.Default.Backup, "Backup & Restore", "Import or export your data", onClick = onBackupClick)
-            SettingsDetailItem(Icons.Default.Language, "Currency", "Change currency symbol", onClick = onCurrencyClick)
-            SettingsDetailItem(Icons.Default.Shield, "Privacy & Policy", "App information and version", onClick = onPrivacyPolicyClick)
-            SettingsDetailItem(Icons.Default.Feedback, "Feedback & Beta", "Send us your feedback!", onClick = onFeedbackClick)
-            SettingsDetailItem(Icons.Default.Share, "Share Vault", "")
+                SettingsDetailItemInGroup(Icons.Default.Backup, "Backup & Restore", "Import or export your data", onClick = onBackupClick)
+                SettingsDivider()
+                SettingsDetailItemInGroup(Icons.Default.Language, "Currency", "Change currency symbol", onClick = onCurrencyClick)
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.EventNote, "Changelog")
-            SettingsDetailSimpleItem(Icons.Default.Info, "Version", "v2026.03.161")
-            SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, "Build Number", "202603161")
+            // Group 2: Support & Sharing
+            SettingsSection(title = "SUPPORT & SHARING") {
+                SettingsDetailItemInGroup(Icons.Default.Shield, "Privacy & Policy", "App information and version", onClick = onPrivacyPolicyClick)
+                SettingsDivider()
+                SettingsDetailItemInGroup(Icons.Default.Feedback, "Feedback & Beta", "Send us your feedback!", onClick = onFeedbackClick)
+                SettingsDivider()
+                SettingsDetailItemInGroup(Icons.Default.Share, "Share Vault", "Spread the word", onClick = {})
+            }
 
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Group 3: About App
+            SettingsSection(title = "ABOUT VAULT") {
+                SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.EventNote, "Changelog", onClick = {})
+                SettingsDivider()
+                SettingsDetailSimpleItem(Icons.Default.Info, "Version", "v2026.04.020")
+                SettingsDivider()
+                SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, "Build Number", "202604020")
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
 
             // Developer Details Section
             DeveloperInfo(currentAccent)
         }
+    }
+}
+
+@Composable
+fun SettingsSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val isDarkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val containerColor = if (isDarkMode) textColor.copy(alpha = 0.08f) else textColor.copy(alpha = 0.05f)
+
+    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = containerColor
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+@Composable
+fun SettingsDivider() {
+    HorizontalDivider(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+    )
+}
+
+@Composable
+fun SettingsDetailItemInGroup(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    onClick: () -> Unit
+) {
+    val textColor = MaterialTheme.colorScheme.onSurface
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = textColor.copy(alpha = 0.7f))
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = textColor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            if (description.isNotEmpty()) {
+                Text(description, color = textColor.copy(alpha = 0.4f), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, tint = textColor.copy(alpha = 0.3f), modifier = Modifier.size(12.dp))
     }
 }
 
@@ -928,25 +1003,28 @@ fun SettingsDetailItem(
 }
 
 @Composable
-fun SettingsDetailSimpleItem(icon: ImageVector, title: String, value: String = "") {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+fun SettingsDetailSimpleItem(
+    icon: ImageVector,
+    title: String,
+    value: String = "",
+    onClick: (() -> Unit)? = null
+) {
+    val textColor = MaterialTheme.colorScheme.onSurface
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)
-            }
-            if (value.isNotEmpty()) {
-                Text(value, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f), style = MaterialTheme.typography.bodyMedium)
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+            Icon(icon, contentDescription = null, tint = textColor.copy(alpha = 0.7f))
+            Spacer(modifier = Modifier.width(16.dp))
+            Text(title, color = textColor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        }
+        if (value.isNotEmpty()) {
+            Text(value, color = textColor.copy(alpha = 0.4f), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

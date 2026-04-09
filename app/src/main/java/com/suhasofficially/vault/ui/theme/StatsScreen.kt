@@ -400,6 +400,7 @@ fun CategoryDistributionCard(
                                     val colorHex = when {
                                         catName.equals("Transfer", ignoreCase = true) -> "#18FFFF"
                                         catName.equals("Loan", ignoreCase = true) -> "#00E5FF"
+                                        catName.equals("Savings", ignoreCase = true) -> "#7C4DFF"
                                         else -> cat?.color
                                     }
                                     if (colorHex != null && colorHex != "#757575") {
@@ -429,6 +430,7 @@ fun CategoryDistributionCard(
                     val colorHex = when {
                         catName.equals("Transfer", ignoreCase = true) -> "#18FFFF"
                         catName.equals("Loan", ignoreCase = true) -> "#00E5FF"
+                        catName.equals("Savings", ignoreCase = true) -> "#7C4DFF"
                         else -> cat?.color
                     }
                     
@@ -451,6 +453,7 @@ fun CategoryDistributionCard(
                             val iconId = when {
                                 catName.equals("Transfer", ignoreCase = true) -> "transfer"
                                 catName.equals("Loan", ignoreCase = true) -> "bank"
+                                catName.equals("Savings", ignoreCase = true) -> "savings"
                                 else -> cat?.icon ?: "miscellaneous"
                             }
 
