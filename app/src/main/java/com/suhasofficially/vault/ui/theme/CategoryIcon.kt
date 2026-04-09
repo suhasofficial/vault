@@ -51,7 +51,7 @@ fun CategoryIcon(
             parsedColor
         }
         
-        finalBg = parsedColor.copy(alpha = if (isDarkTheme) 0.15f else 0.1f)
+        finalBg = backgroundColors ?: parsedColor.copy(alpha = 0.2f)
         
         if (!isDarkTheme && parsedColor.luminance() > 0.9f) {
             borderModifier = Modifier.border(1.dp, Color.LightGray, CircleShape)

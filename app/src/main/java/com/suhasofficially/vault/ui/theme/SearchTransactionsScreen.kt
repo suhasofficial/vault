@@ -53,6 +53,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     val loans by viewModel.loans.collectAsState(initial = emptyList())
     val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
     val accentColor by viewModel.accentColor.collectAsState()
+    val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedTabFilter by remember { mutableStateOf("All") }
@@ -287,12 +288,12 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                 .fillMaxSize()
                 .padding(paddingValues),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (filteredTransactions.isNotEmpty()) {
                 item {
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                         colors = CardDefaults.cardColors(containerColor = cardColor),
                         shape = RoundedCornerShape(24.dp),
                         elevation = CardDefaults.cardElevation(defaultElevation = if (isDarkMode) 0.dp else 2.dp)
@@ -334,12 +335,16 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
 
                 val groupedTransactions = groupTransactionsForSearch(filteredTransactions)
                 groupedTransactions.forEach { (date, txList) ->
+                    val dailyIncome = txList.filter { it.type == "income" }.sumOf { it.amount }
+                    val dailyExpense = txList.filter { it.type == "expense" }.sumOf { it.amount }
+                    
                     item {
-                        Text(
-                            text = date,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (isDarkMode) TextSecondary else LightTextSecondary,
-                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                        DateGroupHeader(
+                            dateLabel = date,
+                            dailyIncome = dailyIncome,
+                            dailyExpense = dailyExpense,
+                            currencySymbol = currencySymbol,
+                            isDarkMode = isDarkMode
                         )
                     }
                     items(txList) { transaction ->
@@ -352,9 +357,10 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                         TransactionListItem(
                             transaction = transaction,
                             category = category,
-                            account = account,
+                            accountName = account?.name ?: "Unknown",
                             currencySymbol = currencySymbol,
                             isDarkMode = isDarkMode,
+                            isBalanceVisible = isBalanceVisible,
                             debt = debt,
                             loan = loan,
                             goal = goal,

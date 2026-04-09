@@ -36,6 +36,7 @@ import com.github.mikephil.charting.data.*
 import com.github.mikephil.charting.formatter.ValueFormatter
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.ui.theme.RedBalance
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
@@ -110,6 +111,11 @@ fun StatsScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = currentAccent
                     )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
+                    }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent),
                 windowInsets = WindowInsets(top = 0.dp)
@@ -256,25 +262,43 @@ fun StatsScreen(
                     color = currentAccent
                 )
                 
-                Column(modifier = Modifier.padding(16.dp)) {
-                    filteredTransactions.sortedByDescending { it.date.toLongOrNull() ?: 0L }.forEach { transaction ->
-                        val category = categories.find { it.name == transaction.category }
-                        val account = accounts.find { it.id == transaction.accountId }
-                        val debt = debts.find { it.id == transaction.debtId }
-                        val loan = loans.find { it.id == transaction.loanId }
-                        val goal = savingsGoals.find { it.id == transaction.linkedGoalId }
-                        
-                        TransactionListItem(
-                            transaction = transaction,
-                            category = category,
-                            account = account,
+                val groupedTransactions = remember(filteredTransactions) {
+                    filteredTransactions
+                        .sortedByDescending { it.date.toLongOrNull() ?: 0L }
+                        .groupBy { VaultDateUtils.formatDateHeader(it.date) }
+                }
+
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    groupedTransactions.forEach { (date, txList) ->
+                        DateGroupHeader(
+                            dateLabel = date,
+                            dailyIncome = 0.0, // Don't mention income/expense as requested
+                            dailyExpense = 0.0,
                             currencySymbol = currencySymbol,
-                            isDarkMode = isDarkMode,
-                            debt = debt,
-                            loan = loan,
-                            goal = goal,
-                            onClick = { /* Detail dialog could go here */ }
+                            isDarkMode = isDarkMode
                         )
+                        
+                        txList.forEach { transaction ->
+                            val category = categories.find { it.name == transaction.category }
+                            val account = accounts.find { it.id == transaction.accountId }
+                            val debt = debts.find { it.id == transaction.debtId }
+                            val loan = loans.find { it.id == transaction.loanId }
+                            val goal = savingsGoals.find { it.id == transaction.linkedGoalId }
+                            
+                            TransactionListItem(
+                                transaction = transaction,
+                                category = category,
+                                accountName = account?.name ?: "Unknown",
+                                currencySymbol = currencySymbol,
+                                isDarkMode = isDarkMode,
+                                isBalanceVisible = isBalanceVisible,
+                                debt = debt,
+                                loan = loan,
+                                goal = goal,
+                                onClick = { /* Detail dialog could go here */ }
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             }
@@ -373,7 +397,11 @@ fun CategoryDistributionCard(
                             val colors = categoryTotals.mapIndexed { index, (catName, _) ->
                                 try {
                                     val cat = categories.find { it.name == catName }
-                                    val colorHex = if (catName == "Transfer") "#18FFFF" else cat?.color
+                                    val colorHex = when {
+                                        catName.equals("Transfer", ignoreCase = true) -> "#18FFFF"
+                                        catName.equals("Loan", ignoreCase = true) -> "#00E5FF"
+                                        else -> cat?.color
+                                    }
                                     if (colorHex != null && colorHex != "#757575") {
                                         android.graphics.Color.parseColor(colorHex)
                                     } else {
@@ -398,10 +426,15 @@ fun CategoryDistributionCard(
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 categoryTotals.forEachIndexed { index, (catName, amount) ->
                     val cat = categories.find { it.name == catName }
+                    val colorHex = when {
+                        catName.equals("Transfer", ignoreCase = true) -> "#18FFFF"
+                        catName.equals("Loan", ignoreCase = true) -> "#00E5FF"
+                        else -> cat?.color
+                    }
+                    
                     val color = try { 
-                        val catColor = if (catName == "Transfer") "#18FFFF" else cat?.color
-                        if (catColor != null && catColor != "#757575") {
-                            Color(catColor.toColorInt())
+                        if (colorHex != null && colorHex != "#757575") {
+                            Color(colorHex.toColorInt())
                         } else {
                             CategoryPalette[index % CategoryPalette.size]
                         }
@@ -415,14 +448,17 @@ fun CategoryDistributionCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            val iconId = if (catName == "Transfer") "transfer" else (cat?.icon ?: "miscellaneous")
-                            val finalCatColor = if (catName == "Transfer") "#18FFFF" else cat?.color
+                            val iconId = when {
+                                catName.equals("Transfer", ignoreCase = true) -> "transfer"
+                                catName.equals("Loan", ignoreCase = true) -> "bank"
+                                else -> cat?.icon ?: "miscellaneous"
+                            }
 
                             CategoryIcon(
                                 iconId = iconId,
-                                categoryColor = finalCatColor,
-                                size = 40.dp,
-                                backgroundColors = if (isDarkMode) Color(0xFF262626) else Color.Black.copy(alpha = 0.05f)
+                                categoryColor = colorHex,
+                                size = 48.dp, // Larger icons as per design
+                                backgroundColors = color.copy(alpha = 0.2f)
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(catName, color = textColor, style = MaterialTheme.typography.bodyMedium)
@@ -469,6 +505,8 @@ fun TrendChartCard(
                         BarChart(context).apply {
                             description.isEnabled = false
                             legend.isEnabled = false
+                            setTouchEnabled(true)
+                            setPinchZoom(false)
                             setDrawGridBackground(false)
                             setDrawBarShadow(false)
                             setDrawValueAboveBar(true)

@@ -162,12 +162,21 @@ fun AccountsScreen(viewModel: MainViewModel) {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     groupedTransactions.forEach { (date, txs) ->
+                        val dailyIncome = txs.filter { it.type == "income" }.sumOf { it.amount }
+                        val dailyExpense = txs.filter { it.type == "expense" }.sumOf { it.amount }
+                        
                         item {
-                            DateHeader(label = date.uppercase(), color = currentAccent)
+                            DateGroupHeader(
+                                dateLabel = date.uppercase(),
+                                dailyIncome = dailyIncome,
+                                dailyExpense = dailyExpense,
+                                currencySymbol = currencySymbol,
+                                isDarkMode = isDarkMode
+                            )
                         }
                         items(txs) { transaction ->
                             val category = categories.find { it.name == transaction.category }
@@ -178,10 +187,10 @@ fun AccountsScreen(viewModel: MainViewModel) {
                             TransactionListItem(
                                 transaction = transaction,
                                 category = category,
-                                account = accounts.find { it.id == transaction.accountId },
+                                accountName = accounts.find { it.id == transaction.accountId }?.name ?: "Unknown",
                                 currencySymbol = currencySymbol,
                                 isDarkMode = isDarkMode,
-                                isVisible = isBalanceVisible,
+                                isBalanceVisible = isBalanceVisible,
                                 debt = debt,
                                 loan = loan,
                                 goal = goal,
