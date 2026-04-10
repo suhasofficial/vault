@@ -244,7 +244,7 @@ fun BillItem(
                 modifier = Modifier.fillMaxWidth().height(40.dp),
                 shape = RoundedCornerShape(8.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = accentColor, 
+                    containerColor = accentColor,
                     contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
                 )
             ) {
@@ -298,7 +298,7 @@ fun PayBillDialog(
             Button(
                 onClick = { if (selectedAccountId.isNotEmpty()) onConfirm(selectedAccountId) },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = currentAccent, 
+                    containerColor = currentAccent,
                     contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White
                 )
             ) { Text("Add Transaction", fontWeight = FontWeight.Bold) }

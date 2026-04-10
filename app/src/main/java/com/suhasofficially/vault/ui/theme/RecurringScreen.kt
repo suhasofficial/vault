@@ -323,7 +323,7 @@ fun getFrequencyText(rt: RecurringTransaction): String {
 fun getNextExecutionDate(rt: RecurringTransaction): String {
     val cal = Calendar.getInstance()
     val sdf = SimpleDateFormat("dd MMM, yyyy", Locale.getDefault())
-    
+
     when (rt.frequency) {
         "daily" -> cal.add(Calendar.DAY_OF_YEAR, 1)
         "weekly" -> {

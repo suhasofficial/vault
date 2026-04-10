@@ -293,15 +293,14 @@ fun PlanningCard(
     isDarkMode: Boolean,
     onClick: () -> Unit
 ) {
-    val cardColor = MaterialTheme.colorScheme.surfaceVariant
-    val borderColor = if (isDarkMode) accentColor.copy(alpha = 0.3f) else Color.Transparent
+    val cardColor = if (isDarkMode) MaterialTheme.colorScheme.surfaceVariant else accentColor.copy(alpha = 0.05f)
+    val borderColor = if (isDarkMode) accentColor.copy(alpha = 0.3f) else accentColor.copy(alpha = 0.25f)
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (!isDarkMode) Modifier.shadow(2.dp, RoundedCornerShape(20.dp)) else Modifier)
             .clip(RoundedCornerShape(20.dp))
-            .border(BorderStroke(0.5.dp, borderColor), RoundedCornerShape(20.dp))
+            .border(BorderStroke(1.2.dp, borderColor), RoundedCornerShape(20.dp))
             .clickable { onClick() },
         colors = CardDefaults.cardColors(
             containerColor = cardColor

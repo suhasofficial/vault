@@ -39,14 +39,23 @@ fun MainScreen(viewModel: MainViewModel) {
     val unselectedNavColor = if (isDarkMode) TextSecondary else LightTextTertiary
 
     var exceededCategory by remember { mutableStateOf<String?>(null) }
-    
+
     // Navigation state for full-screen settings overlays
     var currentSettingsScreen by remember { mutableStateOf(SettingsScreenType.NONE) }
     var accountIdToEdit by remember { mutableStateOf<String?>(null) }
     
     // Navigation state for inner screens
     var showBudgetInternal by remember { mutableStateOf(false) }
-    var planningFeature by remember { mutableStateOf(PlanningFeature.MAIN) }
+    var planningFeature by             remember { mutableStateOf(PlanningFeature.MAIN) }
+
+
+
+
+
+
+
+
+
     
     val context = LocalContext.current
 
