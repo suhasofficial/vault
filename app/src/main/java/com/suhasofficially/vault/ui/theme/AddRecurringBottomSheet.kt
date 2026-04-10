@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
@@ -35,6 +36,7 @@ fun AddRecurringBottomSheet(
     rt: RecurringTransaction? = null,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     val categories by viewModel.categories.collectAsState(initial = emptyList())
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
@@ -51,6 +53,7 @@ fun AddRecurringBottomSheet(
     var selectedCategory by remember { mutableStateOf(rt?.category ?: categories.firstOrNull { it.type == selectedType }?.name ?: "Miscellaneous") }
     var selectedAccountId by remember { mutableStateOf(rt?.accountId ?: accounts.firstOrNull()?.id ?: "") }
     var note by remember { mutableStateOf(rt?.note ?: "") }
+    var showDeleteWarning by remember { mutableStateOf(false) }
 
     val backgroundColor = if (isDarkMode) Color.Black else Color.White
     val textColor = if (isDarkMode) Color.White else Color.Black
@@ -274,6 +277,18 @@ fun AddRecurringBottomSheet(
                             .padding(bottom = 32.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        if (rt != null) {
+                            IconButton(
+                                onClick = { showDeleteWarning = true },
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(Color.Red.copy(alpha = 0.1f))
+                            ) {
+                                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
+                            }
+                        }
+
                         Button(
                             onClick = {
                                 if (name.isNotEmpty() && amount.isNotEmpty()) {
@@ -321,5 +336,32 @@ fun AddRecurringBottomSheet(
                 }
             }
         }
+    }
+
+    if (showDeleteWarning) {
+        AlertDialog(
+            onDismissRequest = { showDeleteWarning = false },
+            title = { Text("Delete Recurring Entry", fontWeight = FontWeight.Bold) },
+            text = { Text("Are you sure you want to delete this recurring transaction?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        rt?.let { viewModel.deleteRecurringTransaction(it) }
+                        showDeleteWarning = false
+                        onDismiss()
+                    }
+                ) {
+                    Text("Delete", color = Color.Red, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteWarning = false }) {
+                    Text("Cancel")
+                }
+            },
+            containerColor = if (isDarkMode) Color(0xFF1E1E1E) else Color.White,
+            titleContentColor = if (isDarkMode) Color.White else Color.Black,
+            textContentColor = if (isDarkMode) Color.LightGray else Color.DarkGray
+        )
     }
 }

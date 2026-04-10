@@ -113,15 +113,7 @@ fun PlanningScreen(
                     containerColor = Color.Transparent,
                     topBar = {
                         CenterAlignedTopAppBar(
-                            title = {
-                                Text(
-                                    "PLANNING",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = currentAccent,
-                                    letterSpacing = 2.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            },
+                            title = { },
                             colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                                 containerColor = Color.Transparent
                             ),
@@ -136,13 +128,12 @@ fun PlanningScreen(
                             .padding(horizontal = 16.dp)
                     ) {
                         item {
-                            Text(
-                                "Bills, Goals & More",
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold
+                            PlanningPageHeader(
+                                label = "PLANNING",
+                                title = "Bills, Goals & More",
+                                isDarkMode = isDarkMode
                             )
-                            Spacer(modifier = Modifier.height(32.dp))
+                            Spacer(modifier = Modifier.height(24.dp))
                         }
 
                         item {

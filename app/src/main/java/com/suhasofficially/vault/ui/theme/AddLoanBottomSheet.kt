@@ -22,8 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Loan
 import java.text.SimpleDateFormat
@@ -41,6 +39,8 @@ fun AddLoanBottomSheet(
     onSave: (String, String, Double, Double, Double, Double, String, String, Int, String, String, String, Boolean) -> Unit,
     onUpdate: (Loan) -> Unit = {}
 ) {
+    val displayAccentColor = if (accentColor == LimeGreen) DarkLimeGreen else accentColor
+
     var type by remember { mutableStateOf(loanToEdit?.type ?: "Home") }
     var name by remember { mutableStateOf(loanToEdit?.name ?: "") }
     var bankName by remember { mutableStateOf(loanToEdit?.bankName ?: "") }
@@ -115,8 +115,8 @@ fun AddLoanBottomSheet(
                                 onClick = { type = lType },
                                 label = { Text(lType) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = accentColor.copy(alpha = 0.2f),
-                                    selectedLabelColor = accentColor,
+                                    selectedContainerColor = displayAccentColor.copy(alpha = 0.2f),
+                                    selectedLabelColor = displayAccentColor,
                                     labelColor = textColor.copy(alpha = 0.6f)
                                 ),
                                 shape = RoundedCornerShape(12.dp)
@@ -132,8 +132,8 @@ fun AddLoanBottomSheet(
                         modifier = Modifier.fillMaxWidth(), 
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
+                            focusedBorderColor = displayAccentColor,
+                            focusedLabelColor = displayAccentColor,
                             unfocusedTextColor = textColor,
                             focusedTextColor = textColor
                         )
@@ -146,8 +146,8 @@ fun AddLoanBottomSheet(
                         modifier = Modifier.fillMaxWidth(), 
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
+                            focusedBorderColor = displayAccentColor,
+                            focusedLabelColor = displayAccentColor,
                             unfocusedTextColor = textColor,
                             focusedTextColor = textColor
                         )
@@ -163,8 +163,8 @@ fun AddLoanBottomSheet(
                             shape = RoundedCornerShape(12.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = accentColor,
-                                focusedLabelColor = accentColor,
+                                focusedBorderColor = displayAccentColor,
+                                focusedLabelColor = displayAccentColor,
                                 unfocusedTextColor = textColor,
                                 focusedTextColor = textColor
                             )
@@ -177,8 +177,8 @@ fun AddLoanBottomSheet(
                             shape = RoundedCornerShape(12.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = accentColor,
-                                focusedLabelColor = accentColor,
+                                focusedBorderColor = displayAccentColor,
+                                focusedLabelColor = displayAccentColor,
                                 unfocusedTextColor = textColor,
                                 focusedTextColor = textColor
                             )
@@ -195,8 +195,8 @@ fun AddLoanBottomSheet(
                             shape = RoundedCornerShape(12.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = accentColor,
-                                focusedLabelColor = accentColor,
+                                focusedBorderColor = displayAccentColor,
+                                focusedLabelColor = displayAccentColor,
                                 unfocusedTextColor = textColor,
                                 focusedTextColor = textColor
                             )
@@ -209,8 +209,8 @@ fun AddLoanBottomSheet(
                             shape = RoundedCornerShape(12.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = accentColor,
-                                focusedLabelColor = accentColor,
+                                focusedBorderColor = displayAccentColor,
+                                focusedLabelColor = displayAccentColor,
                                 unfocusedTextColor = textColor,
                                 focusedTextColor = textColor
                             )
@@ -227,10 +227,10 @@ fun AddLoanBottomSheet(
                                 readOnly = true,
                                 modifier = Modifier.fillMaxWidth(), 
                                 shape = RoundedCornerShape(12.dp),
-                                trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = accentColor) },
+                                trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = displayAccentColor) },
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = accentColor,
-                                    focusedLabelColor = accentColor,
+                                    focusedBorderColor = displayAccentColor,
+                                    focusedLabelColor = displayAccentColor,
                                     unfocusedTextColor = textColor,
                                     focusedTextColor = textColor
                                 )
@@ -245,10 +245,10 @@ fun AddLoanBottomSheet(
                                 readOnly = true,
                                 modifier = Modifier.fillMaxWidth(), 
                                 shape = RoundedCornerShape(12.dp),
-                                trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = accentColor) },
+                                trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = displayAccentColor) },
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = accentColor,
-                                    focusedLabelColor = accentColor,
+                                    focusedBorderColor = displayAccentColor,
+                                    focusedLabelColor = displayAccentColor,
                                     unfocusedTextColor = textColor,
                                     focusedTextColor = textColor
                                 )
@@ -266,8 +266,8 @@ fun AddLoanBottomSheet(
                         shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
+                            focusedBorderColor = displayAccentColor,
+                            focusedLabelColor = displayAccentColor,
                             unfocusedTextColor = textColor,
                             focusedTextColor = textColor
                         )
@@ -297,8 +297,8 @@ fun AddLoanBottomSheet(
                         modifier = Modifier.fillMaxWidth(), 
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
+                            focusedBorderColor = displayAccentColor,
+                            focusedLabelColor = displayAccentColor,
                             unfocusedTextColor = textColor,
                             focusedTextColor = textColor
                         )
@@ -306,7 +306,7 @@ fun AddLoanBottomSheet(
 
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = createReminder, onCheckedChange = { createReminder = it }, colors = CheckboxDefaults.colors(checkedColor = accentColor))
+                        Checkbox(checked = createReminder, onCheckedChange = { createReminder = it }, colors = CheckboxDefaults.colors(checkedColor = displayAccentColor))
                         Text("Create automatic EMI reminder?", style = MaterialTheme.typography.bodyMedium, color = textColor)
                     }
 
@@ -357,8 +357,8 @@ fun AddLoanBottomSheet(
                                 .height(52.dp),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = accentColor, 
-                                contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+                                containerColor = displayAccentColor, 
+                                contentColor = if (displayAccentColor.luminance() > 0.5f) Color.Black else Color.White
                             )
                         ) {
                             Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))

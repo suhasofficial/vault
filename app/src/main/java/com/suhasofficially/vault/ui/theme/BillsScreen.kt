@@ -3,6 +3,7 @@ package com.suhasofficially.vault.ui.theme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +32,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Bill
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,13 +52,20 @@ fun BillsScreen(
     var showDeleteConfirm by remember { mutableStateOf<Bill?>(null) }
     var showPayConfirm by remember { mutableStateOf<Bill?>(null) }
 
-    val backgroundColor = if (isDarkMode) Color.Black else Color.White
-    val textColor = if (isDarkMode) Color.White else Color.Black
+    val backgroundColor = if (isDarkMode) Black else LightBg
+    val textColor = if (isDarkMode) Color.White else LightTextPrimary
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Bills & Reminders", fontWeight = FontWeight.Bold) },
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        "BILLS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = currentAccent,
+                        letterSpacing = 2.sp
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -65,10 +75,10 @@ fun BillsScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = backgroundColor,
-                    titleContentColor = textColor
-                )
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = backgroundColor
+                ),
+                windowInsets = WindowInsets(top = 0.dp)
             )
         },
         floatingActionButton = {
@@ -78,7 +88,7 @@ fun BillsScreen(
                     showAddBill = true
                 },
                 containerColor = currentAccent,
-                contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
+                contentColor = Color.Black,
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Bill")
@@ -86,27 +96,41 @@ fun BillsScreen(
         },
         containerColor = backgroundColor
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp)
+        ) {
+            Spacer(modifier = Modifier.height(8.dp))
+            PlanningPageHeader(
+                label = "BILLS & REMINDERS",
+                title = "Never miss a due date",
+                isDarkMode = isDarkMode
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+
             if (bills.isEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        Icons.Default.ReceiptLong,
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        tint = Color.Gray.copy(alpha = 0.5f)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("No bills added yet", color = Color.Gray)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            Icons.Default.ReceiptLong,
+                            contentDescription = null,
+                            modifier = Modifier.size(64.dp),
+                            tint = Color.Gray.copy(alpha = 0.5f)
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text("No bills added yet", color = Color.Gray)
+                    }
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp)
                 ) {
                     items(bills) { bill ->
                         BillItem(
@@ -124,51 +148,51 @@ fun BillsScreen(
                     }
                 }
             }
+        }
 
-            if (showAddBill) {
-                AddBillBottomSheet(
-                    viewModel = viewModel,
-                    bill = billToEdit,
-                    onDismiss = {
-                        showAddBill = false
-                        billToEdit = null
-                    }
-                )
-            }
+        if (showAddBill) {
+            AddBillBottomSheet(
+                viewModel = viewModel,
+                bill = billToEdit,
+                onDismiss = {
+                    showAddBill = false
+                    billToEdit = null
+                }
+            )
+        }
 
-            showDeleteConfirm?.let { bill ->
-                AlertDialog(
-                    onDismissRequest = { showDeleteConfirm = null },
-                    title = { Text("Delete Bill") },
-                    text = { Text("Are you sure you want to delete '${bill.name}'?") },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                viewModel.deleteBill(bill)
-                                showDeleteConfirm = null
-                            },
-                            colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)
-                        ) { Text("Delete") }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showDeleteConfirm = null }) { Text("Cancel") }
-                    },
-                    containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
-                )
-            }
+        showDeleteConfirm?.let { bill ->
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirm = null },
+                title = { Text("Delete Bill") },
+                text = { Text("Are you sure you want to delete '${bill.name}'?") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            viewModel.deleteBill(bill)
+                            showDeleteConfirm = null
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)
+                    ) { Text("Delete") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteConfirm = null }) { Text("Cancel") }
+                },
+                containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+            )
+        }
 
-            showPayConfirm?.let { bill ->
-                PayBillDialog(
-                    bill = bill,
-                    viewModel = viewModel,
-                    isDarkMode = isDarkMode,
-                    onDismiss = { showPayConfirm = null },
-                    onConfirm = { accountId ->
-                        viewModel.markBillAsPaid(bill, accountId)
-                        showPayConfirm = null
-                    }
-                )
-            }
+        showPayConfirm?.let { bill ->
+            PayBillDialog(
+                bill = bill,
+                viewModel = viewModel,
+                isDarkMode = isDarkMode,
+                onDismiss = { showPayConfirm = null },
+                onConfirm = { accountId ->
+                    viewModel.markBillAsPaid(bill, accountId)
+                    showPayConfirm = null
+                }
+            )
         }
     }
 }
@@ -183,70 +207,115 @@ fun BillItem(
     onDelete: () -> Unit,
     onPay: () -> Unit
 ) {
-    val cardColor = if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6)
-    val textColor = if (isDarkMode) Color.White else Color.Black
+    val today = Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
+    
+    val statusText = when {
+        bill.dayOfMonth == today -> "Due Today"
+        bill.dayOfMonth < today -> "Overdue"
+        bill.dayOfMonth <= today + 3 -> "Due Soon"
+        else -> "Upcoming"
+    }
+    
+    val statusColor = when (statusText) {
+        "Overdue" -> Color.Red
+        "Due Today" -> Color(0xFFFF9800)
+        "Due Soon" -> Color(0xFFFFC107)
+        else -> accentColor
+    }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = cardColor)
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = PlanningCardStyle.cardElevation(isDarkMode),
+                shape = PlanningCardStyle.cardShape
+            ),
+        shape = PlanningCardStyle.cardShape,
+        colors = CardDefaults.cardColors(containerColor = PlanningCardStyle.cardBackground(isDarkMode)),
+        border = BorderStroke(PlanningCardStyle.cardBorderWidth, PlanningCardStyle.cardBorderColor(isDarkMode))
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(PlanningCardStyle.cardPadding)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(bill.name, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = textColor)
-                    Text(bill.category, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
-                }
-                Text(
-                    "$currencySymbol${bill.amount}",
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 18.sp,
-                    color = accentColor
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Default.CalendarToday,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = Color.Gray
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Due: ${bill.dayOfMonth}th of month", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                    Box(
+                        modifier = Modifier
+                            .size(PlanningCardStyle.iconCircleSize)
+                            .clip(CircleShape)
+                            .background(accentColor.copy(alpha = 0.1f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Receipt,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = accentColor
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(PlanningCardStyle.cardInternalSpacing))
+                    Column {
+                        Text(
+                            text = bill.name,
+                            fontSize = PlanningCardStyle.cardTitleSize,
+                            fontWeight = PlanningCardStyle.cardTitleWeight,
+                            color = PlanningCardStyle.cardTitleColor(isDarkMode)
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Due ${bill.dayOfMonth}th month",
+                                fontSize = PlanningCardStyle.cardSubtitleSize,
+                                color = PlanningCardStyle.cardSubtitleColor(isDarkMode)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                color = statusColor.copy(alpha = 0.1f),
+                                shape = PlanningCardStyle.badgeShape
+                            ) {
+                                Text(
+                                    text = statusText,
+                                    modifier = Modifier.padding(
+                                        horizontal = PlanningCardStyle.badgePaddingH,
+                                        vertical = PlanningCardStyle.badgePaddingV
+                                    ),
+                                    fontSize = PlanningCardStyle.badgeTextSize,
+                                    color = statusColor,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
                 }
                 
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "$currencySymbol${bill.amount}",
+                        fontSize = PlanningCardStyle.amountSize,
+                        fontWeight = PlanningCardStyle.amountWeight,
+                        color = accentColor
+                    )
                     IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit", modifier = Modifier.size(18.dp), tint = Color.Gray)
-                    }
-                    IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", modifier = Modifier.size(18.dp), tint = Color.Red.copy(alpha = 0.7f))
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Edit",
+                            modifier = Modifier.size(16.dp),
+                            tint = PlanningCardStyle.cardSubtitleColor(isDarkMode)
+                        )
                     }
                 }
             }
             
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             
             Button(
                 onClick = onPay,
-                modifier = Modifier.fillMaxWidth().height(40.dp),
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = accentColor,
-                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
-                )
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(PlanningCardStyle.primaryButtonHeight),
+                shape = PlanningCardStyle.primaryButtonShape,
+                colors = PlanningCardStyle.primaryButtonColors(accentColor)
             ) {
                 Text("Mark as Paid", fontWeight = FontWeight.Bold)
             }
@@ -299,7 +368,7 @@ fun PayBillDialog(
                 onClick = { if (selectedAccountId.isNotEmpty()) onConfirm(selectedAccountId) },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = currentAccent,
-                    contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White
+                    contentColor = Color.Black
                 )
             ) { Text("Add Transaction", fontWeight = FontWeight.Bold) }
         },

@@ -23,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
@@ -67,6 +68,9 @@ fun DebtScreen(
     val totalBorrowed = borrowedDebts.sumOf { it.amount }
     val netAmount = totalLent - totalBorrowed
 
+    val backgroundColor = if (isDarkMode) Black else LightBg
+    val textColor = if (isDarkMode) Color.White else LightTextPrimary
+
     LaunchedEffect(showConfetti) {
         if (showConfetti) {
             delay(3000)
@@ -76,53 +80,77 @@ fun DebtScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            containerColor = if (isDarkMode) Color.Black else Color(0xFFF8F9FA),
+            containerColor = backgroundColor,
             topBar = {
                 CenterAlignedTopAppBar(
                     title = {
                         Text(
-                            "DEBT TRACKER",
+                            "DEBTS",
                             style = MaterialTheme.typography.labelSmall,
                             color = accentColor,
-                            letterSpacing = 2.sp,
-                            fontWeight = FontWeight.Bold
+                            letterSpacing = 2.sp
                         )
                     },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = textColor
+                            )
                         }
                     },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent)
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = backgroundColor
+                    ),
+                    windowInsets = WindowInsets(top = 0.dp)
                 )
             },
             floatingActionButton = {
                 FloatingActionButton(
                     onClick = onNavigateToAddDebt,
                     containerColor = accentColor,
-                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
+                    contentColor = Color.Black,
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Add Debt")
                 }
             }
         ) { padding ->
-            Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 16.dp)
+            ) {
+                Spacer(modifier = Modifier.height(8.dp))
+                PlanningPageHeader(
+                    label = "DEBT TRACKER",
+                    title = if (netAmount >= 0) "They owe you funds" else "You owe some funds",
+                    isDarkMode = isDarkMode
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
                 // Header Summary Card
                 Card(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF121212) else Color.White),
-                    shape = RoundedCornerShape(24.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(
+                            elevation = PlanningCardStyle.cardElevation(isDarkMode),
+                            shape = PlanningCardStyle.cardShape
+                        ),
+                    colors = CardDefaults.cardColors(containerColor = PlanningCardStyle.cardBackground(isDarkMode)),
+                    shape = PlanningCardStyle.cardShape,
+                    border = BorderStroke(PlanningCardStyle.cardBorderWidth, PlanningCardStyle.cardBorderColor(isDarkMode))
                 ) {
                     Column(modifier = Modifier.padding(24.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
-                                Text("They Owe You", color = Color.Gray, style = MaterialTheme.typography.labelMedium)
+                                Text("They Owe You", color = PlanningCardStyle.cardSubtitleColor(isDarkMode), style = MaterialTheme.typography.labelMedium)
                                 Text(formatCurrency(totalLent, currencySymbol), color = accentColor, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                             }
                             Column(horizontalAlignment = Alignment.End) {
-                                Text("You Owe Them", color = Color.Gray, style = MaterialTheme.typography.labelMedium)
+                                Text("You Owe Them", color = PlanningCardStyle.cardSubtitleColor(isDarkMode), style = MaterialTheme.typography.labelMedium)
                                 Text(formatCurrency(totalBorrowed, currencySymbol), color = Color.Red, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                             }
                         }
@@ -131,21 +159,23 @@ fun DebtScreen(
                         
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column {
-                                Text("Net Balance", color = if (isDarkMode) Color.White else Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text("Net Balance", color = PlanningCardStyle.cardTitleColor(isDarkMode), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 Text(
                                     when {
                                         netAmount > 0 -> "You are in the green"
                                         netAmount < 0 -> "You owe more than you are owed"
                                         else -> "Everything is balanced"
                                     },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.Gray
+                                    fontSize = 11.sp,
+                                    color = PlanningCardStyle.cardSubtitleColor(isDarkMode)
                                 )
                             }
                             Text(formatCurrency(netAmount, currencySymbol), color = if (netAmount >= 0) accentColor else Color.Red, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // Tabs
                 TabRow(
@@ -174,8 +204,8 @@ fun DebtScreen(
                 }
 
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 80.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     items(if (selectedTab == 0) lentDebts else borrowedDebts) { debt ->
@@ -230,82 +260,84 @@ fun DebtCard(
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth().clickable { onNavigateToDetail() },
-        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF121212) else Color.White),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = PlanningCardStyle.cardElevation(isDarkMode),
+                shape = PlanningCardStyle.cardShape
+            )
+            .clickable { onNavigateToDetail() },
+        colors = CardDefaults.cardColors(containerColor = PlanningCardStyle.cardBackground(isDarkMode)),
+        shape = PlanningCardStyle.cardShape,
+        border = BorderStroke(PlanningCardStyle.cardBorderWidth, PlanningCardStyle.cardBorderColor(isDarkMode))
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            // Body Tappable Area
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier.size(48.dp).clip(CircleShape).background(accentColor.copy(alpha = 0.1f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (debt.isBank) Icons.Default.AccountBalance else Icons.Default.Person,
-                            contentDescription = null,
-                            tint = accentColor,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.padding(PlanningCardStyle.cardPadding)) {
+            // Body Area
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(PlanningCardStyle.iconCircleSize)
+                        .clip(CircleShape)
+                        .background(accentColor.copy(alpha = 0.1f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (debt.isBank) Icons.Default.AccountBalance else Icons.Default.Person,
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(PlanningCardStyle.cardInternalSpacing))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         debt.personName,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        color = if (isDarkMode) Color.White else Color.Black,
-                        modifier = Modifier.weight(1f)
+                        fontSize = PlanningCardStyle.cardTitleSize,
+                        fontWeight = PlanningCardStyle.cardTitleWeight,
+                        color = PlanningCardStyle.cardTitleColor(isDarkMode)
                     )
-                    
-                    DaysBadge(debt.dueDate, isDarkMode)
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column {
-                        Text("Paid", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                        Text(formatCurrency(debt.paidAmount, currencySymbol), fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("Total", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                        Text(formatCurrency(currentTotal, currencySymbol), fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(8.dp)
-                            .clip(CircleShape),
-                        color = progressBarColor,
-                        trackColor = if (isDarkMode) Color.DarkGray else Color(0xFFEEEEEE),
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        "${(progress * 100).roundToInt()}%",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = progressBarColor
+                        text = if (debt.dueDate.isNotEmpty()) "Due: ${formatDate(debt.dueDate)}" else "No due date",
+                        fontSize = PlanningCardStyle.cardSubtitleSize,
+                        color = PlanningCardStyle.cardSubtitleColor(isDarkMode)
                     )
                 }
+                
+                DaysBadge(debt.dueDate, isDarkMode)
+            }
 
-                Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (debt.dueDate.isNotEmpty()) {
-                        Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color.Gray)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Due: ${formatDate(debt.dueDate)}", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
-                        Spacer(modifier = Modifier.width(16.dp))
-                    }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text("Paid", fontSize = 11.sp, color = PlanningCardStyle.cardSubtitleColor(isDarkMode))
+                    Text(formatCurrency(debt.paidAmount, currencySymbol), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PlanningCardStyle.cardTitleColor(isDarkMode))
                 }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("Total", fontSize = 11.sp, color = PlanningCardStyle.cardSubtitleColor(isDarkMode))
+                    Text(formatCurrency(currentTotal, currencySymbol), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PlanningCardStyle.cardTitleColor(isDarkMode))
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(PlanningCardStyle.progressBarHeight)
+                        .clip(PlanningCardStyle.progressBarRadius),
+                    color = progressBarColor,
+                    trackColor = PlanningCardStyle.progressBarTrack(isDarkMode),
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    "${(progress * 100).roundToInt()}%",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = progressBarColor
+                )
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -325,26 +357,22 @@ fun DebtCard(
                                 showWhatsAppReminder = true 
                             }
                         },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = if (debt.phoneNumber.isNotEmpty()) {
-                            ButtonDefaults.buttonColors(containerColor = accentColor.copy(alpha = 0.1f), contentColor = accentColor)
-                        } else {
-                            ButtonDefaults.buttonColors(containerColor = if(isDarkMode) Color.DarkGray else Color(0xFFEEEEEE), contentColor = if(isDarkMode) Color.White else Color.Black)
-                        },
+                        modifier = Modifier.weight(1f).height(PlanningCardStyle.secondaryButtonHeight),
+                        shape = PlanningCardStyle.secondaryButtonShape,
+                        colors = PlanningCardStyle.secondaryButtonColors(isDarkMode),
                         contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
                         Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Remind", fontSize = 12.sp, fontWeight = if (debt.phoneNumber.isNotEmpty()) FontWeight.Bold else FontWeight.Normal)
+                        Text("Remind", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
                 Button(
                     onClick = { showSettleDialog = true },
-                    modifier = Modifier.fillMaxWidth().weight(if (debt.type == "lent") 1f else 2f),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White),
+                    modifier = Modifier.fillMaxWidth().weight(if (debt.type == "lent") 1f else 2f).height(PlanningCardStyle.primaryButtonHeight),
+                    shape = PlanningCardStyle.primaryButtonShape,
+                    colors = PlanningCardStyle.primaryButtonColors(accentColor),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
                     Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -359,10 +387,10 @@ fun DebtCard(
         var selectedAccId by remember { mutableStateOf(accounts.firstOrNull()?.id ?: "") }
         AlertDialog(
             onDismissRequest = { showSettleDialog = false },
-            title = { Text("Settle Debt") },
+            title = { Text("Settle Debt", color = PlanningCardStyle.cardTitleColor(isDarkMode)) },
             text = {
                 Column {
-                    Text("Select account to ${if(debt.type == "lent") "receive" else "pay"} funds:")
+                    Text("Select account to ${if(debt.type == "lent") "receive" else "pay"} funds:", color = PlanningCardStyle.cardTitleColor(isDarkMode))
                     Spacer(modifier = Modifier.height(16.dp))
                     
                     AccountPicker(
@@ -386,7 +414,7 @@ fun DebtCard(
                             Text(
                                 "A transaction will be added to your account history.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (isDarkMode) Color.White.copy(alpha = 0.7f) else Color.Black.copy(alpha = 0.7f)
+                                color = PlanningCardStyle.cardTitleColor(isDarkMode).copy(alpha = 0.7f)
                             )
                         }
                     }
@@ -399,9 +427,9 @@ fun DebtCard(
                 }) { Text("CONFIRM", color = accentColor, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showSettleDialog = false }) { Text("CANCEL") }
+                TextButton(onClick = { showSettleDialog = false }) { Text("CANCEL", color = PlanningCardStyle.cardTitleColor(isDarkMode)) }
             },
-            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+            containerColor = PlanningCardStyle.cardBackground(isDarkMode)
         )
     }
 
@@ -434,12 +462,12 @@ fun DaysBadge(dueDateStr: String, isDarkMode: Boolean) {
 
     Surface(
         color = color.copy(alpha = 0.15f),
-        shape = RoundedCornerShape(8.dp),
+        shape = PlanningCardStyle.badgeShape,
         border = BorderStroke(1.dp, color.copy(alpha = 0.5f))
     ) {
         Text(
             text, 
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = PlanningCardStyle.badgePaddingH, vertical = PlanningCardStyle.badgePaddingV),
             style = MaterialTheme.typography.labelSmall,
             color = color,
             fontWeight = FontWeight.Bold

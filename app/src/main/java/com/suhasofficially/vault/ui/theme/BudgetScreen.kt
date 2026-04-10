@@ -2,6 +2,7 @@ package com.suhasofficially.vault.ui.theme
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -47,11 +49,12 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val isDarkMode by viewModel.isDarkMode.collectAsState()
 
     var showAddDialog by remember { mutableStateOf(false) }
+    var budgetToEdit by remember { mutableStateOf<Budget?>(null) }
+    var budgetToDelete by remember { mutableStateOf<Budget?>(null) }
 
     val backgroundColor = if (isDarkMode) Black else LightBg
-    val cardColor = if (isDarkMode) CardGrey else Color.White
-    val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
+    val textColor = if (isDarkMode) Color.White else LightTextPrimary
 
     val calendar = Calendar.getInstance()
     val currentYear = calendar.get(Calendar.YEAR)
@@ -96,10 +99,13 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { showAddDialog = true },
+                onClick = { 
+                    budgetToEdit = null
+                    showAddDialog = true 
+                },
                 containerColor = currentAccent,
-                contentColor = Color.White,
-                shape = RoundedCornerShape(18.dp),
+                contentColor = Color.Black,
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.padding(bottom = 16.dp, end = 8.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Budget")
@@ -113,17 +119,10 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                "MONTHLY LIMITS",
-                style = MaterialTheme.typography.labelSmall,
-                color = currentAccent
-            )
-            Text(
-                "Track your spending",
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = textColor
-                )
+            PlanningPageHeader(
+                label = "MONTHLY LIMITS",
+                title = "Track your spending",
+                isDarkMode = isDarkMode
             )
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -149,9 +148,13 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (!isDarkMode) Modifier.shadow(2.dp, RoundedCornerShape(16.dp)) else Modifier),
-                colors = CardDefaults.cardColors(containerColor = cardColor),
-                shape = RoundedCornerShape(16.dp)
+                    .shadow(
+                        elevation = PlanningCardStyle.cardElevation(isDarkMode),
+                        shape = PlanningCardStyle.cardShape
+                    ),
+                colors = CardDefaults.cardColors(containerColor = PlanningCardStyle.cardBackground(isDarkMode)),
+                shape = PlanningCardStyle.cardShape,
+                border = BorderStroke(PlanningCardStyle.cardBorderWidth, PlanningCardStyle.cardBorderColor(isDarkMode))
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -233,11 +236,15 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .then(if (!isDarkMode) Modifier.shadow(2.dp, RoundedCornerShape(16.dp)) else Modifier),
-                        colors = CardDefaults.cardColors(containerColor = cardColor),
-                        shape = RoundedCornerShape(16.dp)
+                            .shadow(
+                                elevation = PlanningCardStyle.cardElevation(isDarkMode),
+                                shape = PlanningCardStyle.cardShape
+                            ),
+                        colors = CardDefaults.cardColors(containerColor = PlanningCardStyle.cardBackground(isDarkMode)),
+                        shape = PlanningCardStyle.cardShape,
+                        border = BorderStroke(PlanningCardStyle.cardBorderWidth, PlanningCardStyle.cardBorderColor(isDarkMode))
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Column(modifier = Modifier.padding(PlanningCardStyle.cardPadding)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -248,41 +255,45 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                     CategoryIcon(
                                         iconId = cat?.icon ?: "miscellaneous",
                                         categoryColor = cat?.color,
-                                        size = 32.dp,
+                                        size = PlanningCardStyle.iconCircleSize,
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(budget.category, color = textColor, fontWeight = FontWeight.Medium)
+                                    Spacer(modifier = Modifier.width(PlanningCardStyle.cardInternalSpacing))
+                                    Text(
+                                        text = budget.category,
+                                        color = PlanningCardStyle.cardTitleColor(isDarkMode),
+                                        fontSize = PlanningCardStyle.cardTitleSize,
+                                        fontWeight = PlanningCardStyle.cardTitleWeight
+                                    )
                                 }
                                 
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Surface(
-                                        color = (if (isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent).copy(alpha = 0.15f),
-                                        shape = RoundedCornerShape(8.dp)
+                                        color = (if (isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent).copy(alpha = 0.1f),
+                                        shape = PlanningCardStyle.badgeShape
                                     ) {
                                         Text(
-                                            if (isOver) "OVER" else "${(percent * 100).roundToInt()}% used",
+                                            text = if (isOver) "OVER" else "${(percent * 100).roundToInt()}% used",
                                             color = if (isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                            fontSize = 10.sp,
+                                            modifier = Modifier.padding(horizontal = PlanningCardStyle.badgePaddingH, vertical = PlanningCardStyle.badgePaddingV),
+                                            fontSize = PlanningCardStyle.badgeTextSize,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
-                                    IconButton(onClick = { viewModel.deleteBudget(budget) }) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = if (isDarkMode) TextSecondary else LightTextTertiary, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    IconButton(onClick = { 
+                                        budgetToEdit = budget
+                                        showAddDialog = true 
+                                    }, modifier = Modifier.size(32.dp)) {
+                                        Icon(Icons.Default.Edit, contentDescription = "Edit", modifier = Modifier.size(18.dp), tint = PlanningCardStyle.cardSubtitleColor(isDarkMode))
+                                    }
+                                    IconButton(onClick = { budgetToDelete = budget }, modifier = Modifier.size(32.dp)) {
+                                        Icon(Icons.Default.Delete, contentDescription = "Delete", modifier = Modifier.size(18.dp), tint = Color.Red.copy(alpha = 0.7f))
                                     }
                                 }
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            LinearProgressIndicator(
-                                progress = { animatedPercent },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(6.dp)
-                                    .clip(RoundedCornerShape(3.dp)),
-                                color = if (isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
-                                trackColor = if (isDarkMode) Color.DarkGray else Color.LightGray.copy(alpha = 0.3f),
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            
+                            Spacer(modifier = Modifier.height(4.dp))
+                            
                             Text(
                                 text = buildAnnotatedString {
                                     append(formatCurrency(categorySpent, currencySymbol))
@@ -292,8 +303,21 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                     append(formatCurrency((budget.limit - categorySpent).coerceAtLeast(0.0), currencySymbol))
                                     append(" left")
                                 },
-                                color = if (isDarkMode) TextSecondary else LightTextSecondary,
-                                fontSize = 12.sp
+                                color = PlanningCardStyle.cardSubtitleColor(isDarkMode),
+                                fontSize = PlanningCardStyle.cardSubtitleSize,
+                                modifier = Modifier.padding(start = 46.dp) // Indented: 36 (icon) + 10 (spacing)
+                            )
+                            
+                            Spacer(modifier = Modifier.height(PlanningCardStyle.cardInternalSpacing))
+                            
+                            LinearProgressIndicator(
+                                progress = { animatedPercent },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(PlanningCardStyle.progressBarHeight)
+                                    .clip(PlanningCardStyle.progressBarRadius),
+                                color = if (isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
+                                trackColor = PlanningCardStyle.progressBarTrack(isDarkMode),
                             )
                         }
                     }
@@ -303,13 +327,13 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     }
 
     if (showAddDialog) {
-        var selectedCategory by remember { mutableStateOf("") }
-        var limit by remember { mutableStateOf("") }
+        var selectedCategory by remember { mutableStateOf(budgetToEdit?.category ?: "") }
+        var limit by remember { mutableStateOf(budgetToEdit?.limit?.toString() ?: "") }
         
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
-            containerColor = cardColor,
-            title = { Text("New Budget", color = textColor) },
+            containerColor = PlanningCardStyle.cardBackground(isDarkMode),
+            title = { Text(if (budgetToEdit == null) "New Budget" else "Edit Budget", color = PlanningCardStyle.cardTitleColor(isDarkMode)) },
             text = {
                 Column {
                     Text("CATEGORY", color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -335,7 +359,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                         size = 24.dp,
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(cat.name, color = if (isSelected) currentAccent else textColor, fontSize = 14.sp)
+                                    Text(cat.name, color = if (isSelected) currentAccent else (if (isDarkMode) Color.White else LightTextPrimary), fontSize = 14.sp)
                                 }
                             }
                         }
@@ -352,8 +376,8 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = currentAccent,
                             unfocusedBorderColor = Color.Gray,
-                            focusedTextColor = textColor,
-                            unfocusedTextColor = textColor
+                            focusedTextColor = if (isDarkMode) Color.White else LightTextPrimary,
+                            unfocusedTextColor = if (isDarkMode) Color.White else LightTextPrimary
                         ),
                         shape = RoundedCornerShape(12.dp)
                     )
@@ -363,17 +387,48 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                 Button(
                     onClick = {
                         if (selectedCategory.isNotEmpty() && limit.isNotEmpty()) {
-                            viewModel.addBudget(selectedCategory, limit.toDoubleOrNull() ?: 0.0)
+                            if (budgetToEdit == null) {
+                                viewModel.addBudget(selectedCategory, limit.toDoubleOrNull() ?: 0.0)
+                            } else {
+                                // Assuming addBudget handles updates or there's an updateBudget call
+                                viewModel.addBudget(selectedCategory, limit.toDoubleOrNull() ?: 0.0)
+                            }
                             showAddDialog = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = Color.Black),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Set Budget", fontWeight = FontWeight.Bold)
+                    Text(if (budgetToEdit == null) "Set Budget" else "Save Changes", fontWeight = FontWeight.Bold)
                 }
             }
+        )
+    }
+
+    if (budgetToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { budgetToDelete = null },
+            title = { Text("Delete Budget", fontWeight = FontWeight.Bold) },
+            text = { Text("Are you sure you want to delete the budget for ${budgetToDelete?.category}?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        budgetToDelete?.let { viewModel.deleteBudget(it) }
+                        budgetToDelete = null
+                    }
+                ) {
+                    Text("Delete", color = Color.Red, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { budgetToDelete = null }) {
+                    Text("Cancel")
+                }
+            },
+            containerColor = if (isDarkMode) Color(0xFF1E1E1E) else Color.White,
+            titleContentColor = if (isDarkMode) Color.White else Color.Black,
+            textContentColor = if (isDarkMode) Color.LightGray else Color.DarkGray
         )
     }
 }

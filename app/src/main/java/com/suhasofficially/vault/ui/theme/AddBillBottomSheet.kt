@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Save
@@ -51,6 +52,7 @@ fun AddBillBottomSheet(
     var isActive by remember { mutableStateOf(bill?.isActive ?: true) }
     var reminderDaysBefore by remember { mutableIntStateOf(bill?.reminderDaysBefore ?: 0) }
     var showCustomReminderDialog by remember { mutableStateOf(false) }
+    var showDeleteWarning by remember { mutableStateOf(false) }
 
     val backgroundColor = if (isDarkMode) Color.Black else Color.White
     val textColor = if (isDarkMode) Color.White else Color.Black
@@ -236,6 +238,18 @@ fun AddBillBottomSheet(
                             .padding(bottom = 32.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        if (bill != null) {
+                            IconButton(
+                                onClick = { showDeleteWarning = true },
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(Color.Red.copy(alpha = 0.1f))
+                            ) {
+                                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
+                            }
+                        }
+
                         Button(
                             onClick = {
                                 if (name.isNotEmpty() && amount.isNotEmpty()) {
@@ -281,6 +295,33 @@ fun AddBillBottomSheet(
                 }
             }
         }
+    }
+
+    if (showDeleteWarning) {
+        AlertDialog(
+            onDismissRequest = { showDeleteWarning = false },
+            title = { Text("Delete Reminder", fontWeight = FontWeight.Bold) },
+            text = { Text("Are you sure you want to delete this bill reminder?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        bill?.let { viewModel.deleteBill(it) }
+                        showDeleteWarning = false
+                        onDismiss()
+                    }
+                ) {
+                    Text("Delete", color = Color.Red, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteWarning = false }) {
+                    Text("Cancel")
+                }
+            },
+            containerColor = if (isDarkMode) Color(0xFF1E1E1E) else Color.White,
+            titleContentColor = if (isDarkMode) Color.White else Color.Black,
+            textContentColor = if (isDarkMode) Color.LightGray else Color.DarkGray
+        )
     }
 
     if (showCustomReminderDialog) {

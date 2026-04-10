@@ -46,16 +46,16 @@ fun LoanDetailScreen(
     val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColor by viewModel.accentColor.collectAsState()
+    val accentColorState by viewModel.accentColor.collectAsState()
+    
+    val accentColor = if (accentColorState == LimeGreen) DarkLimeGreen else accentColorState
 
     var showEditSheet by remember { mutableStateOf(false) }
+    var showDeleteWarning by remember { mutableStateOf(false) }
 
     val loanTransactions = transactions.filter { it.loanId == loan.id }.sortedByDescending { it.date.toLongOrNull() ?: 0L }
     val totalPaid = loanTransactions.sumOf { it.amount }
     
-    // Improved progress calculation: use remainingAmount from the loan object 
-    // but ensure it's not showing 100% incorrectly.
-    // Progress = (Total - Remaining) / Total
     val targetProgress = if (loan.totalAmount > 0) {
         ((loan.totalAmount - loan.remainingAmount) / loan.totalAmount).toFloat().coerceIn(0f, 1f)
     } else 0f
@@ -84,10 +84,7 @@ fun LoanDetailScreen(
                         IconButton(onClick = { showEditSheet = true }) {
                             Icon(Icons.Default.Edit, contentDescription = "Edit", tint = if (isDarkMode) Color.White else Color.Black)
                         }
-                        IconButton(onClick = { 
-                            viewModel.deleteLoan(loan)
-                            onDismiss()
-                        }) {
+                        IconButton(onClick = { showDeleteWarning = true }) {
                             Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
                         }
                     },
@@ -196,6 +193,33 @@ fun LoanDetailScreen(
                 }
             }
         }
+    }
+
+    if (showDeleteWarning) {
+        AlertDialog(
+            onDismissRequest = { showDeleteWarning = false },
+            title = { Text("Delete Loan", fontWeight = FontWeight.Bold) },
+            text = { Text("Are you sure you want to delete this loan? All recorded payment history for this loan will also be affected.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteLoan(loan)
+                        showDeleteWarning = false
+                        onDismiss()
+                    }
+                ) {
+                    Text("Delete", color = Color.Red, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteWarning = false }) {
+                    Text("Cancel")
+                }
+            },
+            containerColor = if (isDarkMode) Color(0xFF1E1E1E) else Color.White,
+            titleContentColor = if (isDarkMode) Color.White else Color.Black,
+            textContentColor = if (isDarkMode) Color.LightGray else Color.DarkGray
+        )
     }
 
     if (showEditSheet) {

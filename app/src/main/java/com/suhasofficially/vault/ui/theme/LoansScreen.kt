@@ -53,6 +53,9 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val totalRemaining = activeLoans.sumOf { it.remainingAmount }
     val totalEMI = activeLoans.sumOf { it.emiAmount }
 
+    val backgroundColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5)
+    val textColor = if (isDarkMode) Color.White else Color.Black
+
     // Detect loan completion for confetti
     var lastActiveLoanIds by remember { mutableStateOf<Set<String>?>(null) }
     LaunchedEffect(loans) {
@@ -77,21 +80,30 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            containerColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5),
+            containerColor = backgroundColor,
             topBar = {
                 CenterAlignedTopAppBar(
                     title = {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("LOANS", style = MaterialTheme.typography.labelSmall, color = accentColor, fontWeight = FontWeight.Bold)
-                            Text("Manage Borrowings", style = MaterialTheme.typography.titleMedium, color = if (isDarkMode) Color.White else Color.Black, fontWeight = FontWeight.Bold)
-                        }
+                        Text(
+                            "LOANS",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accentColor,
+                            letterSpacing = 2.sp
+                        )
                     },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = textColor
+                            )
                         }
                     },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent)
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = backgroundColor
+                    ),
+                    windowInsets = WindowInsets(top = 0.dp)
                 )
             },
             floatingActionButton = {
@@ -105,10 +117,23 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 }
             }
         ) { padding ->
-            Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 16.dp)
+            ) {
+                Spacer(modifier = Modifier.height(8.dp))
+                PlanningPageHeader(
+                    label = "LOANS",
+                    title = "Manage Borrowings",
+                    isDarkMode = isDarkMode
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
                 // Header Summary
                 Card(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
                     shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f))
@@ -125,8 +150,8 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 }
 
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 80.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(loans) { loan ->

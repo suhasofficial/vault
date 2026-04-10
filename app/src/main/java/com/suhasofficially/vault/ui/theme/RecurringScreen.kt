@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,23 +51,33 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     var showAddBottomSheet by remember { mutableStateOf(false) }
     var selectedRt by remember { mutableStateOf<RecurringTransaction?>(null) }
 
-    val backgroundColor = if (isDarkMode) Color.Black else Color.White
-    val textColor = if (isDarkMode) Color.White else Color.Black
+    val backgroundColor = if (isDarkMode) Black else LightBg
+    val textColor = if (isDarkMode) Color.White else LightTextPrimary
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Recurring Entries", fontWeight = FontWeight.Bold) },
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        "RECURRING",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = currentAccent,
+                        letterSpacing = 2.sp
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = textColor
+                        )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = backgroundColor,
-                    titleContentColor = textColor,
-                    navigationIconContentColor = textColor
-                )
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = backgroundColor
+                ),
+                windowInsets = WindowInsets(top = 0.dp)
             )
         },
         floatingActionButton = {
@@ -76,7 +87,7 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     showAddBottomSheet = true
                 },
                 containerColor = currentAccent,
-                contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
+                contentColor = Color.Black,
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Recurring")
@@ -84,50 +95,59 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         },
         containerColor = backgroundColor
     ) { padding ->
-        if (recurringTransactions.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        Icons.Default.Autorenew,
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        tint = if (isDarkMode) Color.DarkGray else Color.LightGray
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        "No recurring entries yet",
-                        color = if (isDarkMode) Color.Gray else Color.DarkGray,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp)
+        ) {
+            Spacer(modifier = Modifier.height(8.dp))
+            PlanningPageHeader(
+                label = "RECURRING TRANSACTIONS",
+                title = "Auto add repeating entries",
+                isDarkMode = isDarkMode
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+
+            if (recurringTransactions.isEmpty()) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            Icons.Default.Autorenew,
+                            contentDescription = null,
+                            modifier = Modifier.size(64.dp),
+                            tint = if (isDarkMode) Color.DarkGray else Color.LightGray
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            "No recurring entries yet",
+                            color = if (isDarkMode) Color.Gray else Color.DarkGray,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
                 }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 80.dp)
-            ) {
-                items(recurringTransactions) { rt ->
-                    RecurringItem(
-                        rt = rt,
-                        isDarkMode = isDarkMode,
-                        accentColor = currentAccent,
-                        onEdit = {
-                            selectedRt = rt
-                            showAddBottomSheet = true
-                        },
-                        onToggle = { viewModel.toggleRecurringTransaction(rt) },
-                        onDelete = { viewModel.deleteRecurringTransaction(rt) },
-                        onExecute = { viewModel.executeRecurringTransaction(rt) }
-                    )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp)
+                ) {
+                    items(recurringTransactions) { rt ->
+                        RecurringItem(
+                            rt = rt,
+                            isDarkMode = isDarkMode,
+                            accentColor = currentAccent,
+                            onEdit = {
+                                selectedRt = rt
+                                showAddBottomSheet = true
+                            },
+                            onToggle = { viewModel.toggleRecurringTransaction(rt) },
+                            onExecute = { viewModel.executeRecurringTransaction(rt) }
+                        )
+                    }
                 }
             }
         }
@@ -149,25 +169,24 @@ fun RecurringItem(
     accentColor: Color,
     onEdit: () -> Unit,
     onToggle: () -> Unit,
-    onDelete: () -> Unit,
     onExecute: () -> Unit
 ) {
     val context = LocalContext.current
-    var showDeleteConfirm by remember { mutableStateOf(false) }
     var showExecuteConfirm by remember { mutableStateOf(false) }
-
-    val cardColor = if (isDarkMode) Color(0xFF111111) else Color(0xFFF9FAFB)
-    val textColor = if (isDarkMode) Color.White else Color.Black
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .shadow(
+                elevation = PlanningCardStyle.cardElevation(isDarkMode),
+                shape = PlanningCardStyle.cardShape
+            )
             .clickable { onEdit() },
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = cardColor),
-        border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f))
+        shape = PlanningCardStyle.cardShape,
+        colors = CardDefaults.cardColors(containerColor = PlanningCardStyle.cardBackground(isDarkMode)),
+        border = BorderStroke(PlanningCardStyle.cardBorderWidth, PlanningCardStyle.cardBorderColor(isDarkMode))
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(PlanningCardStyle.cardPadding)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -176,7 +195,7 @@ fun RecurringItem(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(PlanningCardStyle.iconCircleSize)
                             .clip(CircleShape)
                             .background(accentColor.copy(alpha = 0.1f)),
                         contentAlignment = Alignment.Center
@@ -188,26 +207,26 @@ fun RecurringItem(
                             modifier = Modifier.size(20.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(PlanningCardStyle.cardInternalSpacing))
                     Column {
                         Text(
                             text = rt.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = textColor
+                            fontSize = PlanningCardStyle.cardTitleSize,
+                            fontWeight = PlanningCardStyle.cardTitleWeight,
+                            color = PlanningCardStyle.cardTitleColor(isDarkMode)
                         )
                         Text(
                             text = rt.category,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isDarkMode) Color.Gray else Color.DarkGray
+                            fontSize = PlanningCardStyle.cardSubtitleSize,
+                            color = PlanningCardStyle.cardSubtitleColor(isDarkMode)
                         )
                     }
                 }
-                Column(horizontalAlignment = Alignment.End) {
+                Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(end = 16.dp)) {
                     Text(
                         text = "${if (rt.type == "expense") "-" else "+"}${rt.amount}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = PlanningCardStyle.amountSize,
+                        fontWeight = PlanningCardStyle.amountWeight,
                         color = if (rt.type == "expense") Color(0xFFE57373) else Color(0xFF81C784)
                     )
                     Switch(
@@ -225,7 +244,7 @@ fun RecurringItem(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f))
+            HorizontalDivider(color = PlanningCardStyle.cardBorderColor(isDarkMode))
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(
@@ -235,21 +254,21 @@ fun RecurringItem(
             ) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Repeat, contentDescription = null, modifier = Modifier.size(14.dp), tint = if (isDarkMode) Color.Gray else Color.DarkGray)
+                        Icon(Icons.Default.Repeat, contentDescription = null, modifier = Modifier.size(14.dp), tint = PlanningCardStyle.cardSubtitleColor(isDarkMode))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "Every ${getFrequencyText(rt)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isDarkMode) Color.Gray else Color.DarkGray
+                            fontSize = PlanningCardStyle.cardSubtitleSize,
+                            color = PlanningCardStyle.cardSubtitleColor(isDarkMode)
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                        Icon(Icons.Default.Event, contentDescription = null, modifier = Modifier.size(14.dp), tint = if (isDarkMode) Color.Gray else Color.DarkGray)
+                        Icon(Icons.Default.Event, contentDescription = null, modifier = Modifier.size(14.dp), tint = PlanningCardStyle.cardSubtitleColor(isDarkMode))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "Next: ${getNextExecutionDate(rt)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (isDarkMode) Color.Gray else Color.DarkGray
+                            fontSize = PlanningCardStyle.cardSubtitleSize,
+                            color = PlanningCardStyle.cardSubtitleColor(isDarkMode)
                         )
                     }
                 }
@@ -258,36 +277,15 @@ fun RecurringItem(
                     IconButton(onClick = { showExecuteConfirm = true }) {
                         Icon(Icons.Default.PlayArrow, contentDescription = "Run Now", tint = accentColor, modifier = Modifier.size(20.dp))
                     }
-                    IconButton(onClick = { showDeleteConfirm = true }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color(0xFFE57373), modifier = Modifier.size(20.dp))
-                    }
                 }
             }
         }
     }
 
-    if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Entry?") },
-            text = { Text("Are you sure you want to delete this recurring entry?") },
-            confirmButton = {
-                TextButton(onClick = {
-                    onDelete()
-                    showDeleteConfirm = false
-                }) { Text("Delete", color = Color(0xFFE57373), fontWeight = FontWeight.Bold) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel", color = if (isDarkMode) Color.White else Color.Black) }
-            },
-            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
-        )
-    }
-
     if (showExecuteConfirm) {
         AlertDialog(
             onDismissRequest = { showExecuteConfirm = false },
-            title = { Text("Run Entry Now?") },
+            title = { Text("Run Entry Now?", color = PlanningCardStyle.cardTitleColor(isDarkMode)) },
             text = { Text("This will manually record this transaction for today.") },
             confirmButton = {
                 TextButton(onClick = {
@@ -297,9 +295,9 @@ fun RecurringItem(
                 }) { Text("Run", color = accentColor, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showExecuteConfirm = false }) { Text("Cancel", color = if (isDarkMode) Color.White else Color.Black) }
+                TextButton(onClick = { showExecuteConfirm = false }) { Text("Cancel", color = PlanningCardStyle.cardTitleColor(isDarkMode)) }
             },
-            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+            containerColor = PlanningCardStyle.cardBackground(isDarkMode)
         )
     }
 }
