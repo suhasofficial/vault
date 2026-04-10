@@ -65,7 +65,11 @@ fun AddAccountScreen(
     val hasChanges = name.isNotEmpty() || balance.isNotEmpty() || accountNumber.isNotEmpty()
 
     val categories = listOf("Debit Card", "Credit Card", "Savings", "Current", "Wallet", "Cash", "Bank Account")
-    val quickIcons = listOf("bank", "creditcard", "basket", "money", "coins", "chart", "trending_down", "home", "car", "salary")
+    val quickIcons = listOf(
+        "bank", "creditcard", "wallet", "money", "coins", "savings", "piggybank", 
+        "investment", "stocks", "crypto", "account_balance", "account_balance_wallet",
+        "card_membership", "payments", "receipt_long", "trending_up"
+    )
     
     val accentHex = String.format(Locale.US, "#%06X", (0xFFFFFF and accentColor.toArgb()))
     val baseColors = listOf("#6B7335", "#E91E63", "#9C27B0", "#673AB7", "#3F51B5", "#2196F3", "#00BCD4", "#009688", "#4CAF50", "#FFC107", "#FF9800", "#FF5722")

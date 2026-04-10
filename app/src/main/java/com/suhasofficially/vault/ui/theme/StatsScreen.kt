@@ -34,6 +34,7 @@ import com.github.mikephil.charting.charts.PieChart
 import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.data.*
 import com.github.mikephil.charting.formatter.ValueFormatter
+import com.github.mikephil.charting.formatter.PercentFormatter
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.VaultDateUtils
@@ -377,12 +378,12 @@ fun CategoryDistributionCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         shape = RoundedCornerShape(24.dp)
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
-            Text("Category Distribution", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor)
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 24.dp)) {
+            Text("Category Distribution", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = textColor, modifier = Modifier.padding(horizontal = 12.dp))
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Pie Chart
-            Box(modifier = Modifier.fillMaxWidth().height(300.dp)) {
+            // Pie Chart - Increased height to 450.dp for a bigger chart
+            Box(modifier = Modifier.fillMaxWidth().height(450.dp)) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
@@ -396,13 +397,15 @@ fun CategoryDistributionCard(
                             setHoleColor(android.graphics.Color.TRANSPARENT)
                             setTransparentCircleColor(android.graphics.Color.TRANSPARENT)
                             setTransparentCircleAlpha(0)
-                            holeRadius = 60f
+                            holeRadius = 75f // Keeps the ring thin as requested before
                             legend.isEnabled = false
+                            setUsePercentValues(true)
+                            // Reduced horizontal offsets slightly to let the chart grow bigger
+                            setExtraOffsets(50f, 20f, 50f, 20f)
                             animateY(1000, Easing.EaseInOutQuad)
                         }
                     },
                     update = { pieChart ->
-                        val total = categoryTotals.sumOf { it.second }.toFloat()
                         val entries = categoryTotals.map { PieEntry(it.second.toFloat(), it.first) }
                         val dataSet = PieDataSet(entries, "").apply {
                             val colors = categoryTotals.mapIndexed { index, (catName, _) ->
@@ -429,26 +432,22 @@ fun CategoryDistributionCard(
                             xValuePosition = PieDataSet.ValuePosition.OUTSIDE_SLICE
                             yValuePosition = PieDataSet.ValuePosition.OUTSIDE_SLICE
                             valueLinePart1OffsetPercentage = 80f
-                            valueLinePart1Length = 0.3f
-                            valueLinePart2Length = 0.4f
-                            valueLineColor = if (isDarkMode) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+                            valueLinePart1Length = 0.4f
+                            valueLinePart2Length = 0.5f
+                            valueLineColor = if (isDarkMode) android.graphics.Color.GRAY else android.graphics.Color.LTGRAY
                             
                             valueTextSize = 10f
                             valueTextColor = if (isDarkMode) android.graphics.Color.WHITE else android.graphics.Color.BLACK
                             
                             setDrawValues(true)
-                            valueFormatter = object : ValueFormatter() {
-                                override fun getFormattedValue(value: Float): String {
-                                    return String.format("%.1f%%", if (total > 0) (value / total * 100) else 0f)
-                                }
-                            }
                         }
                         
                         pieChart.setEntryLabelColor(if (isDarkMode) android.graphics.Color.WHITE else android.graphics.Color.BLACK)
                         pieChart.setEntryLabelTextSize(10f)
-                        pieChart.setExtraOffsets(30f, 10f, 30f, 10f)
-
-                        pieChart.data = PieData(dataSet)
+                        
+                        val pieData = PieData(dataSet)
+                        pieData.setValueFormatter(PercentFormatter(pieChart))
+                        pieChart.data = pieData
                         pieChart.invalidate()
                     }
                 )
@@ -457,7 +456,7 @@ fun CategoryDistributionCard(
             Spacer(modifier = Modifier.height(24.dp))
             
             // Legend
-            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 categoryTotals.forEachIndexed { index, (catName, amount) ->
                     val cat = categories.find { it.name == catName }
                     val colorHex = when {
@@ -671,7 +670,7 @@ fun getEndOfPeriod(cal: Calendar, period: String): Long {
             temp.set(Calendar.SECOND, 59)
         }
         "Year" -> {
-            temp.set(Calendar.DAY_OF_YEAR, temp.getActualMaximum(Calendar.DAY_OF_YEAR))
+            temp.set(Calendar.DAY_OF_YEAR, temp.getActualMaximum(Calendar.YEAR))
             temp.set(Calendar.HOUR_OF_DAY, 23)
             temp.set(Calendar.MINUTE, 59)
             temp.set(Calendar.SECOND, 59)

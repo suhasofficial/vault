@@ -195,7 +195,8 @@ fun AddCategoryDialog(
         IconPickerBottomSheet(
             currentIconId = selectedIcon,
             onIconSelected = { selectedIcon = it },
-            onDismiss = { showIconPicker = false }
+            onDismiss = { showIconPicker = false },
+            accentColor = currentAccent
         )
     }
 }

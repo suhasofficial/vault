@@ -20,10 +20,15 @@ object IconMapper {
         IconOption("appletv", Icons.Default.Subscriptions, "Apple TV", "Subscriptions & Streaming"),
         IconOption("playstore", Icons.Default.Cast, "Play Store", "Subscriptions & Streaming"),
         IconOption("twitch", Icons.Default.Radio, "Twitch", "Subscriptions & Streaming"),
-        IconOption("patreon", Icons.Default.Cast, "Patreon", "Subscriptions & Streaming"),
-        IconOption("vimeo", Icons.Default.OndemandVideo, "Vimeo", "Subscriptions & Streaming"),
-        IconOption("soundcloud", Icons.Default.MusicNote, "SoundCloud", "Subscriptions & Streaming"),
-        IconOption("plex", Icons.Default.Cast, "Plex", "Subscriptions & Streaming"),
+        IconOption("patreon", Icons.Default.Favorite, "Patreon", "Subscriptions & Streaming"),
+        IconOption("vimeo", Icons.Default.VideoLibrary, "Vimeo", "Subscriptions & Streaming"),
+        IconOption("soundcloud", Icons.Default.AudioFile, "SoundCloud", "Subscriptions & Streaming"),
+        IconOption("plex", Icons.Default.Dvr, "Plex", "Subscriptions & Streaming"),
+        IconOption("hulu", Icons.Default.Tv, "Hulu", "Subscriptions & Streaming"),
+        IconOption("disney", Icons.Default.MovieFilter, "Disney+", "Subscriptions & Streaming"),
+        IconOption("amazon", Icons.Default.ShoppingBag, "Amazon Prime", "Subscriptions & Streaming"),
+        IconOption("news", Icons.Default.Newspaper, "News", "Subscriptions & Streaming"),
+        IconOption("gaming_sub", Icons.Default.Gamepad, "Gaming", "Subscriptions & Streaming"),
 
         // GROUP 2 — Bills & Utilities
         IconOption("water", Icons.Default.WaterDrop, "Water", "Bills & Utilities"),
@@ -35,6 +40,12 @@ object IconMapper {
         IconOption("creditcard", Icons.Default.CreditCard, "Credit Card", "Bills & Utilities"),
         IconOption("camera", Icons.Default.CameraAlt, "Camera", "Bills & Utilities"),
         IconOption("home", Icons.Default.Home, "Home", "Bills & Utilities"),
+        IconOption("internet", Icons.Default.Router, "Internet", "Bills & Utilities"),
+        IconOption("trash", Icons.Default.Delete, "Trash", "Bills & Utilities"),
+        IconOption("rent", Icons.Default.Key, "Rent", "Bills & Utilities"),
+        IconOption("maintenance", Icons.Default.Handyman, "Maintenance", "Bills & Utilities"),
+        IconOption("cleaning", Icons.Default.CleaningServices, "Cleaning", "Bills & Utilities"),
+        IconOption("security", Icons.Default.Security, "Security", "Bills & Utilities"),
 
         // GROUP 3 — Groceries & Food
         IconOption("apple", Icons.Default.LocalDining, "Groceries", "Groceries & Food"),
@@ -47,6 +58,12 @@ object IconMapper {
         IconOption("restaurant", Icons.Default.Restaurant, "Restaurant", "Groceries & Food"),
         IconOption("dining", Icons.Default.DinnerDining, "Dining", "Groceries & Food"),
         IconOption("pizza", Icons.Default.LocalPizza, "Pizza", "Groceries & Food"),
+        IconOption("bakery", Icons.Default.BakeryDining, "Bakery", "Groceries & Food"),
+        IconOption("egg", Icons.Default.Egg, "Eggs", "Groceries & Food"),
+        IconOption("icecream", Icons.Default.Icecream, "Ice Cream", "Groceries & Food"),
+        IconOption("liquor", Icons.Default.Liquor, "Liquor", "Groceries & Food"),
+        IconOption("takeout", Icons.Default.TakeoutDining, "Takeout", "Groceries & Food"),
+        IconOption("cake", Icons.Default.Cake, "Cake", "Groceries & Food"),
 
         // GROUP 4 — Shopping & Fashion
         IconOption("bag", Icons.Default.ShoppingBag, "Shopping Bag", "Shopping & Fashion"),
@@ -59,6 +76,10 @@ object IconMapper {
         IconOption("giftbag", Icons.Default.CardGiftcard, "Gift Bag", "Shopping & Fashion"),
         IconOption("gift", Icons.Default.Redeem, "Gift", "Shopping & Fashion"),
         IconOption("furniture", Icons.Default.Chair, "Furniture", "Shopping & Fashion"),
+        IconOption("electronics", Icons.Default.Devices, "Electronics", "Shopping & Fashion"),
+        IconOption("beauty", Icons.Default.Brush, "Beauty", "Shopping & Fashion"),
+        IconOption("jewelry", Icons.Default.Diamond, "Jewelry", "Shopping & Fashion"),
+        IconOption("toys", Icons.Default.Toys, "Toys", "Shopping & Fashion"),
 
         // GROUP 5 — Transport & Travel
         IconOption("car", Icons.Default.DirectionsCar, "Car", "Transport & Travel"),
@@ -73,6 +94,11 @@ object IconMapper {
         IconOption("compass", Icons.Default.Explore, "Compass", "Transport & Travel"),
         IconOption("beach", Icons.Default.BeachAccess, "Beach", "Transport & Travel"),
         IconOption("umbrella", Icons.Default.Umbrella, "Umbrella", "Transport & Travel"),
+        IconOption("gas_station", Icons.Default.LocalGasStation, "Gas", "Transport & Travel"),
+        IconOption("parking", Icons.Default.LocalParking, "Parking", "Transport & Travel"),
+        IconOption("toll", Icons.Default.Toll, "Toll", "Transport & Travel"),
+        IconOption("car_repair", Icons.Default.CarRepair, "Car Repair", "Transport & Travel"),
+        IconOption("hotel", Icons.Default.Hotel, "Hotel", "Transport & Travel"),
 
         // GROUP 6 — Health & Fitness
         IconOption("heart", Icons.Default.Favorite, "Heart", "Health & Fitness"),
@@ -83,6 +109,11 @@ object IconMapper {
         IconOption("hospital", Icons.Default.LocalHospital, "Hospital", "Health & Fitness"),
         IconOption("medicine", Icons.Default.Medication, "Medicine", "Health & Fitness"),
         IconOption("spa", Icons.Default.Spa, "Spa", "Health & Fitness"),
+        IconOption("pharmacy", Icons.Default.LocalPharmacy, "Pharmacy", "Health & Fitness"),
+        IconOption("dentist", Icons.Default.MedicalInformation, "Dentist", "Health & Fitness"),
+        IconOption("vision", Icons.Default.Visibility, "Vision", "Health & Fitness"),
+        IconOption("mental_health", Icons.Default.Psychology, "Mental Health", "Health & Fitness"),
+        IconOption("blood", Icons.Default.Bloodtype, "Blood", "Health & Fitness"),
 
         // GROUP 7 — Finance & Money
         IconOption("salary", Icons.Default.Work, "Salary", "Finance & Money"),
@@ -96,6 +127,11 @@ object IconMapper {
         IconOption("tax", Icons.Default.Receipt, "Tax", "Finance & Money"),
         IconOption("insurance", Icons.Default.Security, "Insurance", "Finance & Money"),
         IconOption("transfer", Icons.Default.SwapHoriz, "Transfer", "Finance & Money"),
+        IconOption("crypto", Icons.Default.CurrencyBitcoin, "Crypto", "Finance & Money"),
+        IconOption("loan", Icons.Default.RealEstateAgent, "Loan", "Finance & Money"),
+        IconOption("stocks", Icons.Default.ShowChart, "Stocks", "Finance & Money"),
+        IconOption("wallet_alt", Icons.Default.Wallet, "Wallet", "Finance & Money"),
+        IconOption("receipt", Icons.Default.ReceiptLong, "Receipt", "Finance & Money"),
 
         // GROUP 8 — Entertainment
         IconOption("game", Icons.Default.SportsEsports, "Game", "Entertainment"),
@@ -106,6 +142,9 @@ object IconMapper {
         IconOption("sports_stadium", Icons.Default.Stadium, "Sports", "Entertainment"),
         IconOption("ticket", Icons.Default.ConfirmationNumber, "Ticket", "Entertainment"),
         IconOption("party", Icons.Default.Celebration, "Party", "Entertainment"),
+        IconOption("theater", Icons.Default.TheaterComedy, "Theater", "Entertainment"),
+        IconOption("museum", Icons.Default.Museum, "Museum", "Entertainment"),
+        IconOption("casino", Icons.Default.Casino, "Casino", "Entertainment"),
 
         // GROUP 9 — Education
         IconOption("school", Icons.Default.School, "School", "Education"),
@@ -114,8 +153,18 @@ object IconMapper {
         IconOption("pencil", Icons.Default.Edit, "Pencil", "Education"),
         IconOption("science", Icons.Default.Science, "Science", "Education"),
         IconOption("language", Icons.Default.Language, "Language", "Education"),
+        IconOption("library", Icons.Default.LocalLibrary, "Library", "Education"),
+        IconOption("online_course", Icons.Default.Computer, "Online Course", "Education"),
+        IconOption("translate", Icons.Default.Translate, "Translate", "Education"),
 
-        // GROUP 10 — Others
+        // GROUP 10 — Personal Care
+        IconOption("self_care", Icons.Default.SelfImprovement, "Self Care", "Personal Care"),
+        IconOption("haircut", Icons.Default.ContentCut, "Haircut", "Personal Care"),
+        IconOption("beauty_alt", Icons.Default.Face, "Beauty", "Personal Care"),
+        IconOption("laundry", Icons.Default.LocalLaundryService, "Laundry", "Personal Care"),
+        IconOption("tooth", Icons.Default.MedicalInformation, "Tooth", "Personal Care"),
+
+        // GROUP 11 — Others
         IconOption("others_gift", Icons.Default.CardGiftcard, "Gift", "Others"),
         IconOption("family", Icons.Default.FamilyRestroom, "Family", "Others"),
         IconOption("pet", Icons.Default.Pets, "Pet", "Others"),
@@ -131,6 +180,12 @@ object IconMapper {
         IconOption("ring", Icons.Default.Diamond, "Ring", "Others"),
         IconOption("travel", Icons.Default.TravelExplore, "Travel", "Others"),
         IconOption("globe", Icons.Default.Public, "Globe", "Others"),
+        IconOption("camera_alt", Icons.Default.PhotoCamera, "Camera", "Others"),
+        IconOption("videocam", Icons.Default.Videocam, "Video", "Others"),
+        IconOption("mic", Icons.Default.Mic, "Mic", "Others"),
+        IconOption("print", Icons.Default.Print, "Print", "Others"),
+        IconOption("storage", Icons.Default.Storage, "Storage", "Others"),
+        IconOption("cloud", Icons.Default.Cloud, "Cloud", "Others"),
     )
 
     fun getIconById(id: String): ImageVector {

@@ -66,7 +66,7 @@ import com.github.mikephil.charting.components.XAxis
 import android.graphics.drawable.GradientDrawable
 import androidx.compose.ui.graphics.toArgb
 
-enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY, NOTIFICATIONS, PRIVACY_POLICY }
+enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY, NOTIFICATIONS, PRIVACY_POLICY, CHANGELOG }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,7 +120,7 @@ fun HomeScreen(
                     },
                     navigationIcon = {
                         Image(
-                            painter = painterResource(id = R.drawable.logo_settings),
+                            painter = painterResource(id = R.drawable.vault_),
                             contentDescription = "Logo",
                             modifier = Modifier
                                 .size(70.dp)
@@ -656,7 +656,8 @@ fun SettingsDetailsScreen(
     onCurrencyClick: () -> Unit,
     onFeedbackClick: () -> Unit,
     onNotificationsClick: () -> Unit = {},
-    onPrivacyPolicyClick: () -> Unit = {}
+    onPrivacyPolicyClick: () -> Unit = {},
+    onChangelogClick: () -> Unit = {}
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
     val currentAccent = MaterialTheme.colorScheme.primary
@@ -735,11 +736,11 @@ fun SettingsDetailsScreen(
 
             // Group 3: About App
             SettingsSection(title = "ABOUT VAULT") {
-                SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.EventNote, "Changelog", onClick = {})
+                SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.EventNote, "Changelog", onClick = onChangelogClick)
                 SettingsDivider()
-                SettingsDetailSimpleItem(Icons.Default.Info, "Version", "v2026.04.020")
+                SettingsDetailSimpleItem(Icons.Default.Info, "Version", "v2026.04.161")
                 SettingsDivider()
-                SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, "Build Number", "202604020")
+                SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, "Build Number", "202604161")
             }
 
             Spacer(modifier = Modifier.height(32.dp))

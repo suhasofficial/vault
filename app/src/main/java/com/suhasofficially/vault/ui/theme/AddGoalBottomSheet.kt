@@ -68,7 +68,9 @@ fun AddGoalBottomSheet(
 
     val goalIcons = listOf(
         "target", "home", "car", "flight", "laptop", "phone_mobile", "ring", "school",
-        "beach", "game", "shoes", "music", "fitness", "money", "travel", "others_gift"
+        "beach", "game", "shoes", "music", "fitness", "money", "travel", "others_gift",
+        "piggybank", "investment", "stocks", "crypto", "bicycle", "boat", "hotel", 
+        "graduation", "electronics", "jewelry", "watch", "camera_alt", "pet", "family"
     )
 
     val calendar = Calendar.getInstance()
@@ -182,7 +184,7 @@ fun AddGoalBottomSheet(
                     
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(6),
-                        modifier = Modifier.height(140.dp),
+                        modifier = Modifier.height(190.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
