@@ -30,12 +30,14 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
 import androidx.core.net.toUri
 import coil.compose.AsyncImage
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
@@ -114,6 +116,15 @@ fun HomeScreen(
                             "VAULT",
                             style = MaterialTheme.typography.labelSmall,
                             color = currentAccent
+                        )
+                    },
+                    navigationIcon = {
+                        Image(
+                            painter = painterResource(id = R.drawable.logo_settings),
+                            contentDescription = "Logo",
+                            modifier = Modifier
+                                .size(70.dp)
+                                .padding(start = 12.dp)
                         )
                     },
                     actions = {
@@ -495,11 +506,10 @@ fun DeveloperInfo(accentColor: Color) {
         modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            Icons.Default.AccountBalanceWallet,
+        Image(
+            painter = painterResource(id = R.drawable.vault_),
             contentDescription = null,
-            modifier = Modifier.size(60.dp),
-            tint = accentColor
+            modifier = Modifier.size(120.dp)
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(

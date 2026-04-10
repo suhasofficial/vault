@@ -39,18 +39,18 @@ fun TransactionListItem(
         else -> if (isDarkMode) Color(0xFF18FFFF) else LightTransfer
     }
 
-    val cardBg = if (isDarkMode) Color(0xFF141414) else Color(0xFFFFFFFF)
-    val borderColor = if (isDarkMode) Color(0xFF2A2A2A) else Color.Transparent
+    val cardBg = if (isDarkMode) Color(0xFF141414) else Color(0xFFFBFBFB)
+    val borderColor = if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFEEEEEE)
     
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 3.dp)
+            .padding(vertical = 4.dp)
             .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = cardBg),
-        elevation = if (isDarkMode) CardDefaults.cardElevation(0.dp) else CardDefaults.cardElevation(2.dp),
-        border = if (isDarkMode) androidx.compose.foundation.BorderStroke(0.5.dp, borderColor) else null
+        elevation = CardDefaults.cardElevation(0.dp),
+        border = androidx.compose.foundation.BorderStroke(0.7.dp, borderColor)
     ) {
         Row(
             modifier = Modifier

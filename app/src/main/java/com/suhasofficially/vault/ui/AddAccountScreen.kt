@@ -28,7 +28,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.ui.theme.AccountIcon
+import com.suhasofficially.vault.ui.theme.DarkLimeGreen
 import com.suhasofficially.vault.ui.theme.IconPickerBottomSheet
+import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.Locale
 
@@ -39,9 +41,11 @@ fun AddAccountScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val accentColor by viewModel.accentColor.collectAsState()
+    val accentColorState by viewModel.accentColor.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
+
+    val accentColor = if (!isDarkMode && accentColorState == LimeGreen) DarkLimeGreen else accentColorState
 
     var name by remember { mutableStateOf("") }
     var type by remember { mutableStateOf("Savings") }

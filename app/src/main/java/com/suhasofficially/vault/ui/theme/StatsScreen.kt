@@ -134,18 +134,24 @@ fun StatsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+                    .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF0F0F0), RoundedCornerShape(12.dp))
                     .padding(4.dp)
             ) {
                 listOf("expense" to "Expense", "income" to "Income", "transfer" to "Transfer").forEach { (type, label) ->
                     val isSelected = selectedType == type
+                    val categoryColor = when (type) {
+                        "expense" -> if (isDarkMode) RedBalance else LightExpense
+                        "income" -> if (isDarkMode) LimeGreen else LightIncome
+                        else -> if (isDarkMode) Color(0xFF18FFFF) else LightTransfer
+                    }
+
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .height(40.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(
-                                if (isSelected) MaterialTheme.colorScheme.onSurface 
+                                if (isSelected) categoryColor.copy(alpha = 0.15f) 
                                 else Color.Transparent
                             )
                             .clickable { selectedType = type },
@@ -153,7 +159,7 @@ fun StatsScreen(
                     ) {
                         Text(
                             text = label,
-                            color = if (isSelected) MaterialTheme.colorScheme.surface 
+                            color = if (isSelected) categoryColor 
                                     else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
@@ -197,6 +203,12 @@ fun StatsScreen(
 
             // Tabs for Period Length
             val selectedTabIndex = listOf("Day", "Week", "Month", "Year").indexOf(selectedPeriod)
+            val indicatorColor = when (selectedType) {
+                "expense" -> if (isDarkMode) RedBalance else LightExpense
+                "income" -> if (isDarkMode) LimeGreen else LightIncome
+                else -> if (isDarkMode) Color(0xFF18FFFF) else LightTransfer
+            }
+
             ScrollableTabRow(
                 selectedTabIndex = selectedTabIndex,
                 containerColor = Color.Transparent,
@@ -206,7 +218,7 @@ fun StatsScreen(
                 indicator = { tabPositions ->
                     TabRowDefaults.SecondaryIndicator(
                         modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                        color = if (selectedType == "expense") RedBalance else incomeColor
+                        color = indicatorColor
                     )
                 }
             ) {
@@ -221,7 +233,7 @@ fun StatsScreen(
                         text = { 
                             Text(
                                 text = period,
-                                color = if (isSelected) (if (selectedType == "expense") RedBalance else incomeColor) else textColor.copy(alpha = 0.6f)
+                                color = if (isSelected) indicatorColor else textColor.copy(alpha = 0.6f)
                             ) 
                         }
                     )
@@ -244,7 +256,7 @@ fun StatsScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Pie Chart for Categories
-                CategoryDistributionCard(filteredTransactions, categories, currencySymbol, isBalanceVisible)
+                CategoryDistributionCard(filteredTransactions, categories, currencySymbol, isBalanceVisible, isDarkMode)
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -311,8 +323,8 @@ fun StatsScreen(
 @Composable
 fun SummaryCard(amount: Double, type: String, currency: String, isVisible: Boolean, isDarkMode: Boolean) {
     val color = when (type) {
-        "expense" -> RedBalance
-        "income" -> if (isDarkMode) LimeGreen else Color(0xFF7AB800)
+        "expense" -> if (isDarkMode) RedBalance else LightExpense
+        "income" -> if (isDarkMode) LimeGreen else LightIncome
         else -> if (isDarkMode) Color(0xFF18FFFF) else LightTransfer
     }
 
@@ -348,7 +360,8 @@ fun CategoryDistributionCard(
     transactions: List<VaultTransaction>,
     categories: List<Category>,
     currencySymbol: String,
-    isVisible: Boolean
+    isVisible: Boolean,
+    isDarkMode: Boolean
 ) {
     val categoryTotals = transactions.groupBy { it.category }
         .mapValues { it.value.sumOf { tx -> tx.amount } }
@@ -356,7 +369,6 @@ fun CategoryDistributionCard(
         .sortedByDescending { it.second }
 
     val textColor = MaterialTheme.colorScheme.onSurface
-    val isDarkMode = isSystemInDarkTheme()
 
     Card(
         modifier = Modifier
@@ -370,7 +382,7 @@ fun CategoryDistributionCard(
             Spacer(modifier = Modifier.height(24.dp))
 
             // Pie Chart
-            Box(modifier = Modifier.fillMaxWidth().height(250.dp)) {
+            Box(modifier = Modifier.fillMaxWidth().height(300.dp)) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
@@ -384,14 +396,13 @@ fun CategoryDistributionCard(
                             setHoleColor(android.graphics.Color.TRANSPARENT)
                             setTransparentCircleColor(android.graphics.Color.TRANSPARENT)
                             setTransparentCircleAlpha(0)
-                            holeRadius = 75f
+                            holeRadius = 60f
                             legend.isEnabled = false
-                            setEntryLabelColor(android.graphics.Color.WHITE)
-                            setEntryLabelTextSize(12f)
                             animateY(1000, Easing.EaseInOutQuad)
                         }
                     },
                     update = { pieChart ->
+                        val total = categoryTotals.sumOf { it.second }.toFloat()
                         val entries = categoryTotals.map { PieEntry(it.second.toFloat(), it.first) }
                         val dataSet = PieDataSet(entries, "").apply {
                             val colors = categoryTotals.mapIndexed { index, (catName, _) ->
@@ -413,8 +424,30 @@ fun CategoryDistributionCard(
                                 }
                             }
                             setColors(colors)
-                            setDrawValues(false)
+                            
+                            // External labels settings
+                            xValuePosition = PieDataSet.ValuePosition.OUTSIDE_SLICE
+                            yValuePosition = PieDataSet.ValuePosition.OUTSIDE_SLICE
+                            valueLinePart1OffsetPercentage = 80f
+                            valueLinePart1Length = 0.3f
+                            valueLinePart2Length = 0.4f
+                            valueLineColor = if (isDarkMode) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+                            
+                            valueTextSize = 10f
+                            valueTextColor = if (isDarkMode) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+                            
+                            setDrawValues(true)
+                            valueFormatter = object : ValueFormatter() {
+                                override fun getFormattedValue(value: Float): String {
+                                    return String.format("%.1f%%", if (total > 0) (value / total * 100) else 0f)
+                                }
+                            }
                         }
+                        
+                        pieChart.setEntryLabelColor(if (isDarkMode) android.graphics.Color.WHITE else android.graphics.Color.BLACK)
+                        pieChart.setEntryLabelTextSize(10f)
+                        pieChart.setExtraOffsets(30f, 10f, 30f, 10f)
+
                         pieChart.data = PieData(dataSet)
                         pieChart.invalidate()
                     }
@@ -487,7 +520,11 @@ fun TrendChartCard(
     isDarkMode: Boolean
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
-    val primaryColor = if (type == "expense") RedBalance else if (type == "income") (if (isDarkMode) LimeGreen else Color(0xFF7AB800)) else (if (isDarkMode) Color(0xFF18FFFF) else LightTransfer)
+    val primaryColor = when (type) {
+        "expense" -> if (isDarkMode) RedBalance else LightExpense
+        "income" -> if (isDarkMode) LimeGreen else LightIncome
+        else -> if (isDarkMode) Color(0xFF18FFFF) else LightTransfer
+    }
     val chartTextColor = textColor.toArgb()
 
     Card(
