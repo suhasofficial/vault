@@ -82,9 +82,9 @@ fun EditAccountScreen(
 
     val categoriesList = listOf("Debit Card", "Credit Card", "Savings", "Current", "Wallet", "Cash", "Bank Account")
     val quickIcons = listOf(
-        "bank", "creditcard", "wallet", "money", "coins", "savings", "piggybank", 
-        "investment", "stocks", "crypto", "account_balance", "account_balance_wallet",
-        "card_membership", "payments", "receipt_long", "trending_up"
+        "bank", "creditcard", "wallet", "money", "coins", "savings", 
+        "investment", "stocks", "crypto", "salary", "wallet_alt", 
+        "receipt", "tax", "loan", "insurance", "calculate"
     )
     
     val accentHex = String.format(Locale.US, "#%06X", (0xFFFFFF and accentColor.toArgb()))
@@ -357,7 +357,7 @@ fun EditAccountScreen(
             ) {
                 colors.forEach { colorHex ->
                     val color = try { Color(android.graphics.Color.parseColor(colorHex)) } catch (e: Exception) { Color.Gray }
-                    val isSelected = selectedColor.equals(colorHex, ignoreCase = true)
+                    val isSelected = selectedColor.uppercase() == colorHex.uppercase()
                     Box(
                         modifier = Modifier
                             .size(44.dp)
