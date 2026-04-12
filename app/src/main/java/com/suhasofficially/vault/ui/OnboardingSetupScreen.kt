@@ -1,0 +1,557 @@
+package com.suhasofficially.vault.ui
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.data.model.Currency
+import com.suhasofficially.vault.data.model.CurrencyData
+import com.suhasofficially.vault.ui.theme.DarkLimeGreen
+import com.suhasofficially.vault.ui.theme.LimeGreen
+import com.suhasofficially.vault.utils.OnboardingManager
+import com.suhasofficially.vault.viewmodel.MainViewModel
+
+@Composable
+fun OnboardingSetupScreen(
+    viewModel: MainViewModel,
+    onFinish: () -> Unit,
+    onBackToSlides: () -> Unit
+) {
+    val isDarkMode = isSystemInDarkTheme()
+    var currentStep by remember { mutableIntStateOf(1) }
+    
+    // Step 1 Data
+    var userName by remember { mutableStateOf("") }
+    
+    // Step 2 Data
+    val privacyChecks = remember { mutableStateListOf(false, false, false) }
+    
+    // Step 3 Data
+    val selectedCurrency by viewModel.selectedCurrency.collectAsState()
+    val context = LocalContext.current
+
+    val backgroundColor = if (isDarkMode) Color(0xFF0A0A0A) else Color(0xFFF5F5F5)
+    val accentColor = if (isDarkMode) LimeGreen else DarkLimeGreen
+    val textColor = if (isDarkMode) Color.White else Color(0xFF1A1A1A)
+    val secondaryTextColor = if (isDarkMode) Color.Gray else Color(0xFF4B5563)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(backgroundColor)
+            .padding(24.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Top Navigation & Progress
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = {
+                    if (currentStep > 1) currentStep-- else onBackToSlides()
+                }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
+                }
+                
+                Spacer(modifier = Modifier.width(8.dp))
+                
+                Column {
+                    Text(
+                        text = "Setting up",
+                        color = secondaryTextColor,
+                        fontSize = 12.sp
+                    )
+                    Text(
+                        text = "Step $currentStep of 3",
+                        color = accentColor,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // Main Content Area with Animation
+            Box(modifier = Modifier.weight(1f)) {
+                AnimatedContent(
+                    targetState = currentStep,
+                    transitionSpec = {
+                        if (targetState > initialState) {
+                            (slideInHorizontally { it } + fadeIn()).togetherWith(slideOutHorizontally { -it } + fadeOut())
+                        } else {
+                            (slideInHorizontally { -it } + fadeIn()).togetherWith(slideOutHorizontally { it } + fadeOut())
+                        }
+                    },
+                    label = "stepTransition"
+                ) { step ->
+                    when (step) {
+                        1 -> SetupStepName(
+                            name = userName,
+                            onNameChange = { userName = it },
+                            onNext = { currentStep = 2 },
+                            isDarkMode = isDarkMode,
+                            accentColor = accentColor,
+                            textColor = textColor,
+                            secondaryTextColor = secondaryTextColor
+                        )
+                        2 -> SetupStepPrivacy(
+                            checks = privacyChecks,
+                            onCheckChange = { index, value -> privacyChecks[index] = value },
+                            onNext = { currentStep = 3 },
+                            isDarkMode = isDarkMode,
+                            accentColor = accentColor,
+                            textColor = textColor,
+                            secondaryTextColor = secondaryTextColor
+                        )
+                        3 -> SetupStepCurrency(
+                            viewModel = viewModel,
+                            selectedCurrency = selectedCurrency,
+                            onFinish = {
+                                viewModel.updateProfile(userName, "")
+                                OnboardingManager.markOnboardingCompleted(context)
+                                onFinish()
+                            },
+                            isDarkMode = isDarkMode,
+                            accentColor = accentColor,
+                            textColor = textColor,
+                            secondaryTextColor = secondaryTextColor
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SetupStepName(
+    name: String,
+    onNameChange: (String) -> Unit,
+    onNext: () -> Unit,
+    isDarkMode: Boolean,
+    accentColor: Color,
+    textColor: Color,
+    secondaryTextColor: Color
+) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "VAULT",
+            color = accentColor,
+            fontSize = 32.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 4.sp
+        )
+        
+        Spacer(modifier = Modifier.height(48.dp))
+
+        Box(
+            modifier = Modifier
+                .size(100.dp)
+                .clip(CircleShape)
+                .background(accentColor.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Person,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+                tint = accentColor
+            )
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Text(
+            text = "What should we call you?",
+            color = textColor,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
+        )
+        
+        Text(
+            text = "This helps us personalize your experience",
+            color = secondaryTextColor,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        OutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Enter your name", color = secondaryTextColor) },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = accentColor,
+                unfocusedBorderColor = textColor.copy(alpha = 0.1f),
+                focusedContainerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+                unfocusedContainerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+                focusedTextColor = textColor,
+                unfocusedTextColor = textColor
+            )
+        )
+
+        Spacer(modifier = Modifier.height(48.dp))
+
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = "buttonScale")
+
+        Button(
+            onClick = onNext,
+            enabled = name.isNotBlank(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .graphicsLayer(scaleX = buttonScale, scaleY = buttonScale),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = accentColor,
+                disabledContainerColor = if (isDarkMode) Color.Gray.copy(alpha = 0.3f) else Color.LightGray
+            ),
+            shape = RoundedCornerShape(12.dp),
+            interactionSource = interactionSource
+        ) {
+            Text(
+                "Next →",
+                color = if (accentColor == LimeGreen) Color.Black else Color.White,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+fun SetupStepPrivacy(
+    checks: List<Boolean>,
+    onCheckChange: (Int, Boolean) -> Unit,
+    onNext: () -> Unit,
+    isDarkMode: Boolean,
+    accentColor: Color,
+    textColor: Color,
+    secondaryTextColor: Color
+) {
+    val allChecked = checks.all { it }
+    
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "Your Data, Your Control",
+            color = textColor,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
+        )
+        
+        Text(
+            text = "Vault stores everything locally on your device",
+            color = secondaryTextColor,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(48.dp))
+
+        val statements = listOf(
+            "I understand my financial data is stored only on this device",
+            "I'm responsible for making regular backups to protect my information",
+            "I understand the developers aren't responsible for any data loss"
+        )
+
+        statements.forEachIndexed { index, statement ->
+            PrivacyItem(
+                text = statement,
+                checked = checks[index],
+                onCheckedChange = { onCheckChange(index, it) },
+                accentColor = accentColor,
+                textColor = textColor
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        Spacer(modifier = Modifier.height(48.dp))
+
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = "buttonScale")
+
+        Button(
+            onClick = onNext,
+            enabled = allChecked,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .graphicsLayer(scaleX = buttonScale, scaleY = buttonScale),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = accentColor,
+                disabledContainerColor = if (isDarkMode) Color.Gray.copy(alpha = 0.3f) else Color.LightGray
+            ),
+            shape = RoundedCornerShape(12.dp),
+            interactionSource = interactionSource
+        ) {
+            Text(
+                "I Agree",
+                color = if (allChecked) (if (accentColor == LimeGreen) Color.Black else Color.White) else textColor.copy(alpha = 0.5f),
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+fun PrivacyItem(
+    text: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    accentColor: Color,
+    textColor: Color
+) {
+    val checkScale by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "checkScale"
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(if (checked) accentColor else Color.Transparent)
+                .border(2.dp, if (checked) accentColor else textColor.copy(alpha = 0.3f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (checked) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(16.dp)
+                        .graphicsLayer(scaleX = checkScale, scaleY = checkScale),
+                    tint = if (accentColor == LimeGreen) Color.Black else Color.White
+                )
+            }
+        }
+        
+        Spacer(modifier = Modifier.width(16.dp))
+        
+        Text(
+            text = text,
+            color = textColor.copy(alpha = 0.8f),
+            fontSize = 14.sp,
+            lineHeight = 20.sp
+        )
+    }
+}
+
+@Composable
+fun SetupStepCurrency(
+    viewModel: MainViewModel,
+    selectedCurrency: Currency,
+    onFinish: () -> Unit,
+    isDarkMode: Boolean,
+    accentColor: Color,
+    textColor: Color,
+    secondaryTextColor: Color
+) {
+    var searchQuery by remember { mutableStateOf("") }
+    
+    val popularCurrencies = remember {
+        CurrencyData.allCurrencies.filter { it.code in listOf("INR", "USD", "EUR", "GBP", "JPY", "CAD", "AUD") }
+    }
+
+    val filteredCurrencies = remember(searchQuery) {
+        if (searchQuery.isEmpty()) {
+            CurrencyData.allCurrencies.sortedBy { it.name }
+        } else {
+            CurrencyData.allCurrencies.filter {
+                it.name.contains(searchQuery, ignoreCase = true) ||
+                it.code.contains(searchQuery, ignoreCase = true)
+            }.sortedBy { it.name }
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Text(
+            text = "Select Your Currency",
+            color = textColor,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
+        )
+        
+        Text(
+            text = "Choose your preferred currency for transactions",
+            color = secondaryTextColor,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Search currency...", color = secondaryTextColor) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = secondaryTextColor) },
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = accentColor,
+                unfocusedBorderColor = textColor.copy(alpha = 0.1f),
+                focusedContainerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+                unfocusedContainerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+                focusedTextColor = textColor,
+                unfocusedTextColor = textColor
+            )
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (searchQuery.isEmpty()) {
+                item {
+                    Text(
+                        "POPULAR",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accentColor,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                }
+                items(popularCurrencies) { currency ->
+                    CurrencyItem(
+                        currency = currency,
+                        isSelected = selectedCurrency.code == currency.code,
+                        onClick = { viewModel.setCurrency(currency) },
+                        isDarkMode = isDarkMode,
+                        accentColor = accentColor,
+                        textColor = textColor,
+                        secondaryTextColor = secondaryTextColor
+                    )
+                }
+                item {
+                    Text(
+                        "ALL CURRENCIES",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accentColor,
+                        modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)
+                    )
+                }
+            }
+            
+            items(filteredCurrencies) { currency ->
+                CurrencyItem(
+                    currency = currency,
+                    isSelected = selectedCurrency.code == currency.code,
+                    onClick = { viewModel.setCurrency(currency) },
+                    isDarkMode = isDarkMode,
+                    accentColor = accentColor,
+                    textColor = textColor,
+                    secondaryTextColor = secondaryTextColor
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = "buttonScale")
+
+        Button(
+            onClick = onFinish,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .graphicsLayer(scaleX = buttonScale, scaleY = buttonScale),
+            colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+            shape = RoundedCornerShape(12.dp),
+            interactionSource = interactionSource
+        ) {
+            Text(
+                "Get Started →",
+                color = if (accentColor == LimeGreen) Color.Black else Color.White,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+fun CurrencyItem(
+    currency: Currency,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    isDarkMode: Boolean,
+    accentColor: Color,
+    textColor: Color,
+    secondaryTextColor: Color
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (isSelected) accentColor.copy(alpha = 0.1f) else (if (isDarkMode) Color(0xFF1A1A1A) else Color.White))
+            .border(
+                1.dp,
+                if (isSelected) accentColor else Color.Transparent,
+                RoundedCornerShape(12.dp)
+            )
+            .clickable { onClick() }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = currency.flag, fontSize = 24.sp)
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = currency.name, color = textColor, fontWeight = FontWeight.Bold)
+            Text(text = currency.code, color = secondaryTextColor, fontSize = 12.sp)
+        }
+        Text(text = currency.symbol, color = textColor, fontWeight = FontWeight.Bold)
+        if (isSelected) {
+            Spacer(modifier = Modifier.width(12.dp))
+            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = accentColor, modifier = Modifier.size(20.dp))
+        }
+    }
+}
