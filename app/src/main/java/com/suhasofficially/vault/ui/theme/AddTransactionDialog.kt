@@ -46,6 +46,7 @@ fun AddTransactionDialog(
     accounts: List<Account>,
     initialType: String = "expense",
     transaction: VaultTransaction? = null,
+    initialDateMillis: Long? = null,
     onDismiss: () -> Unit,
     onAdd: (String, String, Double, String, String, String, String, String?, String?, String?) -> Unit
 ) {
@@ -66,7 +67,7 @@ fun AddTransactionDialog(
     
     val dateTimeSdf = SimpleDateFormat("dd / MM / yyyy", Locale.getDefault())
     val timeSdf = SimpleDateFormat("HH:mm", Locale.getDefault())
-    var dateMillis by remember { mutableStateOf(transaction?.date?.toLongOrNull() ?: System.currentTimeMillis()) }
+    var dateMillis by remember { mutableStateOf(transaction?.date?.toLongOrNull() ?: initialDateMillis ?: System.currentTimeMillis()) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showCalculator by remember { mutableStateOf(false) }

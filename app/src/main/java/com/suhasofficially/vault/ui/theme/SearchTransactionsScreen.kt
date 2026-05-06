@@ -1,6 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
 import android.text.format.DateUtils
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +40,8 @@ import com.suhasofficially.vault.ui.EditTransactionBottomSheet
 import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -74,6 +78,12 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
 
     var pdfPreviewFile by remember { mutableStateOf<File?>(null) }
+
+    // Toggle View State
+    var viewMode by rememberSaveable { mutableStateOf("List") }
+    var selectedDateForBottomSheet by remember { mutableStateOf<LocalDate?>(null) }
+    var showAddDialog by remember { mutableStateOf(false) }
+    var preselectedDateForAdd by remember { mutableStateOf<Long?>(null) }
 
     val currentAccent = if (isDarkMode) accentColor else Color(0xFF7AB800)
     val isFilterActive = typeFilter != "All" || dateRangeFilter != "All time" || amountRangeFilter != "Any amount" || categoryFilter != "Show all" || accountFilter != "All accounts"
@@ -255,7 +265,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 12.dp),
+                        .padding(bottom = 8.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -280,117 +290,164 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                         )
                     }
                 }
-            }
-        }
-    ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            if (filteredTransactions.isNotEmpty()) {
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                        colors = CardDefaults.cardColors(containerColor = cardColor),
-                        shape = RoundedCornerShape(24.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = if (isDarkMode) 0.dp else 2.dp)
-                    ) {
-                        Row(
+
+                // List / Calendar Toggle
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .background(cardColor, RoundedCornerShape(50))
+                        .padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf("List", "Calendar").forEach { mode ->
+                        val isSelected = viewMode == mode
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(20.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.CenterVertically
+                                .weight(1f)
+                                .height(36.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(if (isSelected) currentAccent else Color.Transparent)
+                                .clickable { viewMode = mode },
+                            contentAlignment = Alignment.Center
                         ) {
-                            SummaryItemSearch(
-                                label = "Income",
-                                value = formatCurrency(totalIncome, currencySymbol, isVisible = isBalanceVisible),
-                                isDarkMode = isDarkMode,
-                                valueColor = if (isDarkMode) Color(0xFF81C784) else Color(0xFF2E7D32)
-                            )
-                            
-                            Box(modifier = Modifier.size(1.dp, 30.dp).background(if (isDarkMode) Color.DarkGray else LightDivider))
-                            
-                            SummaryItemSearch(
-                                label = "Expense",
-                                value = formatCurrency(totalExpense, currencySymbol, isVisible = isBalanceVisible),
-                                isDarkMode = isDarkMode,
-                                valueColor = if (isDarkMode) Color(0xFFE57373) else Color(0xFFC62828)
-                            )
-                            
-                            Box(modifier = Modifier.size(1.dp, 30.dp).background(if (isDarkMode) Color.DarkGray else LightDivider))
-                            
-                            SummaryItemSearch(
-                                label = "Net",
-                                value = formatCurrency(netBalance, currencySymbol, isVisible = isBalanceVisible),
-                                isDarkMode = isDarkMode,
-                                valueColor = if (netBalance >= 0) (if (isDarkMode) Color(0xFF81C784) else Color(0xFF2E7D32)) else (if (isDarkMode) Color(0xFFE57373) else Color(0xFFC62828))
+                            Text(
+                                text = mode,
+                                color = if (isSelected) (if (isDarkMode) Color.Black else Color.White) else (if (isDarkMode) TextSecondary else LightTextSecondary),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
                             )
                         }
                     }
                 }
+            }
+        }
+    ) { paddingValues ->
+        Crossfade(
+            targetState = viewMode,
+            modifier = Modifier.padding(paddingValues),
+            label = "ViewModeCrossfade"
+        ) { mode ->
+            if (mode == "List") {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (filteredTransactions.isNotEmpty()) {
+                        item {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp),
+                                colors = CardDefaults.cardColors(containerColor = cardColor),
+                                shape = RoundedCornerShape(24.dp),
+                                elevation = CardDefaults.cardElevation(defaultElevation = if (isDarkMode) 0.dp else 2.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(20.dp),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    SummaryItemSearch(
+                                        label = "Income",
+                                        value = formatCurrency(totalIncome, currencySymbol, isVisible = isBalanceVisible),
+                                        isDarkMode = isDarkMode,
+                                        valueColor = if (isDarkMode) Color(0xFF81C784) else Color(0xFF2E7D32)
+                                    )
+                                    
+                                    Box(modifier = Modifier.size(1.dp, 30.dp).background(if (isDarkMode) Color.DarkGray else LightDivider))
+                                    
+                                    SummaryItemSearch(
+                                        label = "Expense",
+                                        value = formatCurrency(totalExpense, currencySymbol, isVisible = isBalanceVisible),
+                                        isDarkMode = isDarkMode,
+                                        valueColor = if (isDarkMode) Color(0xFFE57373) else Color(0xFFC62828)
+                                    )
+                                    
+                                    Box(modifier = Modifier.size(1.dp, 30.dp).background(if (isDarkMode) Color.DarkGray else LightDivider))
+                                    
+                                    SummaryItemSearch(
+                                        label = "Net",
+                                        value = formatCurrency(netBalance, currencySymbol, isVisible = isBalanceVisible),
+                                        isDarkMode = isDarkMode,
+                                        valueColor = if (netBalance >= 0) (if (isDarkMode) Color(0xFF81C784) else Color(0xFF2E7D32)) else (if (isDarkMode) Color(0xFFE57373) else Color(0xFFC62828))
+                                    )
+                                }
+                            }
+                        }
 
-                val groupedTransactions = groupTransactionsForSearch(filteredTransactions)
-                groupedTransactions.forEach { (date, txList) ->
-                    val dailyIncome = txList.filter { it.type == "income" }.sumOf { it.amount }
-                    val dailyExpense = txList.filter { it.type == "expense" }.sumOf { it.amount }
-                    
-                    item {
-                        DateGroupHeader(
-                            dateLabel = date,
-                            dailyIncome = dailyIncome,
-                            dailyExpense = dailyExpense,
-                            currencySymbol = currencySymbol,
-                            isDarkMode = isDarkMode,
-                            isVisible = isBalanceVisible
-                        )
-                    }
-                    items(txList) { transaction ->
-                        val category = categories.find { it.name == transaction.category }
-                        val account = accounts.find { it.id == transaction.accountId }
-                        val debt = debts.find { it.id == transaction.debtId }
-                        val loan = loans.find { it.id == transaction.loanId }
-                        val goal = savingsGoals.find { it.id == transaction.linkedGoalId }
-                        
-                        TransactionListItem(
-                            transaction = transaction,
-                            category = category,
-                            accountName = account?.name ?: "Unknown",
-                            currencySymbol = currencySymbol,
-                            isDarkMode = isDarkMode,
-                            isBalanceVisible = isBalanceVisible,
-                            debt = debt,
-                            loan = loan,
-                            goal = goal,
-                            onClick = { selectedTransaction = transaction }
-                        )
+                        val groupedTransactions = groupTransactionsForSearch(filteredTransactions)
+                        groupedTransactions.forEach { (date, txList) ->
+                            val dailyIncome = txList.filter { it.type == "income" }.sumOf { it.amount }
+                            val dailyExpense = txList.filter { it.type == "expense" }.sumOf { it.amount }
+                            
+                            item {
+                                DateGroupHeader(
+                                    dateLabel = date,
+                                    dailyIncome = dailyIncome,
+                                    dailyExpense = dailyExpense,
+                                    currencySymbol = currencySymbol,
+                                    isDarkMode = isDarkMode,
+                                    isVisible = isBalanceVisible
+                                )
+                            }
+                            items(txList) { transaction ->
+                                val category = categories.find { it.name == transaction.category }
+                                val account = accounts.find { it.id == transaction.accountId }
+                                val debt = debts.find { it.id == transaction.debtId }
+                                val loan = loans.find { it.id == transaction.loanId }
+                                val goal = savingsGoals.find { it.id == transaction.linkedGoalId }
+                                
+                                TransactionListItem(
+                                    transaction = transaction,
+                                    category = category,
+                                    accountName = account?.name ?: "Unknown",
+                                    currencySymbol = currencySymbol,
+                                    isDarkMode = isDarkMode,
+                                    isBalanceVisible = isBalanceVisible,
+                                    debt = debt,
+                                    loan = loan,
+                                    goal = goal,
+                                    onClick = { selectedTransaction = transaction }
+                                )
+                            }
+                        }
+                    } else {
+                        item {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 100.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Icon(
+                                    Icons.Default.Search,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(64.dp),
+                                    tint = if (isDarkMode) Color.DarkGray else Color.LightGray
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text(
+                                    "No transactions found",
+                                    color = if (isDarkMode) TextSecondary else LightTextSecondary,
+                                    fontSize = 16.sp
+                                )
+                            }
+                        }
                     }
                 }
             } else {
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 100.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            Icons.Default.Search,
-                            contentDescription = null,
-                            modifier = Modifier.size(64.dp),
-                            tint = if (isDarkMode) Color.DarkGray else Color.LightGray
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            "No transactions found",
-                            color = if (isDarkMode) TextSecondary else LightTextSecondary,
-                            fontSize = 16.sp
-                        )
-                    }
-                }
+                CalendarView(
+                    transactions = filteredTransactions,
+                    onDateClick = { date ->
+                        selectedDateForBottomSheet = date
+                    },
+                    accentColor = currentAccent,
+                    isDarkMode = isDarkMode
+                )
             }
         }
     }
@@ -557,6 +614,63 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                 viewModel.updateTransaction(updatedTx)
                 showEditSheet = false
                 transactionToEdit = null
+            }
+        )
+    }
+
+    // Date Bottom Sheet for Calendar
+    selectedDateForBottomSheet?.let { date ->
+        val transactionsForDay = remember(filteredTransactions, date) {
+            filteredTransactions.filter {
+                try {
+                    val millis = it.date.toLongOrNull()
+                    if (millis != null) {
+                        java.time.Instant.ofEpochMilli(millis)
+                            .atZone(ZoneId.systemDefault())
+                            .toLocalDate() == date
+                    } else {
+                        LocalDate.parse(it.date) == date
+                    }
+                } catch (e: Exception) {
+                    false
+                }
+            }
+        }
+        
+        TransactionBottomSheet(
+            selectedDate = date,
+            transactions = transactionsForDay,
+            categories = categories,
+            accounts = accounts,
+            currencySymbol = currencySymbol,
+            isDarkMode = isDarkMode,
+            isBalanceVisible = isBalanceVisible,
+            onDismiss = { selectedDateForBottomSheet = null },
+            onTransactionClick = { tx ->
+                selectedTransaction = tx
+                selectedDateForBottomSheet = null
+            },
+            onAddClick = { clickedDate ->
+                preselectedDateForAdd = clickedDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                showAddDialog = true
+                selectedDateForBottomSheet = null
+            }
+        )
+    }
+
+    if (showAddDialog) {
+        AddTransactionDialog(
+            viewModel = viewModel,
+            accounts = accounts,
+            onDismiss = { 
+                showAddDialog = false
+                preselectedDateForAdd = null
+            },
+            initialDateMillis = preselectedDateForAdd,
+            onAdd = { name, desc, amount, type, cat, accId, date, goalId, loanId, debtId ->
+                viewModel.addTransaction(name, desc, amount, type, cat, accId, date, goalId, loanId, debtId)
+                showAddDialog = false
+                preselectedDateForAdd = null
             }
         )
     }

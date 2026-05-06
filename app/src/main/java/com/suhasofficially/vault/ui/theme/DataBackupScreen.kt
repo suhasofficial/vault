@@ -58,6 +58,7 @@ fun DataBackupScreen(
     var backupHour by remember { mutableStateOf(backupPrefs.backupHour) }
     var backupMinute by remember { mutableStateOf(backupPrefs.backupMinute) }
     var folderUri by remember { mutableStateOf(backupPrefs.backupFolderUri) }
+    var autoDeleteCount by remember { mutableStateOf(backupPrefs.autoDeleteVersions) }
     
     val folderPath = remember(folderUri) {
         folderUri?.let { Uri.parse(it).path?.split(":")?.lastOrNull() } ?: "Not set"
@@ -324,6 +325,42 @@ fun DataBackupScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                             }
+
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Text("AUTO DELETE OLD BACKUPS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf(0 to "Off", 3 to "3", 5 to "5", 7 to "7").forEach { (count, label) ->
+                                        val isSelected = autoDeleteCount == count
+                                        Surface(
+                                            modifier = Modifier.clickable {
+                                                autoDeleteCount = count
+                                                backupPrefs.autoDeleteVersions = count
+                                            },
+                                            shape = RoundedCornerShape(50),
+                                            color = if (isSelected) currentAccent else MaterialTheme.colorScheme.surface,
+                                            contentColor = if (isSelected) (if (isDarkMode) Color.Black else Color.White) else MaterialTheme.colorScheme.onSurface
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+                                if (autoDeleteCount > 0) {
+                                    Text(
+                                        "Keep only the last $autoDeleteCount backup files.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(top = 8.dp)
+                                    )
+                                }
+                            }
                         }
 
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -348,14 +385,28 @@ fun DataBackupScreen(
                                         val targetUri = folderUri?.let { Uri.parse(it) }
                                         if (targetUri != null) {
                                             val directory = DocumentFile.fromTreeUri(context, targetUri)
-                                            val file = directory?.createFile("application/octet-stream", fileName)
-                                            file?.let { docFile ->
-                                                val uri = docFile.uri
-                                                context.contentResolver.openOutputStream(uri)?.use { it.write(backupData.toByteArray()) }
-                                                backupPrefs.lastBackupTime = System.currentTimeMillis()
-                                                backupPrefs.lastBackupSize = formatFileSize(backupData.length.toLong())
-                                                backupPrefs.lastBackupPath = fileName
-                                                android.widget.Toast.makeText(context, "Backup saved to folder ✓", android.widget.Toast.LENGTH_SHORT).show()
+                                            if (directory != null) {
+                                                val file = directory.createFile("application/octet-stream", fileName)
+                                                file?.let { docFile ->
+                                                    val uri = docFile.uri
+                                                    context.contentResolver.openOutputStream(uri)?.use { it.write(backupData.toByteArray()) }
+                                                    backupPrefs.lastBackupTime = System.currentTimeMillis()
+                                                    backupPrefs.lastBackupSize = formatFileSize(backupData.length.toLong())
+                                                    backupPrefs.lastBackupPath = fileName
+                                                    
+                                                    // Handle auto-delete for manual backup as well
+                                                    val limit = backupPrefs.autoDeleteVersions
+                                                    if (limit > 0) {
+                                                        val backupFiles = directory.listFiles()
+                                                            .filter { it.name?.startsWith("vault_backup_") == true && it.name?.endsWith(".vault") == true }
+                                                            .sortedByDescending { it.lastModified() }
+                                                        if (backupFiles.size > limit) {
+                                                            backupFiles.drop(limit).forEach { it.delete() }
+                                                        }
+                                                    }
+
+                                                    android.widget.Toast.makeText(context, "Backup saved to folder ✓", android.widget.Toast.LENGTH_SHORT).show()
+                                                }
                                             }
                                         } else {
                                             android.widget.Toast.makeText(context, "Please choose a backup folder first", android.widget.Toast.LENGTH_SHORT).show()

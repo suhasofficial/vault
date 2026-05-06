@@ -49,6 +49,18 @@ class ScheduledBackupWorker(
                     }
                     savedUri = uri
                 }
+
+                // Auto-delete old backups if limit is set
+                val limit = prefs.autoDeleteVersions
+                if (limit > 0) {
+                    val backupFiles = directory?.listFiles()
+                        ?.filter { it.name?.startsWith("vault_backup_") == true && it.name?.endsWith(".vault") == true }
+                        ?.sortedByDescending { it.lastModified() }
+                    
+                    if (backupFiles != null && backupFiles.size > limit) {
+                        backupFiles.drop(limit).forEach { it.delete() }
+                    }
+                }
             } else {
                 return@withContext Result.failure()
             }

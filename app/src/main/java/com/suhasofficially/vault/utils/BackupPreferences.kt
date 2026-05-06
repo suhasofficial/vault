@@ -39,6 +39,10 @@ class BackupPreferences(context: Context) {
         get() = prefs.getString("last_backup_path", null)
         set(value) = prefs.edit { putString("last_backup_path", value) }
 
+    var autoDeleteVersions: Int
+        get() = prefs.getInt("auto_delete_versions", 0) // 0 means Off
+        set(value) = prefs.edit { putInt("auto_delete_versions", value) }
+
     fun clearFolder() {
         prefs.edit { remove("backup_folder_uri") }
     }
