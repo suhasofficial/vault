@@ -19,7 +19,7 @@ import com.suhasofficially.vault.data.model.*
         Debt::class,
         Loan::class
     ],
-    version = 33
+    version = 34
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao
@@ -106,6 +106,12 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_32_33 = object : Migration(32, 33) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE bills ADD COLUMN reminderDaysBefore INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        val MIGRATION_33_34 = object : Migration(33, 34) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN receiptImagePath TEXT DEFAULT NULL")
             }
         }
     }

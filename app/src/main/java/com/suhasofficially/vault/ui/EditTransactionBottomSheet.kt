@@ -1,14 +1,24 @@
 package com.suhasofficially.vault.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -22,10 +32,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import coil.compose.rememberAsyncImagePainter
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.ui.theme.AccountChip
 import com.suhasofficially.vault.ui.theme.CategoryChip
@@ -33,7 +48,10 @@ import com.suhasofficially.vault.ui.theme.ExpandableSection
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.SectionHeader
 import com.suhasofficially.vault.ui.theme.DebtLoanPreview
+import com.suhasofficially.vault.ui.theme.ReceiptOptionButton
+import com.suhasofficially.vault.utils.ReceiptImageManager
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -45,6 +63,7 @@ fun EditTransactionBottomSheet(
     onDismiss: () -> Unit,
     onSave: (VaultTransaction) -> Unit
 ) {
+    val context = LocalContext.current
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val categories by viewModel.categories.collectAsState(initial = emptyList())
     val debts by viewModel.debts.collectAsState(initial = emptyList())
@@ -70,6 +89,42 @@ fun EditTransactionBottomSheet(
     var showTimePicker by remember { mutableStateOf(false) }
     var debtExpanded by remember { mutableStateOf(false) }
     var loanExpanded by remember { mutableStateOf(false) }
+
+    // Receipt logic
+    var receiptImagePath by remember { mutableStateOf(transaction.receiptImagePath) }
+    var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        if (success && tempCameraUri != null) {
+            val path = ReceiptImageManager.saveImageFromUri(context, tempCameraUri!!, UUID.randomUUID().toString())
+            if (path != null) receiptImagePath = path
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+        if (isGranted) {
+            val tempFile = File(context.cacheDir, "temp_receipt_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", tempFile)
+            tempCameraUri = uri
+            cameraLauncher.launch(uri)
+        } else {
+            Toast.makeText(context, "Camera permission is required to take receipt photos. Please enable it in Settings.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let {
+            val path = ReceiptImageManager.saveImageFromUri(context, it, UUID.randomUUID().toString())
+            if (path != null) receiptImagePath = path
+        }
+    }
+
+    val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let {
+            val path = ReceiptImageManager.saveImageFromUri(context, it, UUID.randomUUID().toString())
+            if (path != null) receiptImagePath = path
+        }
+    }
 
     val timeSdf = SimpleDateFormat("HH:mm", Locale.getDefault())
 
@@ -398,6 +453,74 @@ fun EditTransactionBottomSheet(
                 }
             }
 
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // RECEIPT SECTION
+            SectionHeader("RECEIPT", isDarkMode)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ReceiptOptionButton(
+                    icon = Icons.Default.PhotoCamera,
+                    label = "Camera",
+                    accentColor = accentColor,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                            val tempFile = File(context.cacheDir, "temp_receipt_${System.currentTimeMillis()}.jpg")
+                            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", tempFile)
+                            tempCameraUri = uri
+                            cameraLauncher.launch(uri)
+                        } else {
+                            permissionLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                    }
+                )
+                ReceiptOptionButton(
+                    icon = Icons.Default.Image,
+                    label = "Gallery",
+                    accentColor = accentColor,
+                    modifier = Modifier.weight(1f),
+                    onClick = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                )
+                ReceiptOptionButton(
+                    icon = Icons.Default.Description,
+                    label = "File",
+                    accentColor = accentColor,
+                    modifier = Modifier.weight(1f),
+                    onClick = { fileLauncher.launch("image/*") }
+                )
+            }
+
+            if (receiptImagePath != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Box(
+                    modifier = Modifier
+                        .size(80.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
+                ) {
+                    Image(
+                        painter = rememberAsyncImagePainter(receiptImagePath),
+                        contentDescription = "Receipt Preview",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    IconButton(
+                        onClick = { receiptImagePath = null },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp)
+                            .size(20.dp)
+                            .background(Color.Black.copy(alpha = 0.6f), CircleShape)
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = "Remove", tint = Color.White, modifier = Modifier.size(12.dp))
+                    }
+                }
+                Text("Receipt attached ✓", color = Color(0xFF4CAF50), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            }
+
             Spacer(modifier = Modifier.height(32.dp))
 
             // Save Button
@@ -414,7 +537,8 @@ fun EditTransactionBottomSheet(
                             accountId = selectedAccountId,
                             category = finalCategory,
                             debtId = selectedDebt?.id,
-                            loanId = selectedLoan?.id
+                            loanId = selectedLoan?.id,
+                            receiptImagePath = receiptImagePath
                         )
                         onSave(updatedTx)
                     }

@@ -28,5 +28,6 @@ data class VaultTransaction(
     val date: String,
     val linkedGoalId: String? = null,
     val loanId: String? = null,
-    val debtId: String? = null
+    val debtId: String? = null,
+    val receiptImagePath: String? = null
 )

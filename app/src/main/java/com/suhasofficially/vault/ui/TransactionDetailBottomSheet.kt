@@ -18,12 +18,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.ui.theme.AccountIcon
@@ -41,6 +44,7 @@ fun TransactionDetailBottomSheet(
     loan: Loan? = null,
     goal: SavingsGoal? = null,
     currencySymbol: String,
+    accentColor: Color = LimeGreen,
     onDismiss: () -> Unit,
     onEdit: (VaultTransaction) -> Unit,
     onDelete: (VaultTransaction) -> Unit
@@ -52,6 +56,7 @@ fun TransactionDetailBottomSheet(
     val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showFullScreenReceipt by remember { mutableStateOf(false) }
 
     if (showDeleteDialog) {
         AlertDialog(
@@ -104,172 +109,220 @@ fun TransactionDetailBottomSheet(
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
-                .wrapContentHeight()
+                .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.85f).dp)
                 .clip(RoundedCornerShape(28.dp)),
             color = if (isDarkMode) MaterialTheme.colorScheme.surface else Color.White,
             tonalElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier
-                    .padding(24.dp)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 24.dp, bottom = 20.dp)
             ) {
-                // ICON SECTION
-                val iconId = when {
-                    goal != null -> goal.emoji
-                    loan != null -> "bank"
-                    debt != null -> if (debt.isBank) "bank" else "person"
-                    transaction.category == "Transfer" -> "transfer"
-                    else -> category?.icon ?: "miscellaneous"
-                }
-
-                val categoryColor = when {
-                    transaction.category == "Transfer" -> "#18FFFF"
-                    else -> category?.color
-                }
-
-                CategoryIcon(
-                    iconId = iconId,
-                    categoryColor = categoryColor,
-                    size = 80.dp,
-                    backgroundColors = if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF5F5F5)
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // AMOUNT
-                val amountPrefix = when (transaction.type) {
-                    "expense" -> "-"
-                    "income" -> "+"
-                    else -> ""
-                }
-                val amountColor = when (transaction.type) {
-                    "expense" -> RedBalance
-                    "income" -> LimeGreen
-                    else -> Color(0xFF18FFFF)
-                }
-
-                val displayAmount = if (transaction.amount % 1.0 == 0.0) 
-                    String.format(Locale.getDefault(), "%,.0f", transaction.amount) 
-                    else String.format(Locale.getDefault(), "%,.2f", transaction.amount)
-
-                Text(
-                    text = "$amountPrefix$currencySymbol$displayAmount",
-                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
-                    color = amountColor
-                )
-
-                // TRANSACTION NAME
-                Text(
-                    text = transaction.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = textColor,
-                    modifier = Modifier.padding(top = 4.dp),
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(32.dp))
-
-                // DETAILS CARD
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isDarkMode) Color(0xFF161616) else Color(0xFFF8F8F8)
-                    )
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false) // Fix: Take only necessary space but allow scrolling if needed
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    // ICON SECTION
+                    val iconId = when {
+                        goal != null -> goal.emoji
+                        loan != null -> "bank"
+                        debt != null -> if (debt.isBank) "bank" else "person"
+                        transaction.category == "Transfer" -> "transfer"
+                        else -> category?.icon ?: "miscellaneous"
+                    }
+
+                    val categoryColor = when {
+                        transaction.category == "Transfer" -> "#18FFFF"
+                        else -> category?.color
+                    }
+
+                    CategoryIcon(
+                        iconId = iconId,
+                        categoryColor = categoryColor,
+                        size = 80.dp,
+                        backgroundColors = if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF5F5F5)
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // AMOUNT
+                    val amountPrefix = when (transaction.type) {
+                        "expense" -> "-"
+                        "income" -> "+"
+                        else -> ""
+                    }
+                    val amountColor = when (transaction.type) {
+                        "expense" -> RedBalance
+                        "income" -> LimeGreen
+                        else -> Color(0xFF18FFFF)
+                    }
+
+                    val displayAmount = if (transaction.amount % 1.0 == 0.0) 
+                        String.format(Locale.getDefault(), "%,.0f", transaction.amount) 
+                        else String.format(Locale.getDefault(), "%,.2f", transaction.amount)
+
+                    Text(
+                        text = "$amountPrefix$currencySymbol$displayAmount",
+                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
+                        color = amountColor
+                    )
+
+                    // TRANSACTION NAME
+                    Text(
+                        text = transaction.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = textColor,
+                        modifier = Modifier.padding(top = 4.dp),
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(32.dp))
+
+                    // DETAILS CARD
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isDarkMode) Color(0xFF161616) else Color(0xFFF8F8F8)
+                        )
                     ) {
-                        DetailRow("Category", category?.name ?: transaction.category)
-                        
-                        // Account Detail Row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            Text("Account", color = secondaryTextColor, style = MaterialTheme.typography.bodyMedium)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (account != null) {
-                                    AccountIcon(
-                                        iconId = account.icon,
-                                        size = 24.dp,
-                                        backgroundColor = if (isDarkMode) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.05f),
-                                        tint = textColor
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
+                            DetailRow("Category", category?.name ?: transaction.category)
+                            
+                            // Account Detail Row
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Account", color = secondaryTextColor, style = MaterialTheme.typography.bodyMedium)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (account != null) {
+                                        AccountIcon(
+                                            iconId = account.icon,
+                                            size = 24.dp,
+                                            backgroundColor = if (isDarkMode) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.05f),
+                                            tint = textColor
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                    }
+                                    Text(account?.name ?: "Unknown", color = textColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                                 }
-                                Text(account?.name ?: "Unknown", color = textColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                            }
+
+                            DetailRow("Date", dateStr)
+                            
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Type", color = secondaryTextColor, style = MaterialTheme.typography.bodyMedium)
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = amountColor.copy(alpha = 0.15f)
+                                ) {
+                                    Text(
+                                        text = transaction.type.uppercase(),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        color = amountColor,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.sp
+                                    )
+                                }
+                            }
+
+                            if (debt != null) {
+                                DetailRow("Debt", "👤 ${debt.personName}")
+                            }
+
+                            if (loan != null) {
+                                DetailRow("Loan", "🏠 ${loan.name}")
+                            }
+                            
+                            if (goal != null) {
+                                DetailRow("Goal", "🎯 ${goal.name}")
                             }
                         }
+                    }
 
-                        DetailRow("Date", dateStr)
-                        
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                    // RECEIPT SECTION
+                    if (transaction.receiptImagePath != null) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 24.dp)
                         ) {
-                            Text("Type", color = secondaryTextColor, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "RECEIPT",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = accentColor,
+                                letterSpacing = 1.sp,
+                                modifier = Modifier.padding(start = 4.dp)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = amountColor.copy(alpha = 0.15f)
+                                onClick = { showFullScreenReceipt = true },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 300.dp), // Limit preview height
+                                color = if (isDarkMode) Color(0xFF161616) else Color(0xFFF8F8F8)
                             ) {
-                                Text(
-                                    text = transaction.type.uppercase(),
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    color = amountColor,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.sp
+                                AsyncImage(
+                                    model = transaction.receiptImagePath,
+                                    contentDescription = "Receipt photo",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentScale = ContentScale.Fit
                                 )
                             }
                         }
-
-                        if (debt != null) {
-                            DetailRow("Debt", "👤 ${debt.personName}")
-                        }
-
-                        if (loan != null) {
-                            DetailRow("Loan", "🏠 ${loan.name}")
-                        }
                         
-                        if (goal != null) {
-                            DetailRow("Goal", "🎯 ${goal.name}")
+                        if (showFullScreenReceipt) {
+                            FullScreenReceiptViewer(
+                                imagePath = transaction.receiptImagePath,
+                                onDismiss = { showFullScreenReceipt = false }
+                            )
                         }
                     }
-                }
 
-                // NOTES SECTION
-                if (transaction.description.isNotEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 24.dp, start = 4.dp, end = 4.dp)
-                    ) {
-                        Text(
-                            "Notes",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = secondaryTextColor,
-                            letterSpacing = 1.sp
-                        )
-                        Text(
-                            text = transaction.description,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = textColor.copy(alpha = 0.7f),
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
+                    // NOTES SECTION
+                    if (transaction.description.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 24.dp, start = 4.dp, end = 4.dp)
+                        ) {
+                            Text(
+                                "Notes",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = secondaryTextColor,
+                                letterSpacing = 1.sp
+                            )
+                            Text(
+                                text = transaction.description,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = textColor.copy(alpha = 0.7f),
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
                     }
-                }
+                } // End of scrollable Column
 
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                // ACTION BUTTONS
+                // ACTION BUTTONS (Sticky Footer)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     OutlinedButton(

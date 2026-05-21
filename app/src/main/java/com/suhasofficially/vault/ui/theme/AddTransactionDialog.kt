@@ -1,14 +1,22 @@
 package com.suhasofficially.vault.ui.theme
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.MediaStore
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,16 +34,21 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import coil.compose.rememberAsyncImagePainter
 import com.suhasofficially.vault.data.model.*
-import com.suhasofficially.vault.data.model.Category
-import com.suhasofficially.vault.data.model.VaultTransaction
+import com.suhasofficially.vault.utils.ReceiptImageManager
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -48,8 +61,9 @@ fun AddTransactionDialog(
     transaction: VaultTransaction? = null,
     initialDateMillis: Long? = null,
     onDismiss: () -> Unit,
-    onAdd: (String, String, Double, String, String, String, String, String?, String?, String?) -> Unit
+    onAdd: (String, String, String, Double, String, String, String, String, String?, String?, String?, String?) -> Unit
 ) {
+    val context = LocalContext.current
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
     val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
@@ -59,6 +73,9 @@ fun AddTransactionDialog(
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val secondaryTextColor = if (isDarkMode) Color.White.copy(alpha = 0.4f) else LightTextSecondary
     val dividerColor = if (isDarkMode) Color.White.copy(alpha = 0.05f) else LightDivider
+
+    // Generate/Use stable ID for transaction
+    val transactionId = remember { transaction?.id ?: UUID.randomUUID().toString() }
 
     var name by remember { mutableStateOf(transaction?.name ?: "") }
     var description by remember { mutableStateOf(transaction?.description ?: "") }
@@ -86,6 +103,42 @@ fun AddTransactionDialog(
     val activeLoans = loans.filter { it.isActive }
     var selectedLoan by remember { mutableStateOf<Loan?>(null) }
     var loanExpanded by remember { mutableStateOf(false) }
+
+    // Receipt logic
+    var receiptImagePath by remember { mutableStateOf(transaction?.receiptImagePath) }
+    var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        if (success && tempCameraUri != null) {
+            val path = ReceiptImageManager.saveImageFromUri(context, tempCameraUri!!, transactionId)
+            if (path != null) receiptImagePath = path
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+        if (isGranted) {
+            val tempFile = File(context.cacheDir, "temp_receipt_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", tempFile)
+            tempCameraUri = uri
+            cameraLauncher.launch(uri)
+        } else {
+            Toast.makeText(context, "Camera permission is required to take receipt photos. Please enable it in Settings.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let {
+            val path = ReceiptImageManager.saveFileFromUri(context, it, transactionId)
+            if (path != null) receiptImagePath = path
+        }
+    }
+
+    val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let {
+            val path = ReceiptImageManager.saveFileFromUri(context, it, transactionId)
+            if (path != null) receiptImagePath = path
+        }
+    }
 
     LaunchedEffect(filteredCategories, transaction) {
         if (transaction != null && selectedCategory == null) {
@@ -605,6 +658,88 @@ fun AddTransactionDialog(
                         }
                     }
 
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // RECEIPT SECTION
+                    SectionHeader("RECEIPT", isDarkMode, color = currentAccent)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        ReceiptOptionButton(
+                            icon = Icons.Default.PhotoCamera,
+                            label = "Camera",
+                            accentColor = currentAccent,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                    val tempFile = File(context.cacheDir, "temp_receipt_${System.currentTimeMillis()}.jpg")
+                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", tempFile)
+                                    tempCameraUri = uri
+                                    cameraLauncher.launch(uri)
+                                } else {
+                                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            }
+                        )
+                        ReceiptOptionButton(
+                            icon = Icons.Default.Image,
+                            label = "Gallery",
+                            accentColor = currentAccent,
+                            modifier = Modifier.weight(1f),
+                            onClick = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                        )
+                        ReceiptOptionButton(
+                            icon = Icons.Default.Description,
+                            label = "File",
+                            accentColor = currentAccent,
+                            modifier = Modifier.weight(1f),
+                            onClick = { fileLauncher.launch(arrayOf("image/*", "application/pdf")) }
+                        )
+                    }
+
+                    if (receiptImagePath != null) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(80.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .border(1.dp, dividerColor, RoundedCornerShape(12.dp))
+                        ) {
+                            if (ReceiptImageManager.isPdf(receiptImagePath)) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize().background(Color.DarkGray),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Default.PictureAsPdf, contentDescription = "PDF Receipt", tint = Color.White)
+                                }
+                            } else {
+                                Image(
+                                    painter = rememberAsyncImagePainter(receiptImagePath),
+                                    contentDescription = "Receipt Preview",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                            IconButton(
+                                onClick = { receiptImagePath = null },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(4.dp)
+                                    .size(20.dp)
+                                    .background(Color.Black.copy(alpha = 0.6f), CircleShape)
+                            ) {
+                                Icon(Icons.Default.Close, contentDescription = "Remove", tint = Color.White, modifier = Modifier.size(12.dp))
+                            }
+                        }
+                        Text(
+                            text = if (ReceiptImageManager.isPdf(receiptImagePath)) "PDF Receipt attached ✓" else "Receipt attached ✓",
+                            color = Color(0xFF4CAF50),
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(32.dp))
                 }
                 
@@ -623,10 +758,10 @@ fun AddTransactionDialog(
                             if (isSaveEnabled) {
                                 val amountVal = amount.replace(",", ".").toDoubleOrNull() ?: 0.0
                                 if (type == "transfer") {
-                                    onAdd(name.ifEmpty { "Transfer" }, description, amountVal, "transfer", "Transfer", "$selectedAccountId->$targetAccountId", dateMillis.toString(), null, null, null)
+                                    onAdd(transactionId, name.ifEmpty { "Transfer" }, description, amountVal, "transfer", "Transfer", "$selectedAccountId->$targetAccountId", dateMillis.toString(), null, null, null, receiptImagePath)
                                 } else {
                                     val finalCategory = if (selectedDebt != null) "Debt" else if (selectedLoan != null) "Loan" else (selectedCategory?.name ?: "Other")
-                                    onAdd(name, description, amountVal, type, finalCategory, selectedAccountId, dateMillis.toString(), null, selectedLoan?.id, selectedDebt?.id)
+                                    onAdd(transactionId, name, description, amountVal, type, finalCategory, selectedAccountId, dateMillis.toString(), null, selectedLoan?.id, selectedDebt?.id, receiptImagePath)
                                 }
                             }
                         },
@@ -665,11 +800,38 @@ fun AddTransactionDialog(
 }
 
 @Composable
-fun SectionHeader(text: String, isDarkMode: Boolean) {
+fun ReceiptOptionButton(
+    icon: ImageVector,
+    label: String,
+    accentColor: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(64.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = Color(0xFF1A1A1A),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.3f))
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(label, color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+fun SectionHeader(text: String, isDarkMode: Boolean, color: Color? = null) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
-        color = if (isDarkMode) Color.White.copy(alpha = 0.4f) else LightTextSecondary,
+        color = color ?: (if (isDarkMode) Color.White.copy(alpha = 0.4f) else LightTextSecondary),
         letterSpacing = 1.sp,
         modifier = Modifier.padding(bottom = 8.dp)
     )

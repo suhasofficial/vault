@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
 import com.suhasofficially.vault.data.ProManager
 import com.suhasofficially.vault.utils.BackupPreferences
+import com.suhasofficially.vault.utils.ReceiptImageManager
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -59,6 +60,8 @@ fun DataBackupScreen(
     var backupMinute by remember { mutableStateOf(backupPrefs.backupMinute) }
     var folderUri by remember { mutableStateOf(backupPrefs.backupFolderUri) }
     var autoDeleteCount by remember { mutableStateOf(backupPrefs.autoDeleteVersions) }
+
+    var receiptUsage by remember { mutableStateOf(ReceiptImageManager.getStorageUsage(context)) }
     
     val folderPath = remember(folderUri) {
         folderUri?.let { Uri.parse(it).path?.split(":")?.lastOrNull() } ?: "Not set"
@@ -72,6 +75,7 @@ fun DataBackupScreen(
     }
 
     var showClearDataDialog by remember { mutableStateOf(false) }
+    var showClearReceiptsDialog by remember { mutableStateOf(false) }
 
     val backupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
@@ -80,7 +84,13 @@ fun DataBackupScreen(
 
     val restoreLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
-        onResult = { uri -> uri?.let { viewModel.restoreData(it, context) } }
+        onResult = { uri -> 
+            uri?.let { 
+                viewModel.restoreData(it, context)
+                // Add warning toast about receipts during restore
+                android.widget.Toast.makeText(context, "Note: Receipt photos are not included in backup file. Only transaction data is restored.", android.widget.Toast.LENGTH_LONG).show()
+            } 
+        }
     )
 
     val folderLauncher = rememberLauncherForActivityResult(
@@ -117,6 +127,29 @@ fun DataBackupScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showClearDataDialog = false }) {
+                    Text("CANCEL")
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    }
+
+    if (showClearReceiptsDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearReceiptsDialog = false },
+            title = { Text("Clear All Receipts", color = Color.Red) },
+            text = { Text("This will delete all receipt photos. Transactions will not be affected.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    ReceiptImageManager.clearAllReceipts(context)
+                    receiptUsage = ReceiptImageManager.getStorageUsage(context)
+                    showClearReceiptsDialog = false
+                }) {
+                    Text("CLEAR ALL", color = Color.Red)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearReceiptsDialog = false }) {
                     Text("CANCEL")
                 }
             },
@@ -193,6 +226,35 @@ fun DataBackupScreen(
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Text("RESTORE BACKUP", color = MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                BackupSectionHeader("RECEIPT STORAGE", currentAccent)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text("Receipt Photos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(
+                                    "${receiptUsage.first} receipts • ${formatFileSize(receiptUsage.second)} used",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(onClick = { showClearReceiptsDialog = true }) {
+                                Text("Clear All", color = Color.Red)
                             }
                         }
                     }

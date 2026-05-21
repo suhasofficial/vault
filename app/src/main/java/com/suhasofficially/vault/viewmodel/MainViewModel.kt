@@ -328,7 +328,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun addTransaction(name: String, description: String, amount: Double, type: String, category: String, accountId: String, date: String, linkedGoalId: String? = null, loanId: String? = null, debtId: String? = null) {
+
+    fun addTransaction(name: String, description: String, amount: Double, type: String, category: String, accountId: String, date: String, linkedGoalId: String? = null, loanId: String? = null, debtId: String? = null, receiptImagePath: String? = null, id: String? = null) {
+        val txId = id ?: UUID.randomUUID().toString()
         viewModelScope.launch(Dispatchers.IO) {
             if (type == "transfer") {
                 val parts = accountId.split("->")
@@ -338,8 +340,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val fromAcc = db.accountDao().getById(fromId)
                     val toAcc = db.accountDao().getById(toId)
                     if (fromAcc != null && toAcc != null) {
-                        val fromTx = VaultTransaction(id = UUID.randomUUID().toString(), name = "Transfer to ${toAcc.name}", description = description, amount = amount, type = "expense", category = "Transfer", accountId = fromId, date = date)
-                        val toTx = VaultTransaction(id = UUID.randomUUID().toString(), name = "Transfer from ${fromAcc.name}", description = description, amount = amount, type = "income", category = "Transfer", accountId = toId, date = date)
+                        val fromTx = VaultTransaction(id = UUID.randomUUID().toString(), name = "Transfer to ${toAcc.name}", description = description, amount = amount, type = "expense", category = "Transfer", accountId = fromId, date = date, receiptImagePath = receiptImagePath)
+                        val toTx = VaultTransaction(id = UUID.randomUUID().toString(), name = "Transfer from ${fromAcc.name}", description = description, amount = amount, type = "income", category = "Transfer", accountId = toId, date = date, receiptImagePath = receiptImagePath)
                         db.transactionDao().insert(fromTx)
                         db.transactionDao().insert(toTx)
                         db.accountDao().update(fromAcc.copy(balance = fromAcc.balance - amount))
@@ -348,7 +350,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } else {
                 val acc = db.accountDao().getById(accountId) ?: return@launch
-                val tx = VaultTransaction(id = UUID.randomUUID().toString(), name = name, description = description, amount = amount, type = type, category = category, accountId = accountId, date = date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId)
+                val tx = VaultTransaction(id = txId, name = name, description = description, amount = amount, type = type, category = category, accountId = accountId, date = date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId, receiptImagePath = receiptImagePath)
                 db.transactionDao().insert(tx)
                 val updatedBalance = if (type == "income") acc.balance + amount else acc.balance - amount
                 db.accountDao().update(acc.copy(balance = updatedBalance))
@@ -363,8 +365,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 
-                debtId?.let { id ->
-                    db.debtDao().getDebtById(id)?.let { debt ->
+                debtId?.let { debtIdVal ->
+                    db.debtDao().getDebtById(debtIdVal)?.let { debt ->
                         val newPaidAmount = debt.paidAmount + amount
                         val newRemainingAmount = (debt.remainingAmount - amount).coerceAtLeast(0.0)
                         val isFullyPaid = newRemainingAmount <= 0
@@ -377,8 +379,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
 
-                loanId?.let { id ->
-                    db.loanDao().getById(id)?.let { loan ->
+                loanId?.let { loanIdVal ->
+                    db.loanDao().getById(loanIdVal)?.let { loan ->
                         val newRemaining = (loan.remainingAmount - amount).coerceAtLeast(0.0)
                         db.loanDao().update(loan.copy(
                             remainingAmount = newRemaining,
@@ -730,6 +732,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("linkedGoalId", tx.linkedGoalId ?: JSONObject.NULL)
                             put("loanId", tx.loanId ?: JSONObject.NULL)
                             put("debtId", tx.debtId ?: JSONObject.NULL)
+                            put("receiptImagePath", tx.receiptImagePath ?: JSONObject.NULL)
                         })
                     }
                 })
@@ -894,7 +897,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             date = obj.optString("date"),
                             linkedGoalId = obj.optString("linkedGoalId", null).takeIf { it != "null" },
                             loanId = obj.optString("loanId", null).takeIf { it != "null" },
-                            debtId = obj.optString("debtId", null).takeIf { it != "null" }
+                            debtId = obj.optString("debtId", null).takeIf { it != "null" },
+                            receiptImagePath = if (obj.isNull("receiptImagePath")) null else obj.optString("receiptImagePath", null).takeIf { it != "null" }
                         ))
                     }
 

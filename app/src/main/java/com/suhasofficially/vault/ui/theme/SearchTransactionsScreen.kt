@@ -67,6 +67,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     var amountRangeFilter by remember { mutableStateOf("Any amount") }
     var categoryFilter by remember { mutableStateOf("Show all") }
     var accountFilter by remember { mutableStateOf("All accounts") }
+    var hasReceiptFilter by remember { mutableStateOf(false) }
     
     var showFilterSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState()
@@ -86,9 +87,9 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     var preselectedDateForAdd by remember { mutableStateOf<Long?>(null) }
 
     val currentAccent = if (isDarkMode) accentColor else Color(0xFF7AB800)
-    val isFilterActive = typeFilter != "All" || dateRangeFilter != "All time" || amountRangeFilter != "Any amount" || categoryFilter != "Show all" || accountFilter != "All accounts"
+    val isFilterActive = typeFilter != "All" || dateRangeFilter != "All time" || amountRangeFilter != "Any amount" || categoryFilter != "Show all" || accountFilter != "All accounts" || hasReceiptFilter
 
-    val filteredTransactions = remember(transactions, searchQuery, selectedTabFilter, typeFilter, dateRangeFilter, amountRangeFilter, categoryFilter, accountFilter, sortOrder) {
+    val filteredTransactions = remember(transactions, searchQuery, selectedTabFilter, typeFilter, dateRangeFilter, amountRangeFilter, categoryFilter, accountFilter, hasReceiptFilter, sortOrder) {
         var filtered = if (searchQuery.isEmpty()) {
             transactions
         } else {
@@ -160,6 +161,10 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
             val selectedAccountId = accounts.find { it.name == accountFilter }?.id
             filtered = filtered.filter { it.accountId == selectedAccountId }
         }
+
+        if (hasReceiptFilter) {
+            filtered = filtered.filter { it.receiptImagePath != null }
+        }
         
         when (sortOrder) {
             "new-old" -> filtered.sortedByDescending { it.date.toLongOrNull() ?: 0L }
@@ -174,9 +179,9 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     val totalExpense = filteredTransactions.filter { it.type == "expense" }.sumOf { it.amount }
     val netBalance = totalIncome - totalExpense
 
-    val backgroundColor = if (isDarkMode) Black else LightBg
-    val cardColor = if (isDarkMode) CardGrey else Color.White
-    val textColor = if (isDarkMode) Color.White else LightTextPrimary
+    val backgroundColor = if (isDarkMode) Color.Black else Color(0xFFF9FAFB)
+    val cardColor = if (isDarkMode) Color(0xFF161616) else Color.White
+    val textColor = if (isDarkMode) Color.White else Color(0xFF1F2937)
 
     Scaffold(
         containerColor = backgroundColor,
@@ -226,12 +231,12 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                             .padding(horizontal = 16.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Search, contentDescription = null, tint = if (isDarkMode) TextSecondary else LightTextSecondary)
+                        Icon(Icons.Default.Search, contentDescription = null, tint = if (isDarkMode) Color.Gray else Color(0xFF9CA3AF))
                         TextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
                             modifier = Modifier.weight(1f),
-                            placeholder = { Text("Search", color = if (isDarkMode) TextSecondary else LightTextSecondary) },
+                            placeholder = { Text("Search", color = if (isDarkMode) Color.Gray else Color(0xFF9CA3AF)) },
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = Color.Transparent,
                                 unfocusedContainerColor = Color.Transparent,
@@ -245,7 +250,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                         )
                         Box {
                             IconButton(onClick = { showFilterSheet = true }) {
-                                Icon(Icons.Default.FilterList, contentDescription = "Filter", tint = if (isFilterActive) currentAccent else (if (isDarkMode) TextSecondary else LightTextSecondary))
+                                Icon(Icons.Default.FilterList, contentDescription = "Filter", tint = if (isFilterActive) currentAccent else (if (isDarkMode) Color.Gray else Color(0xFF9CA3AF)))
                             }
                             if (isFilterActive) {
                                 Box(
@@ -277,13 +282,13 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = currentAccent,
                                 selectedLabelColor = if (isDarkMode) Color.Black else Color.White,
-                                labelColor = if (isDarkMode) textColor.copy(alpha = 0.6f) else LightTextSecondary,
+                                labelColor = if (isDarkMode) textColor.copy(alpha = 0.6f) else Color(0xFF6B7280),
                                 containerColor = cardColor
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = selectedTabFilter == filter,
-                                borderColor = if (isDarkMode) Color.DarkGray else LightDivider,
+                                borderColor = if (isDarkMode) Color.DarkGray else Color(0xFFE5E7EB),
                                 selectedBorderColor = Color.Transparent
                             ),
                             shape = RoundedCornerShape(50)
@@ -313,7 +318,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                         ) {
                             Text(
                                 text = mode,
-                                color = if (isSelected) (if (isDarkMode) Color.Black else Color.White) else (if (isDarkMode) TextSecondary else LightTextSecondary),
+                                color = if (isSelected) (if (isDarkMode) Color.Black else Color.White) else (if (isDarkMode) Color.Gray else Color(0xFF6B7280)),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )
@@ -358,7 +363,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                                         valueColor = if (isDarkMode) Color(0xFF81C784) else Color(0xFF2E7D32)
                                     )
                                     
-                                    Box(modifier = Modifier.size(1.dp, 30.dp).background(if (isDarkMode) Color.DarkGray else LightDivider))
+                                    Box(modifier = Modifier.size(1.dp, 30.dp).background(if (isDarkMode) Color.DarkGray else Color(0xFFE5E7EB)))
                                     
                                     SummaryItemSearch(
                                         label = "Expense",
@@ -367,7 +372,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                                         valueColor = if (isDarkMode) Color(0xFFE57373) else Color(0xFFC62828)
                                     )
                                     
-                                    Box(modifier = Modifier.size(1.dp, 30.dp).background(if (isDarkMode) Color.DarkGray else LightDivider))
+                                    Box(modifier = Modifier.size(1.dp, 30.dp).background(if (isDarkMode) Color.DarkGray else Color(0xFFE5E7EB)))
                                     
                                     SummaryItemSearch(
                                         label = "Net",
@@ -432,7 +437,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
                                     "No transactions found",
-                                    color = if (isDarkMode) TextSecondary else LightTextSecondary,
+                                    color = if (isDarkMode) Color.Gray else Color(0xFF6B7280),
                                     fontSize = 16.sp
                                 )
                             }
@@ -478,6 +483,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                         amountRangeFilter = "Any amount"
                         categoryFilter = "Show all"
                         accountFilter = "All accounts"
+                        hasReceiptFilter = false
                     }) {
                         Text("Reset All", color = currentAccent)
                     }
@@ -548,6 +554,24 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                         }
                     }
                 }
+
+                FilterSection(title = "OTHER") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { hasReceiptFilter = !hasReceiptFilter }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Has Receipt", color = textColor, style = MaterialTheme.typography.bodyLarge)
+                        Switch(
+                            checked = hasReceiptFilter,
+                            onCheckedChange = { hasReceiptFilter = it },
+                            colors = SwitchDefaults.colors(checkedTrackColor = currentAccent)
+                        )
+                    }
+                }
                 
                 FilterSection(title = "SORT BY") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -592,6 +616,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
             loan = loans.find { it.id == transaction.loanId },
             goal = savingsGoals.find { it.id == transaction.linkedGoalId },
             currencySymbol = currencySymbol,
+            accentColor = currentAccent,
             onDismiss = { selectedTransaction = null },
             onEdit = { 
                 transactionToEdit = it
@@ -667,8 +692,8 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                 preselectedDateForAdd = null
             },
             initialDateMillis = preselectedDateForAdd,
-            onAdd = { name, desc, amount, type, cat, accId, date, goalId, loanId, debtId ->
-                viewModel.addTransaction(name, desc, amount, type, cat, accId, date, goalId, loanId, debtId)
+            onAdd = { id, name, desc, amount, type, cat, accId, date, goalId, loanId, debtId, receiptImagePath ->
+                viewModel.addTransaction(name, desc, amount, type, cat, accId, date, goalId, loanId, debtId, receiptImagePath, id)
                 showAddDialog = false
                 preselectedDateForAdd = null
             }
@@ -701,11 +726,11 @@ fun FilterOptionChip(label: String, isSelected: Boolean, isDarkMode: Boolean, ac
         modifier = Modifier.clickable { onClick() },
         color = if (isSelected) accentColor.copy(alpha = 0.15f) else Color.Transparent,
         shape = RoundedCornerShape(50),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) accentColor else (if (isDarkMode) Color.DarkGray else LightDivider))
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) accentColor else (if (isDarkMode) Color.DarkGray else Color(0xFFE5E7EB)))
     ) {
         Text(
             label,
-            color = if (isSelected) accentColor else (if (isDarkMode) Color.White else LightTextSecondary),
+            color = if (isSelected) accentColor else (if (isDarkMode) Color.White else Color(0xFF6B7280)),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             fontSize = 14.sp
         )
@@ -715,8 +740,8 @@ fun FilterOptionChip(label: String, isSelected: Boolean, isDarkMode: Boolean, ac
 @Composable
 private fun SummaryItemSearch(label: String, value: androidx.compose.ui.text.AnnotatedString, isDarkMode: Boolean, valueColor: Color? = null) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp)
-        Text(value, color = valueColor ?: (if (isDarkMode) Color.White else LightTextPrimary), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = if (isDarkMode) Color.Gray else Color(0xFF6B7280), fontSize = 12.sp)
+        Text(value, color = valueColor ?: (if (isDarkMode) Color.White else Color(0xFF1F2937)), fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
 }
 

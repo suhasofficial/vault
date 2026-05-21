@@ -342,8 +342,8 @@ fun HomeScreen(
             accounts = accounts,
             initialType = txTypeForDialog,
             onDismiss = { showTxDialog = false },
-            onAdd = { name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId ->
-                viewModel.addTransaction(name, description, amount, type, category, accId, date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId)
+            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath ->
+                viewModel.addTransaction(name, description, amount, type, category, accId, date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId, receiptImagePath = receiptImagePath, id = id)
                 showTxDialog = false
             }
         )
@@ -358,6 +358,7 @@ fun HomeScreen(
             loan = loans.find { it.id == selectedTransaction?.loanId },
             goal = savingsGoals.find { it.id == selectedTransaction?.linkedGoalId },
             currencySymbol = currencySymbol,
+            accentColor = accentColor,
             onDismiss = { selectedTransaction = null },
             onDelete = {
                 viewModel.deleteTransaction(it)
