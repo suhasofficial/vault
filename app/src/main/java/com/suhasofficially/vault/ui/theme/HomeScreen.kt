@@ -3,6 +3,7 @@ package com.suhasofficially.vault.ui.theme
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -80,6 +81,7 @@ fun HomeScreen(
     onSettingsScreenChange: (SettingsScreenType) -> Unit = {},
     onAccountIdToEditChange: (String?) -> Unit = {}
 ) {
+    val context = LocalContext.current
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
     val categories by viewModel.categories.collectAsState(initial = emptyList())
@@ -344,6 +346,7 @@ fun HomeScreen(
             onDismiss = { showTxDialog = false },
             onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath ->
                 viewModel.addTransaction(name, description, amount, type, category, accId, date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId, receiptImagePath = receiptImagePath, id = id)
+                Toast.makeText(context, "Transaction added ✓", Toast.LENGTH_SHORT).show()
                 showTxDialog = false
             }
         )
@@ -362,6 +365,7 @@ fun HomeScreen(
             onDismiss = { selectedTransaction = null },
             onDelete = {
                 viewModel.deleteTransaction(it)
+                Toast.makeText(context, "Transaction deleted", Toast.LENGTH_SHORT).show()
                 selectedTransaction = null
             },
             onEdit = {
@@ -382,6 +386,7 @@ fun HomeScreen(
             },
             onSave = { updatedTx ->
                 viewModel.updateTransaction(updatedTx)
+                Toast.makeText(context, "Transaction updated ✓", Toast.LENGTH_SHORT).show()
                 showEditTxSheet = false
                 transactionToEdit = null
             }

@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui.theme
 
+import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -25,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,6 +49,7 @@ fun DebtDetailScreen(
     onBack: () -> Unit,
     onEdit: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val debts by viewModel.debts.collectAsState(initial = emptyList())
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val debt = debts.find { it.id == debtId } ?: return
@@ -360,6 +363,7 @@ fun DebtDetailScreen(
                 TextButton(
                     onClick = {
                         viewModel.deleteDebt(debt)
+                        Toast.makeText(context, "Debt deleted ✓", Toast.LENGTH_SHORT).show()
                         showDeleteDialog = false
                         onBack()
                     },
@@ -416,6 +420,7 @@ fun DebtDetailScreen(
             confirmButton = {
                 TextButton(onClick = { 
                     viewModel.settleDebt(debt, true, selectedAccId)
+                    Toast.makeText(context, "Debt settled ✓", Toast.LENGTH_SHORT).show()
                     showSettleDialog = false
                 }) { Text("SETTLE", color = accentColor, fontWeight = FontWeight.Bold) }
             },
@@ -504,6 +509,7 @@ fun DebtDetailScreen(
                         val amt = amount.toDoubleOrNull() ?: 0.0
                         if (amt > 0) {
                             viewModel.addDebtPayment(debt, amt, selectedAccId, note)
+                            Toast.makeText(context, "Payment added ✓", Toast.LENGTH_SHORT).show()
                             showAddPaymentDialog = false
                         }
                     }

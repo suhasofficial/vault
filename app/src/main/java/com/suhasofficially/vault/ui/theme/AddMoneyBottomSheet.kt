@@ -125,6 +125,7 @@ fun AddMoneyBottomSheet(
                 onClick = {
                     if (inputAmount <= 0) return@Button
                     viewModel.addMoneyToGoal(goal, inputAmount, null, false)
+                    Toast.makeText(context, "Added to goal ✓", Toast.LENGTH_SHORT).show()
                     onDismiss()
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -143,6 +144,7 @@ fun AddMoneyBottomSheet(
                 onClick = {
                     if (inputAmount <= 0 || selectedAccountId.isEmpty()) return@Button
                     viewModel.addMoneyToGoal(goal, inputAmount, selectedAccountId, true)
+                    Toast.makeText(context, "Added to goal ✓", Toast.LENGTH_SHORT).show()
                     onDismiss()
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp),

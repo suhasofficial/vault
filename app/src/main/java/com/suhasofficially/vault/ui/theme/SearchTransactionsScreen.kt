@@ -1,6 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
 import android.text.format.DateUtils
+import android.widget.Toast
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -623,7 +624,11 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                 showEditSheet = true
                 selectedTransaction = null
             },
-            onDelete = { viewModel.deleteTransaction(it) }
+            onDelete = { 
+                viewModel.deleteTransaction(it)
+                Toast.makeText(context, "Transaction deleted", Toast.LENGTH_SHORT).show()
+                selectedTransaction = null
+            }
         )
     }
     
@@ -637,6 +642,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
             },
             onSave = { updatedTx ->
                 viewModel.updateTransaction(updatedTx)
+                Toast.makeText(context, "Transaction updated ✓", Toast.LENGTH_SHORT).show()
                 showEditSheet = false
                 transactionToEdit = null
             }
@@ -694,6 +700,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
             initialDateMillis = preselectedDateForAdd,
             onAdd = { id, name, desc, amount, type, cat, accId, date, goalId, loanId, debtId, receiptImagePath ->
                 viewModel.addTransaction(name, desc, amount, type, cat, accId, date, goalId, loanId, debtId, receiptImagePath, id)
+                Toast.makeText(context, "Transaction added ✓", Toast.LENGTH_SHORT).show()
                 showAddDialog = false
                 preselectedDateForAdd = null
             }
