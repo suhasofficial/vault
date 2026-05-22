@@ -151,6 +151,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         prefs.edit().putBoolean("is_balance_visible", _isBalanceVisible.value).apply()
     }
 
+    // 🔍 SEARCH VIEW STATE
+    private val _searchViewMode = MutableStateFlow(prefs.getString("search_view_mode", "List") ?: "List")
+    val searchViewMode = _searchViewMode.asStateFlow()
+
+    fun setSearchViewMode(mode: String) {
+        _searchViewMode.value = mode
+        prefs.edit().putString("search_view_mode", mode).apply()
+    }
+
     // 🔒 BIOMETRIC STATE
     private val _isBiometricEnabled = MutableStateFlow(prefs.getBoolean("is_biometric_enabled", false))
     val isBiometricEnabled = _isBiometricEnabled.asStateFlow()
@@ -700,6 +709,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     put("is_balance_visible", _isBalanceVisible.value)
                     put("is_biometric_enabled", _isBiometricEnabled.value)
                     put("theme_mode", _themeMode.value.name)
+                    put("search_view_mode", _searchViewMode.value)
 
                     val curr = _selectedCurrency.value
                     put("selected_currency", JSONObject().apply {
@@ -844,6 +854,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             _accentColor.value = Color(s.optInt("accent_color", LimeGreen.toArgb()))
                             _isBalanceVisible.value = s.optBoolean("is_balance_visible", true)
                             _isBiometricEnabled.value = s.optBoolean("is_biometric_enabled", false)
+                            _searchViewMode.value = s.optString("search_view_mode", "List")
                             
                             val modeStr = s.optString("theme_mode", ThemeMode.SYSTEM.name)
                             _themeMode.value = ThemeMode.valueOf(modeStr)
@@ -867,6 +878,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 .putBoolean("is_balance_visible", _isBalanceVisible.value)
                                 .putBoolean("is_biometric_enabled", _isBiometricEnabled.value)
                                 .putString("theme_mode", _themeMode.value.name)
+                                .putString("search_view_mode", _searchViewMode.value)
                                 .apply()
                         }
                     }
@@ -1043,6 +1055,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _isNotificationSoundEnabled.value = true
                 _isNotificationVibrateEnabled.value = true
                 _themeMode.value = ThemeMode.SYSTEM
+                _searchViewMode.value = "List"
             }
             db.categoryDao().insert(Category("1", "Food", "fastfood", "expense", "#FF5722"))
             db.categoryDao().insert(Category("2", "Travel", "car", "expense", "#2196F3"))

@@ -82,7 +82,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     var pdfPreviewFile by remember { mutableStateOf<File?>(null) }
 
     // Toggle View State
-    var viewMode by rememberSaveable { mutableStateOf("List") }
+    val viewMode by viewModel.searchViewMode.collectAsState()
     var selectedDateForBottomSheet by remember { mutableStateOf<LocalDate?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
     var preselectedDateForAdd by remember { mutableStateOf<Long?>(null) }
@@ -314,7 +314,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                                 .height(36.dp)
                                 .clip(RoundedCornerShape(50))
                                 .background(if (isSelected) currentAccent else Color.Transparent)
-                                .clickable { viewMode = mode },
+                                .clickable { viewModel.setSearchViewMode(mode) },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
