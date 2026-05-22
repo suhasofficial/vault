@@ -744,9 +744,9 @@ fun SettingsDetailsScreen(
             SettingsSection(title = "ABOUT VAULT") {
                 SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.EventNote, "Changelog", onClick = onChangelogClick)
                 SettingsDivider()
-                SettingsDetailSimpleItem(Icons.Default.Info, "Version", "v2026.04.161")
+                SettingsDetailSimpleItem(Icons.Default.Info, "Version", "v2026.04.20")
                 SettingsDivider()
-                SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, "Build Number", "202604161")
+                SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, "Build Number", "20260420")
             }
 
             Spacer(modifier = Modifier.height(32.dp))
