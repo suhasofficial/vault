@@ -41,16 +41,16 @@ data class ChangelogVersion(
 
 val changelogData = listOf(
     ChangelogVersion(
-        version = "v2026.04.20",
-        buildNumber = "20260420",
+        version = "v2026.05.11",
+        buildNumber = "20260511",
         date = "May 11, 2026",
         isLatest = true,
         changes = listOf(
-            ChangelogItem(ChangelogType.NEW, "State Persistence: Search screen now remembers your preferred view (List or Calendar) even after closing the app"),
-            ChangelogItem(ChangelogType.IMPROVED, "Data Management: Migrated view states to SharedPreferences for consistent user experience"),
-            ChangelogItem(ChangelogType.IMPROVED, "Navigation Logic: Prevented UI reset when returning from transaction details or external screens"),
-            ChangelogItem(ChangelogType.IMPROVED, "ViewModel Architecture: Centralized search preferences in MainViewModel for better state flow"),
-            ChangelogItem(ChangelogType.FIXED, "Search Screen: Resolved issue where view mode would default to 'List' every time the screen was reopened"),
+            ChangelogItem(ChangelogType.FIXED, "Receipt Preview: PDF and Document files now show a proper preview/icon instead of a blank space"),
+            ChangelogItem(ChangelogType.NEW, "Search Persistence: The app now remembers if you were in List or Calendar view"),
+            ChangelogItem(ChangelogType.IMPROVED, "Planning Workspace: Finalized Bills, Goals, Debt, and Loans with background reminders"),
+            ChangelogItem(ChangelogType.IMPROVED, "State Management: Centralized app preferences in MainViewModel for better performance"),
+            ChangelogItem(ChangelogType.FIXED, "UI Stability: Resolved issues with view states resetting during navigation"),
         )
     ),
     ChangelogVersion(

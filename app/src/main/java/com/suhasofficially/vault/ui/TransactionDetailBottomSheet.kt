@@ -1,22 +1,28 @@
 package com.suhasofficially.vault.ui
 
+import android.graphics.Bitmap
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -33,6 +39,7 @@ import com.suhasofficially.vault.ui.theme.AccountIcon
 import com.suhasofficially.vault.ui.theme.CategoryIcon
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.RedBalance
+import java.io.File
 import java.util.*
 
 @Composable
@@ -121,7 +128,7 @@ fun TransactionDetailBottomSheet(
             ) {
                 Column(
                     modifier = Modifier
-                        .weight(1f, fill = false) // Fix: Take only necessary space but allow scrolling if needed
+                        .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -254,7 +261,7 @@ fun TransactionDetailBottomSheet(
                     }
 
                     // RECEIPT SECTION
-                    if (transaction.receiptImagePath != null) {
+                    transaction.receiptImagePath?.let { path ->
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -273,21 +280,16 @@ fun TransactionDetailBottomSheet(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(max = 300.dp), // Limit preview height
+                                    .heightIn(max = 300.dp),
                                 color = if (isDarkMode) Color(0xFF161616) else Color(0xFFF8F8F8)
                             ) {
-                                AsyncImage(
-                                    model = transaction.receiptImagePath,
-                                    contentDescription = "Receipt photo",
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentScale = ContentScale.Fit
-                                )
+                                ReceiptPreview(path)
                             }
                         }
                         
                         if (showFullScreenReceipt) {
                             FullScreenReceiptViewer(
-                                imagePath = transaction.receiptImagePath,
+                                imagePath = path,
                                 onDismiss = { showFullScreenReceipt = false }
                             )
                         }
@@ -314,11 +316,11 @@ fun TransactionDetailBottomSheet(
                             )
                         }
                     }
-                } // End of scrollable Column
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // ACTION BUTTONS (Sticky Footer)
+                // ACTION BUTTONS
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -370,5 +372,56 @@ private fun DetailRow(label: String, value: String) {
     ) {
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         Text(value, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+fun ReceiptPreview(path: String) {
+    val lowerPath = path.lowercase()
+    if (lowerPath.endsWith(".pdf")) {
+        val bitmap = remember(path) {
+            try {
+                val file = File(path)
+                val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+                val renderer = PdfRenderer(pfd)
+                val page = renderer.openPage(0)
+                val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+                val canvas = android.graphics.Canvas(bitmap)
+                canvas.drawColor(android.graphics.Color.WHITE)
+                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                page.close()
+                renderer.close()
+                bitmap
+            } catch (e: Exception) {
+                null
+            }
+        }
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "PDF Preview",
+                modifier = Modifier.fillMaxWidth(),
+                contentScale = ContentScale.Fit
+            )
+        } else {
+            Box(modifier = Modifier.fillMaxWidth().height(150.dp).padding(32.dp), contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(48.dp))
+            }
+        }
+    } else if (lowerPath.endsWith(".doc") || lowerPath.endsWith(".docx")) {
+        Box(modifier = Modifier.fillMaxWidth().height(150.dp).padding(32.dp), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.AutoMirrored.Filled.InsertDriveFile, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(48.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("Document File", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    } else {
+        AsyncImage(
+            model = path,
+            contentDescription = "Receipt photo",
+            modifier = Modifier.fillMaxWidth(),
+            contentScale = ContentScale.Fit
+        )
     }
 }
