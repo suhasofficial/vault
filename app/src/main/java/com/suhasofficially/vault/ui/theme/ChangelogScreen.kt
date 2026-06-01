@@ -134,7 +134,7 @@ fun ChangelogScreen(
 ) {
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val baseAccentColor by viewModel.accentColor.collectAsState()
-    
+
     val accentColor = if (isDarkMode) LimeGreen else Color(0xFF4A7C00)
     val backgroundColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5)
     val textColor = if (isDarkMode) Color.White else Color.Black
@@ -205,7 +205,7 @@ fun VersionBlock(
                     .height(24.dp)
                     .background(if (isFirst) Color.Transparent else accentColor.copy(alpha = 0.2f))
             )
-            
+
             // Dot
             Box(
                 modifier = Modifier
@@ -216,7 +216,7 @@ fun VersionBlock(
                         else Modifier.border(2.dp, accentColor, CircleShape)
                     )
             )
-            
+
             // Bottom line
             Box(
                 modifier = Modifier
@@ -242,7 +242,7 @@ fun VersionBlock(
                     Text(version.version, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
                     Text(version.date, fontSize = 12.sp, color = secondaryTextColor)
                 }
-                
+
                 if (version.isLatest) {
                     Surface(
                         color = accentColor.copy(alpha = 0.15f),
@@ -269,7 +269,7 @@ fun VersionBlock(
                     ChangeItemRow(item, isDarkMode)
                 }
             }
-            
+
             if (!isLast) {
                 Spacer(modifier = Modifier.height(24.dp))
                 HorizontalDivider(color = (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.06f))
@@ -287,7 +287,7 @@ fun ChangeItemRow(item: ChangelogItem, isDarkMode: Boolean) {
         ChangelogType.REMOVED -> Color(0xFFF87171) to "REMOVED"
         ChangelogType.SECURITY -> Color(0xFFFB923C) to "SECURITY"
     }
-    
+
     val itemTextColor = if (isDarkMode) Color.White else Color(0xFF374151)
 
     Row(verticalAlignment = Alignment.Top) {

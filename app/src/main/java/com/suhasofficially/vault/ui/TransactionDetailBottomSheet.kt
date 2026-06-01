@@ -58,7 +58,7 @@ fun TransactionDetailBottomSheet(
 ) {
     val dateStr = VaultDateUtils.formatDate(transaction.date)
     val isDarkMode = !MaterialTheme.colorScheme.surface.luminance().let { it > 0.5f }
-    
+
     val textColor = MaterialTheme.colorScheme.onSurface
     val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -167,9 +167,9 @@ fun TransactionDetailBottomSheet(
                         else -> Color(0xFF18FFFF)
                     }
 
-                    val displayAmount = if (transaction.amount % 1.0 == 0.0) 
-                        String.format(Locale.getDefault(), "%,.0f", transaction.amount) 
-                        else String.format(Locale.getDefault(), "%,.2f", transaction.amount)
+                    val displayAmount = if (transaction.amount % 1.0 == 0.0)
+                        String.format(Locale.getDefault(), "%,.0f", transaction.amount)
+                    else String.format(Locale.getDefault(), "%,.2f", transaction.amount)
 
                     Text(
                         text = "$amountPrefix$currencySymbol$displayAmount",
@@ -201,7 +201,7 @@ fun TransactionDetailBottomSheet(
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             DetailRow("Category", category?.name ?: transaction.category)
-                            
+
                             // Account Detail Row
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -224,7 +224,7 @@ fun TransactionDetailBottomSheet(
                             }
 
                             DetailRow("Date", dateStr)
-                            
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -253,7 +253,7 @@ fun TransactionDetailBottomSheet(
                             if (loan != null) {
                                 DetailRow("Loan", "🏠 ${loan.name}")
                             }
-                            
+
                             if (goal != null) {
                                 DetailRow("Goal", "🎯 ${goal.name}")
                             }
@@ -286,7 +286,7 @@ fun TransactionDetailBottomSheet(
                                 ReceiptPreview(path)
                             }
                         }
-                        
+
                         if (showFullScreenReceipt) {
                             FullScreenReceiptViewer(
                                 imagePath = path,
