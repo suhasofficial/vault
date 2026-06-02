@@ -48,15 +48,6 @@ fun MainScreen(viewModel: MainViewModel) {
     var showBudgetInternal by remember { mutableStateOf(false) }
     var planningFeature by             remember { mutableStateOf(PlanningFeature.MAIN) }
 
-
-
-
-
-
-
-
-
-    
     val context = LocalContext.current
 
     LaunchedEffect(Unit) {
@@ -65,11 +56,9 @@ fun MainScreen(viewModel: MainViewModel) {
         }
     }
 
-    // Global BackHandler for settings navigation and internal navigation
-    BackHandler(enabled = currentSettingsScreen != SettingsScreenType.NONE || showBudgetInternal) {
-        if (showBudgetInternal) {
-            showBudgetInternal = false
-        } else {
+    // Global BackHandler for settings navigation, internal navigation, and tab navigation
+    BackHandler(enabled = currentSettingsScreen != SettingsScreenType.NONE || showBudgetInternal || selectedTab != 0) {
+        if (currentSettingsScreen != SettingsScreenType.NONE) {
             currentSettingsScreen = when (currentSettingsScreen) {
                 SettingsScreenType.SETTINGS -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.PROFILE_EDIT -> SettingsScreenType.MANAGE_ACCOUNTS
@@ -86,6 +75,10 @@ fun MainScreen(viewModel: MainViewModel) {
                 SettingsScreenType.EDIT_ACCOUNT -> SettingsScreenType.NONE
                 else -> SettingsScreenType.NONE
             }
+        } else if (showBudgetInternal) {
+            showBudgetInternal = false
+        } else if (selectedTab != 0) {
+            selectedTab = 0
         }
     }
 
