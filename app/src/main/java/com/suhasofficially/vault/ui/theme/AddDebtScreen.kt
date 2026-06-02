@@ -27,10 +27,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Debt
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
@@ -48,7 +50,9 @@ fun AddDebtScreen(
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColorState by viewModel.accentColor.collectAsState()
-    val currentAccent = if (isDarkMode) accentColorState else Color(0xFF7AB800)
+    val currentAccent = if (isDarkMode) accentColorState else {
+        if (accentColorState == LimeGreen) Color(0xFF7AB800) else accentColorState
+    }
     val context = LocalContext.current
 
     val editingDebt = remember(debtId, debts) {
@@ -102,7 +106,7 @@ fun AddDebtScreen(
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
+        contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
             val intent = Intent(Intent.ACTION_PICK, ContactsContract.Contacts.CONTENT_URI)
@@ -146,7 +150,7 @@ fun AddDebtScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (editingDebt != null) "Edit Debt" else "Add New Debt",
+                    text = if (editingDebt != null) stringResource(R.string.debt_edit_title) else stringResource(R.string.debt_add_title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = textColor
@@ -164,7 +168,7 @@ fun AddDebtScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // 1. TYPE TOGGLE
-            Text("DEBT TYPE", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+            Text(stringResource(R.string.debt_type_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
             FlowRow(
                 modifier = Modifier.padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -174,7 +178,7 @@ fun AddDebtScreen(
                     FilterChip(
                         selected = type == lType,
                         onClick = { type = lType },
-                        label = { Text(if(lType == "lent") "I LENT" else "I BORROWED") },
+                        label = { Text(if(lType == "lent") stringResource(R.string.debt_tab_lent) else stringResource(R.string.debt_tab_borrowed)) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = currentAccent,
                             selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
@@ -237,7 +241,7 @@ fun AddDebtScreen(
             OutlinedTextField(
                 value = personName,
                 onValueChange = { personName = it },
-                label = { Text("Person Name") },
+                label = { Text(stringResource(R.string.debt_person_name_label)) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -253,7 +257,7 @@ fun AddDebtScreen(
             OutlinedTextField(
                 value = phoneNumber,
                 onValueChange = { phoneNumber = it },
-                label = { Text("Phone Number (Optional)") },
+                label = { Text(stringResource(R.string.debt_phone_label)) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -268,7 +272,7 @@ fun AddDebtScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // 3. AMOUNT FIELD
-            Text("AMOUNT", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+            Text(stringResource(R.string.debt_amount_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -309,7 +313,7 @@ fun AddDebtScreen(
                     OutlinedTextField(
                         value = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(startDate)),
                         onValueChange = {},
-                        label = { Text("Start Date") },
+                        label = { Text(stringResource(R.string.debt_start_date_label)) },
                         readOnly = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -328,7 +332,7 @@ fun AddDebtScreen(
                     OutlinedTextField(
                         value = if (dueDate.isEmpty()) "" else SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(dueDate.toLong())),
                         onValueChange = {},
-                        label = { Text("Due Date (Optional)") },
+                        label = { Text(stringResource(R.string.debt_due_date_label)) },
                         readOnly = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -361,7 +365,7 @@ fun AddDebtScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // 5. ACCOUNT PICKER
-            Text("LINKED ACCOUNT", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+            Text(stringResource(R.string.debt_linked_account_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
             LazyRow(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -382,8 +386,8 @@ fun AddDebtScreen(
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text("Description") },
-                placeholder = { Text("e.g. Dinner split, Emergency loan") },
+                label = { Text(stringResource(R.string.debt_description_label)) },
+                placeholder = { Text(stringResource(R.string.debt_description_placeholder)) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -400,7 +404,7 @@ fun AddDebtScreen(
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it },
-                label = { Text("Note (Optional)") },
+                label = { Text(stringResource(R.string.debt_notes_label)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3,
                 shape = RoundedCornerShape(12.dp),
@@ -470,7 +474,7 @@ fun AddDebtScreen(
                 ) {
                     Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (editingDebt != null) "Update Debt" else "Save Debt", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(if (editingDebt != null) stringResource(R.string.debt_action_update) else stringResource(R.string.debt_action_save), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
 
                 IconButton(

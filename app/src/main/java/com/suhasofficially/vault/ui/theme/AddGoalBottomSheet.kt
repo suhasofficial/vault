@@ -29,12 +29,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.SavingsGoal
 import com.suhasofficially.vault.ui.formatCurrency
@@ -92,8 +94,8 @@ fun AddGoalBottomSheet(
     if (showDeleteConfirmation && goal != null) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirmation = false },
-            title = { Text("Delete Goal?") },
-            text = { Text("Are you sure you want to delete '${goal.name}'? This action cannot be undone.") },
+            title = { Text(stringResource(R.string.goal_delete_title)) },
+            text = { Text(stringResource(R.string.goal_delete_msg, goal.name)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -155,7 +157,7 @@ fun AddGoalBottomSheet(
                         .verticalScroll(rememberScrollState())
                 ) {
                     Text(
-                        if (goal == null) "Create Savings Goal" else "Edit Savings Goal",
+                        if (goal == null) stringResource(R.string.goal_create_title) else stringResource(R.string.goal_edit_title),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = textColor
@@ -212,8 +214,8 @@ fun AddGoalBottomSheet(
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Goal Name") },
-                        placeholder = { Text("e.g. New Laptop, Dream Holiday") },
+                        label = { Text(stringResource(R.string.goal_name_label)) },
+                        placeholder = { Text(stringResource(R.string.goal_name_placeholder)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -231,7 +233,7 @@ fun AddGoalBottomSheet(
                         OutlinedTextField(
                             value = targetAmount,
                             onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) targetAmount = it },
-                            label = { Text("Target Amount ($currencySymbol)") },
+                            label = { Text(stringResource(R.string.goal_target_amount_label, currencySymbol)) },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -246,7 +248,7 @@ fun AddGoalBottomSheet(
                         OutlinedTextField(
                             value = currentAmount,
                             onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) currentAmount = it },
-                            label = { Text("Saved Already ($currencySymbol)") },
+                            label = { Text(stringResource(R.string.goal_saved_already_label, currencySymbol)) },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -266,7 +268,7 @@ fun AddGoalBottomSheet(
                         value = deadline,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Deadline Date") },
+                        label = { Text(stringResource(R.string.goal_deadline_label)) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { datePicker.show() },
@@ -286,7 +288,7 @@ fun AddGoalBottomSheet(
                     
                     if (deadline.isNotEmpty()) {
                         Text(
-                            "Targeting completion by $deadline",
+                            stringResource(R.string.goal_targeting_completion, deadline),
                             style = MaterialTheme.typography.labelSmall,
                             color = currentAccent,
                             modifier = Modifier.padding(top = 4.dp, start = 4.dp)
@@ -295,7 +297,7 @@ fun AddGoalBottomSheet(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Text("LINKED ACCOUNT", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                    Text(stringResource(R.string.goal_linked_account_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -311,7 +313,7 @@ fun AddGoalBottomSheet(
                     }
                     
                     Text(
-                        "Savings will be tracked against this account",
+                        stringResource(R.string.goal_linked_account_hint),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.Gray,
                         modifier = Modifier.padding(top = 4.dp, start = 4.dp)
@@ -322,8 +324,8 @@ fun AddGoalBottomSheet(
                     OutlinedTextField(
                         value = note,
                         onValueChange = { note = it },
-                        label = { Text("Note (Optional)") },
-                        placeholder = { Text("Why is this goal important?") },
+                        label = { Text(stringResource(R.string.goal_note_label)) },
+                        placeholder = { Text(stringResource(R.string.goal_note_placeholder)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         minLines = 2,
@@ -401,7 +403,7 @@ fun AddGoalBottomSheet(
                         ) {
                             Icon(Icons.Default.Save, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (goal == null) "Start Saving" else "Save Changes", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text(if (goal == null) stringResource(R.string.goal_action_start) else stringResource(R.string.goal_action_save), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         }
 
                         IconButton(

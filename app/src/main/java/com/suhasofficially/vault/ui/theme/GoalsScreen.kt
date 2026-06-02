@@ -27,10 +27,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.SavingsGoal
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.VaultDateUtils
@@ -47,7 +49,10 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColorState by viewModel.accentColor.collectAsState()
-    val accentColor = if (isDarkMode) accentColorState else Color(0xFF7AB800)
+    
+    val accentColor = if (isDarkMode) accentColorState else {
+        if (accentColorState == LimeGreen) Color(0xFF7AB800) else accentColorState
+    }
 
     var showAddSheet by remember { mutableStateOf(false) }
     var editingGoal by remember { mutableStateOf<SavingsGoal?>(null) }
@@ -72,7 +77,7 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        "GOALS",
+                        stringResource(R.string.goals_appbar_title).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = accentColor,
                         letterSpacing = 2.sp
@@ -97,7 +102,7 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             FloatingActionButton(
                 onClick = { showAddSheet = true },
                 containerColor = accentColor,
-                contentColor = Color.Black,
+                contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Goal")
@@ -112,9 +117,10 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         ) {
             Spacer(modifier = Modifier.height(8.dp))
             PlanningPageHeader(
-                label = "SAVINGS GOALS",
-                title = "Track your targets",
-                isDarkMode = isDarkMode
+                label = stringResource(R.string.goals_header_label),
+                title = stringResource(R.string.goals_header_title),
+                isDarkMode = isDarkMode,
+                accentColor = accentColor
             )
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -147,7 +153,7 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                         item {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                "ACHIEVED GOALS",
+                                stringResource(R.string.goals_achieved_title).uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isDarkMode) TextSecondary else LightTextSecondary,
                                 fontWeight = FontWeight.Bold,
@@ -194,6 +200,7 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         GoalCelebrationScreen(
             goal = celebratedGoal!!,
             currencySymbol = currencySymbol,
+            accentColor = accentColor,
             onDismiss = { celebratedGoal = null }
         )
     }
@@ -230,11 +237,11 @@ fun GoalsSummaryCard(
         Column(modifier = Modifier.padding(20.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
-                    Text("Active Goals", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) TextSecondary else LightTextSecondary)
+                    Text(stringResource(R.string.goals_summary_active_goals), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) TextSecondary else LightTextSecondary)
                     Text("${activeGoals.size}", fontSize = PlanningCardStyle.amountSize, fontWeight = FontWeight.Bold, color = PlanningCardStyle.cardTitleColor(isDarkMode))
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Total Target", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) TextSecondary else LightTextSecondary)
+                    Text(stringResource(R.string.goals_summary_total_target), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) TextSecondary else LightTextSecondary)
                     Text(formatCurrency(totalTarget, currencySymbol), fontSize = PlanningCardStyle.amountSize, fontWeight = FontWeight.Bold, color = PlanningCardStyle.cardTitleColor(isDarkMode))
                 }
             }
@@ -242,7 +249,7 @@ fun GoalsSummaryCard(
             Spacer(modifier = Modifier.height(16.dp))
             
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Total Saved So Far", fontSize = 12.sp, color = if (isDarkMode) TextSecondary else LightTextSecondary)
+                Text(stringResource(R.string.goals_summary_total_saved), fontSize = 12.sp, color = if (isDarkMode) TextSecondary else LightTextSecondary)
                 Text(formatCurrency(totalSaved, currencySymbol), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = accentColor)
             }
             
@@ -296,116 +303,106 @@ fun GoalCard(
             .shadow(
                 elevation = PlanningCardStyle.cardElevation(isDarkMode),
                 shape = PlanningCardStyle.cardShape
-            )
-            .clickable { onEdit() },
+            ),
         colors = CardDefaults.cardColors(containerColor = PlanningCardStyle.cardBackground(isDarkMode)),
         shape = PlanningCardStyle.cardShape,
         border = BorderStroke(PlanningCardStyle.cardBorderWidth, PlanningCardStyle.cardBorderColor(isDarkMode))
     ) {
-        Column(modifier = Modifier.padding(PlanningCardStyle.cardPadding)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Box(
-                    modifier = Modifier
-                        .size(PlanningCardStyle.iconCircleSize)
-                        .clip(CircleShape)
-                        .background(accentColor.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CategoryIcon(
-                        iconId = goal.emoji,
-                        size = 24.dp,
-                        backgroundColors = Color.Transparent,
-                        tint = accentColor
-                    )
-                }
-                Spacer(modifier = Modifier.width(PlanningCardStyle.cardInternalSpacing))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        goal.name,
-                        fontSize = PlanningCardStyle.cardTitleSize,
-                        fontWeight = PlanningCardStyle.cardTitleWeight,
-                        color = PlanningCardStyle.cardTitleColor(isDarkMode)
-                    )
-                    Text(
-                        "${formatCurrency(goal.currentAmount, currencySymbol)} of ${formatCurrency(goal.targetAmount, currencySymbol)} saved (${(progress * 100).roundToInt()}% )",
-                        fontSize = PlanningCardStyle.cardSubtitleSize,
-                        color = PlanningCardStyle.cardSubtitleColor(isDarkMode)
-                    )
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(progressColor.copy(alpha = 0.1f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (goal.isCompleted) Icons.Default.Star else Icons.Default.Flag,
+                            contentDescription = null,
+                            tint = progressColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            goal.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = PlanningCardStyle.cardTitleColor(isDarkMode)
+                        )
+                        Text(
+                            if (goal.isCompleted) stringResource(R.string.goals_card_achieved) else stringResource(R.string.goals_card_target, formatCurrency(goal.targetAmount, currencySymbol)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isDarkMode) TextSecondary else LightTextSecondary
+                        )
+                    }
                 }
                 
-                IconButton(onClick = onEdit, modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Default.Edit, contentDescription = "Edit", tint = PlanningCardStyle.cardSubtitleColor(isDarkMode), modifier = Modifier.size(16.dp))
+                IconButton(onClick = onEdit) {
+                    Icon(
+                        Icons.Default.Edit,
+                        contentDescription = "Edit",
+                        tint = if (isDarkMode) TextSecondary else LightTextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(16.dp))
+            
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    formatCurrency(goal.currentAmount, currencySymbol),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = accentColor
+                )
+                Text(
+                    "${(progress * 100).roundToInt()}%",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = progressColor
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
             
             LinearProgressIndicator(
                 progress = { animatedProgress },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(PlanningCardStyle.progressBarHeight)
-                    .clip(PlanningCardStyle.progressBarRadius),
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp)),
                 color = progressColor,
                 trackColor = PlanningCardStyle.progressBarTrack(isDarkMode)
             )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        color = if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFF0F0F0),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(12.dp), tint = PlanningCardStyle.cardSubtitleColor(isDarkMode))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Linked", fontSize = 10.sp, color = PlanningCardStyle.cardSubtitleColor(isDarkMode))
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        "Due: ${if (goal.deadline.isEmpty()) "No date" else VaultDateUtils.formatDate(goal.deadline)}",
-                        fontSize = 10.sp,
-                        color = PlanningCardStyle.cardSubtitleColor(isDarkMode)
-                    )
-                }
-                
-                if (goal.isCompleted) {
-                    Surface(
-                        color = Color(0xFF4CAF50).copy(alpha = 0.1f),
-                        shape = PlanningCardStyle.badgeShape
-                    ) {
-                        Text(
-                            "Achieved 🎉",
-                            modifier = Modifier.padding(horizontal = PlanningCardStyle.badgePaddingH, vertical = PlanningCardStyle.badgePaddingV),
-                            fontSize = PlanningCardStyle.badgeTextSize,
-                            color = Color(0xFF4CAF50),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                } else {
-                    Text(
-                        "${formatCurrency(remaining, currencySymbol)} to go",
-                        fontSize = 10.sp,
-                        color = PlanningCardStyle.cardSubtitleColor(isDarkMode)
-                    )
-                }
-            }
             
             if (!goal.isCompleted) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
                     onClick = onAddMoney,
-                    modifier = Modifier.fillMaxWidth().height(PlanningCardStyle.primaryButtonHeight),
-                    shape = PlanningCardStyle.primaryButtonShape,
-                    colors = PlanningCardStyle.primaryButtonColors(accentColor),
-                    contentPadding = PaddingValues(vertical = 8.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accentColor.copy(alpha = 0.1f),
+                        contentColor = accentColor
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(0.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Add Money", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.goals_action_add_money), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -414,47 +411,48 @@ fun GoalCard(
 
 @Composable
 fun EmptyGoalsState(accentColor: Color, isDarkMode: Boolean, onAddClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
+    Box(
         modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+        contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(120.dp)
-                .clip(CircleShape)
-                .background(accentColor.copy(alpha = 0.1f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Star,
-                contentDescription = null,
-                modifier = Modifier.size(64.dp),
-                tint = accentColor
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .size(80.dp)
+                    .clip(CircleShape)
+                    .background(accentColor.copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Flag,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(40.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                stringResource(R.string.goals_empty_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = if (isDarkMode) Color.White else LightTextPrimary
             )
-        }
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            "No savings goals yet",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = if (isDarkMode) Color.White else LightTextPrimary
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            "Set a target and watch\nyour savings grow!",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.Gray,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(32.dp))
-        Button(
-            onClick = onAddClick,
-            colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.padding(horizontal = 32.dp)
-        ) {
-            Text("Create First Goal", fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.goals_empty_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (isDarkMode) TextSecondary else LightTextSecondary,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(32.dp))
+            Button(
+                onClick = onAddClick,
+                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.padding(horizontal = 32.dp)
+            ) {
+                Text(stringResource(R.string.goals_action_create), fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

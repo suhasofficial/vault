@@ -27,10 +27,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Debt
 import com.suhasofficially.vault.ui.formatCurrency
@@ -55,7 +57,9 @@ fun DebtScreen(
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColorState by viewModel.accentColor.collectAsState()
-    val accentColor = if (isDarkMode) accentColorState else Color(0xFF7AB800)
+    val accentColor = if (isDarkMode) accentColorState else {
+        if (accentColorState == LimeGreen) Color(0xFF7AB800) else accentColorState
+    }
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0: I Lent, 1: I Borrowed
     var showConfetti by remember { mutableStateOf(false) }
@@ -85,7 +89,7 @@ fun DebtScreen(
                 CenterAlignedTopAppBar(
                     title = {
                         Text(
-                            "DEBTS",
+                            stringResource(R.string.debt_appbar_title).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = accentColor,
                             letterSpacing = 2.sp
@@ -110,7 +114,7 @@ fun DebtScreen(
                 FloatingActionButton(
                     onClick = onNavigateToAddDebt,
                     containerColor = accentColor,
-                    contentColor = Color.Black,
+                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Add Debt")
@@ -125,9 +129,10 @@ fun DebtScreen(
             ) {
                 Spacer(modifier = Modifier.height(8.dp))
                 PlanningPageHeader(
-                    label = "DEBT TRACKER",
-                    title = if (netAmount >= 0) "They owe you funds" else "You owe some funds",
-                    isDarkMode = isDarkMode
+                    label = stringResource(R.string.debt_header_label),
+                    title = if (netAmount >= 0) stringResource(R.string.debt_header_title_they_owe) else stringResource(R.string.debt_header_title_you_owe),
+                    isDarkMode = isDarkMode,
+                    accentColor = accentColor
                 )
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -146,12 +151,12 @@ fun DebtScreen(
                     Column(modifier = Modifier.padding(24.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
-                                Text("They Owe You", color = PlanningCardStyle.cardSubtitleColor(isDarkMode), style = MaterialTheme.typography.labelMedium)
-                                Text(formatCurrency(totalLent, currencySymbol), color = accentColor, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                                Text(stringResource(R.string.debt_summary_they_owe_you), color = PlanningCardStyle.cardSubtitleColor(isDarkMode), style = MaterialTheme.typography.labelMedium)
+                                Text(formatCurrency(totalLent, currencySymbol).toString(), color = accentColor, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                             }
                             Column(horizontalAlignment = Alignment.End) {
-                                Text("You Owe Them", color = PlanningCardStyle.cardSubtitleColor(isDarkMode), style = MaterialTheme.typography.labelMedium)
-                                Text(formatCurrency(totalBorrowed, currencySymbol), color = Color.Red, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                                Text(stringResource(R.string.debt_summary_you_owe_them), color = PlanningCardStyle.cardSubtitleColor(isDarkMode), style = MaterialTheme.typography.labelMedium)
+                                Text(formatCurrency(totalBorrowed, currencySymbol).toString(), color = Color.Red, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                             }
                         }
                         
@@ -159,18 +164,18 @@ fun DebtScreen(
                         
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column {
-                                Text("Net Balance", color = PlanningCardStyle.cardTitleColor(isDarkMode), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text(stringResource(R.string.debt_summary_net_balance), color = PlanningCardStyle.cardTitleColor(isDarkMode), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 Text(
                                     when {
-                                        netAmount > 0 -> "You are in the green"
-                                        netAmount < 0 -> "You owe more than you are owed"
-                                        else -> "Everything is balanced"
+                                        netAmount > 0 -> stringResource(R.string.debt_summary_status_green)
+                                        netAmount < 0 -> stringResource(R.string.debt_summary_status_red)
+                                        else -> stringResource(R.string.debt_summary_status_balanced)
                                     },
                                     fontSize = 11.sp,
                                     color = PlanningCardStyle.cardSubtitleColor(isDarkMode)
                                 )
                             }
-                            Text(formatCurrency(netAmount, currencySymbol), color = if (netAmount >= 0) accentColor else Color.Red, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
+                            Text(formatCurrency(netAmount, currencySymbol).toString(), color = if (netAmount >= 0) accentColor else Color.Red, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
                         }
                     }
                 }
@@ -194,12 +199,12 @@ fun DebtScreen(
                     Tab(
                         selected = selectedTab == 0, 
                         onClick = { selectedTab = 0 }, 
-                        text = { Text("I LENT", fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
+                        text = { Text(stringResource(R.string.debt_tab_lent), fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
                     )
                     Tab(
                         selected = selectedTab == 1, 
                         onClick = { selectedTab = 1 }, 
-                        text = { Text("I BORROWED", fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
+                        text = { Text(stringResource(R.string.debt_tab_borrowed), fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
                     )
                 }
 
@@ -310,12 +315,12 @@ fun DebtCard(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
-                    Text("Paid", fontSize = 11.sp, color = PlanningCardStyle.cardSubtitleColor(isDarkMode))
-                    Text(formatCurrency(debt.paidAmount, currencySymbol), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PlanningCardStyle.cardTitleColor(isDarkMode))
+                    Text(stringResource(R.string.debt_card_paid), fontSize = 11.sp, color = PlanningCardStyle.cardSubtitleColor(isDarkMode))
+                    Text(formatCurrency(debt.paidAmount, currencySymbol).toString(), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PlanningCardStyle.cardTitleColor(isDarkMode))
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Total", fontSize = 11.sp, color = PlanningCardStyle.cardSubtitleColor(isDarkMode))
-                    Text(formatCurrency(currentTotal, currencySymbol), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PlanningCardStyle.cardTitleColor(isDarkMode))
+                    Text(stringResource(R.string.debt_card_total), fontSize = 11.sp, color = PlanningCardStyle.cardSubtitleColor(isDarkMode))
+                    Text(formatCurrency(currentTotal, currencySymbol).toString(), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PlanningCardStyle.cardTitleColor(isDarkMode))
                 }
             }
 
@@ -364,7 +369,7 @@ fun DebtCard(
                     ) {
                         Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Remind", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.debt_action_remind), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -377,7 +382,7 @@ fun DebtCard(
                 ) {
                     Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Settle Up", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(stringResource(R.string.debt_action_settle), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
         }
@@ -387,10 +392,10 @@ fun DebtCard(
         var selectedAccId by remember { mutableStateOf(accounts.firstOrNull()?.id ?: "") }
         AlertDialog(
             onDismissRequest = { showSettleDialog = false },
-            title = { Text("Settle Debt", color = PlanningCardStyle.cardTitleColor(isDarkMode)) },
+            title = { Text(stringResource(R.string.debt_settle_title), color = PlanningCardStyle.cardTitleColor(isDarkMode)) },
             text = {
                 Column {
-                    Text("Select account to ${if(debt.type == "lent") "receive" else "pay"} funds:", color = PlanningCardStyle.cardTitleColor(isDarkMode))
+                    Text(if(debt.type == "lent") stringResource(R.string.debt_settle_select_acc_lent) else stringResource(R.string.debt_settle_select_acc_borrowed), color = PlanningCardStyle.cardTitleColor(isDarkMode))
                     Spacer(modifier = Modifier.height(16.dp))
                     
                     AccountPicker(
@@ -412,7 +417,7 @@ fun DebtCard(
                             Icon(Icons.Default.Info, contentDescription = null, tint = accentColor, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                "A transaction will be added to your account history.",
+                                stringResource(R.string.debt_settle_info),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = PlanningCardStyle.cardTitleColor(isDarkMode).copy(alpha = 0.7f)
                             )
@@ -424,10 +429,10 @@ fun DebtCard(
                 TextButton(onClick = { 
                     onSettle(selectedAccId)
                     showSettleDialog = false
-                }) { Text("CONFIRM", color = accentColor, fontWeight = FontWeight.Bold) }
+                }) { Text(stringResource(R.string.debt_action_confirm), color = accentColor, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showSettleDialog = false }) { Text("CANCEL", color = PlanningCardStyle.cardTitleColor(isDarkMode)) }
+                TextButton(onClick = { showSettleDialog = false }) { Text(stringResource(R.string.debt_action_cancel), color = PlanningCardStyle.cardTitleColor(isDarkMode)) }
             },
             containerColor = PlanningCardStyle.cardBackground(isDarkMode)
         )

@@ -19,11 +19,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.RecurringTransaction
 import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
@@ -42,7 +44,9 @@ fun AddRecurringBottomSheet(
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColorState by viewModel.accentColor.collectAsState()
-    val currentAccent = if (isDarkMode) accentColorState else Color(0xFF7AB800)
+    val currentAccent = if (isDarkMode) accentColorState else {
+        if (accentColorState == LimeGreen) Color(0xFF7AB800) else accentColorState
+    }
 
     var name by remember { mutableStateOf(rt?.name ?: "") }
     var amount by remember { mutableStateOf(rt?.amount?.toString() ?: "") }
@@ -94,10 +98,10 @@ fun AddRecurringBottomSheet(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                 ) {
-                    Text(if (rt == null) "New Recurring Entry" else "Edit Recurring Entry", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = textColor)
+                    Text(if (rt == null) stringResource(R.string.recurring_add_title) else stringResource(R.string.recurring_edit_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = textColor)
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Text("TRANSACTION TYPE", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                    Text(stringResource(R.string.recurring_type_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                     FlowRow(
                         modifier = Modifier.padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -130,8 +134,8 @@ fun AddRecurringBottomSheet(
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Name") },
-                        placeholder = { Text("e.g. Monthly Rent, Spotify") },
+                        label = { Text(stringResource(R.string.recurring_name_label)) },
+                        placeholder = { Text(stringResource(R.string.recurring_name_placeholder)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -147,7 +151,7 @@ fun AddRecurringBottomSheet(
                     OutlinedTextField(
                         value = amount,
                         onValueChange = { amount = it },
-                        label = { Text("Amount ($currencySymbol)") },
+                        label = { Text(stringResource(R.string.recurring_amount_label, currencySymbol)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
@@ -161,7 +165,7 @@ fun AddRecurringBottomSheet(
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))
-                    Text("FREQUENCY", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                    Text(stringResource(R.string.recurring_frequency_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                     FlowRow(
                         modifier = Modifier.padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -185,7 +189,7 @@ fun AddRecurringBottomSheet(
 
                     if (frequency == "weekly") {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("DAY OF WEEK", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                        Text(stringResource(R.string.recurring_day_of_week_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                         val days = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
                         FlowRow(
                             modifier = Modifier.padding(vertical = 8.dp),
@@ -209,7 +213,7 @@ fun AddRecurringBottomSheet(
                         }
                     } else if (frequency == "monthly" || frequency == "yearly") {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("DAY OF MONTH: $dayOfMonth", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                        Text(stringResource(R.string.recurring_day_of_month_label, dayOfMonth), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                         Slider(
                             value = dayOfMonth.toFloat(),
                             onValueChange = { dayOfMonth = it.toInt() },
@@ -221,7 +225,7 @@ fun AddRecurringBottomSheet(
 
                     if (selectedType != "transfer") {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("CATEGORY", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                        Text(stringResource(R.string.recurring_category_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -231,6 +235,7 @@ fun AddRecurringBottomSheet(
                                 CategoryChip(
                                     category = cat,
                                     isSelected = selectedCategory == cat.name,
+                                    accentColor = currentAccent,
                                     onClick = { selectedCategory = cat.name }
                                 )
                             }
@@ -238,7 +243,7 @@ fun AddRecurringBottomSheet(
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("ACCOUNT", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                    Text(stringResource(R.string.recurring_account_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -257,7 +262,7 @@ fun AddRecurringBottomSheet(
                     OutlinedTextField(
                         value = note,
                         onValueChange = { note = it },
-                        label = { Text("Note (Optional)") },
+                        label = { Text(stringResource(R.string.recurring_note_label)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -320,7 +325,7 @@ fun AddRecurringBottomSheet(
                         ) {
                             Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Save Entry", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text(stringResource(R.string.recurring_action_save), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         }
 
                         IconButton(
@@ -341,8 +346,8 @@ fun AddRecurringBottomSheet(
     if (showDeleteWarning) {
         AlertDialog(
             onDismissRequest = { showDeleteWarning = false },
-            title = { Text("Delete Recurring Entry", fontWeight = FontWeight.Bold) },
-            text = { Text("Are you sure you want to delete this recurring transaction?") },
+            title = { Text(stringResource(R.string.recurring_delete_title), fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.recurring_delete_msg)) },
             confirmButton = {
                 TextButton(
                     onClick = {

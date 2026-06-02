@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.SpanStyle
@@ -42,7 +43,9 @@ fun OnboardingScreen(
     val cardColor = if (isDarkMode) Color(0xFF111111) else Color.White
     val titleColor = if (isDarkMode) Color.White else Color(0xFF1A1A1A)
     val subtitleColor = if (isDarkMode) Color(0xFF9CA3AF) else Color(0xFF4B5563)
-    val accentColor = if (isDarkMode) LimeGreen else DarkLimeGreen
+    
+    // During onboarding, we haven't picked a color yet, so we use a safe default
+    val accentColor = if (isDarkMode) LimeGreen else Color(0xFF7AB800)
     val indicatorInactiveColor = if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.Black.copy(alpha = 0.1f)
 
     // Animation state for bottom card entrance
@@ -239,7 +242,7 @@ fun OnboardingScreen(
                             ) {
                                 Text(
                                     "Next →", 
-                                    color = if (accentColor == LimeGreen) Color.Black else Color.White, 
+                                    color = if (isDarkMode) Color.Black else Color.White, 
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -261,7 +264,7 @@ fun OnboardingScreen(
                         ) {
                             Text(
                                 "Get Started →", 
-                                color = if (accentColor == LimeGreen) Color.Black else Color.White, 
+                                color = if (isDarkMode) Color.Black else Color.White,
                                 fontWeight = FontWeight.Bold
                             )
                         }

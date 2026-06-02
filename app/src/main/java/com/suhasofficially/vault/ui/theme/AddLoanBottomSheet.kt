@@ -18,12 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Loan
 import java.text.SimpleDateFormat
@@ -102,10 +104,15 @@ fun AddLoanBottomSheet(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                 ) {
-                    Text(if (loanToEdit != null) "Edit Loan" else "Add New Loan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = textColor)
+                    Text(
+                        if (loanToEdit != null) stringResource(R.string.loan_edit_title) else stringResource(R.string.loan_add_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = textColor
+                    )
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Text("LOAN TYPE", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text(stringResource(R.string.loan_type_label), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                     FlowRow(
                         modifier = Modifier.padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -130,7 +137,7 @@ fun AddLoanBottomSheet(
                     OutlinedTextField(
                         value = name, 
                         onValueChange = { name = it }, 
-                        label = { Text("Loan Name (e.g. SBI Home Loan)") }, 
+                        label = { Text(stringResource(R.string.loan_name_label)) }, 
                         modifier = Modifier.fillMaxWidth(), 
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -144,7 +151,7 @@ fun AddLoanBottomSheet(
                     OutlinedTextField(
                         value = bankName, 
                         onValueChange = { bankName = it }, 
-                        label = { Text("Bank/Lender Name") }, 
+                        label = { Text(stringResource(R.string.loan_bank_label)) }, 
                         modifier = Modifier.fillMaxWidth(), 
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -160,7 +167,7 @@ fun AddLoanBottomSheet(
                         OutlinedTextField(
                             value = totalAmount, 
                             onValueChange = { totalAmount = it },
-                            label = { Text("Total Amount") }, 
+                            label = { Text(stringResource(R.string.loan_total_amount_label)) }, 
                             modifier = Modifier.weight(1f), 
                             shape = RoundedCornerShape(12.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -174,7 +181,7 @@ fun AddLoanBottomSheet(
                         OutlinedTextField(
                             value = remainingAmount, 
                             onValueChange = { remainingAmount = it }, 
-                            label = { Text("Remaining") }, 
+                            label = { Text(stringResource(R.string.loan_remaining_label)) }, 
                             modifier = Modifier.weight(1f), 
                             shape = RoundedCornerShape(12.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -192,7 +199,7 @@ fun AddLoanBottomSheet(
                         OutlinedTextField(
                             value = emiAmount, 
                             onValueChange = { emiAmount = it }, 
-                            label = { Text("Monthly EMI") }, 
+                            label = { Text(stringResource(R.string.loan_emi_label)) }, 
                             modifier = Modifier.weight(1f), 
                             shape = RoundedCornerShape(12.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -206,7 +213,7 @@ fun AddLoanBottomSheet(
                         OutlinedTextField(
                             value = interestRate, 
                             onValueChange = { interestRate = it }, 
-                            label = { Text("Rate (% p.a.)") }, 
+                            label = { Text(stringResource(R.string.loan_rate_label)) }, 
                             modifier = Modifier.weight(1f), 
                             shape = RoundedCornerShape(12.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -225,7 +232,7 @@ fun AddLoanBottomSheet(
                             OutlinedTextField(
                                 value = startDate, 
                                 onValueChange = { }, 
-                                label = { Text("Start Date") }, 
+                                label = { Text(stringResource(R.string.loan_start_date_label)) }, 
                                 readOnly = true,
                                 modifier = Modifier.fillMaxWidth(), 
                                 shape = RoundedCornerShape(12.dp),
@@ -243,7 +250,7 @@ fun AddLoanBottomSheet(
                             OutlinedTextField(
                                 value = endDate, 
                                 onValueChange = { }, 
-                                label = { Text("End Date") }, 
+                                label = { Text(stringResource(R.string.loan_end_date_label)) }, 
                                 readOnly = true,
                                 modifier = Modifier.fillMaxWidth(), 
                                 shape = RoundedCornerShape(12.dp),
@@ -263,7 +270,7 @@ fun AddLoanBottomSheet(
                     OutlinedTextField(
                         value = dayOfMonth, 
                         onValueChange = { dayOfMonth = it }, 
-                        label = { Text("EMI Due Day (1-31)") }, 
+                        label = { Text(stringResource(R.string.loan_due_day_label)) }, 
                         modifier = Modifier.fillMaxWidth(), 
                         shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -276,7 +283,7 @@ fun AddLoanBottomSheet(
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("LINKED ACCOUNT", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text(stringResource(R.string.loan_linked_account_label), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -295,7 +302,7 @@ fun AddLoanBottomSheet(
                     OutlinedTextField(
                         value = note, 
                         onValueChange = { note = it }, 
-                        label = { Text("Note (Optional)") }, 
+                        label = { Text(stringResource(R.string.loan_note_label)) }, 
                         modifier = Modifier.fillMaxWidth(), 
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -309,7 +316,7 @@ fun AddLoanBottomSheet(
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = createReminder, onCheckedChange = { createReminder = it }, colors = CheckboxDefaults.colors(checkedColor = displayAccentColor))
-                        Text("Create automatic EMI reminder?", style = MaterialTheme.typography.bodyMedium, color = textColor)
+                        Text(stringResource(R.string.loan_reminder_label), style = MaterialTheme.typography.bodyMedium, color = textColor)
                     }
 
                     Spacer(modifier = Modifier.height(32.dp))
@@ -365,7 +372,7 @@ fun AddLoanBottomSheet(
                         ) {
                             Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (loanToEdit != null) "Update Loan" else "Save Loan", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(if (loanToEdit != null) stringResource(R.string.loan_action_update) else stringResource(R.string.loan_action_save), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                         
                         IconButton(

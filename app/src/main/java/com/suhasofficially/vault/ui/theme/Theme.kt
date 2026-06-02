@@ -31,7 +31,8 @@ private fun darkColorScheme(accent: Color) = darkColorScheme(
 )
 
 private fun lightColorScheme(accent: Color): ColorScheme {
-    // Special case for LimeGreen in Light Mode to ensure visibility
+    // For the default LimeGreen, use a darker version in Light Mode for contrast.
+    // For custom colors, we use them directly.
     val effectiveAccent = if (accent == LimeGreen) Color(0xFF7AB800) else accent
     
     return lightColorScheme(
@@ -47,8 +48,8 @@ private fun lightColorScheme(accent: Color): ColorScheme {
         surfaceVariant = LightSurface,
         secondary = LightTextSecondary,
         onSecondary = Color.White,
-        tertiary = LightIncome,
-        onTertiary = Color.White,
+        tertiary = effectiveAccent,
+        onTertiary = if (effectiveAccent.luminance() > 0.5f) Color.Black else Color.White,
         error = LightExpense,
         onError = Color.White,
         outline = LightBorder,
@@ -58,7 +59,7 @@ private fun lightColorScheme(accent: Color): ColorScheme {
 
 @Composable
 fun VaultTheme(
-    darkTheme: Boolean = true, // Default to true to prevent white flash
+    darkTheme: Boolean = true,
     accentColor: Color = LimeGreen,
     content: @Composable () -> Unit
 ) {

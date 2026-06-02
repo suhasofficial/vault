@@ -34,6 +34,7 @@ fun TransactionListItem(
     debt: Debt? = null,
     loan: Loan? = null,
     goal: SavingsGoal? = null,
+    accentColor: Color = LimeGreen,
     onClick: () -> Unit
 ) {
     val amountColor = when (transaction.type) {
@@ -80,9 +81,9 @@ fun TransactionListItem(
             
             val parsedColor = try {
                 if (catColor != null) Color(android.graphics.Color.parseColor(catColor))
-                else if (isDarkMode) Color(0xFFC6FF00) else Color(0xFF7AB800)
+                else accentColor
             } catch (e: Exception) {
-                if (isDarkMode) Color(0xFFC6FF00) else Color(0xFF7AB800)
+                accentColor
             }
 
             Box(
@@ -118,7 +119,7 @@ fun TransactionListItem(
                         Icon(
                             imageVector = Icons.Default.PhotoCamera,
                             contentDescription = "Receipt Attached",
-                            tint = if (isDarkMode) Color(0xFFC6FF00) else Color(0xFF7AB800),
+                            tint = accentColor,
                             modifier = Modifier.size(12.dp)
                         )
                     }

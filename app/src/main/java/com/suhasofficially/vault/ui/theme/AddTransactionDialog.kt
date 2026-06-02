@@ -734,7 +734,7 @@ fun AddTransactionDialog(
                         }
                         Text(
                             text = if (ReceiptImageManager.isPdf(receiptImagePath)) "PDF Receipt attached ✓" else "Receipt attached ✓",
-                            color = Color(0xFF4CAF50),
+                            color = currentAccent,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(top = 4.dp)
                         )

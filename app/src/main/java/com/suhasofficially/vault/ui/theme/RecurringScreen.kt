@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.RecurringTransaction
 import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
@@ -46,7 +48,9 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val recurringTransactions by viewModel.recurringTransactions.collectAsState(initial = emptyList())
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColorState by viewModel.accentColor.collectAsState()
-    val currentAccent = if (isDarkMode) accentColorState else Color(0xFF7AB800)
+    val currentAccent = if (isDarkMode) accentColorState else {
+        if (accentColorState == LimeGreen) Color(0xFF7AB800) else accentColorState
+    }
 
     var showAddBottomSheet by remember { mutableStateOf(false) }
     var selectedRt by remember { mutableStateOf<RecurringTransaction?>(null) }
@@ -59,7 +63,7 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        "RECURRING",
+                        stringResource(R.string.recurring_appbar_title).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = currentAccent,
                         letterSpacing = 2.sp
@@ -87,7 +91,7 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     showAddBottomSheet = true
                 },
                 containerColor = currentAccent,
-                contentColor = Color.Black,
+                contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Recurring")
@@ -103,9 +107,10 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         ) {
             Spacer(modifier = Modifier.height(8.dp))
             PlanningPageHeader(
-                label = "RECURRING TRANSACTIONS",
-                title = "Auto add repeating entries",
-                isDarkMode = isDarkMode
+                label = stringResource(R.string.recurring_header_label),
+                title = stringResource(R.string.recurring_header_title),
+                isDarkMode = isDarkMode,
+                accentColor = currentAccent
             )
             Spacer(modifier = Modifier.height(24.dp))
 

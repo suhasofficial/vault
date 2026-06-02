@@ -31,11 +31,13 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
+import com.suhasofficially.vault.ui.theme.LimeGreen
 import java.io.File
 
 @Composable
 fun FullScreenReceiptViewer(
     imagePath: String,
+    accentColor: Color = LimeGreen,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -76,7 +78,7 @@ fun FullScreenReceiptViewer(
                     onClick = { shareReceipt(context, imagePath) },
                     modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape)
                 ) {
-                    Icon(Icons.Default.Share, contentDescription = "Share", tint = Color(0xFFC6FF00))
+                    Icon(Icons.Default.Share, contentDescription = "Share", tint = accentColor)
                 }
             }
         }

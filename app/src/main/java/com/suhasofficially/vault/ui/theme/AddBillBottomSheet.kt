@@ -20,11 +20,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Bill
 import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
@@ -94,7 +96,7 @@ fun AddBillBottomSheet(
                         .verticalScroll(rememberScrollState())
                 ) {
                     Text(
-                        if (bill == null) "New Bill Reminder" else "Edit Bill Reminder",
+                        if (bill == null) stringResource(R.string.bill_add_title) else stringResource(R.string.bill_edit_title),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = textColor
@@ -105,8 +107,8 @@ fun AddBillBottomSheet(
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Bill Name") },
-                        placeholder = { Text("e.g. Electricity, Internet, Rent") },
+                        label = { Text(stringResource(R.string.bill_name_label)) },
+                        placeholder = { Text(stringResource(R.string.bill_name_placeholder)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -123,7 +125,7 @@ fun AddBillBottomSheet(
                     OutlinedTextField(
                         value = amount,
                         onValueChange = { amount = it },
-                        label = { Text("Amount ($currencySymbol)") },
+                        label = { Text(stringResource(R.string.bill_amount_label, currencySymbol)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
@@ -138,7 +140,7 @@ fun AddBillBottomSheet(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Text("CATEGORY", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                    Text(stringResource(R.string.bill_category_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -155,7 +157,11 @@ fun AddBillBottomSheet(
                     
                     Spacer(modifier = Modifier.height(24.dp))
                     
-                    Text("DUE DAY: $dayOfMonth${VaultDateUtils.getDaySuffix(dayOfMonth)} of month", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                    Text(
+                        stringResource(R.string.bill_due_day_label, dayOfMonth, VaultDateUtils.getDaySuffix(dayOfMonth)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isDarkMode) Color.Gray else Color.DarkGray
+                    )
                     Slider(
                         value = dayOfMonth.toFloat(),
                         onValueChange = { dayOfMonth = it.toInt() },
@@ -166,7 +172,7 @@ fun AddBillBottomSheet(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Text("REMINDER NOTIFICATION", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                    Text(stringResource(R.string.bill_reminder_notification_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                     Spacer(modifier = Modifier.height(8.dp))
                     
                     FlowRow(
@@ -178,7 +184,7 @@ fun AddBillBottomSheet(
                         FilterChip(
                             selected = true,
                             onClick = { },
-                            label = { Text("Day of") },
+                            label = { Text(stringResource(R.string.bill_reminder_day_of)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = currentAccent,
                                 selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White
@@ -193,7 +199,12 @@ fun AddBillBottomSheet(
                                 onClick = { 
                                     reminderDaysBefore = if (reminderDaysBefore == days) 0 else days 
                                 },
-                                label = { Text("$days day${if (days > 1) "s" else ""} before") },
+                                label = { 
+                                    Text(
+                                        if (days == 1) stringResource(R.string.bill_reminder_days_before, days)
+                                        else stringResource(R.string.bill_reminder_days_before_plural, days)
+                                    ) 
+                                },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = currentAccent,
                                     selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
@@ -208,7 +219,14 @@ fun AddBillBottomSheet(
                         FilterChip(
                             selected = isCustom,
                             onClick = { showCustomReminderDialog = true },
-                            label = { Text(if (isCustom) "$reminderDaysBefore days before" else "Custom") },
+                            label = { 
+                                Text(
+                                    if (isCustom) {
+                                        if (reminderDaysBefore == 1) stringResource(R.string.bill_reminder_days_before, reminderDaysBefore)
+                                        else stringResource(R.string.bill_reminder_days_before_plural, reminderDaysBefore)
+                                    } else stringResource(R.string.bill_reminder_custom)
+                                ) 
+                            },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = currentAccent,
                                 selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
@@ -227,7 +245,7 @@ fun AddBillBottomSheet(
                             onCheckedChange = { isRecurring = it }, 
                             colors = CheckboxDefaults.colors(checkedColor = currentAccent)
                         )
-                        Text("Recurring every month", color = textColor, style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.bill_recurring_label), color = textColor, style = MaterialTheme.typography.bodyMedium)
                     }
 
                     Spacer(modifier = Modifier.height(32.dp))
@@ -279,7 +297,7 @@ fun AddBillBottomSheet(
                         ) {
                             Icon(Icons.Default.Save, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Save Reminder", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text(stringResource(R.string.bill_action_save), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         }
 
                         IconButton(
@@ -300,8 +318,8 @@ fun AddBillBottomSheet(
     if (showDeleteWarning) {
         AlertDialog(
             onDismissRequest = { showDeleteWarning = false },
-            title = { Text("Delete Reminder", fontWeight = FontWeight.Bold) },
-            text = { Text("Are you sure you want to delete this bill reminder?") },
+            title = { Text(stringResource(R.string.bill_delete_title), fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.bill_delete_msg)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -332,7 +350,7 @@ fun AddBillBottomSheet(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(modifier = Modifier.padding(24.dp)) {
-                    Text("Custom reminder", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.bill_custom_reminder_title), style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(16.dp))
                     
                     var customInput by remember { mutableStateOf(if (reminderDaysBefore != 0 && reminderDaysBefore !in listOf(1, 3, 5)) reminderDaysBefore.toString() else "") }
@@ -340,7 +358,7 @@ fun AddBillBottomSheet(
                     OutlinedTextField(
                         value = customInput,
                         onValueChange = { if (it.all { char -> char.isDigit() }) customInput = it },
-                        label = { Text("Days before") },
+                        label = { Text(stringResource(R.string.bill_custom_reminder_days_label)) },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(

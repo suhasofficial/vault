@@ -106,7 +106,7 @@ fun HomeScreen(
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
 
     val totalBalance = accounts.sumOf { it.balance }
-    val currentAccent = MaterialTheme.colorScheme.primary
+    val currentAccent = accentColor
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -246,6 +246,7 @@ fun HomeScreen(
                                 currencySymbol = currencySymbol,
                                 isSmall = true,
                                 modifier = Modifier.width(160.dp).height(157.dp),
+                                accentColor = currentAccent,
                                 onClick = {
                                     onAccountIdToEditChange(account.id)
                                     onSettingsScreenChange(SettingsScreenType.EDIT_ACCOUNT)
@@ -273,7 +274,7 @@ fun HomeScreen(
                         QuickActionItem(
                             icon = Icons.Default.AccountBalanceWallet,
                             label = "Income",
-                            iconColor = if (isDarkMode) LimeGreen else LightIncome,
+                            iconColor = if (isDarkMode) accentColor else LightIncome,
                             modifier = Modifier.weight(1f)
                         ) {
                             txTypeForDialog = "income"
@@ -294,7 +295,7 @@ fun HomeScreen(
 
                 // Spending Overview
                 item {
-                    SpendingOverviewCard(transactions, currencySymbol, isBalanceVisible, isDarkMode, onClick = onNavigateToStats)
+                    SpendingOverviewCard(transactions, currencySymbol, isBalanceVisible, isDarkMode, accentColor, onClick = onNavigateToStats)
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
@@ -421,7 +422,7 @@ fun ManageProfileScreen(
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
     val isDarkMode = textColor.luminance() > 0.5f
-    val currentAccent = MaterialTheme.colorScheme.primary
+    val currentAccent = accentColor
     val placeholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
 
     Scaffold(
@@ -552,7 +553,7 @@ fun ProfileEditScreen(
     val context = LocalContext.current
     val textColor = MaterialTheme.colorScheme.onSurface
     val isDarkMode = textColor.luminance() > 0.5f
-    val currentAccent = MaterialTheme.colorScheme.primary
+    val currentAccent = accentColor
 
     val photoLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -666,7 +667,7 @@ fun SettingsDetailsScreen(
     onChangelogClick: () -> Unit = {}
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
-    val currentAccent = MaterialTheme.colorScheme.primary
+    val currentAccent = accentColor
     val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
 
     Scaffold(
@@ -689,7 +690,7 @@ fun SettingsDetailsScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             // Group 1: Preferences & Tools
-            SettingsSection(title = "PREFERENCES & TOOLS") {
+            SettingsSection(title = "PREFERENCES & TOOLS", accentColor = currentAccent) {
                 SettingsDetailItemInGroup(Icons.Default.Palette, "Personalisation", "Themes and colors", onClick = onPersonalisationClick)
                 SettingsDivider()
                 SettingsDetailItemInGroup(Icons.Default.Notifications, "Notifications & Reminders", "Daily review and bill alerts", onClick = onNotificationsClick)
@@ -730,7 +731,7 @@ fun SettingsDetailsScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Group 2: Support & Sharing
-            SettingsSection(title = "SUPPORT & SHARING") {
+            SettingsSection(title = "SUPPORT & SHARING", accentColor = currentAccent) {
                 SettingsDetailItemInGroup(Icons.Default.Shield, "Privacy & Policy", "App information and version", onClick = onPrivacyPolicyClick)
                 SettingsDivider()
                 SettingsDetailItemInGroup(Icons.Default.Feedback, "Feedback & Beta", "Send us your feedback!", onClick = onFeedbackClick)
@@ -741,12 +742,12 @@ fun SettingsDetailsScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Group 3: About App
-            SettingsSection(title = "ABOUT VAULT") {
+            SettingsSection(title = "ABOUT VAULT", accentColor = currentAccent) {
                 SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.EventNote, "Changelog", onClick = onChangelogClick)
                 SettingsDivider()
-                SettingsDetailSimpleItem(Icons.Default.Info, "Version", "v2026.04.20")
+                SettingsDetailSimpleItem(Icons.Default.Info, "Version", "v2026.04.161")
                 SettingsDivider()
-                SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, "Build Number", "20260420")
+                SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, "Build Number", "202604161")
             }
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -760,6 +761,7 @@ fun SettingsDetailsScreen(
 @Composable
 fun SettingsSection(
     title: String,
+    accentColor: Color,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
@@ -770,7 +772,7 @@ fun SettingsSection(
         Text(
             text = title,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
+            color = accentColor,
             modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
         )
         Surface(
@@ -828,7 +830,7 @@ fun NotificationsSettingsScreen(
     val accentColor by viewModel.accentColor.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val textColor = MaterialTheme.colorScheme.onSurface
-    val currentAccent = MaterialTheme.colorScheme.primary
+    val currentAccent = accentColor
 
     val isDailyReminderEnabled by viewModel.isDailyReminderEnabled.collectAsState()
     val reminderTime by viewModel.reminderTime.collectAsState()
@@ -1057,11 +1059,12 @@ fun PersonalisationScreen(
 
     val colors = listOf(
         LimeGreen, Color(0xFFFF5252), Color(0xFF448AFF),
-        Color(0xFFFFD740), Color(0xFFE040FB), Color(0xFF18FFFF)
+        Color(0xFFFFD740), Color(0xFFE040FB), Color(0xFF18FFFF),
+        Color(0xFFFE752F)
     )
 
     val textColor = MaterialTheme.colorScheme.onSurface
-    val currentAccent = MaterialTheme.colorScheme.primary
+    val currentAccent = accentColor
 
     Scaffold(
         topBar = {
@@ -1196,7 +1199,7 @@ fun CategoriesManagementScreen(
     val accentColor by viewModel.accentColor.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val textColor = MaterialTheme.colorScheme.onSurface
-    val currentAccent = MaterialTheme.colorScheme.primary
+    val currentAccent = accentColor
 
     var categoryToEdit by remember { mutableStateOf<Category?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
@@ -1288,7 +1291,7 @@ fun CategoriesManagementScreen(
                             val iconColor = try {
                                 Color(android.graphics.Color.parseColor(category.color))
                             } catch (e: Exception) {
-                                Color(0xFFC6FF00)
+                                accentColor
                             }
                             CategoryIcon(
                                 iconId = category.icon,
@@ -1429,6 +1432,7 @@ fun SpendingOverviewCard(
     currencySymbol: String,
     isBalanceVisible: Boolean,
     isDarkMode: Boolean,
+    accentColor: Color,
     onClick: () -> Unit = {}
 ) {
     var selectedTimeFrame by remember { mutableStateOf("W") }
@@ -1445,7 +1449,7 @@ fun SpendingOverviewCard(
 
     val totalExpense = filteredTransactions.filter { it.type == "expense" }.sumOf { it.amount }
     val totalIncome = filteredTransactions.filter { it.type == "income" }.sumOf { it.amount }
-    val currentAccent = MaterialTheme.colorScheme.primary
+    val currentAccent = accentColor
 
     GlassCard(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
@@ -1494,7 +1498,7 @@ fun SpendingOverviewCard(
             Spacer(modifier = Modifier.height(24.dp))
 
             // Line Chart
-            TransactionLineChart(transactions, isDarkMode, currencySymbol, selectedTimeFrame)
+            TransactionLineChart(transactions, isDarkMode, currencySymbol, selectedTimeFrame, accentColor)
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -1526,7 +1530,7 @@ fun SpendingOverviewCard(
                         formatCurrency(totalIncome, currencySymbol = currencySymbol, isVisible = isBalanceVisible),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = if (isDarkMode) LimeGreen else currentAccent
+                        color = if (isDarkMode) accentColor else currentAccent
                     )
                 }
             }
@@ -1535,11 +1539,11 @@ fun SpendingOverviewCard(
 }
 
 @Composable
-fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boolean, currencySymbol: String, timeFrame: String) {
+fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boolean, currencySymbol: String, timeFrame: String, accentColor: Color) {
     val labels = mutableListOf<String>()
     val incomeEntries = mutableListOf<Entry>()
     val expenseEntries = mutableListOf<Entry>()
-    val currentAccent = MaterialTheme.colorScheme.primary
+    val currentAccent = accentColor
 
     when (timeFrame) {
         "W" -> {

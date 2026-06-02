@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -82,8 +83,8 @@ fun StatsScreen(
     val textColor = MaterialTheme.colorScheme.onSurface
     
     // Theme-based colors
-    val incomeColor = if (isDarkMode) LimeGreen else Color(0xFF7AB800)
     val currentAccent = if (isDarkMode) baseAccentColor else Color(0xFF7AB800)
+    val incomeColor = currentAccent
 
     val filteredTransactions = remember(transactions, selectedType, selectedPeriod, currentOffset) {
         val cal = Calendar.getInstance()
@@ -142,7 +143,7 @@ fun StatsScreen(
                     val isSelected = selectedType == type
                     val categoryColor = when (type) {
                         "expense" -> if (isDarkMode) RedBalance else LightExpense
-                        "income" -> if (isDarkMode) LimeGreen else LightIncome
+                        "income" -> currentAccent
                         else -> if (isDarkMode) Color(0xFF18FFFF) else LightTransfer
                     }
 
@@ -206,7 +207,7 @@ fun StatsScreen(
             val selectedTabIndex = listOf("Day", "Week", "Month", "Year").indexOf(selectedPeriod)
             val indicatorColor = when (selectedType) {
                 "expense" -> if (isDarkMode) RedBalance else LightExpense
-                "income" -> if (isDarkMode) LimeGreen else LightIncome
+                "income" -> currentAccent
                 else -> if (isDarkMode) Color(0xFF18FFFF) else LightTransfer
             }
 
@@ -252,17 +253,17 @@ fun StatsScreen(
             } else {
                 // Total Summary Card
                 val totalAmount = filteredTransactions.sumOf { it.amount }
-                SummaryCard(totalAmount, selectedType, currencySymbol, isBalanceVisible, isDarkMode)
+                SummaryCard(totalAmount, selectedType, currencySymbol, isBalanceVisible, isDarkMode, currentAccent)
 
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Pie Chart for Categories
-                CategoryDistributionCard(filteredTransactions, categories, currencySymbol, isBalanceVisible, isDarkMode)
+                CategoryDistributionCard(filteredTransactions, categories, currencySymbol, isBalanceVisible, isDarkMode, currentAccent)
 
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Trend Chart (Line/Bar)
-                TrendChartCard(filteredTransactions, selectedPeriod, selectedType, isDarkMode)
+                TrendChartCard(filteredTransactions, selectedPeriod, selectedType, isDarkMode, currentAccent)
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -308,6 +309,7 @@ fun StatsScreen(
                                 debt = debt,
                                 loan = loan,
                                 goal = goal,
+                                accentColor = currentAccent,
                                 onClick = { /* Detail dialog could go here */ }
                             )
                         }
@@ -322,10 +324,10 @@ fun StatsScreen(
 }
 
 @Composable
-fun SummaryCard(amount: Double, type: String, currency: String, isVisible: Boolean, isDarkMode: Boolean) {
+fun SummaryCard(amount: Double, type: String, currency: String, isVisible: Boolean, isDarkMode: Boolean, accentColor: Color) {
     val color = when (type) {
         "expense" -> if (isDarkMode) RedBalance else LightExpense
-        "income" -> if (isDarkMode) LimeGreen else LightIncome
+        "income" -> accentColor
         else -> if (isDarkMode) Color(0xFF18FFFF) else LightTransfer
     }
 
@@ -362,7 +364,8 @@ fun CategoryDistributionCard(
     categories: List<Category>,
     currencySymbol: String,
     isVisible: Boolean,
-    isDarkMode: Boolean
+    isDarkMode: Boolean,
+    accentColor: Color
 ) {
     val categoryTotals = transactions.groupBy { it.category }
         .mapValues { it.value.sumOf { tx -> tx.amount } }
@@ -516,12 +519,13 @@ fun TrendChartCard(
     transactions: List<VaultTransaction>,
     period: String,
     type: String,
-    isDarkMode: Boolean
+    isDarkMode: Boolean,
+    accentColor: Color
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
     val primaryColor = when (type) {
         "expense" -> if (isDarkMode) RedBalance else LightExpense
-        "income" -> if (isDarkMode) LimeGreen else LightIncome
+        "income" -> accentColor
         else -> if (isDarkMode) Color(0xFF18FFFF) else LightTransfer
     }
     val chartTextColor = textColor.toArgb()

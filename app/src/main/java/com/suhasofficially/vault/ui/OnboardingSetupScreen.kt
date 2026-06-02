@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,7 +57,11 @@ fun OnboardingSetupScreen(
     val context = LocalContext.current
 
     val backgroundColor = if (isDarkMode) Color(0xFF0A0A0A) else Color(0xFFF5F5F5)
-    val accentColor = if (isDarkMode) LimeGreen else DarkLimeGreen
+    // Use dynamic accent color if available, fallback to default onboarding green
+    val baseAccentColor by viewModel.accentColor.collectAsState()
+    val accentColor = if (isDarkMode) baseAccentColor else {
+        if (baseAccentColor == LimeGreen) Color(0xFF7AB800) else baseAccentColor
+    }
     val textColor = if (isDarkMode) Color.White else Color(0xFF1A1A1A)
     val secondaryTextColor = if (isDarkMode) Color.Gray else Color(0xFF4B5563)
 
@@ -246,7 +251,7 @@ fun SetupStepName(
         ) {
             Text(
                 "Next →",
-                color = if (accentColor == LimeGreen) Color.Black else Color.White,
+                color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -324,7 +329,7 @@ fun SetupStepPrivacy(
         ) {
             Text(
                 "I Agree",
-                color = if (allChecked) (if (accentColor == LimeGreen) Color.Black else Color.White) else textColor.copy(alpha = 0.5f),
+                color = if (allChecked) (if (accentColor.luminance() > 0.5f) Color.Black else Color.White) else textColor.copy(alpha = 0.5f),
                 fontWeight = FontWeight.Bold
             )
         }
@@ -367,7 +372,7 @@ fun PrivacyItem(
                     modifier = Modifier
                         .size(16.dp)
                         .graphicsLayer(scaleX = checkScale, scaleY = checkScale),
-                    tint = if (accentColor == LimeGreen) Color.Black else Color.White
+                    tint = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
                 )
             }
         }
@@ -511,7 +516,7 @@ fun SetupStepCurrency(
         ) {
             Text(
                 "Get Started →",
-                color = if (accentColor == LimeGreen) Color.Black else Color.White,
+                color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                 fontWeight = FontWeight.Bold
             )
         }

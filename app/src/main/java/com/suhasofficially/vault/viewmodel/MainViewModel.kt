@@ -279,7 +279,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         scheduleDailyReminder() // Initialize scheduling on startup
     }
 
-    fun addCategory(name: String, icon: String, type: String, color: String = "#C6FF00") {
+    fun addCategory(name: String, icon: String, type: String, color: String = "#FE752F") {
         viewModelScope.launch(Dispatchers.IO) {
             val new = Category(id = System.currentTimeMillis().toString(), name = name, icon = icon, type = type, color = color)
             db.categoryDao().insert(new)

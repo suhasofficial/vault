@@ -244,7 +244,7 @@ private fun CategoryBudgetRow(
     val category = categories.find { it.name == info.budget.category }
     val iconId = category?.icon ?: "miscellaneous"
     val colorHex = category?.color ?: "#C6FF00"
-    val categoryColor = try { Color(colorHex.toColorInt()) } catch (e: Exception) { Color(0xFFC6FF00) }
+    val categoryColor = try { Color(colorHex.toColorInt()) } catch (e: Exception) { accentColor }
     
     val textPrimary = if (isDarkMode) Color.White else LightTextPrimary
     val textSecondary = if (isDarkMode) Color(0xFF9E9E9E) else LightTextSecondary
@@ -332,7 +332,7 @@ private fun CategoryBudgetRow(
                 if (info.spent <= info.budget.limit) {
                     Text(
                         text = " • ${formatCurrency(remaining, currencySymbol)} left",
-                        color = if (isDarkMode) Color(0xFFC6FF00) else Color(0xFF16A34A),
+                        color = accentColor,
                         fontSize = 12.sp
                     )
                 } else {

@@ -1,6 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +29,7 @@ fun UpcomingRecurringSection(
 ) {
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val cardColor = if (isDarkMode) CardGrey else Color.White
-    val sectionHeaderColor = if (isDarkMode) LimeGreen else LightAccent
+    val sectionHeaderColor = if (isDarkMode) accentColor else LightAccent
     
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -90,14 +91,14 @@ fun UpcomingRecurringSection(
                                 Text(formatCurrency(item.amount, currencySymbol), color = textColor, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Surface(
-                                    color = (if (item.type == "income") (if (isDarkMode) LimeGreen else LightIncome) else LightExpense).copy(alpha = 0.1f),
+                                    color = (if (item.type == "income") (if (isDarkMode) accentColor else LightIncome) else LightExpense).copy(alpha = 0.1f),
                                     shape = RoundedCornerShape(4.dp)
                                 ) {
                                     Text(
                                         item.type.uppercase(),
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (item.type == "income") (if (isDarkMode) LimeGreen else LightIncome) else LightExpense,
+                                        color = if (item.type == "income") (if (isDarkMode) accentColor else LightIncome) else LightExpense,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }

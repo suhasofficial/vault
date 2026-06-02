@@ -21,11 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Loan
 import com.suhasofficially.vault.ui.formatCurrency
@@ -85,7 +87,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 CenterAlignedTopAppBar(
                     title = {
                         Text(
-                            "LOANS",
+                            stringResource(R.string.loans_appbar_title).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = accentColor,
                             letterSpacing = 2.sp
@@ -125,8 +127,8 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             ) {
                 Spacer(modifier = Modifier.height(8.dp))
                 PlanningPageHeader(
-                    label = "LOANS",
-                    title = "Manage Borrowings",
+                    label = stringResource(R.string.loans_header_label),
+                    title = stringResource(R.string.loans_header_title),
                     isDarkMode = isDarkMode
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -140,11 +142,11 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            SummaryItem("Active Loans", activeLoans.size.toString(), isDarkMode)
-                            SummaryItem("Total EMI", formatCurrency(totalEMI, currencySymbol), isDarkMode, accentColor)
+                            SummaryItem(stringResource(R.string.loans_summary_active), activeLoans.size.toString(), isDarkMode)
+                            SummaryItem(stringResource(R.string.loans_summary_total_emi), formatCurrency(totalEMI, currencySymbol), isDarkMode, accentColor)
                         }
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Total Remaining Balance", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(R.string.loans_summary_total_remaining), color = Color.Gray, style = MaterialTheme.typography.labelSmall)
                         Text(formatCurrency(totalRemaining, currencySymbol), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
                     }
                 }
@@ -241,7 +243,7 @@ fun LoanCard(
                 }
                 if (!loan.isActive) {
                     Surface(color = Color(0xFF4CAF50).copy(alpha = 0.1f), shape = RoundedCornerShape(4.dp)) {
-                        Text("PAID", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), color = Color(0xFF4CAF50), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.loans_card_paid_badge), modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), color = Color(0xFF4CAF50), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -251,12 +253,13 @@ fun LoanCard(
                 Text(
                     text = buildAnnotatedString {
                         append(formatCurrency(loan.remainingAmount, currencySymbol))
-                        append(" remaining")
+                        append(" ")
+                        append(stringResource(R.string.loans_card_remaining))
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (isDarkMode) Color.White else Color.Black
                 )
-                Text("${(targetProgress * 100).roundToInt()}% paid", style = MaterialTheme.typography.bodySmall, color = if (targetProgress >= 1f) Color(0xFF4CAF50) else accentColor)
+                Text(stringResource(R.string.loans_card_paid_percent, (targetProgress * 100).roundToInt()), style = MaterialTheme.typography.bodySmall, color = if (targetProgress >= 1f) Color(0xFF4CAF50) else accentColor)
             }
             Spacer(modifier = Modifier.height(8.dp))
             LinearProgressIndicator(
@@ -269,12 +272,12 @@ fun LoanCard(
             Spacer(modifier = Modifier.height(16.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
-                    Text("EMI", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text(stringResource(R.string.loans_card_emi), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                     Text(formatCurrency(loan.emiAmount, currencySymbol), fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("DUE DATE", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                    Text("${loan.dayOfMonth}${VaultDateUtils.getDaySuffix(loan.dayOfMonth)} every month", fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
+                    Text(stringResource(R.string.loans_card_due_date), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text(stringResource(R.string.loans_card_every_month, loan.dayOfMonth.toString(), VaultDateUtils.getDaySuffix(loan.dayOfMonth)), fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
                 }
             }
             
@@ -283,7 +286,7 @@ fun LoanCard(
                 onClick = onClick,
                 modifier = Modifier.align(Alignment.End)
             ) {
-                Text("View History", color = accentColor)
+                Text(stringResource(R.string.loans_action_view_history), color = accentColor)
                 Icon(Icons.Default.ChevronRight, contentDescription = null, tint = accentColor)
             }
         }

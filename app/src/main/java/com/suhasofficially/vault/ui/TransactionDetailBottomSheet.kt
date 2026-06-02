@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.graphics.createBitmap
 import coil.compose.AsyncImage
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.data.model.Category
@@ -163,7 +164,7 @@ fun TransactionDetailBottomSheet(
                     }
                     val amountColor = when (transaction.type) {
                         "expense" -> RedBalance
-                        "income" -> LimeGreen
+                        "income" -> accentColor
                         else -> Color(0xFF18FFFF)
                     }
 
@@ -385,12 +386,13 @@ fun ReceiptPreview(path: String) {
                 val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
                 val renderer = PdfRenderer(pfd)
                 val page = renderer.openPage(0)
-                val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+                val bitmap = createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
                 val canvas = android.graphics.Canvas(bitmap)
                 canvas.drawColor(android.graphics.Color.WHITE)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 page.close()
                 renderer.close()
+                pfd.close()
                 bitmap
             } catch (e: Exception) {
                 null

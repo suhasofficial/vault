@@ -31,7 +31,7 @@ fun UpcomingBillsSection(
 ) {
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val cardColor = if (isDarkMode) CardGrey else Color.White
-    val sectionHeaderColor = if (isDarkMode) LimeGreen else LightAccent
+    val sectionHeaderColor = if (isDarkMode) accentColor else LightAccent
     
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(

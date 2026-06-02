@@ -397,7 +397,10 @@ fun AddAccountScreen(
                     }
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accentColor,
+                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+                ),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Text(

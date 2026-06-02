@@ -15,17 +15,22 @@ import java.util.Locale
 fun PlanningPageHeader(
     label: String,
     title: String,
-    isDarkMode: Boolean
+    isDarkMode: Boolean,
+    accentColor: Color = Color(0xFFC6FF00)
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp)
     ) {
+        val labelColor = if (isDarkMode) accentColor else {
+            if (accentColor == Color(0xFFC6FF00)) Color(0xFF4A7C00) else accentColor
+        }
+        
         Text(
             text = label.uppercase(Locale.getDefault()),
             style = MaterialTheme.typography.labelSmall,
-            color = if (isDarkMode) Color(0xFFC6FF00) else Color(0xFF4A7C00),
+            color = labelColor,
             letterSpacing = 1.sp,
             fontSize = 11.sp
         )

@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -40,10 +41,10 @@ import kotlin.random.Random
 fun GoalCelebrationScreen(
     goal: SavingsGoal,
     currencySymbol: String,
+    accentColor: Color,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val accentColor = Color(0xFFC6FF00)
     
     // Calculate days taken (simplified)
     val createdDate = try { goal.createdDate.toLong() } catch (e: Exception) { System.currentTimeMillis() }
@@ -91,7 +92,10 @@ fun GoalCelebrationScreen(
             Button(
                 onClick = { shareAchievement(context, goal, currencySymbol) },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accentColor, 
+                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+                ),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Text("Share Achievement", fontWeight = FontWeight.Bold)

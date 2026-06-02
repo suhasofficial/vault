@@ -18,12 +18,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Loan
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
@@ -74,7 +76,7 @@ fun LoanDetailScreen(
             containerColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5),
             topBar = {
                 TopAppBar(
-                    title = { Text("Loan Details", color = if (isDarkMode) Color.White else Color.Black) },
+                    title = { Text(stringResource(R.string.loan_detail_title), color = if (isDarkMode) Color.White else Color.Black) },
                     navigationIcon = {
                         IconButton(onClick = onDismiss) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
@@ -112,11 +114,11 @@ fun LoanDetailScreen(
                             
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Column {
-                                    Text("Remaining", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                    Text(stringResource(R.string.loan_detail_remaining), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                                     Text(formatCurrency(loan.remainingAmount, currencySymbol), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = accentColor)
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
-                                    Text("Paid so far", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                    Text(stringResource(R.string.loan_detail_paid_so_far), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                                     Text(formatCurrency(totalPaid, currencySymbol), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                                 }
                             }
@@ -129,8 +131,8 @@ fun LoanDetailScreen(
                                 trackColor = if (isDarkMode) Color.DarkGray else Color.LightGray
                             )
                             Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("${(targetProgress * 100).roundToInt()}% Paid", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                                Text("Total: ${formatCurrency(loan.totalAmount, currencySymbol)}", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                Text(stringResource(R.string.loan_detail_paid_percent, (targetProgress * 100).roundToInt()), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                Text(stringResource(R.string.loan_detail_total, formatCurrency(loan.totalAmount, currencySymbol)), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                             }
                         }
                     }
@@ -144,15 +146,15 @@ fun LoanDetailScreen(
                         shape = RoundedCornerShape(20.dp)
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
-                            DetailRow("EMI Amount", formatCurrency(loan.emiAmount, currencySymbol))
-                            DetailRow("Interest Rate", "${loan.interestRate}% p.a.")
-                            DetailRow("Start Date", loan.startDate)
-                            DetailRow("End Date", loan.endDate)
-                            DetailRow("Due Day", "${loan.dayOfMonth}${VaultDateUtils.getDaySuffix(loan.dayOfMonth)} of month")
+                            DetailRow(stringResource(R.string.loan_detail_emi_amount), formatCurrency(loan.emiAmount, currencySymbol))
+                            DetailRow(stringResource(R.string.loan_detail_interest_rate), stringResource(R.string.loan_detail_interest_rate_value, loan.interestRate.toString()))
+                            DetailRow(stringResource(R.string.loan_detail_start_date), loan.startDate)
+                            DetailRow(stringResource(R.string.loan_detail_end_date), loan.endDate)
+                            DetailRow(stringResource(R.string.loan_detail_due_day), stringResource(R.string.loan_detail_due_day_value, loan.dayOfMonth.toString(), VaultDateUtils.getDaySuffix(loan.dayOfMonth)))
                             val account = accounts.find { it.id == loan.accountId }
-                            DetailRow("Linked Account", account?.let { "${it.icon} ${it.name}" } ?: "Unknown")
+                            DetailRow(stringResource(R.string.loan_detail_linked_account), account?.let { "${it.icon} ${it.name}" } ?: "Unknown")
                             if (loan.note.isNotEmpty()) {
-                                DetailRow("Note", loan.note)
+                                DetailRow(stringResource(R.string.loan_detail_note), loan.note)
                             }
                         }
                     }
@@ -160,7 +162,7 @@ fun LoanDetailScreen(
 
                 item {
                     Text(
-                        "Payment History",
+                        stringResource(R.string.loan_detail_payment_history),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = accentColor,
@@ -171,7 +173,7 @@ fun LoanDetailScreen(
                 if (loanTransactions.isEmpty()) {
                     item {
                         Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                            Text("No payments recorded yet", color = Color.Gray)
+                            Text(stringResource(R.string.loan_detail_history_empty), color = Color.Gray)
                         }
                     }
                 } else {
@@ -198,8 +200,8 @@ fun LoanDetailScreen(
     if (showDeleteWarning) {
         AlertDialog(
             onDismissRequest = { showDeleteWarning = false },
-            title = { Text("Delete Loan", fontWeight = FontWeight.Bold) },
-            text = { Text("Are you sure you want to delete this loan? All recorded payment history for this loan will also be affected.") },
+            title = { Text(stringResource(R.string.loan_detail_delete_title), fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.loan_detail_delete_msg)) },
             confirmButton = {
                 TextButton(
                     onClick = {

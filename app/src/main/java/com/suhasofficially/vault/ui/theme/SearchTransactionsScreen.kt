@@ -87,7 +87,9 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
     var showAddDialog by remember { mutableStateOf(false) }
     var preselectedDateForAdd by remember { mutableStateOf<Long?>(null) }
 
-    val currentAccent = if (isDarkMode) accentColor else Color(0xFF7AB800)
+    val currentAccent = if (isDarkMode) accentColor else {
+        if (accentColor == LimeGreen) Color(0xFF7AB800) else accentColor
+    }
     val isFilterActive = typeFilter != "All" || dateRangeFilter != "All time" || amountRangeFilter != "Any amount" || categoryFilter != "Show all" || accountFilter != "All accounts" || hasReceiptFilter
 
     val filteredTransactions = remember(transactions, searchQuery, selectedTabFilter, typeFilter, dateRangeFilter, amountRangeFilter, categoryFilter, accountFilter, hasReceiptFilter, sortOrder) {
@@ -417,6 +419,7 @@ fun SearchTransactionsScreen(viewModel: MainViewModel) {
                                     debt = debt,
                                     loan = loan,
                                     goal = goal,
+                                    accentColor = currentAccent,
                                     onClick = { selectedTransaction = transaction }
                                 )
                             }

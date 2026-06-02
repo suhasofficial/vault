@@ -1,4 +1,4 @@
-package com.suhasofficially.vault.ui
+package com.suhasofficially.vault.ui.theme
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -25,8 +25,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
-import com.suhasofficially.vault.ui.theme.LimeGreen
-import com.suhasofficially.vault.ui.theme.RedBalance
+import com.suhasofficially.vault.ui.formatCurrency
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -36,6 +35,7 @@ fun TransactionDetailsDialog(
     category: Category?,
     account: Account?,
     currencySymbol: String,
+    accentColor: Color = LimeGreen,
     onDismiss: () -> Unit,
     onDelete: (VaultTransaction) -> Unit,
     onEdit: (VaultTransaction) -> Unit,
@@ -92,9 +92,9 @@ fun TransactionDetailsDialog(
                         amount = transaction.amount,
                         currencySymbol = currencySymbol,
                         prefix = if (transaction.type == "expense") "-" else "+"
-                    ),
+                    ).toString(),
                     style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp),
-                    color = if (transaction.type == "expense") RedBalance else LimeGreen,
+                    color = if (transaction.type == "expense") RedBalance else accentColor,
                     fontWeight = FontWeight.Bold
                 )
                 
@@ -147,12 +147,12 @@ fun TransactionDetailsDialog(
                             Text("Type", color = Color.White.copy(alpha = 0.4f), style = MaterialTheme.typography.bodyMedium)
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (transaction.type == "expense") RedBalance.copy(alpha = 0.15f) else LimeGreen.copy(alpha = 0.15f)
+                                color = if (transaction.type == "expense") RedBalance.copy(alpha = 0.15f) else accentColor.copy(alpha = 0.15f)
                             ) {
                                 Text(
                                     text = transaction.type.uppercase(),
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                                    color = if (transaction.type == "expense") RedBalance else LimeGreen,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    color = if (transaction.type == "expense") RedBalance else accentColor,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.sp

@@ -16,11 +16,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.SavingsGoal
 import com.suhasofficially.vault.ui.formatCurrency
@@ -37,7 +40,7 @@ fun AddMoneyBottomSheet(
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
-    val accentColor = Color(0xFFC6FF00)
+    val accentColor by viewModel.accentColor.collectAsState()
 
     var amount by remember { mutableStateOf("") }
     var selectedAccountId by remember { mutableStateOf(goal.linkedAccountId) }
@@ -61,7 +64,7 @@ fun AddMoneyBottomSheet(
                 .navigationBarsPadding()
         ) {
             Text(
-                "Add to ${goal.name}",
+                stringResource(R.string.goal_add_money_title, goal.name),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = if (isDarkMode) Color.White else Color.Black
@@ -72,7 +75,7 @@ fun AddMoneyBottomSheet(
             OutlinedTextField(
                 value = amount,
                 onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it },
-                label = { Text("Amount to add") },
+                label = { Text(stringResource(R.string.goal_amount_to_add_label)) },
                 placeholder = { Text("0.00") },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
@@ -85,7 +88,7 @@ fun AddMoneyBottomSheet(
             )
             
             Text(
-                "${formatCurrency(remaining, currencySymbol)} remaining to goal",
+                stringResource(R.string.goal_amount_remaining_to_goal, formatCurrency(remaining, currencySymbol)),
                 style = MaterialTheme.typography.labelSmall,
                 color = accentColor,
                 modifier = Modifier.padding(top = 4.dp, start = 4.dp)
@@ -93,7 +96,7 @@ fun AddMoneyBottomSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Text("Account to deduct from", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+            Text(stringResource(R.string.goal_account_to_deduct_label), style = MaterialTheme.typography.labelMedium, color = Color.Gray)
             Spacer(modifier = Modifier.height(8.dp))
             
             AccountPicker(
@@ -112,7 +115,7 @@ fun AddMoneyBottomSheet(
                     Icon(Icons.Default.Warning, contentDescription = null, tint = Color.Red, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        "Insufficient balance in ${selectedAccount?.name}",
+                        stringResource(R.string.goal_insufficient_balance, selectedAccount?.name ?: ""),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.Red
                     )
@@ -135,7 +138,7 @@ fun AddMoneyBottomSheet(
                     contentColor = if (isDarkMode) Color.White else Color.Black
                 )
             ) {
-                Text("Add Without Transaction", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.goal_action_add_no_tx), fontWeight = FontWeight.SemiBold)
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -149,10 +152,13 @@ fun AddMoneyBottomSheet(
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accentColor, 
+                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+                ),
                 enabled = !isInsufficient
             ) {
-                Text("Add & Deduct from Account", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.goal_action_add_with_tx), fontWeight = FontWeight.Bold)
             }
             
             Spacer(modifier = Modifier.height(24.dp))

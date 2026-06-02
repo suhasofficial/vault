@@ -36,6 +36,7 @@ fun AccountCardView(
     income: Double = 0.0,
     expense: Double = 0.0,
     isSmall: Boolean = false,
+    accentColor: Color = LimeGreen,
     onClick: () -> Unit = {}
 ) {
     val cardGradient = CardGradientUtils.getCardGradient(account.color)
@@ -120,7 +121,7 @@ fun AccountCardView(
                     .padding(12.dp)
                     .size(8.dp)
                     .clip(CircleShape)
-                    .background(if (account.balance < 0) RedBalance else Color(0xFFC6FF00))
+                    .background(if (account.balance < 0) RedBalance else accentColor)
                     .align(Alignment.TopEnd)
             )
         } else {

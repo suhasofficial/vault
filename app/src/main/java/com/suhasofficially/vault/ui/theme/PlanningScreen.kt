@@ -20,11 +20,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Debt
 import com.suhasofficially.vault.data.model.Loan
+import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.Calendar
 import java.util.Locale
@@ -81,7 +84,11 @@ fun PlanningScreen(
         it.type == "expense" && txDate in monthStart..monthEnd
     }.sumOf { it.amount }
 
-    val budgetBadgeText = if (budgets.isEmpty()) "No budgets set" else "$currencySymbol${String.format(Locale.getDefault(), "%.0f", totalSpent)} used of $currencySymbol${String.format(Locale.getDefault(), "%.0f", totalBudget)}"
+    val budgetBadgeText = if (budgets.isEmpty()) 
+        stringResource(R.string.planning_card_budget_no_budgets) 
+    else 
+        stringResource(R.string.planning_card_budget_used_of, formatCurrency(totalSpent, currencySymbol), formatCurrency(totalBudget, currencySymbol))
+        
     val budgetBadgeColor = if (totalSpent > totalBudget && budgets.isNotEmpty()) (if (isDarkMode) Color.Red else LightExpense) else currentAccent
 
     val upcomingBillsCount = bills.filter { it.isActive }.size
@@ -129,8 +136,8 @@ fun PlanningScreen(
                     ) {
                         item {
                             PlanningPageHeader(
-                                label = "PLANNING",
-                                title = "Bills, Goals & More",
+                                label = stringResource(R.string.planning_label),
+                                title = stringResource(R.string.planning_title),
                                 isDarkMode = isDarkMode
                             )
                             Spacer(modifier = Modifier.height(24.dp))
@@ -139,8 +146,8 @@ fun PlanningScreen(
                         item {
                             PlanningCard(
                                 icon = Icons.Default.AccountBalanceWallet,
-                                title = "Budget",
-                                subtitle = "Track monthly spending",
+                                title = stringResource(R.string.planning_card_budget_title),
+                                subtitle = stringResource(R.string.planning_card_budget_subtitle),
                                 badgeText = budgetBadgeText,
                                 accentColor = budgetBadgeColor,
                                 isDarkMode = isDarkMode,
@@ -152,9 +159,9 @@ fun PlanningScreen(
                         item {
                             PlanningCard(
                                 icon = Icons.Default.NotificationsActive,
-                                title = "Bills & Reminders",
-                                subtitle = "Never miss a due date",
-                                badgeText = "$upcomingBillsCount active",
+                                title = stringResource(R.string.planning_card_bills_title),
+                                subtitle = stringResource(R.string.planning_card_bills_subtitle),
+                                badgeText = stringResource(R.string.planning_active_count, upcomingBillsCount),
                                 accentColor = currentAccent,
                                 isDarkMode = isDarkMode,
                                 onClick = { currentFeature = PlanningFeature.BILLS }
@@ -165,9 +172,9 @@ fun PlanningScreen(
                         item {
                             PlanningCard(
                                 icon = Icons.Default.Autorenew,
-                                title = "Recurring Transactions",
-                                subtitle = "Auto add repeating transactions",
-                                badgeText = "$activeRecurringCount active",
+                                title = stringResource(R.string.planning_card_recurring_title),
+                                subtitle = stringResource(R.string.planning_card_recurring_subtitle),
+                                badgeText = stringResource(R.string.planning_active_count, activeRecurringCount),
                                 accentColor = currentAccent,
                                 isDarkMode = isDarkMode,
                                 onClick = { currentFeature = PlanningFeature.RECURRING }
@@ -178,9 +185,9 @@ fun PlanningScreen(
                         item {
                             PlanningCard(
                                 icon = Icons.Default.TrackChanges,
-                                title = "Savings Goals",
-                                subtitle = "Track your financial targets",
-                                badgeText = "$activeGoalsCount active",
+                                title = stringResource(R.string.planning_card_goals_title),
+                                subtitle = stringResource(R.string.planning_card_goals_subtitle),
+                                badgeText = stringResource(R.string.planning_active_count, activeGoalsCount),
                                 accentColor = currentAccent,
                                 isDarkMode = isDarkMode,
                                 onClick = { currentFeature = PlanningFeature.GOALS }
@@ -189,11 +196,16 @@ fun PlanningScreen(
                         }
 
                         item {
+                            val debtSubtitle = if (netDebt >= 0) 
+                                stringResource(R.string.debt_subtitle_they_owe, currencySymbol, String.format(Locale.getDefault(), "%.0f", netDebt))
+                            else 
+                                stringResource(R.string.debt_subtitle_you_owe, currencySymbol, String.format(Locale.getDefault(), "%.0f", -netDebt))
+                                
                             PlanningCard(
                                 icon = Icons.Default.Handshake,
-                                title = "Debt Tracker",
-                                subtitle = if (netDebt >= 0) "They owe you $currencySymbol${String.format(Locale.getDefault(), "%.0f", netDebt)}" else "You owe $currencySymbol${String.format(Locale.getDefault(), "%.0f", -netDebt)}",
-                                badgeText = "$currencySymbol${String.format(Locale.getDefault(), "%.0f", totalLent + totalBorrowed)} outstanding",
+                                title = stringResource(R.string.planning_card_debt_title),
+                                subtitle = debtSubtitle,
+                                badgeText = stringResource(R.string.planning_card_debt_outstanding, formatCurrency(totalLent + totalBorrowed, currencySymbol)),
                                 accentColor = currentAccent,
                                 isDarkMode = isDarkMode,
                                 onClick = { currentFeature = PlanningFeature.DEBT }
@@ -204,9 +216,9 @@ fun PlanningScreen(
                         item {
                             PlanningCard(
                                 icon = Icons.Default.AccountBalance,
-                                title = "Loans",
-                                subtitle = "Track your EMI payments",
-                                badgeText = "$activeLoansCount active",
+                                title = stringResource(R.string.planning_card_loans_title),
+                                subtitle = stringResource(R.string.planning_card_loans_subtitle),
+                                badgeText = stringResource(R.string.planning_active_count, activeLoansCount),
                                 accentColor = currentAccent,
                                 isDarkMode = isDarkMode,
                                 onClick = { currentFeature = PlanningFeature.LOANS }
@@ -318,7 +330,7 @@ fun PlanningCard(
                 )
             }
             
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             
             Column(modifier = Modifier.weight(1f)) {
                 Text(

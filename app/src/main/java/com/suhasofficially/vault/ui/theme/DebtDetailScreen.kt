@@ -27,11 +27,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Debt
 import com.suhasofficially.vault.data.model.VaultTransaction
@@ -58,7 +60,9 @@ fun DebtDetailScreen(
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColorState by viewModel.accentColor.collectAsState()
-    val accentColor = if (isDarkMode) accentColorState else Color(0xFF7AB800)
+    val accentColor = if (isDarkMode) accentColorState else {
+        if (accentColorState == LimeGreen) Color(0xFF7AB800) else accentColorState
+    }
 
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSettleDialog by remember { mutableStateOf(false) }
@@ -66,7 +70,8 @@ fun DebtDetailScreen(
     var showWhatsAppReminder by remember { mutableStateOf(false) }
 
     // Progress Calculation & Animation
-    val targetProgress = if (debt.principalAmount > 0) (debt.paidAmount / debt.principalAmount).toFloat().coerceIn(0f, 1f) else 0f
+    val currentTotal = calculateCurrentDebtTotal(debt)
+    val targetProgress = if (currentTotal > 0) (debt.paidAmount / currentTotal).toFloat().coerceIn(0f, 1f) else 0f
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
         animationSpec = tween(durationMillis = 1000),
@@ -162,7 +167,7 @@ fun DebtDetailScreen(
                     color = Color.Gray
                 )
                 Text(
-                    formatCurrency(debt.principalAmount, currencySymbol),
+                    formatCurrency(currentTotal, currencySymbol),
                     fontSize = 42.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (isDarkMode) Color.White else Color.Black
@@ -172,7 +177,7 @@ fun DebtDetailScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             DetailCard(
-                title = "Repayment Progress",
+                title = stringResource(R.string.debt_detail_progress_title),
                 isDarkMode = isDarkMode
             ) {
                 Column {
@@ -187,9 +192,9 @@ fun DebtDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(20.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        ProgressStat(label = "Paid", value = formatCurrency(debt.paidAmount, currencySymbol), color = if (isDarkMode) Color.White else Color.Black)
-                        ProgressStat(label = "Remaining", value = formatCurrency(debt.remainingAmount, currencySymbol), color = Color.Red)
-                        ProgressStat(label = "Total", value = formatCurrency(debt.principalAmount, currencySymbol), color = if (isDarkMode) Color.White else Color.Black)
+                        ProgressStat(label = stringResource(R.string.debt_detail_paid), value = formatCurrency(debt.paidAmount, currencySymbol), color = if (isDarkMode) Color.White else Color.Black)
+                        ProgressStat(label = stringResource(R.string.debt_detail_remaining), value = formatCurrency(debt.remainingAmount, currencySymbol), color = Color.Red)
+                        ProgressStat(label = stringResource(R.string.debt_detail_total), value = formatCurrency(currentTotal, currencySymbol), color = if (isDarkMode) Color.White else Color.Black)
                     }
                 }
             }
@@ -197,26 +202,26 @@ fun DebtDetailScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             DetailCard(
-                title = "Debt Details",
+                title = stringResource(R.string.debt_detail_details_title),
                 isDarkMode = isDarkMode
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     DetailRow(
                         icon = if (debt.isBank) Icons.Default.AccountBalance else Icons.Default.Person,
-                        label = if (debt.type == "lent") "Lent to" else "Borrowed from",
+                        label = if (debt.type == "lent") stringResource(R.string.debt_detail_lent_to) else stringResource(R.string.debt_detail_borrowed_from),
                         value = debt.personName,
                         isDarkMode = isDarkMode
                     )
                     DetailRow(
                         icon = Icons.Default.CalendarToday,
-                        label = "Start date",
+                        label = stringResource(R.string.debt_detail_start_date),
                         value = VaultDateUtils.formatDate(debt.date),
                         isDarkMode = isDarkMode
                     )
                     if (debt.dueDate.isNotEmpty()) {
                         DetailRow(
                             icon = Icons.Default.Event,
-                            label = "End date",
+                            label = stringResource(R.string.debt_detail_end_date),
                             value = VaultDateUtils.formatDate(debt.dueDate),
                             isDarkMode = isDarkMode
                         )
@@ -224,7 +229,7 @@ fun DebtDetailScreen(
                     if (debt.phoneNumber.isNotEmpty()) {
                         DetailRow(
                             icon = Icons.Default.Phone,
-                            label = "Phone",
+                            label = stringResource(R.string.debt_detail_phone),
                             value = debt.phoneNumber,
                             isDarkMode = isDarkMode
                         )
@@ -232,7 +237,7 @@ fun DebtDetailScreen(
                     if (debt.description.isNotEmpty()) {
                         DetailRow(
                             icon = Icons.AutoMirrored.Filled.Notes,
-                            label = "Description",
+                            label = stringResource(R.string.debt_detail_description),
                             value = debt.description,
                             isDarkMode = isDarkMode
                         )
@@ -240,7 +245,7 @@ fun DebtDetailScreen(
                     if (debt.notes.isNotEmpty()) {
                         DetailRow(
                             icon = Icons.AutoMirrored.Filled.StickyNote2,
-                            label = "Notes",
+                            label = stringResource(R.string.debt_detail_notes),
                             value = debt.notes,
                             isDarkMode = isDarkMode
                         )
@@ -263,7 +268,7 @@ fun DebtDetailScreen(
                         ) {
                             Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Remind", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(stringResource(R.string.debt_action_remind), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                     }
                     
@@ -276,7 +281,7 @@ fun DebtDetailScreen(
                     ) {
                         Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Mark as Settled", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(stringResource(R.string.debt_detail_action_settle), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                 }
             } else {
@@ -293,7 +298,7 @@ fun DebtDetailScreen(
                     ) {
                         Icon(Icons.Default.Verified, contentDescription = null, tint = Color(0xFF4CAF50))
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text("This debt is settled", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.debt_detail_settled_msg), color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -306,7 +311,7 @@ fun DebtDetailScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Payment History",
+                    stringResource(R.string.debt_detail_history_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = if (isDarkMode) Color.White else Color.Black
@@ -320,7 +325,7 @@ fun DebtDetailScreen(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Add Payment", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.debt_detail_action_add_payment), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -333,9 +338,9 @@ fun DebtDetailScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("No payments recorded yet", color = Color.Gray, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.debt_detail_history_empty), color = Color.Gray, fontWeight = FontWeight.Medium)
                         Text(
-                            "Use Add Payment or link a transaction to this debt",
+                            stringResource(R.string.debt_detail_history_empty_hint),
                             color = Color.Gray.copy(alpha = 0.6f),
                             fontSize = 12.sp,
                             modifier = Modifier.padding(top = 4.dp)
@@ -368,10 +373,10 @@ fun DebtDetailScreen(
                         onBack()
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)
-                ) { Text("DELETE", fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.debt_action_confirm), fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) { Text("CANCEL", color = if (isDarkMode) Color.White else Color.Black) }
+                TextButton(onClick = { showDeleteDialog = false }) { Text(stringResource(R.string.debt_action_cancel), color = if (isDarkMode) Color.White else Color.Black) }
             },
             containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
         )
@@ -381,14 +386,14 @@ fun DebtDetailScreen(
         var selectedAccId by remember { mutableStateOf(accounts.firstOrNull()?.id ?: "") }
         AlertDialog(
             onDismissRequest = { showSettleDialog = false },
-            title = { Text("Settle Debt") },
+            title = { Text(stringResource(R.string.debt_settle_title)) },
             text = {
                 Column {
-                    Text("This will settle the remaining balance of ${formatCurrency(debt.remainingAmount, currencySymbol)}. Select account to ${if(debt.type == "lent") "receive" else "pay"} funds:", color = if (isDarkMode) Color.White else Color.Black)
+                    Text(if(debt.type == "lent") stringResource(R.string.debt_settle_select_acc_lent) else stringResource(R.string.debt_settle_select_acc_borrowed), color = if (isDarkMode) Color.White else Color.Black)
                     Spacer(modifier = Modifier.height(16.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         accounts.forEach { acc ->
-                            val accColor = try { Color(android.graphics.Color.parseColor(acc.color)) } catch (e: Exception) { Color(0xFFC6FF00) }
+                            val accColor = try { Color(android.graphics.Color.parseColor(acc.color)) } catch (e: Exception) { accentColor }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -422,10 +427,10 @@ fun DebtDetailScreen(
                     viewModel.settleDebt(debt, true, selectedAccId)
                     Toast.makeText(context, "Debt settled ✓", Toast.LENGTH_SHORT).show()
                     showSettleDialog = false
-                }) { Text("SETTLE", color = accentColor, fontWeight = FontWeight.Bold) }
+                }) { Text(stringResource(R.string.debt_action_confirm), color = accentColor, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showSettleDialog = false }) { Text("CANCEL", color = if (isDarkMode) Color.White else Color.Black) }
+                TextButton(onClick = { showSettleDialog = false }) { Text(stringResource(R.string.debt_action_cancel), color = if (isDarkMode) Color.White else Color.Black) }
             },
             containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
         )
@@ -474,7 +479,7 @@ fun DebtDetailScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         accounts.forEach { acc ->
-                            val accColor = try { Color(android.graphics.Color.parseColor(acc.color)) } catch (e: Exception) { Color(0xFFC6FF00) }
+                            val accColor = try { Color(android.graphics.Color.parseColor(acc.color)) } catch (e: Exception) { accentColor }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -516,7 +521,7 @@ fun DebtDetailScreen(
                 ) { Text("ADD", color = accentColor, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showAddPaymentDialog = false }) { Text("CANCEL", color = if (isDarkMode) Color.White else Color.Black) }
+                TextButton(onClick = { showAddPaymentDialog = false }) { Text(stringResource(R.string.debt_action_cancel), color = if (isDarkMode) Color.White else Color.Black) }
             },
             containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
         )
@@ -639,9 +644,9 @@ fun DetailDaysBadge(dueDate: String, isDarkMode: Boolean) {
     }
 
     val text = when {
-        daysLeft < 0 -> "Overdue by ${-daysLeft} days"
-        daysLeft == 0 -> "Due today"
-        else -> "$daysLeft days left"
+        daysLeft < 0 -> stringResource(R.string.debt_detail_overdue_by, -daysLeft)
+        daysLeft == 0 -> stringResource(R.string.debt_detail_due_today)
+        else -> stringResource(R.string.debt_detail_days_left, daysLeft)
     }
 
     Surface(

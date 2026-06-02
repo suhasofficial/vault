@@ -121,7 +121,8 @@ fun AccountsScreen(viewModel: MainViewModel) {
                         modifier = Modifier.fillMaxWidth().height(200.dp),
                         showIncome = true,
                         income = income,
-                        expense = expense
+                        expense = expense,
+                        accentColor = currentAccent
                     )
                 }
 
@@ -223,6 +224,7 @@ fun AccountsScreen(viewModel: MainViewModel) {
             loan = loans.find { it.id == selectedTransaction?.loanId },
             goal = savingsGoals.find { it.id == selectedTransaction?.linkedGoalId },
             currencySymbol = currencySymbol,
+            accentColor = currentAccent,
             onDismiss = { selectedTransaction = null },
             onDelete = {
                 viewModel.deleteTransaction(it)

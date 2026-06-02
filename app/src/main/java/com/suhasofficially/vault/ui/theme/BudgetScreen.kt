@@ -27,11 +27,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Budget
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.viewmodel.MainViewModel
@@ -66,7 +68,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     }.timeInMillis
     
     val monthEnd = Calendar.getInstance().apply {
-        set(currentYear, currentMonth, getActualMaximum(Calendar.DAY_OF_MONTH), 23, 59, 59)
+        set(currentYear, currentMonth, calendar.getActualMaximum(Calendar.DAY_OF_MONTH), 23, 59, 59)
         set(Calendar.MILLISECOND, 999)
     }.timeInMillis
 
@@ -76,7 +78,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        "BUDGET",
+                        stringResource(R.string.budget_appbar_title).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = currentAccent,
                         letterSpacing = 2.sp
@@ -120,8 +122,8 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
         ) {
             Spacer(modifier = Modifier.height(8.dp))
             PlanningPageHeader(
-                label = "MONTHLY LIMITS",
-                title = "Track your spending",
+                label = stringResource(R.string.budget_header_label),
+                title = stringResource(R.string.budget_header_title),
                 isDarkMode = isDarkMode
             )
             Spacer(modifier = Modifier.height(24.dp))
@@ -191,7 +193,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     Spacer(modifier = Modifier.width(24.dp))
 
                     Column {
-                        Text("Monthly total", color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 14.sp)
+                        Text(stringResource(R.string.budget_monthly_total), color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 14.sp)
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = formatCurrency(totalSpent, currencySymbol),
@@ -201,13 +203,13 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                             )
                         }
                         Text(
-                            text = "of ${formatCurrency(totalBudget, currencySymbol)}",
+                            text = stringResource(R.string.budget_of_total, formatCurrency(totalBudget, currencySymbol)),
                             color = if (isDarkMode) TextSecondary else LightTextSecondary,
                             fontSize = 14.sp
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "$daysLeft days left",
+                            text = stringResource(R.string.budget_days_left, daysLeft),
                             color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
@@ -272,7 +274,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                         shape = PlanningCardStyle.badgeShape
                                     ) {
                                         Text(
-                                            text = if (isOver) "OVER" else "${(percent * 100).roundToInt()}% used",
+                                            text = if (isOver) stringResource(R.string.budget_over) else stringResource(R.string.budget_used_percent, (percent * 100).roundToInt()),
                                             color = if (isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
                                             modifier = Modifier.padding(horizontal = PlanningCardStyle.badgePaddingH, vertical = PlanningCardStyle.badgePaddingV),
                                             fontSize = PlanningCardStyle.badgeTextSize,
@@ -295,14 +297,12 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                             Spacer(modifier = Modifier.height(4.dp))
                             
                             Text(
-                                text = buildAnnotatedString {
-                                    append(formatCurrency(categorySpent, currencySymbol))
-                                    append(" spent  •  ")
-                                    append(formatCurrency(budget.limit, currencySymbol))
-                                    append(" limit  •  ")
-                                    append(formatCurrency((budget.limit - categorySpent).coerceAtLeast(0.0), currencySymbol))
-                                    append(" left")
-                                },
+                                text = stringResource(
+                                    R.string.budget_spent_limit_left,
+                                    formatCurrency(categorySpent, currencySymbol),
+                                    formatCurrency(budget.limit, currencySymbol),
+                                    formatCurrency((budget.limit - categorySpent).coerceAtLeast(0.0), currencySymbol)
+                                ),
                                 color = PlanningCardStyle.cardSubtitleColor(isDarkMode),
                                 fontSize = PlanningCardStyle.cardSubtitleSize,
                                 modifier = Modifier.padding(start = 46.dp) // Indented: 36 (icon) + 10 (spacing)
@@ -333,10 +333,10 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
             containerColor = PlanningCardStyle.cardBackground(isDarkMode),
-            title = { Text(if (budgetToEdit == null) "New Budget" else "Edit Budget", color = PlanningCardStyle.cardTitleColor(isDarkMode)) },
+            title = { Text(if (budgetToEdit == null) stringResource(R.string.budget_new_title) else stringResource(R.string.budget_edit_title), color = PlanningCardStyle.cardTitleColor(isDarkMode)) },
             text = {
                 Column {
-                    Text("CATEGORY", color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.budget_category_label), color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(8.dp))
                     val expenseCategories = categories.filter { it.type == "expense" }
                     FlowRow(
@@ -366,7 +366,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     }
                     
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("MONTHLY LIMIT ($currencySymbol)", color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.budget_limit_label, currencySymbol), color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = limit,
@@ -400,7 +400,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text(if (budgetToEdit == null) "Set Budget" else "Save Changes", fontWeight = FontWeight.Bold)
+                    Text(if (budgetToEdit == null) stringResource(R.string.budget_action_set) else stringResource(R.string.budget_action_save), fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -409,8 +409,8 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     if (budgetToDelete != null) {
         AlertDialog(
             onDismissRequest = { budgetToDelete = null },
-            title = { Text("Delete Budget", fontWeight = FontWeight.Bold) },
-            text = { Text("Are you sure you want to delete the budget for ${budgetToDelete?.category}?") },
+            title = { Text(stringResource(R.string.budget_delete_title), fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.budget_delete_msg, budgetToDelete?.category ?: "")) },
             confirmButton = {
                 TextButton(
                     onClick = {
