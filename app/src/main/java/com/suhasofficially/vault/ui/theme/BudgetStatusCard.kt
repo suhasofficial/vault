@@ -17,11 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Budget
 import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
@@ -39,8 +41,6 @@ fun BudgetStatusCard(
     accentColor: Color,
     onSeeAllClick: () -> Unit
 ) {
-    // Redesign colors - Following "Budget Status section only" redesign prompt
-    // For "not following theme mode" fix: Use theme-aware colors while keeping redesign aesthetic
     val cardBackground = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
     val borderColor = if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
     val dividerColor = if (isDarkMode) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.03f)
@@ -82,14 +82,13 @@ fun BudgetStatusCard(
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        // Header Row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "BUDGET STATUS",
+                stringResource(R.string.budget_status_label),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.2.sp
@@ -102,7 +101,7 @@ fun BudgetStatusCard(
                 modifier = Modifier.height(32.dp)
             ) {
                 Text(
-                    "See all →",
+                    stringResource(R.string.budget_see_all),
                     style = MaterialTheme.typography.labelMedium,
                     color = textSecondary
                 )
@@ -111,7 +110,6 @@ fun BudgetStatusCard(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        // Card container
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -134,19 +132,18 @@ fun BudgetStatusCard(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        "No budgets set",
+                        stringResource(R.string.planning_card_budget_no_budgets),
                         color = textPrimary,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        "Tap See all to create one →",
+                        stringResource(R.string.budget_empty_state_subtitle),
                         color = textSecondary,
                         fontSize = 12.sp
                     )
                 }
             } else {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    // Monthly Overview Row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -178,7 +175,7 @@ fun BudgetStatusCard(
                                 fontSize = 16.sp
                             )
                             Text(
-                                text = "${(totalPercent * 100).roundToInt()}% • $daysLeft days left",
+                                text = "${(totalPercent * 100).roundToInt()}% • ${stringResource(R.string.budget_days_left, daysLeft)}",
                                 color = if (isTotalOver) Color(0xFFFF3B3B) else textSecondary,
                                 fontSize = 12.sp
                             )
@@ -189,7 +186,6 @@ fun BudgetStatusCard(
                     HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Category Budget Rows
                     val budgetData = budgets.map { budget ->
                         val spent = currentMonthExpenses.filter { it.category == budget.category }.sumOf { it.amount }
                         val percent = if (budget.limit > 0) (spent / budget.limit).toFloat() else 0f
@@ -213,7 +209,7 @@ fun BudgetStatusCard(
                     if (budgetData.size > 3) {
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
-                            "+ ${budgetData.size - 3} more categories",
+                            stringResource(R.string.budget_more_categories, budgetData.size - 3),
                             color = textSecondary,
                             fontSize = 12.sp,
                             modifier = Modifier.fillMaxWidth(),
@@ -251,7 +247,6 @@ private fun CategoryBudgetRow(
     val trackColor = if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
 
     Row(modifier = Modifier.fillMaxWidth()) {
-        // Icon
         Box(
             modifier = Modifier
                 .size(32.dp)
@@ -270,7 +265,6 @@ private fun CategoryBudgetRow(
         Spacer(modifier = Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
-            // Row 1: Name and Badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -321,7 +315,6 @@ private fun CategoryBudgetRow(
 
             Spacer(modifier = Modifier.height(2.dp))
 
-            // Row 2: Spent/Limit Text
             val remaining = info.budget.limit - info.spent
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -331,13 +324,13 @@ private fun CategoryBudgetRow(
                 )
                 if (info.spent <= info.budget.limit) {
                     Text(
-                        text = " • ${formatCurrency(remaining, currencySymbol)} left",
+                        text = stringResource(R.string.budget_left_prefix, formatCurrency(remaining, currencySymbol)),
                         color = accentColor,
                         fontSize = 12.sp
                     )
                 } else {
                     Text(
-                        text = " • ${formatCurrency(info.spent - info.budget.limit, currencySymbol)} over!",
+                        text = stringResource(R.string.budget_over_prefix, formatCurrency(info.spent - info.budget.limit, currencySymbol)),
                         color = Color(0xFFFF3B3B),
                         fontSize = 12.sp
                     )
@@ -346,7 +339,6 @@ private fun CategoryBudgetRow(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Row 3: Progress Bar
             val animatedPercent by animateFloatAsState(
                 targetValue = if (animationPlayed) info.percent else 0f,
                 animationSpec = tween(800),

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,6 +37,7 @@ import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.data.*
 import com.github.mikephil.charting.formatter.ValueFormatter
 import com.github.mikephil.charting.formatter.PercentFormatter
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.VaultDateUtils
@@ -78,13 +80,11 @@ fun StatsScreen(
     var currentOffset by remember { mutableIntStateOf(0) }
 
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val baseAccentColor by viewModel.accentColor.collectAsState()
     
     val textColor = MaterialTheme.colorScheme.onSurface
     
-    // Theme-based colors
-    val currentAccent = if (isDarkMode) baseAccentColor else Color(0xFF7AB800)
-    val incomeColor = currentAccent
+    // Theme-based colors - Fix: Use primary color from theme which already handles darkening for Light Mode
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     val filteredTransactions = remember(transactions, selectedType, selectedPeriod, currentOffset) {
         val cal = Calendar.getInstance()
@@ -109,14 +109,15 @@ fun StatsScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        "STATS",
+                        stringResource(R.string.stats_appbar_title).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = currentAccent
+                        color = currentAccent,
+                        letterSpacing = 2.sp
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = textColor)
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent),

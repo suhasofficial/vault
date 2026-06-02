@@ -1,6 +1,15 @@
 <resources>
     <string name="app_name">vault</string>
 
+    <!-- Common -->
+    <string name="common_back">Back</string>
+    <string name="common_edit">Edit</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_unknown">Unknown</string>
+    <string name="common_save">Save</string>
+    <string name="common_see_all">See all \u2192</string>
+
     <!-- Planning Main -->
     <string name="planning_label">Planning</string>
     <string name="planning_title">Bills, Goals &amp; More</string>
@@ -38,6 +47,13 @@
     <string name="budget_action_save">Save Changes</string>
     <string name="budget_delete_title">Delete Budget</string>
     <string name="budget_delete_msg">Are you sure you want to delete the budget for %1$s?</string>
+    <string name="budget_add_cd">Add Budget</string>
+    <string name="budget_status_label">BUDGET STATUS</string>
+    <string name="budget_see_all">See all \u2192</string>
+    <string name="budget_empty_state_subtitle">Tap See all to create one \u2192</string>
+    <string name="budget_more_categories">+ %1$d more categories</string>
+    <string name="budget_left_prefix"> • %1$s left</string>
+    <string name="budget_over_prefix"> • %1$s over!</string>
 
     <!-- Bills -->
     <string name="bills_appbar_title">Bills</string>
@@ -45,6 +61,7 @@
     <string name="bills_header_title">Never miss a due date</string>
     <string name="bills_empty">No bills added yet</string>
     <string name="bills_due_date">Due %1$dth month</string>
+    <string name="bills_due_date_this_month">Due %1$d%2$s this month</string>
     <string name="bills_action_pay">Mark as Paid</string>
     <string name="bills_status_overdue">Overdue</string>
     <string name="bills_status_due_today">Due Today</string>
@@ -52,6 +69,7 @@
     <string name="bills_status_upcoming">Upcoming</string>
     <string name="bills_pay_confirm_title">Confirm Payment</string>
     <string name="bills_pay_confirm_msg">Select account to pay \'%1$s\' (%2$s)</string>
+    <string name="upcoming_bills_empty">No upcoming bills \uD83C\uDF89</string>
 
     <!-- Add/Edit Bill -->
     <string name="bill_add_title">New Bill Reminder</string>
@@ -82,6 +100,8 @@
     <string name="recurring_next_execution">Next: %1$s</string>
     <string name="recurring_run_now_title">Run Entry Now?</string>
     <string name="recurring_run_now_msg">This will manually record this transaction for today.</string>
+    <string name="upcoming_recurring_empty">No recurring set</string>
+    <string name="recurring_due_on">Due on %1$d%2$s</string>
 
     <!-- Add/Edit Recurring -->
     <string name="recurring_add_title">New Recurring Entry</string>
@@ -222,6 +242,7 @@
     <string name="loans_card_due_date">DUE DATE</string>
     <string name="loans_card_every_month">%1$s%2$s every month</string>
     <string name="loans_action_view_history">View History</string>
+    <string name="loan_add_cd">Add Loan</string>
 
     <!-- Loan Detail -->
     <string name="loan_detail_title">Loan Details</string>
@@ -261,4 +282,19 @@
     <string name="loan_reminder_label">Create automatic EMI reminder?</string>
     <string name="loan_action_save">Save Loan</string>
     <string name="loan_action_update">Update Loan</string>
+    <string name="loan_type_home">Home</string>
+    <string name="loan_type_car">Car</string>
+    <string name="loan_type_personal">Personal</string>
+    <string name="loan_type_education">Education</string>
+    <string name="loan_type_other">Other</string>
+
+    <!-- Home Sections -->
+    <string name="home_net_worth">NET WORTH</string>
+    <string name="home_across_accounts">Across %1$d accounts</string>
+    <string name="home_action_expense">Expense</string>
+    <string name="home_action_income">Income</string>
+    <string name="home_action_transfer">Transfer</string>
+
+    <!-- Stats -->
+    <string name="stats_appbar_title">Stats</string>
 </resources>

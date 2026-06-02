@@ -13,9 +13,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Bill
 import com.suhasofficially.vault.ui.formatCurrency
 import java.util.*
@@ -31,7 +33,11 @@ fun UpcomingBillsSection(
 ) {
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val cardColor = if (isDarkMode) CardGrey else Color.White
-    val sectionHeaderColor = if (isDarkMode) accentColor else LightAccent
+    
+    // Fix: Use accentColor in light mode too, with darkening only if it's the default lime
+    val sectionHeaderColor = if (isDarkMode) accentColor else {
+        if (accentColor == LimeGreen || accentColor == Color(0xFFC6FF00)) LightAccent else accentColor
+    }
     
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -40,13 +46,13 @@ fun UpcomingBillsSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "UPCOMING BILLS",
+                stringResource(R.string.bills_header_label).uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = sectionHeaderColor,
                 letterSpacing = 1.sp
             )
             TextButton(onClick = onSeeAllClick) {
-                Text("See all →", color = sectionHeaderColor, style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.budget_see_all), color = sectionHeaderColor, style = MaterialTheme.typography.labelMedium)
             }
         }
 
@@ -57,7 +63,7 @@ fun UpcomingBillsSection(
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Box(modifier = Modifier.padding(24.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text("No upcoming bills 🎉", color = if (isDarkMode) TextSecondary else LightTextSecondary)
+                    Text(stringResource(R.string.upcoming_bills_empty), color = if (isDarkMode) TextSecondary else LightTextSecondary)
                 }
             }
         } else {
@@ -90,7 +96,7 @@ fun UpcomingBillsSection(
                             
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(bill.name, color = textColor, fontWeight = FontWeight.SemiBold)
-                                Text("Due ${bill.dayOfMonth}${getDayOfMonthSuffix(bill.dayOfMonth)} this month", color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp)
+                                Text(stringResource(R.string.bills_due_date_this_month, bill.dayOfMonth, getDayOfMonthSuffix(bill.dayOfMonth)), color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp)
                             }
                             
                             Column(horizontalAlignment = Alignment.End) {

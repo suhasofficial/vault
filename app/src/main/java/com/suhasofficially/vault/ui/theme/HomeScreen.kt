@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,7 +93,6 @@ fun HomeScreen(
     val loans by viewModel.loans.collectAsState(initial = emptyList())
     val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColor by viewModel.accentColor.collectAsState()
     val userPhoto by viewModel.userPhoto.collectAsState()
     val userName by viewModel.userName.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
@@ -106,7 +106,9 @@ fun HomeScreen(
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
 
     val totalBalance = accounts.sumOf { it.balance }
-    val currentAccent = accentColor
+    
+    // Theme-based primary color (already darkened for Light mode in VaultTheme)
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -184,7 +186,7 @@ fun HomeScreen(
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "NET WORTH",
+                        stringResource(R.string.home_net_worth),
                         style = MaterialTheme.typography.labelSmall,
                         color = currentAccent
                     )
@@ -222,7 +224,7 @@ fun HomeScreen(
                         }
                     }
                     Text(
-                        "Across ${accounts.size} accounts",
+                        stringResource(R.string.home_across_accounts, accounts.size),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -264,7 +266,7 @@ fun HomeScreen(
                     ) {
                         QuickActionItem(
                             icon = Icons.Default.Payments,
-                            label = "Expense",
+                            label = stringResource(R.string.home_action_expense),
                             iconColor = if (isDarkMode) RedBalance else LightExpense,
                             modifier = Modifier.weight(1f)
                         ) {
@@ -273,8 +275,8 @@ fun HomeScreen(
                         }
                         QuickActionItem(
                             icon = Icons.Default.AccountBalanceWallet,
-                            label = "Income",
-                            iconColor = if (isDarkMode) accentColor else LightIncome,
+                            label = stringResource(R.string.home_action_income),
+                            iconColor = if (isDarkMode) currentAccent else LightIncome,
                             modifier = Modifier.weight(1f)
                         ) {
                             txTypeForDialog = "income"
@@ -282,7 +284,7 @@ fun HomeScreen(
                         }
                         QuickActionItem(
                             icon = Icons.Default.SwapHoriz,
-                            label = "Transfer",
+                            label = stringResource(R.string.home_action_transfer),
                             iconColor = if (isDarkMode) Color(0xFF18FFFF) else LightTransfer,
                             modifier = Modifier.weight(1f)
                         ) {
@@ -295,7 +297,7 @@ fun HomeScreen(
 
                 // Spending Overview
                 item {
-                    SpendingOverviewCard(transactions, currencySymbol, isBalanceVisible, isDarkMode, accentColor, onClick = onNavigateToStats)
+                    SpendingOverviewCard(transactions, currencySymbol, isBalanceVisible, isDarkMode, currentAccent, onClick = onNavigateToStats)
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
@@ -362,7 +364,7 @@ fun HomeScreen(
             loan = loans.find { it.id == selectedTransaction?.loanId },
             goal = savingsGoals.find { it.id == selectedTransaction?.linkedGoalId },
             currencySymbol = currencySymbol,
-            accentColor = accentColor,
+            accentColor = currentAccent,
             onDismiss = { selectedTransaction = null },
             onDelete = {
                 viewModel.deleteTransaction(it)
@@ -422,7 +424,7 @@ fun ManageProfileScreen(
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
     val isDarkMode = textColor.luminance() > 0.5f
-    val currentAccent = accentColor
+    val currentAccent = MaterialTheme.colorScheme.primary
     val placeholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
 
     Scaffold(
@@ -553,7 +555,7 @@ fun ProfileEditScreen(
     val context = LocalContext.current
     val textColor = MaterialTheme.colorScheme.onSurface
     val isDarkMode = textColor.luminance() > 0.5f
-    val currentAccent = accentColor
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     val photoLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -667,7 +669,7 @@ fun SettingsDetailsScreen(
     onChangelogClick: () -> Unit = {}
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
-    val currentAccent = accentColor
+    val currentAccent = MaterialTheme.colorScheme.primary
     val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
 
     Scaffold(
@@ -830,7 +832,7 @@ fun NotificationsSettingsScreen(
     val accentColor by viewModel.accentColor.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val textColor = MaterialTheme.colorScheme.onSurface
-    val currentAccent = accentColor
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     val isDailyReminderEnabled by viewModel.isDailyReminderEnabled.collectAsState()
     val reminderTime by viewModel.reminderTime.collectAsState()
@@ -1064,7 +1066,7 @@ fun PersonalisationScreen(
     )
 
     val textColor = MaterialTheme.colorScheme.onSurface
-    val currentAccent = accentColor
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     Scaffold(
         topBar = {
@@ -1199,7 +1201,7 @@ fun CategoriesManagementScreen(
     val accentColor by viewModel.accentColor.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val textColor = MaterialTheme.colorScheme.onSurface
-    val currentAccent = accentColor
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     var categoryToEdit by remember { mutableStateOf<Category?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
@@ -1449,7 +1451,7 @@ fun SpendingOverviewCard(
 
     val totalExpense = filteredTransactions.filter { it.type == "expense" }.sumOf { it.amount }
     val totalIncome = filteredTransactions.filter { it.type == "income" }.sumOf { it.amount }
-    val currentAccent = accentColor
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     GlassCard(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
@@ -1498,7 +1500,7 @@ fun SpendingOverviewCard(
             Spacer(modifier = Modifier.height(24.dp))
 
             // Line Chart
-            TransactionLineChart(transactions, isDarkMode, currencySymbol, selectedTimeFrame, accentColor)
+            TransactionLineChart(transactions, isDarkMode, currencySymbol, selectedTimeFrame, currentAccent)
 
             Spacer(modifier = Modifier.height(24.dp))
 

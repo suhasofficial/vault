@@ -16,15 +16,16 @@ fun PlanningPageHeader(
     label: String,
     title: String,
     isDarkMode: Boolean,
-    accentColor: Color = Color(0xFFC6FF00)
+    accentColor: Color = MaterialTheme.colorScheme.primary
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp)
     ) {
+        // Use the passed accentColor, or a darker version for light mode if it's the default lime
         val labelColor = if (isDarkMode) accentColor else {
-            if (accentColor == Color(0xFFC6FF00)) Color(0xFF4A7C00) else accentColor
+            if (accentColor == Color(0xFFC6FF00) || accentColor == LimeGreen) Color(0xFF4A7C00) else accentColor
         }
         
         Text(

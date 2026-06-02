@@ -97,7 +97,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                         IconButton(onClick = onBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
+                                contentDescription = stringResource(R.string.common_back),
                                 tint = textColor
                             )
                         }
@@ -115,7 +115,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Loan")
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.loan_add_cd))
                 }
             }
         ) { padding ->

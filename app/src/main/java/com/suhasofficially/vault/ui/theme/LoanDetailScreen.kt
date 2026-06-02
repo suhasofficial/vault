@@ -79,15 +79,15 @@ fun LoanDetailScreen(
                     title = { Text(stringResource(R.string.loan_detail_title), color = if (isDarkMode) Color.White else Color.Black) },
                     navigationIcon = {
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = if (isDarkMode) Color.White else Color.Black)
                         }
                     },
                     actions = {
                         IconButton(onClick = { showEditSheet = true }) {
-                            Icon(Icons.Default.Edit, contentDescription = "Edit", tint = if (isDarkMode) Color.White else Color.Black)
+                            Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.common_edit), tint = if (isDarkMode) Color.White else Color.Black)
                         }
                         IconButton(onClick = { showDeleteWarning = true }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
+                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.common_delete), tint = Color.Red)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
@@ -152,7 +152,7 @@ fun LoanDetailScreen(
                             DetailRow(stringResource(R.string.loan_detail_end_date), loan.endDate)
                             DetailRow(stringResource(R.string.loan_detail_due_day), stringResource(R.string.loan_detail_due_day_value, loan.dayOfMonth.toString(), VaultDateUtils.getDaySuffix(loan.dayOfMonth)))
                             val account = accounts.find { it.id == loan.accountId }
-                            DetailRow(stringResource(R.string.loan_detail_linked_account), account?.let { "${it.icon} ${it.name}" } ?: "Unknown")
+                            DetailRow(stringResource(R.string.loan_detail_linked_account), account?.let { "${it.icon} ${it.name}" } ?: stringResource(R.string.common_unknown))
                             if (loan.note.isNotEmpty()) {
                                 DetailRow(stringResource(R.string.loan_detail_note), loan.note)
                             }
@@ -210,12 +210,12 @@ fun LoanDetailScreen(
                         onDismiss()
                     }
                 ) {
-                    Text("Delete", color = Color.Red, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.common_delete), color = Color.Red, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteWarning = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
             containerColor = if (isDarkMode) Color(0xFF1E1E1E) else Color.White,

@@ -13,9 +13,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.RecurringTransaction
 import com.suhasofficially.vault.ui.formatCurrency
 
@@ -29,7 +31,11 @@ fun UpcomingRecurringSection(
 ) {
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val cardColor = if (isDarkMode) CardGrey else Color.White
-    val sectionHeaderColor = if (isDarkMode) accentColor else LightAccent
+    
+    // Fix: Use accentColor in light mode too, with darkening only if it's the default lime
+    val sectionHeaderColor = if (isDarkMode) accentColor else {
+        if (accentColor == LimeGreen || accentColor == Color(0xFFC6FF00)) LightAccent else accentColor
+    }
     
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -38,13 +44,13 @@ fun UpcomingRecurringSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "RECURRING",
+                stringResource(R.string.recurring_header_label).uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = sectionHeaderColor,
                 letterSpacing = 1.sp
             )
             TextButton(onClick = onSeeAllClick) {
-                Text("See all →", color = sectionHeaderColor, style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.budget_see_all), color = sectionHeaderColor, style = MaterialTheme.typography.labelMedium)
             }
         }
 
@@ -55,7 +61,7 @@ fun UpcomingRecurringSection(
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Box(modifier = Modifier.padding(24.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text("No recurring set", color = if (isDarkMode) TextSecondary else LightTextSecondary)
+                    Text(stringResource(R.string.upcoming_recurring_empty), color = if (isDarkMode) TextSecondary else LightTextSecondary)
                 }
             }
         } else {
@@ -84,7 +90,7 @@ fun UpcomingRecurringSection(
                             
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(item.name, color = textColor, fontWeight = FontWeight.SemiBold)
-                                Text("Due on ${item.dayOfMonth}${getDayOfMonthSuffix(item.dayOfMonth)}", color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp)
+                                Text(stringResource(R.string.recurring_due_on, item.dayOfMonth, getDayOfMonthSuffix(item.dayOfMonth)), color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp)
                             }
                             
                             Column(horizontalAlignment = Alignment.End) {
@@ -94,8 +100,9 @@ fun UpcomingRecurringSection(
                                     color = (if (item.type == "income") (if (isDarkMode) accentColor else LightIncome) else LightExpense).copy(alpha = 0.1f),
                                     shape = RoundedCornerShape(4.dp)
                                 ) {
+                                    val typeText = if (item.type == "income") stringResource(R.string.home_action_income) else stringResource(R.string.home_action_expense)
                                     Text(
-                                        item.type.uppercase(),
+                                        typeText.uppercase(),
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (item.type == "income") (if (isDarkMode) accentColor else LightIncome) else LightExpense,

@@ -119,10 +119,17 @@ fun AddLoanBottomSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         loanTypes.forEach { lType ->
+                            val labelRes = when(lType) {
+                                "Home" -> R.string.loan_type_home
+                                "Car" -> R.string.loan_type_car
+                                "Personal" -> R.string.loan_type_personal
+                                "Education" -> R.string.loan_type_education
+                                else -> R.string.loan_type_other
+                            }
                             FilterChip(
                                 selected = type == lType,
                                 onClick = { type = lType },
-                                label = { Text(lType) },
+                                label = { Text(stringResource(labelRes)) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = displayAccentColor.copy(alpha = 0.2f),
                                     selectedLabelColor = displayAccentColor,
@@ -382,7 +389,7 @@ fun AddLoanBottomSheet(
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(textColor.copy(alpha = 0.05f))
                         ) {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
+                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = textColor)
                         }
                     }
                 }

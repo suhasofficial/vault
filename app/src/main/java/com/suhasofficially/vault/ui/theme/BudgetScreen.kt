@@ -44,7 +44,7 @@ import kotlin.math.roundToInt
 @Composable
 fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val budgets by viewModel.budgets.collectAsState(initial = emptyList())
-    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
+    val transactions by viewModel.transactions.collectAsState(initial = emptyAsList())
     val categories by viewModel.categories.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
@@ -88,7 +88,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.common_back),
                             tint = textColor
                         )
                     }
@@ -110,7 +110,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.padding(bottom = 16.dp, end = 8.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Budget")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.budget_add_cd))
             }
         }
     ) { padding ->
@@ -286,10 +286,10 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                         budgetToEdit = budget
                                         showAddDialog = true 
                                     }, modifier = Modifier.size(32.dp)) {
-                                        Icon(Icons.Default.Edit, contentDescription = "Edit", modifier = Modifier.size(18.dp), tint = PlanningCardStyle.cardSubtitleColor(isDarkMode))
+                                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.common_edit), modifier = Modifier.size(18.dp), tint = PlanningCardStyle.cardSubtitleColor(isDarkMode))
                                     }
                                     IconButton(onClick = { budgetToDelete = budget }, modifier = Modifier.size(32.dp)) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Delete", modifier = Modifier.size(18.dp), tint = Color.Red.copy(alpha = 0.7f))
+                                        Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.common_delete), modifier = Modifier.size(18.dp), tint = Color.Red.copy(alpha = 0.7f))
                                     }
                                 }
                             }
@@ -418,12 +418,12 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                         budgetToDelete = null
                     }
                 ) {
-                    Text("Delete", color = Color.Red, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.common_delete), color = Color.Red, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { budgetToDelete = null }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
             containerColor = if (isDarkMode) Color(0xFF1E1E1E) else Color.White,
@@ -432,3 +432,5 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
         )
     }
 }
+
+private fun <T> emptyAsList(): List<T> = emptyList()
