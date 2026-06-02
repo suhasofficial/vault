@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -16,14 +15,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.VaultTransaction
-import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
 import com.suhasofficially.vault.ui.EditTransactionBottomSheet
 import com.suhasofficially.vault.viewmodel.MainViewModel
@@ -105,8 +101,8 @@ fun AccountsScreen(viewModel: MainViewModel) {
                     state = pagerState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(220.dp),
-                    contentPadding = PaddingValues(horizontal = 24.dp),
+                        .padding(vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 28.dp),
                     pageSpacing = 16.dp
                 ) { page ->
                     val account = accounts[page]
@@ -118,7 +114,9 @@ fun AccountsScreen(viewModel: MainViewModel) {
                         account = account,
                         isBalanceVisible = isBalanceVisible,
                         currencySymbol = currencySymbol,
-                        modifier = Modifier.fillMaxWidth().height(200.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1.586f), // Standard credit card aspect ratio
                         showIncome = true,
                         income = income,
                         expense = expense,
