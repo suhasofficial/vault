@@ -19,7 +19,7 @@ import com.suhasofficially.vault.data.model.*
         Debt::class,
         Loan::class
     ],
-    version = 34
+    version = 35
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao
@@ -44,7 +44,6 @@ abstract class AppDatabase : RoomDatabase() {
 
         val MIGRATION_22_23 = object : Migration(22, 23) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                // Check if columns exist before adding them to avoid "duplicate column" errors
                 val cursor = db.query("PRAGMA table_info(`transactions`)")
                 val existingColumns = mutableListOf<String>()
                 while (cursor.moveToNext()) {
@@ -63,10 +62,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         val MIGRATION_29_30 = object : Migration(29, 30) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                // Add color column to categories
                 db.execSQL("ALTER TABLE categories ADD COLUMN color TEXT NOT NULL DEFAULT '#C6FF00'")
-                
-                // Set smart default colors
                 db.execSQL("UPDATE categories SET color = '#FF5722' WHERE name = 'Food'")
                 db.execSQL("UPDATE categories SET color = '#2196F3' WHERE name = 'Travel'")
                 db.execSQL("UPDATE categories SET color = '#9C27B0' WHERE name = 'Shopping'")
@@ -83,14 +79,12 @@ abstract class AppDatabase : RoomDatabase() {
 
         val MIGRATION_30_31 = object : Migration(30, 31) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                // Map existing emojis to icon IDs
                 db.execSQL("UPDATE Account SET icon = 'bank' WHERE icon = '🏦'")
                 db.execSQL("UPDATE Account SET icon = 'bank' WHERE icon = '🏛️'")
                 db.execSQL("UPDATE Account SET icon = 'creditcard' WHERE icon = '💳'")
                 db.execSQL("UPDATE Account SET icon = 'money' WHERE icon = '💵'")
                 db.execSQL("UPDATE Account SET icon = 'wallet' WHERE icon = '👛'")
                 
-                // For any other emoji, we set 'bank' as default
                 val knownIds = listOf("bank", "creditcard", "money", "wallet")
                 val knownIdsStr = knownIds.joinToString(",") { "'$it'" }
                 db.execSQL("UPDATE Account SET icon = 'bank' WHERE icon NOT IN ($knownIdsStr)")
@@ -112,6 +106,12 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_33_34 = object : Migration(33, 34) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE transactions ADD COLUMN receiptImagePath TEXT DEFAULT NULL")
+            }
+        }
+
+        val MIGRATION_34_35 = object : Migration(34, 35) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE bills ADD COLUMN billImagePath TEXT DEFAULT NULL")
             }
         }
     }

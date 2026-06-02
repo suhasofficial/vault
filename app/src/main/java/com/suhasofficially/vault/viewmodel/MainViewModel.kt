@@ -25,9 +25,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 import java.io.OutputStream
 import java.util.*
 import java.util.concurrent.TimeUnit
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import kotlin.math.pow
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -458,9 +463,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // 🔔 BILLS
-    fun addBill(name: String, description: String, amount: Double, category: String, dayOfMonth: Int, time: String, isRecurring: Boolean, isActive: Boolean, reminderDaysBefore: Int = 0) {
+    fun addBill(name: String, description: String, amount: Double, category: String, dayOfMonth: Int, time: String, isRecurring: Boolean, isActive: Boolean, reminderDaysBefore: Int = 0, billImagePath: String? = null) {
         viewModelScope.launch(Dispatchers.IO) {
-            val bill = Bill(UUID.randomUUID().toString(), name, description, amount, category, dayOfMonth, time, isRecurring, isActive, "", reminderDaysBefore = reminderDaysBefore)
+            val bill = Bill(UUID.randomUUID().toString(), name, description, amount, category, dayOfMonth, time, isRecurring, isActive, "", reminderDaysBefore = reminderDaysBefore, billImagePath = billImagePath)
             db.billDao().insertBill(bill)
         }
     }
@@ -482,7 +487,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 type = "expense",
                 category = bill.category,
                 accountId = accountId,
-                date = System.currentTimeMillis().toString()
+                date = System.currentTimeMillis().toString(),
+                receiptImagePath = bill.billImagePath // Carry over the document if available
             )
             if (!bill.isRecurring) {
                 db.billDao().updateBill(bill.copy(isActive = false))
@@ -671,9 +677,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun backupData(uri: Uri, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val data = getBackupData()
-                context.contentResolver.openOutputStream(uri)?.use { 
-                    exportToStream(it, data)
+                val json = getBackupData()
+                context.contentResolver.openOutputStream(uri)?.use { outputStream ->
+                    ZipOutputStream(outputStream).use { zipOut ->
+                        // 1. Add JSON data
+                        zipOut.putNextEntry(ZipEntry("backup_data.json"))
+                        zipOut.write(json.toByteArray())
+                        zipOut.closeEntry()
+
+                        // 2. Add Receipts/Documents folder
+                        val receiptsDir = File(context.filesDir, "receipts")
+                        if (receiptsDir.exists() && receiptsDir.isDirectory) {
+                            receiptsDir.listFiles()?.forEach { file ->
+                                if (file.isFile) {
+                                    zipOut.putNextEntry(ZipEntry("receipts/${file.name}"))
+                                    file.inputStream().use { input ->
+                                        input.copyTo(zipOut)
+                                    }
+                                    zipOut.closeEntry()
+                                }
+                            }
+                        }
+                    }
                 }
                 withContext(Dispatchers.Main) {
                     android.widget.Toast.makeText(context, "Backup saved ✓", android.widget.Toast.LENGTH_SHORT).show()
@@ -695,7 +720,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val loanList = loans.first()
 
             val backupJson = JSONObject().apply {
-                put("vault_backup_version", 2)
+                put("vault_backup_version", 3) // Version 3 adds billImagePath
                 
                 put("profile", JSONObject().apply {
                     put("name", _userName.value)
@@ -771,6 +796,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("time", bill.time); put("isRecurring", bill.isRecurring); put("isActive", bill.isActive)
                             put("lastNotified", bill.lastNotified); put("isPaid", bill.isPaid); put("lastPaidDate", bill.lastPaidDate)
                             put("reminderDaysBefore", bill.reminderDaysBefore)
+                            put("billImagePath", bill.billImagePath ?: JSONObject.NULL)
                         })
                     }
                 })
@@ -836,7 +862,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun restoreData(uri: Uri, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val jsonString = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                val inputStream = context.contentResolver.openInputStream(uri) ?: return@launch
+                val zipIn = ZipInputStream(inputStream)
+                var entry = zipIn.getNextEntry()
+                var jsonString: String? = null
+                val receiptsDir = File(context.filesDir, "receipts")
+                if (!receiptsDir.exists()) receiptsDir.mkdirs()
+
+                if (entry != null) {
+                    // ZIP Backup
+                    while (entry != null) {
+                        if (entry.name == "backup_data.json") {
+                            jsonString = zipIn.bufferedReader().readText()
+                        } else if (entry.name.startsWith("receipts/")) {
+                            val fileName = entry.name.substringAfterLast("/")
+                            if (fileName.isNotEmpty()) {
+                                val destFile = File(receiptsDir, fileName)
+                                FileOutputStream(destFile).use { out ->
+                                    zipIn.copyTo(out)
+                                }
+                            }
+                        }
+                        zipIn.closeEntry()
+                        entry = zipIn.getNextEntry()
+                    }
+                } else {
+                    // Legacy JSON Backup
+                    inputStream.close()
+                    jsonString = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                }
+
                 if (jsonString != null) {
                     val json = JSONObject(jsonString)
                     val version = json.optInt("vault_backup_version", 1)
@@ -901,6 +956,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val txArray = json.optJSONArray("transactions") ?: JSONArray()
                     for (i in 0 until txArray.length()) {
                         val obj = txArray.getJSONObject(i)
+                        val oldPath = obj.optString("receiptImagePath", null).takeIf { it != "null" }
+                        val restoredPath = if (oldPath != null) {
+                            File(receiptsDir, oldPath.substringAfterLast("/")).absolutePath
+                        } else null
+
                         db.transactionDao().insert(VaultTransaction(
                             id = obj.optString("id"), name = obj.optString("name"),
                             description = obj.optString("description", ""),
@@ -910,7 +970,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             linkedGoalId = obj.optString("linkedGoalId", null).takeIf { it != "null" },
                             loanId = obj.optString("loanId", null).takeIf { it != "null" },
                             debtId = obj.optString("debtId", null).takeIf { it != "null" },
-                            receiptImagePath = if (obj.isNull("receiptImagePath")) null else obj.optString("receiptImagePath", null).takeIf { it != "null" }
+                            receiptImagePath = restoredPath
                         ))
                     }
 
@@ -937,12 +997,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         json.optJSONArray("bills")?.let { arr ->
                             for (i in 0 until arr.length()) {
                                 val o = arr.getJSONObject(i)
+                                val oldBillPath = o.optString("billImagePath", null).takeIf { it != "null" }
+                                val restoredBillPath = if (oldBillPath != null) {
+                                    File(receiptsDir, oldBillPath.substringAfterLast("/")).absolutePath
+                                } else null
+
                                 db.billDao().insertBill(Bill(
                                     o.optString("id"), o.optString("name"), o.optString("description"),
                                     o.optDouble("amount"), o.optString("category"), o.optInt("dayOfMonth"),
                                     o.optString("time"), o.optBoolean("isRecurring"), o.optBoolean("isActive"),
                                     o.optString("lastNotified"), o.optBoolean("isPaid"), o.optString("lastPaidDate"),
-                                    o.optInt("reminderDaysBefore", 0)
+                                    o.optInt("reminderDaysBefore", 0),
+                                    billImagePath = restoredBillPath
                                 ))
                             }
                         }

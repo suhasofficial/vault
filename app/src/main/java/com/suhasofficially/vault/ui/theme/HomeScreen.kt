@@ -1059,10 +1059,29 @@ fun PersonalisationScreen(
     val themeMode by viewModel.themeMode.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
 
+//    val colors = listOf(
+//        LimeGreen, Color(0xFFFF5252), Color(0xFF448AFF),
+//        Color(0xFFFFD740), Color(0xFF263238), Color(0xFFFE752F),
+//        Color(0xFF00C853), Color(0xFF2962FF), Color(0xFF00B8D4), // Cyan
+//        Color(0xFFFFAB00), Color(0xFF6C63FF),
+//        )
+
     val colors = listOf(
-        LimeGreen, Color(0xFFFF5252), Color(0xFF448AFF),
-        Color(0xFFFFD740), Color(0xFFE040FB), Color(0xFF18FFFF),
-        Color(0xFFFE752F)
+        LimeGreen,         // Lime
+        Color(0xFFFE752F), // Orange
+        Color(0xFF448AFF), // Blue
+
+        Color(0xFF6C63FF), // Purple
+        Color(0xFF00B8D4), // Cyan
+        Color(0xFFFFD740), // Yellow
+
+        Color(0xFF00C853), // Emerald
+        Color(0xFFFF5252), // Red
+        Color(0xFFFFAB00), // Amber
+
+        Color(0xFF9E9E9E), // Gray
+        Color(0xFF607D8B), // Steel
+        Color(0xFF263238), // Monochrome
     )
 
     val textColor = MaterialTheme.colorScheme.onSurface

@@ -1,5 +1,9 @@
 package com.suhasofficially.vault.ui
 
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -26,10 +30,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.suhasofficially.vault.data.model.Currency
 import com.suhasofficially.vault.data.model.CurrencyData
 import com.suhasofficially.vault.ui.theme.DarkLimeGreen
@@ -48,6 +54,7 @@ fun OnboardingSetupScreen(
     
     // Step 1 Data
     var userName by remember { mutableStateOf("") }
+    var userPhoto by remember { mutableStateOf("") }
     
     // Step 2 Data
     val privacyChecks = remember { mutableStateListOf(false, false, false) }
@@ -119,6 +126,8 @@ fun OnboardingSetupScreen(
                         1 -> SetupStepName(
                             name = userName,
                             onNameChange = { userName = it },
+                            photoUri = userPhoto,
+                            onPhotoChange = { userPhoto = it },
                             onNext = { currentStep = 2 },
                             isDarkMode = isDarkMode,
                             accentColor = accentColor,
@@ -138,7 +147,7 @@ fun OnboardingSetupScreen(
                             viewModel = viewModel,
                             selectedCurrency = selectedCurrency,
                             onFinish = {
-                                viewModel.updateProfile(userName, "")
+                                viewModel.updateProfile(userName, userPhoto)
                                 OnboardingManager.markOnboardingCompleted(context)
                                 onFinish()
                             },
@@ -158,12 +167,26 @@ fun OnboardingSetupScreen(
 fun SetupStepName(
     name: String,
     onNameChange: (String) -> Unit,
+    photoUri: String,
+    onPhotoChange: (String) -> Unit,
     onNext: () -> Unit,
     isDarkMode: Boolean,
     accentColor: Color,
     textColor: Color,
     secondaryTextColor: Color
 ) {
+    val context = LocalContext.current
+    val photoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            try {
+                context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (e: Exception) { e.printStackTrace() }
+            onPhotoChange(it.toString())
+        }
+    }
+
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -183,14 +206,33 @@ fun SetupStepName(
             modifier = Modifier
                 .size(100.dp)
                 .clip(CircleShape)
-                .background(accentColor.copy(alpha = 0.1f)),
+                .background(accentColor.copy(alpha = 0.1f))
+                .clickable { photoLauncher.launch("image/*") },
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                tint = accentColor
+            if (photoUri.isNotEmpty()) {
+                AsyncImage(
+                    model = photoUri,
+                    contentDescription = "Profile Photo",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.AddAPhoto,
+                    contentDescription = "Add Photo",
+                    modifier = Modifier.size(40.dp),
+                    tint = accentColor
+                )
+            }
+        }
+        
+        if (photoUri.isEmpty()) {
+            Text(
+                text = "Add a profile picture",
+                color = accentColor,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 8.dp)
             )
         }
 

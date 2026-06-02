@@ -1,17 +1,18 @@
 package com.suhasofficially.vault.ui.theme
 
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,9 +27,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Bill
 import com.suhasofficially.vault.ui.VaultDateUtils
+import com.suhasofficially.vault.utils.ReceiptImageManager
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.*
 
@@ -53,11 +56,24 @@ fun AddBillBottomSheet(
     var isRecurring by remember { mutableStateOf(bill?.isRecurring ?: true) }
     var isActive by remember { mutableStateOf(bill?.isActive ?: true) }
     var reminderDaysBefore by remember { mutableIntStateOf(bill?.reminderDaysBefore ?: 0) }
+    var billImagePath by remember { mutableStateOf(bill?.billImagePath) }
+    
     var showCustomReminderDialog by remember { mutableStateOf(false) }
     var showDeleteWarning by remember { mutableStateOf(false) }
 
     val backgroundColor = if (isDarkMode) Color.Black else Color.White
     val textColor = if (isDarkMode) Color.White else Color.Black
+
+    val filePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let {
+            val path = ReceiptImageManager.saveFileFromUri(context, it, "bill_${UUID.randomUUID()}")
+            if (path != null) {
+                billImagePath = path
+            }
+        }
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -172,6 +188,63 @@ fun AddBillBottomSheet(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
+                    // Document/Photo Attachment Section
+                    Text("ATTACHMENT", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    
+                    if (billImagePath != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(150.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
+                                .clickable { ReceiptImageManager.openFile(context, billImagePath!!) }
+                        ) {
+                            if (ReceiptImageManager.isPdf(billImagePath)) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.Red, modifier = Modifier.size(48.dp))
+                                    Text("PDF Document attached", style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.6f))
+                                }
+                            } else {
+                                AsyncImage(
+                                    model = billImagePath,
+                                    contentDescription = "Bill Attachment",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                )
+                            }
+                            
+                            IconButton(
+                                onClick = { billImagePath = null },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(8.dp)
+                                    .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                                    .size(32.dp)
+                            ) {
+                                Icon(Icons.Default.Close, contentDescription = "Remove", tint = Color.White, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { filePickerLauncher.launch("*/*") },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, currentAccent.copy(alpha = 0.5f))
+                        ) {
+                            Icon(Icons.Default.AttachFile, contentDescription = null, tint = currentAccent)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Attach Bill Document / Photo", color = currentAccent)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
                     Text(stringResource(R.string.bill_reminder_notification_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                     Spacer(modifier = Modifier.height(8.dp))
                     
@@ -277,11 +350,12 @@ fun AddBillBottomSheet(
                                             name = name, amount = amt,
                                             category = selectedCategory, dayOfMonth = dayOfMonth,
                                             isRecurring = isRecurring, isActive = isActive,
-                                            reminderDaysBefore = reminderDaysBefore
+                                            reminderDaysBefore = reminderDaysBefore,
+                                            billImagePath = billImagePath
                                         ))
                                         Toast.makeText(context, "Bill updated", Toast.LENGTH_SHORT).show()
                                     } else {
-                                        viewModel.addBill(name, "", amt, selectedCategory, dayOfMonth, "09:00", isRecurring, isActive, reminderDaysBefore = reminderDaysBefore)
+                                        viewModel.addBill(name, "", amt, selectedCategory, dayOfMonth, "09:00", isRecurring, isActive, reminderDaysBefore = reminderDaysBefore, billImagePath = billImagePath)
                                         Toast.makeText(context, "Reminder set! ✅", Toast.LENGTH_SHORT).show()
                                     }
                                     onDismiss()

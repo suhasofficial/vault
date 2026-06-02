@@ -17,5 +17,6 @@ data class Bill(
     val lastNotified: String,
     val isPaid: Boolean = false,
     val lastPaidDate: String = "",
-    val reminderDaysBefore: Int = 0 // 0 for day of, 1 for 1 day before, etc.
+    val reminderDaysBefore: Int = 0, // 0 for day of, 1 for 1 day before, etc.
+    val billImagePath: String? = null
 )
