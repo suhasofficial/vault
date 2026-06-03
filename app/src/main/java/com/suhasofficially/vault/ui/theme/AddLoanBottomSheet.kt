@@ -70,7 +70,10 @@ fun AddLoanBottomSheet(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
         Surface(
             modifier = Modifier
@@ -82,6 +85,9 @@ fun AddLoanBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
                     .padding(horizontal = 24.dp)
             ) {
                 // Top Header / Dismiss Area
@@ -101,7 +107,7 @@ fun AddLoanBottomSheet(
 
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .weight(1f)
                         .verticalScroll(rememberScrollState())
                 ) {
                     Text(
@@ -326,71 +332,70 @@ fun AddLoanBottomSheet(
                         Text(stringResource(R.string.loan_reminder_label), style = MaterialTheme.typography.bodyMedium, color = textColor)
                     }
 
-                    Spacer(modifier = Modifier.height(32.dp))
-                    
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(bottom = 75.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Button(
-                            onClick = {
-                                if (name.isNotEmpty() && totalAmount.isNotEmpty() && emiAmount.isNotEmpty()) {
-                                    val tAmount = totalAmount.toDoubleOrNull() ?: 0.0
-                                    val rAmount = remainingAmount.toDoubleOrNull() ?: tAmount
-                                    val eAmount = emiAmount.toDoubleOrNull() ?: 0.0
-                                    val iRate = interestRate.toDoubleOrNull() ?: 0.0
-                                    val dMonth = dayOfMonth.toIntOrNull() ?: 5
-                                    
-                                    if (loanToEdit != null) {
-                                        onUpdate(loanToEdit.copy(
-                                            name = name,
-                                            bankName = bankName,
-                                            totalAmount = tAmount,
-                                            remainingAmount = rAmount,
-                                            emiAmount = eAmount,
-                                            interestRate = iRate,
-                                            startDate = startDate,
-                                            endDate = endDate,
-                                            dayOfMonth = dMonth,
-                                            type = type,
-                                            accountId = selectedAccountId,
-                                            note = note,
-                                            isActive = rAmount > 0
-                                        ))
-                                    } else {
-                                        onSave(
-                                            name, bankName, tAmount, rAmount, eAmount, iRate,
-                                            startDate, endDate, dMonth, type, selectedAccountId, note, createReminder
-                                        )
-                                    }
+                    Spacer(modifier = Modifier.height(120.dp))
+                }
+                
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 100.dp, top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            if (name.isNotEmpty() && totalAmount.isNotEmpty() && emiAmount.isNotEmpty()) {
+                                val tAmount = totalAmount.toDoubleOrNull() ?: 0.0
+                                val rAmount = remainingAmount.toDoubleOrNull() ?: tAmount
+                                val eAmount = emiAmount.toDoubleOrNull() ?: 0.0
+                                val iRate = interestRate.toDoubleOrNull() ?: 0.0
+                                val dMonth = dayOfMonth.toIntOrNull() ?: 5
+                                
+                                if (loanToEdit != null) {
+                                    onUpdate(loanToEdit.copy(
+                                        name = name,
+                                        bankName = bankName,
+                                        totalAmount = tAmount,
+                                        remainingAmount = rAmount,
+                                        emiAmount = eAmount,
+                                        interestRate = iRate,
+                                        startDate = startDate,
+                                        endDate = endDate,
+                                        dayOfMonth = dMonth,
+                                        type = type,
+                                        accountId = selectedAccountId,
+                                        note = note,
+                                        isActive = rAmount > 0
+                                    ))
+                                } else {
+                                    onSave(
+                                        name, bankName, tAmount, rAmount, eAmount, iRate,
+                                        startDate, endDate, dMonth, type, selectedAccountId, note, createReminder
+                                    )
                                 }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(52.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = displayAccentColor, 
-                                contentColor = if (displayAccentColor.luminance() > 0.5f) Color.Black else Color.White
-                            )
-                        ) {
-                            Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (loanToEdit != null) stringResource(R.string.loan_action_update) else stringResource(R.string.loan_action_save), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        }
-                        
-                        IconButton(
-                            onClick = onDismiss,
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(textColor.copy(alpha = 0.05f))
-                        ) {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = textColor)
-                        }
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = displayAccentColor, 
+                            contentColor = if (displayAccentColor.luminance() > 0.5f) Color.Black else Color.White
+                        )
+                    ) {
+                        Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(if (loanToEdit != null) stringResource(R.string.loan_action_update) else stringResource(R.string.loan_action_save), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(textColor.copy(alpha = 0.05f))
+                    ) {
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = textColor)
                     }
                 }
 

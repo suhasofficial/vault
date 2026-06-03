@@ -77,7 +77,10 @@ fun AddBillBottomSheet(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
         Surface(
             modifier = Modifier
@@ -89,7 +92,11 @@ fun AddBillBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
                     .padding(horizontal = 24.dp)
+                    .padding(bottom = 32.dp)
             ) {
                 // Top Header / Dismiss Area
                 Box(
@@ -108,7 +115,7 @@ fun AddBillBottomSheet(
 
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .weight(1f)
                         .verticalScroll(rememberScrollState())
                 ) {
                     Text(
@@ -305,7 +312,7 @@ fun AddBillBottomSheet(
                                 selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
                                 containerColor = if (isDarkMode) textColor.copy(alpha = 0.05f) else Color(0xFFF3F4F6),
                                 labelColor = if (isDarkMode) textColor.copy(alpha = 0.6f) else Color.DarkGray
-                            ),
+                                ),
                             shape = RoundedCornerShape(12.dp)
                         )
                     }
@@ -321,68 +328,68 @@ fun AddBillBottomSheet(
                         Text(stringResource(R.string.bill_recurring_label), color = textColor, style = MaterialTheme.typography.bodyMedium)
                     }
 
-                    Spacer(modifier = Modifier.height(32.dp))
-                    
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 32.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (bill != null) {
-                            IconButton(
-                                onClick = { showDeleteWarning = true },
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(Color.Red.copy(alpha = 0.1f))
-                            ) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
-                            }
-                        }
+                    Spacer(modifier = Modifier.height(120.dp))
+                }
 
-                        Button(
-                            onClick = {
-                                if (name.isNotEmpty() && amount.isNotEmpty()) {
-                                    val amt = amount.toDoubleOrNull() ?: 0.0
-                                    if (bill != null) {
-                                        viewModel.updateBill(bill.copy(
-                                            name = name, amount = amt,
-                                            category = selectedCategory, dayOfMonth = dayOfMonth,
-                                            isRecurring = isRecurring, isActive = isActive,
-                                            reminderDaysBefore = reminderDaysBefore,
-                                            billImagePath = billImagePath
-                                        ))
-                                        Toast.makeText(context, "Bill updated", Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        viewModel.addBill(name, "", amt, selectedCategory, dayOfMonth, "09:00", isRecurring, isActive, reminderDaysBefore = reminderDaysBefore, billImagePath = billImagePath)
-                                        Toast.makeText(context, "Reminder set! ✅", Toast.LENGTH_SHORT).show()
-                                    }
-                                    onDismiss()
-                                } else {
-                                    Toast.makeText(context, "Please enter name and amount", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(56.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White)
-                        ) {
-                            Icon(Icons.Default.Save, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.bill_action_save), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        }
-
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 100.dp, top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (bill != null) {
                         IconButton(
-                            onClick = onDismiss,
+                            onClick = { showDeleteWarning = true },
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
+                                .background(Color.Red.copy(alpha = 0.1f))
                         ) {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
+                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
                         }
+                    }
+
+                    Button(
+                        onClick = {
+                            if (name.isNotEmpty() && amount.isNotEmpty()) {
+                                val amt = amount.toDoubleOrNull() ?: 0.0
+                                if (bill != null) {
+                                    viewModel.updateBill(bill.copy(
+                                        name = name, amount = amt,
+                                        category = selectedCategory, dayOfMonth = dayOfMonth,
+                                        isRecurring = isRecurring, isActive = isActive,
+                                        reminderDaysBefore = reminderDaysBefore,
+                                        billImagePath = billImagePath
+                                    ))
+                                    Toast.makeText(context, "Bill updated", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    viewModel.addBill(name, "", amt, selectedCategory, dayOfMonth, "09:00", isRecurring, isActive, reminderDaysBefore = reminderDaysBefore, billImagePath = billImagePath)
+                                    Toast.makeText(context, "Reminder set! ✅", Toast.LENGTH_SHORT).show()
+                                }
+                                onDismiss()
+                            } else {
+                                Toast.makeText(context, "Please enter name and amount", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White)
+                    ) {
+                        Icon(Icons.Default.Save, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.bill_action_save), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    }
+
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
+                    ) {
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
                     }
                 }
             }

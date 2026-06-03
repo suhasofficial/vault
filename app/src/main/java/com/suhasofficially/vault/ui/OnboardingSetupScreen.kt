@@ -17,8 +17,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -76,6 +78,7 @@ fun OnboardingSetupScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(backgroundColor)
+            .imePadding()
             .padding(24.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -132,7 +135,8 @@ fun OnboardingSetupScreen(
                             isDarkMode = isDarkMode,
                             accentColor = accentColor,
                             textColor = textColor,
-                            secondaryTextColor = secondaryTextColor
+                            secondaryTextColor = secondaryTextColor,
+                            backgroundColor = backgroundColor
                         )
                         2 -> SetupStepPrivacy(
                             checks = privacyChecks,
@@ -173,7 +177,8 @@ fun SetupStepName(
     isDarkMode: Boolean,
     accentColor: Color,
     textColor: Color,
-    secondaryTextColor: Color
+    secondaryTextColor: Color,
+    backgroundColor: Color
 ) {
     val context = LocalContext.current
     val photoLauncher = rememberLauncherForActivityResult(
@@ -188,90 +193,126 @@ fun SetupStepName(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        modifier = Modifier.fillMaxSize()
     ) {
-        Text(
-            text = "VAULT",
-            color = accentColor,
-            fontSize = 32.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 4.sp
-        )
-        
-        Spacer(modifier = Modifier.height(48.dp))
-
-        Box(
+        Column(
             modifier = Modifier
-                .size(100.dp)
-                .clip(CircleShape)
-                .background(accentColor.copy(alpha = 0.1f))
-                .clickable { photoLauncher.launch("image/*") },
-            contentAlignment = Alignment.Center
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            if (photoUri.isNotEmpty()) {
-                AsyncImage(
-                    model = photoUri,
-                    contentDescription = "Profile Photo",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Default.AddAPhoto,
-                    contentDescription = "Add Photo",
-                    modifier = Modifier.size(40.dp),
-                    tint = accentColor
-                )
-            }
-        }
-        
-        if (photoUri.isEmpty()) {
             Text(
-                text = "Add a profile picture",
+                text = "VAULT",
+                color = accentColor,
+                fontSize = 32.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 4.sp
+            )
+            
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Box(
+                modifier = Modifier
+                    .size(100.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { photoLauncher.launch("image/*") }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(accentColor.copy(alpha = 0.1f))
+                        .border(2.dp, accentColor.copy(alpha = 0.2f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (photoUri.isNotEmpty()) {
+                        AsyncImage(
+                            model = photoUri,
+                            contentDescription = "Profile Photo",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = "Add Photo",
+                            modifier = Modifier.size(48.dp),
+                            tint = accentColor.copy(alpha = 0.5f)
+                        )
+                    }
+                }
+                
+                // Plus Badge
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .align(Alignment.BottomEnd)
+                        .clip(CircleShape)
+                        .background(accentColor)
+                        .border(2.dp, backgroundColor, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+                    )
+                }
+            }
+            
+            Text(
+                text = if (photoUri.isEmpty()) "Add a profile picture" else "Change profile picture",
                 color = accentColor,
                 fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            Text(
+                text = "What should we call you?",
+                color = textColor,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold
+            )
+            
+            Text(
+                text = "This helps us personalize your experience",
+                color = secondaryTextColor,
+                fontSize = 14.sp,
                 modifier = Modifier.padding(top = 8.dp)
             )
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            OutlinedTextField(
+                value = name,
+                onValueChange = { onNameChange(it) },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Enter your name", color = secondaryTextColor) },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accentColor,
+                    unfocusedBorderColor = textColor.copy(alpha = 0.1f),
+                    focusedContainerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+                    unfocusedContainerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+                    focusedTextColor = textColor,
+                    unfocusedTextColor = textColor
+                )
+            )
+            
+            Spacer(modifier = Modifier.height(24.dp))
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
-
-        Text(
-            text = "What should we call you?",
-            color = textColor,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold
-        )
-        
-        Text(
-            text = "This helps us personalize your experience",
-            color = secondaryTextColor,
-            fontSize = 14.sp,
-            modifier = Modifier.padding(top = 8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        OutlinedTextField(
-            value = name,
-            onValueChange = onNameChange,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Enter your name", color = secondaryTextColor) },
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = accentColor,
-                unfocusedBorderColor = textColor.copy(alpha = 0.1f),
-                focusedContainerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
-                unfocusedContainerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
-                focusedTextColor = textColor,
-                unfocusedTextColor = textColor
-            )
-        )
-
-        Spacer(modifier = Modifier.height(48.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         val interactionSource = remember { MutableInteractionSource() }
         val isPressed by interactionSource.collectIsPressedAsState()
@@ -292,7 +333,7 @@ fun SetupStepName(
             interactionSource = interactionSource
         ) {
             Text(
-                "Next →",
+                "Next \u2192",
                 color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                 fontWeight = FontWeight.Bold
             )
@@ -313,43 +354,49 @@ fun SetupStepPrivacy(
     val allChecked = checks.all { it }
     
     Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center
+        modifier = Modifier.fillMaxSize()
     ) {
-        Text(
-            text = "Your Data, Your Control",
-            color = textColor,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold
-        )
-        
-        Text(
-            text = "Vault stores everything locally on your device",
-            color = secondaryTextColor,
-            fontSize = 14.sp,
-            modifier = Modifier.padding(top = 8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(48.dp))
-
-        val statements = listOf(
-            "I understand my financial data is stored only on this device",
-            "I'm responsible for making regular backups to protect my information",
-            "I understand the developers aren't responsible for any data loss"
-        )
-
-        statements.forEachIndexed { index, statement ->
-            PrivacyItem(
-                text = statement,
-                checked = checks[index],
-                onCheckedChange = { onCheckChange(index, it) },
-                accentColor = accentColor,
-                textColor = textColor
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "Your Data, Your Control",
+                color = textColor,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            
+            Text(
+                text = "Vault stores everything locally on your device",
+                color = secondaryTextColor,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            val statements = listOf(
+                "I understand my financial data is stored only on this device",
+                "I'm responsible for making regular backups to protect my information",
+                "I understand the developers aren't responsible for any data loss"
+            )
+
+            statements.forEachIndexed { index, statement ->
+                PrivacyItem(
+                    text = statement,
+                    checked = checks[index],
+                    onCheckedChange = { onCheckChange(index, it) },
+                    accentColor = accentColor,
+                    textColor = textColor
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
         }
 
-        Spacer(modifier = Modifier.height(48.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         val interactionSource = remember { MutableInteractionSource() }
         val isPressed by interactionSource.collectIsPressedAsState()
@@ -557,7 +604,7 @@ fun SetupStepCurrency(
             interactionSource = interactionSource
         ) {
             Text(
-                "Get Started →",
+                "Get Started \u2192",
                 color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                 fontWeight = FontWeight.Bold
             )
@@ -579,7 +626,7 @@ fun CurrencyItem(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(if (isSelected) accentColor.copy(alpha = 0.1f) else (if (isDarkMode) Color(0xFF1A1A1A) else Color.White))
+            .background(if (isSelected) accentColor.copy(alpha = 0.1f) else (if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6)))
             .border(
                 1.dp,
                 if (isSelected) accentColor else Color.Transparent,

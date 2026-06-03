@@ -64,7 +64,10 @@ fun AddRecurringBottomSheet(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
         Surface(
             modifier = Modifier
@@ -76,6 +79,9 @@ fun AddRecurringBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
                     .padding(horizontal = 24.dp)
             ) {
                 // Top Header / Dismiss Area
@@ -95,7 +101,7 @@ fun AddRecurringBottomSheet(
 
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .weight(1f)
                         .verticalScroll(rememberScrollState())
                 ) {
                     Text(if (rt == null) stringResource(R.string.recurring_add_title) else stringResource(R.string.recurring_edit_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = textColor)
@@ -274,69 +280,69 @@ fun AddRecurringBottomSheet(
                         )
                     )
 
-                    Spacer(modifier = Modifier.height(32.dp))
-                    
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 32.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (rt != null) {
-                            IconButton(
-                                onClick = { showDeleteWarning = true },
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(Color.Red.copy(alpha = 0.1f))
-                            ) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
-                            }
-                        }
-
-                        Button(
-                            onClick = {
-                                if (name.isNotEmpty() && amount.isNotEmpty()) {
-                                    val amountVal = amount.toDoubleOrNull() ?: 0.0
-                                    val newRt = RecurringTransaction(
-                                        id = rt?.id ?: UUID.randomUUID().toString(),
-                                        name = name,
-                                        amount = amountVal,
-                                        type = selectedType,
-                                        frequency = frequency,
-                                        dayOfMonth = dayOfMonth,
-                                        dayOfWeek = dayOfWeek,
-                                        category = selectedCategory,
-                                        accountId = selectedAccountId,
-                                        isActive = rt?.isActive ?: true,
-                                        lastExecuted = rt?.lastExecuted ?: "",
-                                        startDate = rt?.startDate ?: System.currentTimeMillis().toString(),
-                                        note = note
-                                    )
-                                    viewModel.updateRecurringTransaction(newRt)
-                                    onDismiss()
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(56.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White)
-                        ) {
-                            Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.recurring_action_save), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        }
-
+                    Spacer(modifier = Modifier.height(120.dp))
+                }
+                
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 80.dp, top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (rt != null) {
                         IconButton(
-                            onClick = onDismiss,
+                            onClick = { showDeleteWarning = true },
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
+                                .background(Color.Red.copy(alpha = 0.1f))
                         ) {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
+                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
                         }
+                    }
+
+                    Button(
+                        onClick = {
+                            if (name.isNotEmpty() && amount.isNotEmpty()) {
+                                val amountVal = amount.toDoubleOrNull() ?: 0.0
+                                val newRt = RecurringTransaction(
+                                    id = rt?.id ?: UUID.randomUUID().toString(),
+                                    name = name,
+                                    amount = amountVal,
+                                    type = selectedType,
+                                    frequency = frequency,
+                                    dayOfMonth = dayOfMonth,
+                                    dayOfWeek = dayOfWeek,
+                                    category = selectedCategory,
+                                    accountId = selectedAccountId,
+                                    isActive = rt?.isActive ?: true,
+                                    lastExecuted = rt?.lastExecuted ?: "",
+                                    startDate = rt?.startDate ?: System.currentTimeMillis().toString(),
+                                    note = note
+                                )
+                                viewModel.updateRecurringTransaction(newRt)
+                                onDismiss()
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White)
+                    ) {
+                        Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.recurring_action_save), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    }
+
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
+                    ) {
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
                     }
                 }
             }

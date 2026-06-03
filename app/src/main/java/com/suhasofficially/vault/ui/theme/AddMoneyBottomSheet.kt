@@ -58,110 +58,124 @@ fun AddMoneyBottomSheet(
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = 24.dp)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
                 .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = 24.dp)
         ) {
-            Text(
-                stringResource(R.string.goal_add_money_title, goal.name),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = if (isDarkMode) Color.White else Color.Black
-            )
-            
-            Spacer(modifier = Modifier.height(24.dp))
-
-            OutlinedTextField(
-                value = amount,
-                onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it },
-                label = { Text(stringResource(R.string.goal_amount_to_add_label)) },
-                placeholder = { Text("0.00") },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                prefix = { Text(currencySymbol) },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accentColor,
-                    unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f)
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    stringResource(R.string.goal_add_money_title, goal.name),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isDarkMode) Color.White else Color.Black
                 )
-            )
-            
-            Text(
-                stringResource(R.string.goal_amount_remaining_to_goal, formatCurrency(remaining, currencySymbol)),
-                style = MaterialTheme.typography.labelSmall,
-                color = accentColor,
-                modifier = Modifier.padding(top = 4.dp, start = 4.dp)
-            )
+                
+                Spacer(modifier = Modifier.height(24.dp))
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Text(stringResource(R.string.goal_account_to_deduct_label), style = MaterialTheme.typography.labelMedium, color = Color.Gray)
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            AccountPicker(
-                accounts = accounts,
-                selectedAccountId = selectedAccountId,
-                onAccountSelected = { selectedAccountId = it },
-                currencySymbol = currencySymbol,
-                isDarkMode = isDarkMode
-            )
-            
-            if (isInsufficient) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 8.dp)
-                ) {
-                    Icon(Icons.Default.Warning, contentDescription = null, tint = Color.Red, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        stringResource(R.string.goal_insufficient_balance, selectedAccount?.name ?: ""),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.Red
+                OutlinedTextField(
+                    value = amount,
+                    onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it },
+                    label = { Text(stringResource(R.string.goal_amount_to_add_label)) },
+                    placeholder = { Text("0.00") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    prefix = { Text(currencySymbol) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = accentColor,
+                        unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f),
+                        focusedTextColor = if (isDarkMode) Color.White else Color.Black,
+                        unfocusedTextColor = if (isDarkMode) Color.White else Color.Black
                     )
+                )
+                
+                Text(
+                    stringResource(R.string.goal_amount_remaining_to_goal, formatCurrency(remaining, currencySymbol)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accentColor,
+                    modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Text(stringResource(R.string.goal_account_to_deduct_label), style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                AccountPicker(
+                    accounts = accounts,
+                    selectedAccountId = selectedAccountId,
+                    onAccountSelected = { selectedAccountId = it },
+                    currencySymbol = currencySymbol,
+                    isDarkMode = isDarkMode
+                )
+                
+                if (isInsufficient) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 8.dp)
+                    ) {
+                        Icon(Icons.Default.Warning, contentDescription = null, tint = Color.Red, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            stringResource(R.string.goal_insufficient_balance, selectedAccount?.name ?: ""),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.Red
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(48.dp))
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp, bottom = 80.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Button(
+                    onClick = {
+                        if (inputAmount <= 0) return@Button
+                        viewModel.addMoneyToGoal(goal, inputAmount, null, false)
+                        Toast.makeText(context, "Added to goal ✓", Toast.LENGTH_SHORT).show()
+                        onDismiss()
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFF0F0F0),
+                        contentColor = if (isDarkMode) Color.White else Color.Black
+                    )
+                ) {
+                    Text(stringResource(R.string.goal_action_add_no_tx), fontWeight = FontWeight.SemiBold)
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Button(
+                    onClick = {
+                        if (inputAmount <= 0 || selectedAccountId.isEmpty()) return@Button
+                        viewModel.addMoneyToGoal(goal, inputAmount, selectedAccountId, true)
+                        Toast.makeText(context, "Added to goal ✓", Toast.LENGTH_SHORT).show()
+                        onDismiss()
+                    },
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accentColor, 
+                        contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+                    ),
+                    enabled = !isInsufficient
+                ) {
+                    Text(stringResource(R.string.goal_action_add_with_tx), fontWeight = FontWeight.Bold)
                 }
             }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Button(
-                onClick = {
-                    if (inputAmount <= 0) return@Button
-                    viewModel.addMoneyToGoal(goal, inputAmount, null, false)
-                    Toast.makeText(context, "Added to goal ✓", Toast.LENGTH_SHORT).show()
-                    onDismiss()
-                },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFF0F0F0),
-                    contentColor = if (isDarkMode) Color.White else Color.Black
-                )
-            ) {
-                Text(stringResource(R.string.goal_action_add_no_tx), fontWeight = FontWeight.SemiBold)
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Button(
-                onClick = {
-                    if (inputAmount <= 0 || selectedAccountId.isEmpty()) return@Button
-                    viewModel.addMoneyToGoal(goal, inputAmount, selectedAccountId, true)
-                    Toast.makeText(context, "Added to goal ✓", Toast.LENGTH_SHORT).show()
-                    onDismiss()
-                },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = accentColor, 
-                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
-                ),
-                enabled = !isInsufficient
-            ) {
-                Text(stringResource(R.string.goal_action_add_with_tx), fontWeight = FontWeight.Bold)
-            }
-            
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }

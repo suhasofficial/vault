@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,7 +28,8 @@ import com.suhasofficially.vault.data.model.Category
 fun AddCategoryDialog(
     category: Category? = null,
     onDismiss: () -> Unit,
-    onSave: (Category) -> Unit
+    onSave: (Category) -> Unit,
+    accentColor: Color? = null
 ) {
     var name by remember { mutableStateOf(category?.name ?: "") }
     var type by remember { mutableStateOf(category?.type ?: "expense") }
@@ -35,7 +38,7 @@ fun AddCategoryDialog(
     var showIconPicker by remember { mutableStateOf(false) }
 
     val textColor = MaterialTheme.colorScheme.onSurface
-    val currentAccent = MaterialTheme.colorScheme.primary
+    val currentAccent = accentColor ?: MaterialTheme.colorScheme.primary
     val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     
     val colorOptions = listOf(
@@ -43,7 +46,7 @@ fun AddCategoryDialog(
         "#2196F3", "#03A9F4", "#00BCD4", "#009688",
         "#4CAF50", "#8BC34A", "#CDDC39", "#FFEB3B",
         "#FFC107", "#FF9800", "#FF5722", "#795548",
-        "#9E9E9E", "#607D8B", "#C6FF00", "#E0E0E0" // Changed off-white to a more visible #E0E0E0
+        "#9E9E9E", "#607D8B", "#C6FF00", "#E0E0E0"
     )
 
     AlertDialog(
@@ -83,7 +86,12 @@ fun AddCategoryDialog(
             Text(if (category == null) "Add Category" else "Edit Category", color = textColor, fontWeight = FontWeight.Bold)
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 // Live Preview Chip
                 Surface(
                     color = Color.Transparent,

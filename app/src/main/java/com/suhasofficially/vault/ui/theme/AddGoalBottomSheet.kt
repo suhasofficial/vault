@@ -122,7 +122,10 @@ fun AddGoalBottomSheet(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
         Surface(
             modifier = Modifier
@@ -134,6 +137,9 @@ fun AddGoalBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
                     .padding(horizontal = 24.dp)
             ) {
                 // Top Header / Dismiss Area
@@ -153,7 +159,7 @@ fun AddGoalBottomSheet(
 
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .weight(1f)
                         .verticalScroll(rememberScrollState())
                 ) {
                     Text(
@@ -338,38 +344,51 @@ fun AddGoalBottomSheet(
                         )
                     )
 
-                    Spacer(modifier = Modifier.height(32.dp))
+                    Spacer(modifier = Modifier.height(120.dp))
+                }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 32.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (goal != null) {
-                            IconButton(
-                                onClick = { showDeleteConfirmation = true },
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.1f))
-                            ) {
-                                Icon(
-                                    Icons.Default.Delete,
-                                    contentDescription = "Delete Goal",
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                            }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 80.dp, top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (goal != null) {
+                        IconButton(
+                            onClick = { showDeleteConfirmation = true },
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.1f))
+                        ) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = "Delete Goal",
+                                tint = MaterialTheme.colorScheme.error
+                            )
                         }
+                    }
 
-                        Button(
-                            onClick = {
-                                if (name.isBlank() || targetAmount.isBlank() || selectedAccountId.isBlank()) {
-                                    Toast.makeText(context, "Please fill required fields", Toast.LENGTH_SHORT).show()
-                                    return@Button
-                                }
-                                if (goal == null) {
-                                    viewModel.addSavingsGoal(
+                    Button(
+                        onClick = {
+                            if (name.isBlank() || targetAmount.isBlank() || selectedAccountId.isBlank()) {
+                                Toast.makeText(context, "Please fill required fields", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+                            if (goal == null) {
+                                viewModel.addSavingsGoal(
+                                    name = name,
+                                    emoji = selectedIconId,
+                                    targetAmount = targetAmount.toDoubleOrNull() ?: 0.0,
+                                    currentAmount = currentAmount.toDoubleOrNull() ?: 0.0,
+                                    deadline = deadline,
+                                    linkedAccountId = selectedAccountId,
+                                    note = note
+                                )
+                                Toast.makeText(context, "Goal created! You got this! \uD83D\uDCAA", Toast.LENGTH_LONG).show()
+                            } else {
+                                viewModel.updateSavingsGoal(
+                                    goal.copy(
                                         name = name,
                                         emoji = selectedIconId,
                                         targetAmount = targetAmount.toDoubleOrNull() ?: 0.0,
@@ -378,43 +397,30 @@ fun AddGoalBottomSheet(
                                         linkedAccountId = selectedAccountId,
                                         note = note
                                     )
-                                    Toast.makeText(context, "Goal created! You got this! \uD83D\uDCAA", Toast.LENGTH_LONG).show()
-                                } else {
-                                    viewModel.updateSavingsGoal(
-                                        goal.copy(
-                                            name = name,
-                                            emoji = selectedIconId,
-                                            targetAmount = targetAmount.toDoubleOrNull() ?: 0.0,
-                                            currentAmount = currentAmount.toDoubleOrNull() ?: 0.0,
-                                            deadline = deadline,
-                                            linkedAccountId = selectedAccountId,
-                                            note = note
-                                        )
-                                    )
-                                    Toast.makeText(context, "Goal updated!", Toast.LENGTH_SHORT).show()
-                                }
-                                onDismiss()
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(56.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White)
-                        ) {
-                            Icon(Icons.Default.Save, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (goal == null) stringResource(R.string.goal_action_start) else stringResource(R.string.goal_action_save), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        }
+                                )
+                                Toast.makeText(context, "Goal updated!", Toast.LENGTH_SHORT).show()
+                            }
+                            onDismiss()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(56.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White)
+                    ) {
+                        Icon(Icons.Default.Save, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(if (goal == null) stringResource(R.string.goal_action_start) else stringResource(R.string.goal_action_save), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    }
 
-                        IconButton(
-                            onClick = onDismiss,
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
-                        ) {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
-                        }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
+                    ) {
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
                     }
                 }
             }

@@ -122,79 +122,65 @@ fun EditAccountScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .imePadding()
+                .padding(horizontal = 20.dp)
         ) {
-            // Card Preview
-            val cardGradient = Brush.verticalGradient(
-                colors = listOf(parsedColor, parsedColor.copy(alpha = 0.7f))
-            )
-            
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-                ) {
-                    Box(modifier = Modifier.fillMaxSize().background(cardGradient)) {
-                        Column(modifier = Modifier.padding(24.dp).fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text(category.uppercase(), color = Color.White.copy(0.7f), fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp)
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.2f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    AccountIcon(iconId = selectedIcon, size = 24.dp, backgroundColor = Color.Transparent, tint = Color.White)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                Spacer(modifier = Modifier.height(8.dp))
+                // Card Preview
+                val cardGradient = Brush.verticalGradient(
+                    colors = listOf(parsedColor, parsedColor.copy(alpha = 0.7f))
+                )
+                
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize().background(cardGradient)) {
+                            Column(modifier = Modifier.padding(24.dp).fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text(category.uppercase(), color = Color.White.copy(0.7f), fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.White.copy(alpha = 0.2f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        AccountIcon(iconId = selectedIcon, size = 24.dp, backgroundColor = Color.Transparent, tint = Color.White)
+                                    }
                                 }
-                            }
-                            
-                            Column {
-                                Text(name.ifEmpty { "Account Name" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    if (balance.isEmpty()) "${currencySymbol}0.00" else "${currencySymbol}${balance}",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 24.sp
-                                )
+                                
+                                Column {
+                                    Text(name.ifEmpty { "Account Name" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        if (balance.isEmpty()) "${currencySymbol}0.00" else "${currencySymbol}${balance}",
+                                        color = Color.White,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 24.sp
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            // Account Name
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Account Name") },
-                modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accentColor,
-                    focusedLabelColor = accentColor,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    focusedTextColor = MaterialTheme.colorScheme.onSurface
-                )
-            )
-
-            // Category
-            ExposedDropdownMenuBox(
-                expanded = categoryExpanded,
-                onExpandedChange = { categoryExpanded = !categoryExpanded }
-            ) {
+                // Account Name
                 OutlinedTextField(
-                    value = category,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Category") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded) },
-                    modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, true).fillMaxWidth(),
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Account Name") },
+                    modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = accentColor,
                         focusedLabelColor = accentColor,
@@ -202,44 +188,123 @@ fun EditAccountScreen(
                         focusedTextColor = MaterialTheme.colorScheme.onSurface
                     )
                 )
-                ExposedDropdownMenu(
+
+                // Category
+                ExposedDropdownMenuBox(
                     expanded = categoryExpanded,
-                    onDismissRequest = { categoryExpanded = false }
+                    onExpandedChange = { categoryExpanded = !categoryExpanded }
                 ) {
-                    categoriesList.forEach { selectionOption ->
-                        DropdownMenuItem(
-                            text = { Text(selectionOption) },
-                            onClick = {
-                                category = selectionOption
-                                categoryExpanded = false
-                            }
+                    OutlinedTextField(
+                        value = category,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Category") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded) },
+                        modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, true).fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = accentColor,
+                            focusedLabelColor = accentColor,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface
+                        )
+                    )
+                    ExposedDropdownMenu(
+                        expanded = categoryExpanded,
+                        onDismissRequest = { categoryExpanded = false }
+                    ) {
+                        categoriesList.forEach { selectionOption ->
+                            DropdownMenuItem(
+                                text = { Text(selectionOption) },
+                                onClick = {
+                                    category = selectionOption
+                                    categoryExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // Account Number
+                OutlinedTextField(
+                    value = accountNumber,
+                    onValueChange = { if (it.length <= 4) accountNumber = it },
+                    label = { Text("Last 4 digit of card/account number") },
+                    placeholder = { Text("Ex: 1234") },
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = accentColor,
+                        focusedLabelColor = accentColor,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface
+                    )
+                )
+
+                // Credit Card Specific Fields
+                if (category == "Credit Card") {
+                    OutlinedTextField(
+                        value = creditLimit,
+                        onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) creditLimit = it },
+                        label = { Text("Credit Limit") },
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = accentColor,
+                            focusedLabelColor = accentColor,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface
+                        )
+                    )
+                    
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedTextField(
+                            value = billingDate,
+                            onValueChange = { if (it.isEmpty() || (it.toIntOrNull() in 1..31)) billingDate = it },
+                            label = { Text("Billing Day") },
+                            modifier = Modifier.weight(1f),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = accentColor,
+                                focusedLabelColor = accentColor,
+                                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                focusedTextColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        )
+                        OutlinedTextField(
+                            value = dueDate,
+                            onValueChange = { if (it.isEmpty() || (it.toIntOrNull() in 1..31)) dueDate = it },
+                            label = { Text("Due Day") },
+                            modifier = Modifier.weight(1f),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = accentColor,
+                                focusedLabelColor = accentColor,
+                                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                focusedTextColor = MaterialTheme.colorScheme.onSurface
+                            )
                         )
                     }
                 }
-            }
 
-            // Account Number
-            OutlinedTextField(
-                value = accountNumber,
-                onValueChange = { if (it.length <= 4) accountNumber = it },
-                label = { Text("Last 4 digit of card/account number") },
-                placeholder = { Text("Ex: 1234") },
-                modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accentColor,
-                    focusedLabelColor = accentColor,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    focusedTextColor = MaterialTheme.colorScheme.onSurface
-                )
-            )
-
-            // Credit Card Specific Fields
-            if (category == "Credit Card") {
+                // Type
                 OutlinedTextField(
-                    value = creditLimit,
-                    onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) creditLimit = it },
-                    label = { Text("Credit Limit") },
+                    value = type,
+                    onValueChange = { type = it },
+                    label = { Text(if (category == "Credit Card") "Type (Visa, Mastercard, etc)" else "Type (Savings, Salary, etc)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = accentColor,
+                        focusedLabelColor = accentColor,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface
+                    )
+                )
+
+                // Current Balance
+                OutlinedTextField(
+                    value = balance,
+                    onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) balance = it },
+                    label = { Text(if (category == "Credit Card") "Outstanding Balance" else "Current Balance") },
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -249,180 +314,116 @@ fun EditAccountScreen(
                         focusedTextColor = MaterialTheme.colorScheme.onSurface
                     )
                 )
-                
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(
-                        value = billingDate,
-                        onValueChange = { if (it.isEmpty() || (it.toIntOrNull() in 1..31)) billingDate = it },
-                        label = { Text("Billing Day") },
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
-                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                            focusedTextColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    )
-                    OutlinedTextField(
-                        value = dueDate,
-                        onValueChange = { if (it.isEmpty() || (it.toIntOrNull() in 1..31)) dueDate = it },
-                        label = { Text("Due Day") },
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
-                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                            focusedTextColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    )
-                }
-            }
 
-            // Type
-            OutlinedTextField(
-                value = type,
-                onValueChange = { type = it },
-                label = { Text(if (category == "Credit Card") "Type (Visa, Mastercard, etc)" else "Type (Savings, Salary, etc)") },
-                modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accentColor,
-                    focusedLabelColor = accentColor,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    focusedTextColor = MaterialTheme.colorScheme.onSurface
-                )
-            )
-
-            // Current Balance
-            OutlinedTextField(
-                value = balance,
-                onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) balance = it },
-                label = { Text(if (category == "Credit Card") "Outstanding Balance" else "Current Balance") },
-                modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accentColor,
-                    focusedLabelColor = accentColor,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    focusedTextColor = MaterialTheme.colorScheme.onSurface
-                )
-            )
-
-            // Select Icon
-            Text("Select Icon", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                quickIcons.forEach { iconId ->
-                    val isSelected = selectedIcon == iconId
+                // Select Icon
+                Text("Select Icon", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    quickIcons.forEach { iconId ->
+                        val isSelected = selectedIcon == iconId
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(if (isSelected) parsedColor.copy(0.2f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                                .border(width = if (isSelected) 2.dp else 0.dp, color = if (isSelected) parsedColor else Color.Transparent, shape = CircleShape)
+                                .clickable { selectedIcon = iconId },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AccountIcon(
+                                iconId = iconId,
+                                size = 32.dp,
+                                backgroundColor = Color.Transparent,
+                                tint = if (isSelected) parsedColor else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                    
                     Box(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(if (isSelected) parsedColor.copy(0.2f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-                            .border(width = if (isSelected) 2.dp else 0.dp, color = if (isSelected) parsedColor else Color.Transparent, shape = CircleShape)
-                            .clickable { selectedIcon = iconId },
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                            .clickable { showIconPicker = true },
                         contentAlignment = Alignment.Center
                     ) {
-                        AccountIcon(
-                            iconId = iconId,
-                            size = 32.dp,
-                            backgroundColor = Color.Transparent,
-                            tint = if (isSelected) parsedColor else MaterialTheme.colorScheme.onSurface
-                        )
+                        Text("...", fontSize = 20.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
-                
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-                        .clickable { showIconPicker = true },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("...", fontSize = 20.sp, color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
 
-            // Select Color
-            Text("Select Color", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                colors.forEach { colorHex ->
-                    val color = try { Color(android.graphics.Color.parseColor(colorHex)) } catch (e: Exception) { Color.Gray }
-                    val isSelected = selectedColor.uppercase() == colorHex.uppercase()
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Brush.verticalGradient(listOf(color, color.copy(alpha = 0.6f))))
-                            .border(
-                                width = if (isSelected) 3.dp else 0.dp,
-                                color = if (isSelected) (if (isDarkMode) Color.White else Color.Black) else Color.Transparent,
-                                shape = CircleShape
-                            )
-                            .clickable { selectedColor = colorHex },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isSelected) {
-                            Icon(Icons.Default.Check, contentDescription = null, tint = if (color.luminance() > 0.5f) Color.Black else Color.White, modifier = Modifier.size(20.dp))
+                // Select Color
+                Text("Select Color", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    colors.forEach { colorHex ->
+                        val color = try { Color(android.graphics.Color.parseColor(colorHex)) } catch (e: Exception) { Color.Gray }
+                        val isSelected = selectedColor.uppercase() == colorHex.uppercase()
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Brush.verticalGradient(listOf(color, color.copy(alpha = 0.6f))))
+                                .border(
+                                    width = if (isSelected) 3.dp else 0.dp,
+                                    color = if (isSelected) (if (isDarkMode) Color.White else Color.Black) else Color.Transparent,
+                                    shape = CircleShape
+                                )
+                                .clickable { selectedColor = colorHex },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (isSelected) {
+                                Icon(Icons.Default.Check, contentDescription = null, tint = if (color.luminance() > 0.5f) Color.Black else Color.White, modifier = Modifier.size(20.dp))
+                            }
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(24.dp))
             }
 
-            Spacer(modifier = Modifier.height(140.dp))
-        }
-    }
-
-    // Bottom Buttons (Fixed)
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            TextButton(onClick = { if (hasChanges) showDiscardDialog = true else onBack() }) {
-                Text("Cancel", color = accentColor, fontWeight = FontWeight.Bold)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Button(
-                onClick = {
-                    if (name.isNotBlank()) {
-                        viewModel.updateAccount(account.copy(
-                            name = name, type = type, balance = balance.toDoubleOrNull() ?: 0.0,
-                            icon = selectedIcon, color = selectedColor, category = category,
-                            accountNumber = accountNumber.ifEmpty { null },
-                            creditLimit = creditLimit.toDoubleOrNull(),
-                            billingDate = billingDate.toIntOrNull(),
-                            dueDate = dueDate.toIntOrNull()
-                        ))
-                        Toast.makeText(context, "Account updated ✓", Toast.LENGTH_SHORT).show()
-                        onBack()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
-                shape = RoundedCornerShape(16.dp)
+            // Bottom Buttons (Sticky)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    "Update", 
-                    color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White, 
-                    fontWeight = FontWeight.Bold, 
-                    fontSize = 16.sp
-                )
+                TextButton(onClick = { if (hasChanges) showDiscardDialog = true else onBack() }) {
+                    Text("Cancel", color = accentColor, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        if (name.isNotBlank()) {
+                            viewModel.updateAccount(account.copy(
+                                name = name, type = type, balance = balance.toDoubleOrNull() ?: 0.0,
+                                icon = selectedIcon, color = selectedColor, category = category,
+                                accountNumber = accountNumber.ifEmpty { null },
+                                creditLimit = creditLimit.toDoubleOrNull(),
+                                billingDate = billingDate.toIntOrNull(),
+                                dueDate = dueDate.toIntOrNull()
+                            ))
+                            Toast.makeText(context, "Account updated ✓", Toast.LENGTH_SHORT).show()
+                            onBack()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(
+                        "Update", 
+                        color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White, 
+                        fontWeight = FontWeight.Bold, 
+                        fontSize = 16.sp
+                    )
+                }
             }
         }
     }
