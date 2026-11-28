@@ -234,28 +234,24 @@ fun HomeScreen(
                 }
 
                 // Accounts Horizontal Scroll
-                item {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        item {
-                            AddAccountCard { onSettingsScreenChange(SettingsScreenType.ADD_ACCOUNT) }
-                        }
-                        items(accounts) { account ->
-                            AccountCardView(
-                                account = account,
-                                isBalanceVisible = isBalanceVisible,
-                                currencySymbol = currencySymbol,
-                                isSmall = true,
-                                modifier = Modifier.width(160.dp).height(157.dp),
-                                accentColor = currentAccent,
-                                onClick = {
-                                    onAccountIdToEditChange(account.id)
-                                    onSettingsScreenChange(SettingsScreenType.EDIT_ACCOUNT)
-                                }
-                            )
+                if (accounts.isNotEmpty()) {
+                    item {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            contentPadding = PaddingValues(bottom = 24.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            items(accounts) { account ->
+                                AccountCardView(
+                                    account = account,
+                                    isBalanceVisible = isBalanceVisible,
+                                    currencySymbol = currencySymbol,
+                                    isSmall = true,
+                                    modifier = Modifier.width(160.dp).height(157.dp),
+                                    accentColor = currentAccent,
+                                    onClick = {}
+                                )
+                            }
                         }
                     }
                 }

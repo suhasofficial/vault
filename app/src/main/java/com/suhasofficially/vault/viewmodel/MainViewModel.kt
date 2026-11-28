@@ -174,6 +174,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         prefs.edit().putBoolean("is_biometric_enabled", enabled).apply()
     }
 
+    // 💰 MONTHLY BUDGET STATE
+    private val _monthlyBudget = MutableStateFlow(prefs.getFloat("monthly_budget", 10000f).toDouble())
+    val monthlyBudget = _monthlyBudget.asStateFlow()
+
+    fun setMonthlyBudget(limit: Double) {
+        _monthlyBudget.value = limit
+        prefs.edit().putFloat("monthly_budget", limit.toFloat()).apply()
+    }
+
     // 🔔 NOTIFICATION SETTINGS
     private val _isDailyReminderEnabled = MutableStateFlow(prefs.getBoolean("is_daily_reminder_enabled", true))
     val isDailyReminderEnabled = _isDailyReminderEnabled.asStateFlow()

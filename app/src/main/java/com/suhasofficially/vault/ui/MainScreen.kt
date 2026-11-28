@@ -239,7 +239,14 @@ fun MainScreen(viewModel: MainViewModel) {
                     onSettingsScreenChange = { currentSettingsScreen = it },
                     onAccountIdToEditChange = { accountIdToEdit = it }
                 )
-                1 -> AccountsScreen(viewModel = viewModel)
+                1 -> AccountsScreen(
+                    viewModel = viewModel,
+                    onNavigateToAddAccount = { currentSettingsScreen = SettingsScreenType.ADD_ACCOUNT },
+                    onNavigateToEditAccount = { id ->
+                        accountIdToEdit = id
+                        currentSettingsScreen = SettingsScreenType.EDIT_ACCOUNT
+                    }
+                )
                 2 -> StatsScreen(viewModel, onBack = { selectedTab = 0 })
                 3 -> {
                     if (showBudgetInternal) {
