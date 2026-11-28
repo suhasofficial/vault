@@ -1,4 +1,6 @@
-package com.suhasofficially.vault.ui.theme
+package com.suhasofficially.vault.ui
+
+import com.suhasofficially.vault.ui.theme.*
 
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -106,7 +108,7 @@ fun HomeScreen(
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
 
     val totalBalance = accounts.sumOf { it.balance }
-    
+
     // Theme-based primary color (already darkened for Light mode in VaultTheme)
     val currentAccent = MaterialTheme.colorScheme.primary
 
@@ -265,7 +267,7 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         QuickActionItem(
-                            icon = Icons.Default.Payments,
+                            icon = Icons.Default.CallMade,
                             label = stringResource(R.string.home_action_expense),
                             iconColor = if (isDarkMode) RedBalance else LightExpense,
                             modifier = Modifier.weight(1f)
@@ -274,7 +276,7 @@ fun HomeScreen(
                             showTxDialog = true
                         }
                         QuickActionItem(
-                            icon = Icons.Default.AccountBalanceWallet,
+                            icon = Icons.Default.CallReceived,
                             label = stringResource(R.string.home_action_income),
                             iconColor = if (isDarkMode) currentAccent else LightIncome,
                             modifier = Modifier.weight(1f)

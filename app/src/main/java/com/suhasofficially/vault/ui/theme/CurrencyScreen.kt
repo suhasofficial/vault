@@ -1,4 +1,6 @@
-package com.suhasofficially.vault.ui.theme
+package com.suhasofficially.vault.ui
+
+import com.suhasofficially.vault.ui.theme.*
 
 import android.widget.Toast
 import androidx.compose.foundation.*

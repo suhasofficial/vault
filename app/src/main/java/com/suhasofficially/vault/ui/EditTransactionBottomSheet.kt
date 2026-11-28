@@ -45,11 +45,7 @@ import coil.compose.rememberAsyncImagePainter
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.ui.theme.AccountChip
 import com.suhasofficially.vault.ui.theme.CategoryChip
-import com.suhasofficially.vault.ui.theme.ExpandableSection
 import com.suhasofficially.vault.ui.theme.LimeGreen
-import com.suhasofficially.vault.ui.theme.SectionHeader
-import com.suhasofficially.vault.ui.theme.DebtLoanPreview
-import com.suhasofficially.vault.ui.theme.ReceiptOptionButton
 import com.suhasofficially.vault.utils.ReceiptImageManager
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.io.File

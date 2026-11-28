@@ -1,4 +1,6 @@
-package com.suhasofficially.vault.ui.theme
+package com.suhasofficially.vault.ui
+
+import com.suhasofficially.vault.ui.theme.*
 
 import android.app.TimePickerDialog
 import android.content.Intent

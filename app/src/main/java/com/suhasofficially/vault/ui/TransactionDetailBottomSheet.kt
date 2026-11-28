@@ -201,7 +201,7 @@ fun TransactionDetailBottomSheet(
                             modifier = Modifier.padding(20.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            DetailRow("Category", category?.name ?: transaction.category)
+                            TransactionDetailRow("Category", category?.name ?: transaction.category)
 
                             // Account Detail Row
                             Row(
@@ -224,7 +224,7 @@ fun TransactionDetailBottomSheet(
                                 }
                             }
 
-                            DetailRow("Date", dateStr)
+                            TransactionDetailRow("Date", dateStr)
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -248,15 +248,15 @@ fun TransactionDetailBottomSheet(
                             }
 
                             if (debt != null) {
-                                DetailRow("Debt", "👤 ${debt.personName}")
+                                TransactionDetailRow("Debt", "👤 ${debt.personName}")
                             }
 
                             if (loan != null) {
-                                DetailRow("Loan", "🏠 ${loan.name}")
+                                TransactionDetailRow("Loan", "🏠 ${loan.name}")
                             }
 
                             if (goal != null) {
-                                DetailRow("Goal", "🎯 ${goal.name}")
+                                TransactionDetailRow("Goal", "🎯 ${goal.name}")
                             }
                         }
                     }
@@ -365,7 +365,7 @@ fun TransactionDetailBottomSheet(
 }
 
 @Composable
-private fun DetailRow(label: String, value: String) {
+private fun TransactionDetailRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,

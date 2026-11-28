@@ -27,7 +27,7 @@ class VaultApplication : Application(), Configuration.Provider {
                 AppDatabase.MIGRATION_33_34,
                 AppDatabase.MIGRATION_34_35
             )
-            .fallbackToDestructiveMigration()
+            .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
             .build()
     }
 
