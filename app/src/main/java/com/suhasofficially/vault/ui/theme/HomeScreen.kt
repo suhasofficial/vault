@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -47,15 +48,27 @@ import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.data.model.Debt
 import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.formatAmountAnnotated
 import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import com.suhasofficially.vault.ui.EditTransactionBottomSheet
 import com.suhasofficially.vault.ui.AddAccountScreen
 import com.suhasofficially.vault.ui.EditAccountScreen
 import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import com.suhasofficially.vault.viewmodel.ThemeMode
+import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
 import java.util.*
+import kotlin.math.roundToInt
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material.ripple.rememberRipple
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.CornerRadius
@@ -81,8 +94,7 @@ fun HomeScreen(
     onNavigateToBills: () -> Unit = {},
     onNavigateToRecurring: () -> Unit = {},
     externalSettingsScreen: SettingsScreenType = SettingsScreenType.NONE,
-    onSettingsScreenChange: (SettingsScreenType) -> Unit = {},
-    onAccountIdToEditChange: (String?) -> Unit = {}
+    onSettingsScreenChange: (SettingsScreenType) -> Unit = {}
 ) {
     val context = LocalContext.current
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
@@ -100,17 +112,54 @@ fun HomeScreen(
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
 
+    val monthlyBudget by viewModel.monthlyBudget.collectAsState()
+
+    var showWalletsSheet by remember { mutableStateOf(false) }
+    var showBudgetOverviewSheet by remember { mutableStateOf(false) }
+    var showSetBudgetLimitsSheet by remember { mutableStateOf(false) }
+    var showCategoryBudgetsSheet by remember { mutableStateOf(false) }
+
     var showTxDialog by remember { mutableStateOf(false) }
     var txTypeForDialog by remember { mutableStateOf("expense") }
 
     var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
     var showEditTxSheet by remember { mutableStateOf(false) }
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
+    var transactionToDuplicate by remember { mutableStateOf<VaultTransaction?>(null) }
 
     val totalBalance = accounts.sumOf { it.balance }
 
     // Theme-based primary color (already darkened for Light mode in VaultTheme)
     val currentAccent = MaterialTheme.colorScheme.primary
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val secondaryText = Color(0xFF8E8E93)
+
+    // Calculate budget metrics
+    val calendar = Calendar.getInstance()
+    val maxDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
+
+    val monthStart = Calendar.getInstance().apply {
+        set(Calendar.DAY_OF_MONTH, 1)
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    val monthEnd = Calendar.getInstance().apply {
+        set(Calendar.DAY_OF_MONTH, maxDays)
+        set(Calendar.HOUR_OF_DAY, 23)
+        set(Calendar.MINUTE, 59)
+        set(Calendar.SECOND, 59)
+        set(Calendar.MILLISECOND, 999)
+    }.timeInMillis
+
+    val monthExpenses = transactions.filter {
+        val t = it.date.toLongOrNull() ?: 0L
+        it.type == "expense" && t in monthStart..monthEnd
+    }
+    val monthSpent = monthExpenses.sumOf { it.amount }
+    val budgetLeftPct = if (monthlyBudget > 0) (((monthlyBudget - monthSpent) / monthlyBudget) * 100).roundToInt().coerceIn(0, 100) else 100
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -172,7 +221,7 @@ fun HomeScreen(
                     containerColor = currentAccent,
                     contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
                     shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.padding(bottom = 16.dp, end = 8.dp)
+                    modifier = Modifier.padding(bottom = BottomNavigationFabClearance, end = 8.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Add Transaction")
                 }
@@ -182,58 +231,143 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 20.dp),
+                contentPadding = PaddingValues(bottom = 120.dp)
             ) {
                 // Net Worth Section
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.home_net_worth),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = currentAccent
-                    )
+                    
+                    // Monospace uppercase label & Eye toggle
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.Top) {
-                            Text(
-                                currencySymbol,
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(top = 8.dp)
-                            )
-                            Text(
-                                text = formatCurrency(totalBalance, currencySymbol = "", isVisible = isBalanceVisible).toString(),
-                                style = MaterialTheme.typography.headlineLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+                        Text(
+                            text = "NET WORTH",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            color = secondaryText,
+                            letterSpacing = 1.sp
+                        )
 
                         IconButton(
                             onClick = { viewModel.toggleBalanceVisibility() },
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                                .background(textColor.copy(alpha = 0.05f))
                         ) {
                             Icon(
                                 imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                                 contentDescription = "Toggle Visibility",
-                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                tint = secondaryText,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Single AnnotatedString on a single Text composable (Proportional sans-serif, tnum)
+                    val netWorthAnnotated = remember(totalBalance, isBalanceVisible, currencySymbol, textColor) {
+                        formatAmountAnnotated(
+                            amount = totalBalance,
+                            currencySymbol = currencySymbol,
+                            isVisible = isBalanceVisible,
+                            integerFontSize = 52.sp,
+                            integerFontWeight = FontWeight.ExtraBold,
+                            integerColor = textColor,
+                            decimalFontSize = 24.sp,
+                            decimalFontWeight = FontWeight.SemiBold,
+                            decimalAlpha = 0.45f
+                        )
+                    }
+
                     Text(
-                        stringResource(R.string.home_across_accounts, accounts.size),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = netWorthAnnotated,
+                        style = TextStyle(
+                            fontFamily = FontFamily.Default,
+                            fontSize = 52.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = textColor,
+                            letterSpacing = (-1.5).sp,
+                            lineHeight = 52.sp,
+                            fontFeatureSettings = "tnum",
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        )
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Summary Row (Clickable: [N] Wallets  >  •  [X]% budget left  >)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 24.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { showWalletsSheet = true }
+                                .padding(vertical = 4.dp, horizontal = 2.dp)
+                        ) {
+                            Text(
+                                text = "${accounts.size}",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = LimeGreen
+                            )
+                            Text(
+                                text = " Wallets ",
+                                fontSize = 14.sp,
+                                color = textColor
+                            )
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                contentDescription = null,
+                                tint = secondaryText,
+                                modifier = Modifier.size(11.dp)
+                            )
+                        }
+
+                        Text(
+                            text = "  •  ",
+                            fontSize = 14.sp,
+                            color = secondaryText,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { showBudgetOverviewSheet = true }
+                                .padding(vertical = 4.dp, horizontal = 2.dp)
+                        ) {
+                            Text(
+                                text = "$budgetLeftPct%",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = LimeGreen
+                            )
+                            Text(
+                                text = " budget left ",
+                                fontSize = 14.sp,
+                                color = textColor
+                            )
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                contentDescription = null,
+                                tint = secondaryText,
+                                modifier = Modifier.size(11.dp)
+                            )
+                        }
+                    }
                 }
 
-                // Accounts Horizontal Scroll
+                // Accounts Carousel (260dp x 160dp Glassmorphic Cards)
                 if (accounts.isNotEmpty()) {
                     item {
                         LazyRow(
@@ -242,53 +376,54 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             items(accounts) { account ->
-                                AccountCardView(
+                                AccountCard(
                                     account = account,
                                     isBalanceVisible = isBalanceVisible,
                                     currencySymbol = currencySymbol,
-                                    isSmall = true,
-                                    modifier = Modifier.width(160.dp).height(157.dp),
-                                    accentColor = currentAccent,
-                                    onClick = {}
+                                    modifier = Modifier.width(260.dp).height(160.dp),
+                                    onClick = { showWalletsSheet = true }
                                 )
                             }
                         }
                     }
                 }
 
-                // Quick Actions Grid
+                // Quick Actions (3 Circular Buttons: Expense, Income, Transfer)
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        QuickActionItem(
+                        HomeCircularActionButton(
                             icon = Icons.Default.CallMade,
                             label = stringResource(R.string.home_action_expense),
-                            iconColor = if (isDarkMode) RedBalance else LightExpense,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            txTypeForDialog = "expense"
-                            showTxDialog = true
-                        }
-                        QuickActionItem(
+                            accentColor = if (isDarkMode) RedBalance else LightExpense,
+                            onClick = {
+                                txTypeForDialog = "expense"
+                                showTxDialog = true
+                            }
+                        )
+
+                        HomeCircularActionButton(
                             icon = Icons.Default.CallReceived,
                             label = stringResource(R.string.home_action_income),
-                            iconColor = if (isDarkMode) currentAccent else LightIncome,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            txTypeForDialog = "income"
-                            showTxDialog = true
-                        }
-                        QuickActionItem(
+                            accentColor = LimeGreen,
+                            onClick = {
+                                txTypeForDialog = "income"
+                                showTxDialog = true
+                            }
+                        )
+
+                        HomeCircularActionButton(
                             icon = Icons.Default.SwapHoriz,
                             label = stringResource(R.string.home_action_transfer),
-                            iconColor = if (isDarkMode) Color(0xFF18FFFF) else LightTransfer,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            txTypeForDialog = "transfer"
-                            showTxDialog = true
-                        }
+                            accentColor = Color(0xFF18FFFF),
+                            onClick = {
+                                txTypeForDialog = "transfer"
+                                showTxDialog = true
+                            }
+                        )
                     }
                     Spacer(modifier = Modifier.height(24.dp))
                 }
@@ -347,7 +482,6 @@ fun HomeScreen(
             onDismiss = { showTxDialog = false },
             onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath ->
                 viewModel.addTransaction(name, description, amount, type, category, accId, date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId, receiptImagePath = receiptImagePath, id = id)
-                Toast.makeText(context, "Transaction added ✓", Toast.LENGTH_SHORT).show()
                 showTxDialog = false
             }
         )
@@ -373,6 +507,49 @@ fun HomeScreen(
                 transactionToEdit = it
                 showEditTxSheet = true
                 selectedTransaction = null
+            },
+            onAttachReceipt = { tx, newPath ->
+                viewModel.updateTransactionReceipt(tx, newPath)
+            },
+            onRemoveReceipt = { tx ->
+                viewModel.updateTransactionReceipt(tx, null)
+            },
+            viewModel = viewModel,
+            accounts = accounts,
+            onDuplicate = { tx ->
+                transactionToDuplicate = tx.copy(
+                    id = UUID.randomUUID().toString(),
+                    date = System.currentTimeMillis().toString()
+                )
+                selectedTransaction = null
+            }
+        )
+    }
+
+    if (transactionToDuplicate != null) {
+        AddTransactionDialog(
+            viewModel = viewModel,
+            accounts = accounts,
+            transaction = transactionToDuplicate,
+            initialDateMillis = System.currentTimeMillis(),
+            onDismiss = { transactionToDuplicate = null },
+            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath ->
+                viewModel.addTransaction(
+                    name = name,
+                    description = description,
+                    amount = amount,
+                    type = type,
+                    category = category,
+                    accountId = accId,
+                    date = date,
+                    linkedGoalId = linkedGoalId,
+                    loanId = loanId,
+                    debtId = debtId,
+                    receiptImagePath = receiptImagePath,
+                    id = id
+                )
+                transactionToDuplicate = null
+                Toast.makeText(context, "Transaction duplicated ✓", Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -391,6 +568,61 @@ fun HomeScreen(
                 showEditTxSheet = false
                 transactionToEdit = null
             }
+        )
+    }
+
+    if (showWalletsSheet) {
+        WalletsBottomSheet(
+            accounts = accounts,
+            currencySymbol = currencySymbol,
+            isBalanceVisible = isBalanceVisible,
+            onDismiss = { showWalletsSheet = false },
+            onManageWallets = {
+                showWalletsSheet = false
+                onSettingsScreenChange(SettingsScreenType.MANAGE_ACCOUNTS)
+            }
+        )
+    }
+
+    if (showBudgetOverviewSheet) {
+        BudgetOverviewBottomSheet(
+            viewModel = viewModel,
+            monthlyBudget = monthlyBudget,
+            transactions = transactions,
+            currencySymbol = currencySymbol,
+            onDismiss = { showBudgetOverviewSheet = false },
+            onAdjustLimits = {
+                showBudgetOverviewSheet = false
+                showSetBudgetLimitsSheet = true
+            },
+            onCategoryBudgetsClick = {
+                showBudgetOverviewSheet = false
+                showCategoryBudgetsSheet = true
+            }
+        )
+    }
+
+    if (showSetBudgetLimitsSheet) {
+        SetBudgetLimitsBottomSheet(
+            viewModel = viewModel,
+            monthlyBudget = monthlyBudget,
+            budgets = budgets,
+            currencySymbol = currencySymbol,
+            onDismiss = { showSetBudgetLimitsSheet = false },
+            onOpenCategoryBudgets = {
+                showSetBudgetLimitsSheet = false
+                showCategoryBudgetsSheet = true
+            }
+        )
+    }
+
+    if (showCategoryBudgetsSheet) {
+        CategoryBudgetsBottomSheet(
+            viewModel = viewModel,
+            categories = categories,
+            budgets = budgets,
+            currencySymbol = currencySymbol,
+            onDismiss = { showCategoryBudgetsSheet = false }
         )
     }
 }
@@ -415,15 +647,24 @@ fun ManageProfileScreen(
     userName: String,
     userPhoto: String,
     accentColor: Color,
+    viewModel: MainViewModel,
     onBack: () -> Unit,
-    onSettingsClick: () -> Unit,
     onProfileEditClick: () -> Unit,
-    onCategoriesClick: () -> Unit
+    onCategoriesClick: () -> Unit,
+    onPersonalisationClick: () -> Unit,
+    onNotificationsClick: () -> Unit,
+    onBackupClick: () -> Unit,
+    onCurrencyClick: () -> Unit,
+    onPrivacyPolicyClick: () -> Unit,
+    onChangelogClick: () -> Unit,
+    onFeedbackClick: () -> Unit,
+    onShareClick: () -> Unit
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
     val isDarkMode = textColor.luminance() > 0.5f
     val currentAccent = MaterialTheme.colorScheme.primary
     val placeholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+    val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
 
     Scaffold(
         topBar = {
@@ -447,7 +688,6 @@ fun ManageProfileScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -492,16 +732,62 @@ fun ManageProfileScreen(
                 }
                 Spacer(modifier = Modifier.height(32.dp))
 
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ManageItem(Icons.Default.Category, "Categories", onClick = onCategoriesClick)
-                    ManageItem(Icons.Default.Settings, "Settings", onClick = onSettingsClick)
+                SettingsSection(title = "PREFERENCES & TOOLS", accentColor = currentAccent) {
+                    SettingsDetailItemInGroup(Icons.Default.Category, "Categories", "Manage income and expense categories", onClick = onCategoriesClick)
+                    SettingsDivider()
+                    SettingsDetailItemInGroup(Icons.Default.Palette, "Personalisation", "Themes and colors", onClick = onPersonalisationClick)
+                    SettingsDivider()
+                    SettingsDetailItemInGroup(Icons.Default.Notifications, "Notifications & Reminders", "Daily review and bill alerts", onClick = onNotificationsClick)
+                    SettingsDivider()
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = textColor.copy(alpha = 0.7f))
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Column {
+                                Text("App Lock", color = textColor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                Text("Biometric & Device Lock", style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.5f))
+                            }
+                        }
+                        Switch(
+                            checked = isBiometricEnabled,
+                            onCheckedChange = { viewModel.toggleBiometric(it) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = currentAccent)
+                        )
+                    }
+                    SettingsDivider()
+                    SettingsDetailItemInGroup(Icons.Default.Backup, "Backup & Restore", "Import or export your data", onClick = onBackupClick)
+                    SettingsDivider()
+                    SettingsDetailItemInGroup(Icons.Default.Language, "Currency", "Change currency symbol", onClick = onCurrencyClick)
                 }
 
-                Spacer(modifier = Modifier.height(48.dp))
-            }
+                Spacer(modifier = Modifier.height(16.dp))
 
-            // Developer Details Section
-            DeveloperInfo(currentAccent)
+                SettingsSection(title = "SUPPORT & SHARING", accentColor = currentAccent) {
+                    SettingsDetailItemInGroup(Icons.Default.Shield, "Privacy & Policy", "App information and version", onClick = onPrivacyPolicyClick)
+                    SettingsDivider()
+                    SettingsDetailItemInGroup(Icons.Default.Feedback, "Feedback & Beta", "Send us your feedback", onClick = onFeedbackClick)
+                    SettingsDivider()
+                    SettingsDetailItemInGroup(Icons.Default.Share, "Share Vault", "Spread the word", onClick = onShareClick)
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                SettingsSection(title = "ABOUT VAULT", accentColor = currentAccent) {
+                    SettingsDetailItemInGroup(Icons.AutoMirrored.Filled.EventNote, "Changelog", "", onClick = onChangelogClick)
+                    SettingsDivider()
+                    SettingsDetailSimpleItem(Icons.Default.Info, "Version", "v2026.04.161")
+                    SettingsDivider()
+                    SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, "Build Number", "202604161")
+                }
+
+                Spacer(modifier = Modifier.height(32.dp))
+                DeveloperInfo(currentAccent)
+                Spacer(modifier = Modifier.height(16.dp))
+            }
         }
     }
 }
@@ -764,9 +1050,17 @@ fun SettingsSection(
     accentColor: Color,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val textColor = MaterialTheme.colorScheme.onSurface
     val isDarkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val containerColor = if (isDarkMode) textColor.copy(alpha = 0.08f) else textColor.copy(alpha = 0.05f)
+    val glassBrush = if (isDarkMode) {
+        Brush.verticalGradient(
+            listOf(Color(0xFF242426).copy(alpha = 0.92f), Color(0xFF151517).copy(alpha = 0.98f))
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.96f), Color(0xFFF1F3F6).copy(alpha = 0.98f))
+        )
+    }
+    val glassBorder = if (isDarkMode) Color.White.copy(alpha = 0.12f) else Color(0xFFD9DDE3)
 
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         Text(
@@ -778,9 +1072,16 @@ fun SettingsSection(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            color = containerColor
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, glassBorder),
+            shadowElevation = if (isDarkMode) 8.dp else 4.dp
         ) {
-            Column(content = content)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(glassBrush),
+                content = content
+            )
         }
     }
 }
@@ -1208,6 +1509,59 @@ fun ThemeOptionItem(
     }
 }
 
+@Composable
+fun HomeCircularActionButton(
+    icon: ImageVector,
+    label: String,
+    accentColor: Color,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.90f else 1.0f,
+        animationSpec = tween(durationMillis = 100),
+        label = "circularBtnScale"
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.padding(vertical = 4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .size(68.dp)
+                .clip(CircleShape)
+                .background(accentColor.copy(alpha = 0.15f))
+                .border(1.dp, accentColor.copy(alpha = 0.35f), CircleShape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = ripple(bounded = true),
+                    onClick = onClick
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = accentColor,
+                modifier = Modifier.size(28.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoriesManagementScreen(
@@ -1457,13 +1811,18 @@ fun SpendingOverviewCard(
     var selectedTimeFrame by remember { mutableStateOf("W") }
 
     val filteredTransactions = remember(transactions, selectedTimeFrame) {
-        val startTime = when (selectedTimeFrame) {
-            "W" -> Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -7) }.timeInMillis
-            "M" -> Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -28) }.timeInMillis
-            "Y" -> Calendar.getInstance().apply { add(Calendar.YEAR, -1) }.timeInMillis
-            else -> 0L
+        val today = java.time.LocalDate.now()
+        transactions.filter { tx ->
+            val date = tx.date.toLongOrNull()?.let {
+                runCatching { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }.getOrNull()
+            } ?: return@filter false
+            when (selectedTimeFrame) {
+                "W" -> date >= today.minusDays(6) && date <= today
+                "M" -> java.time.YearMonth.from(date) == java.time.YearMonth.from(today)
+                "Y" -> date.year == today.year
+                else -> false
+            }
         }
-        transactions.filter { (it.date.toLongOrNull() ?: 0L) >= startTime }
     }
 
     val totalExpense = filteredTransactions.filter { it.type == "expense" }.sumOf { it.amount }
@@ -1480,11 +1839,9 @@ fun SpendingOverviewCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "OVERVIEW",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = currentAccent,
-                    letterSpacing = 1.sp
+                SectionHeader(
+                    title = "Overview",
+                    modifier = Modifier.weight(1f)
                 )
 
                 Row(
@@ -1517,7 +1874,7 @@ fun SpendingOverviewCard(
             Spacer(modifier = Modifier.height(24.dp))
 
             // Line Chart
-            TransactionLineChart(transactions, isDarkMode, currencySymbol, selectedTimeFrame, currentAccent)
+            OverviewTrendChart(transactions, isDarkMode, selectedTimeFrame, currentAccent, currencySymbol)
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -1531,11 +1888,11 @@ fun SpendingOverviewCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
-                    Text(
-                        formatCurrency(totalExpense, currencySymbol = currencySymbol, isVisible = isBalanceVisible),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isDarkMode) RedBalance else LightExpense
+                    MoneyText(
+                        amount = totalExpense,
+                        fontSize = 18.sp,
+                        color = VaultExpense,
+                        isVisible = isBalanceVisible
                     )
                 }
 
@@ -1545,11 +1902,11 @@ fun SpendingOverviewCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
-                    Text(
-                        formatCurrency(totalIncome, currencySymbol = currencySymbol, isVisible = isBalanceVisible),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isDarkMode) accentColor else currentAccent
+                    MoneyText(
+                        amount = totalIncome,
+                        fontSize = 18.sp,
+                        color = VaultIncome,
+                        isVisible = isBalanceVisible
                     )
                 }
             }

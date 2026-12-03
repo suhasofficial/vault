@@ -55,7 +55,7 @@ fun AddMoneyBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+        containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
         dragHandle = { BottomSheetDefaults.DragHandle(color = Color.Gray.copy(alpha = 0.5f)) }
     ) {
         Column(

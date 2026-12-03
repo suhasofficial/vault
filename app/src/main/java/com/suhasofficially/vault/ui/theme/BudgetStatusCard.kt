@@ -41,8 +41,8 @@ fun BudgetStatusCard(
     accentColor: Color,
     onSeeAllClick: () -> Unit
 ) {
-    val cardBackground = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
-    val borderColor = if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
+    val cardBackground = if (isDarkMode) VaultSurfaceElevated else Color.White
+    val borderColor = if (isDarkMode) VaultBorder else Color.Black.copy(alpha = 0.05f)
     val dividerColor = if (isDarkMode) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.03f)
     val textPrimary = if (isDarkMode) Color.White else LightTextPrimary
     val textSecondary = if (isDarkMode) Color(0xFF9E9E9E) else LightTextSecondary
@@ -103,7 +103,7 @@ fun BudgetStatusCard(
                 Text(
                     stringResource(R.string.budget_see_all),
                     style = MaterialTheme.typography.labelMedium,
-                    color = textSecondary
+                    color = labelAccent
                 )
             }
         }
@@ -112,9 +112,9 @@ fun BudgetStatusCard(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = cardBackground),
-            border = BorderStroke(0.5.dp, borderColor)
+            border = BorderStroke(1.dp, borderColor)
         ) {
             if (budgets.isEmpty()) {
                 Column(
@@ -128,7 +128,7 @@ fun BudgetStatusCard(
                         Icons.Default.PieChart,
                         contentDescription = null,
                         tint = labelAccent,
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
@@ -158,7 +158,7 @@ fun BudgetStatusCard(
                             CircularProgressIndicator(
                                 progress = { animatedMonthlyPercent.coerceIn(0f, 1f) },
                                 modifier = Modifier.fillMaxSize(),
-                                color = if (isTotalOver) Color(0xFFFF3B3B) else labelAccent,
+                                color = if (isTotalOver) VaultExpense else labelAccent,
                                 strokeWidth = 5.dp,
                                 trackColor = borderColor,
                                 strokeCap = StrokeCap.Round
@@ -176,7 +176,7 @@ fun BudgetStatusCard(
                             )
                             Text(
                                 text = "${(totalPercent * 100).roundToInt()}% • ${stringResource(R.string.budget_days_left, daysLeft)}",
-                                color = if (isTotalOver) Color(0xFFFF3B3B) else textSecondary,
+                                color = if (isTotalOver) VaultExpense else textSecondary,
                                 fontSize = 12.sp
                             )
                         }
@@ -280,7 +280,7 @@ private fun CategoryBudgetRow(
                 val percentInt = (info.percent * 100).roundToInt()
                 if (info.percent >= 1f) {
                     Surface(
-                        color = Color(0xFFFF3B3B),
+                        color = VaultExpense,
                         shape = RoundedCornerShape(99.dp)
                     ) {
                         Text(
@@ -293,7 +293,7 @@ private fun CategoryBudgetRow(
                     }
                 } else if (info.percent >= 0.8f) {
                     Surface(
-                        color = Color(0xFFFFA500),
+                        color = VaultWarningAmber,
                         shape = RoundedCornerShape(99.dp)
                     ) {
                         Text(
@@ -331,7 +331,7 @@ private fun CategoryBudgetRow(
                 } else {
                     Text(
                         text = stringResource(R.string.budget_over_prefix, formatCurrency(info.spent - info.budget.limit, currencySymbol)),
-                        color = Color(0xFFFF3B3B),
+                        color = VaultExpense,
                         fontSize = 12.sp
                     )
                 }
@@ -346,9 +346,9 @@ private fun CategoryBudgetRow(
             )
 
             val barColor = when {
-                info.percent > 1f -> Color(0xFFFF3B3B)
-                info.percent > 0.8f -> Color(0xFFFF6B35)
-                info.percent > 0.5f -> Color(0xFFFFA500)
+                info.percent > 1f -> VaultExpense
+                info.percent > 0.8f -> VaultWarningAmber
+                info.percent > 0.5f -> VaultWarningAmber
                 else -> accentColor
             }
 

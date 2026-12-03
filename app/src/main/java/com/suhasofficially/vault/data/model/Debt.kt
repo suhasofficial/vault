@@ -21,5 +21,6 @@ data class Debt(
     val principalAmount: Double = 0.0,
     val paidAmount: Double = 0.0,
     val remainingAmount: Double = 0.0,
-    val notes: String = ""
+    val notes: String = "",
+    val linkedTransactionId: String? = null
 )

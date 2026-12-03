@@ -37,14 +37,14 @@ fun TransactionListItem(
     accentColor: Color = LimeGreen,
     onClick: () -> Unit
 ) {
-    val amountColor = when (transaction.type) {
-        "income" -> if (isDarkMode) Color(0xFF81C784) else Color(0xFF2E7D32)
-        "expense" -> if (isDarkMode) Color(0xFFE57373) else Color(0xFFC62828)
-        else -> if (isDarkMode) Color(0xFF18FFFF) else LightTransfer
+    val amountColor = when (transaction.type.lowercase()) {
+        "income" -> VaultIncome
+        "expense" -> VaultExpense
+        else -> VaultTransferCyan
     }
 
-    val cardBg = if (isDarkMode) Color(0xFF141414) else Color(0xFFFBFBFB)
-    val borderColor = if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFEEEEEE)
+    val cardBg = if (isDarkMode) VaultSurface else Color(0xFFFBFBFB)
+    val borderColor = if (isDarkMode) VaultBorder else Color(0xFFEEEEEE)
     
     Card(
         modifier = Modifier
@@ -54,7 +54,7 @@ fun TransactionListItem(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = cardBg),
         elevation = CardDefaults.cardElevation(0.dp),
-        border = androidx.compose.foundation.BorderStroke(0.7.dp, borderColor)
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor)
     ) {
         Row(
             modifier = Modifier
@@ -146,13 +146,17 @@ fun TransactionListItem(
             }
 
             // Amount
-            val prefix = if (transaction.type == "expense") "-" else if (transaction.type == "income") "+" else ""
-            Text(
-                text = formatCurrency(transaction.amount, currencySymbol, prefix, isVisible = isBalanceVisible),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
+            val signedAmount = when (transaction.type.lowercase()) {
+                "expense" -> -transaction.amount
+                "income" -> transaction.amount
+                else -> transaction.amount
+            }
+            MoneyText(
+                amount = signedAmount,
                 fontSize = 15.sp,
-                color = amountColor
+                color = amountColor,
+                showSign = transaction.type.equals("expense", true) || transaction.type.equals("income", true),
+                isVisible = isBalanceVisible
             )
         }
     }

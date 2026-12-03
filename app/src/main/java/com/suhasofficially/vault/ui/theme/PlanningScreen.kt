@@ -134,7 +134,8 @@ fun PlanningScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(padding)
-                            .padding(horizontal = 16.dp)
+                            .padding(horizontal = 20.dp),
+                        contentPadding = PaddingValues(bottom = 120.dp)
                     ) {
                         item {
                             PlanningPageHeader(

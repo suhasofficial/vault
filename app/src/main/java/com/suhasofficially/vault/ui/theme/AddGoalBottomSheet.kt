@@ -116,7 +116,7 @@ fun AddGoalBottomSheet(
                     Text("Cancel", color = textColor.copy(alpha = 0.6f))
                 }
             },
-            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+            containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
             titleContentColor = textColor,
             textContentColor = textColor.copy(alpha = 0.8f)
         )

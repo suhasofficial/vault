@@ -80,10 +80,9 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        stringResource(R.string.budget_appbar_title).uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = currentAccent,
-                        letterSpacing = 2.sp
+                        stringResource(R.string.budget_appbar_title),
+                        style = ScreenTitle,
+                        color = textColor
                     )
                 },
                 navigationIcon = {
@@ -95,25 +94,19 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                         )
                     }
                 },
+                actions = {
+                    IconButton(
+                        onClick = { budgetToEdit = null; showAddDialog = true },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.budget_add_cd), tint = currentAccent)
+                    }
+                },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = backgroundColor
                 ),
                 windowInsets = WindowInsets(top = 0.dp)
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { 
-                    budgetToEdit = null
-                    showAddDialog = true 
-                },
-                containerColor = currentAccent,
-                contentColor = Color.Black,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.padding(bottom = 16.dp, end = 8.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.budget_add_cd))
-            }
         }
     ) { padding ->
         Column(
@@ -222,7 +215,10 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 120.dp)
+            ) {
                 items(budgets) { budget ->
                     val categorySpent = currentMonthTransactions
                         .filter { it.category == budget.category }
@@ -428,7 +424,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     Text(stringResource(R.string.common_cancel))
                 }
             },
-            containerColor = if (isDarkMode) Color(0xFF1E1E1E) else Color.White,
+            containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
             titleContentColor = if (isDarkMode) Color.White else Color.Black,
             textContentColor = if (isDarkMode) Color.LightGray else Color.DarkGray
         )

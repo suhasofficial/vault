@@ -67,10 +67,9 @@ fun BillsScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        stringResource(R.string.bills_appbar_title).uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = currentAccent,
-                        letterSpacing = 2.sp
+                        stringResource(R.string.bills_appbar_title),
+                        style = ScreenTitle,
+                        color = textColor
                     )
                 },
                 navigationIcon = {
@@ -82,24 +81,19 @@ fun BillsScreen(
                         )
                     }
                 },
+                actions = {
+                    IconButton(
+                        onClick = { billToEdit = null; showAddBill = true },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Add bill", tint = currentAccent)
+                    }
+                },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = backgroundColor
                 ),
                 windowInsets = WindowInsets(top = 0.dp)
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    billToEdit = null
-                    showAddBill = true
-                },
-                containerColor = currentAccent,
-                contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Bill")
-            }
         },
         containerColor = backgroundColor
     ) { padding ->
@@ -138,7 +132,7 @@ fun BillsScreen(
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 80.dp)
+                    contentPadding = PaddingValues(bottom = 120.dp)
                 ) {
                     items(bills) { bill ->
                         BillItem(
@@ -186,7 +180,7 @@ fun BillsScreen(
                 dismissButton = {
                     TextButton(onClick = { showDeleteConfirm = null }) { Text("Cancel") }
                 },
-                containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+                containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White
             )
         }
 
@@ -385,6 +379,6 @@ fun PayBillDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = if (isDarkMode) Color.White else Color.Black) }
         },
-        containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+        containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     )
 }

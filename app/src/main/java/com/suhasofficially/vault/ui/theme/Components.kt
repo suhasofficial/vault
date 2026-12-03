@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.ui.formatCurrency
 
+val BottomNavigationFabClearance = 128.dp
+
 @Composable
 fun TransactionListItem(
     transaction: VaultTransaction,

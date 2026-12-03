@@ -24,8 +24,8 @@ fun GlassCard(
     val backgroundColor = if (isDarkMode) {
         Brush.verticalGradient(
             colors = listOf(
-                (tintColor?.copy(alpha = 0.4f) ?: Color(0xFF2C2C2E).copy(alpha = 0.7f)),
-                (tintColor?.copy(alpha = 0.2f) ?: Color(0xFF1C1C1E).copy(alpha = 0.4f))
+                (tintColor?.copy(alpha = 0.34f) ?: Color(0xFF252525).copy(alpha = 0.82f)),
+                (tintColor?.copy(alpha = 0.18f) ?: Color(0xFF151515).copy(alpha = 0.94f))
             )
         )
     } else {
@@ -41,8 +41,8 @@ fun GlassCard(
     val borderColor = if (isDarkMode) {
         Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.2f),
-                Color.White.copy(alpha = 0.05f)
+                Color.White.copy(alpha = 0.14f),
+                BorderGrey.copy(alpha = 0.9f)
             )
         )
     } else {
@@ -72,7 +72,7 @@ fun GlassCard(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = if (isDarkMode) 0.12f else 0.25f),
+                            Color.White.copy(alpha = if (isDarkMode) 0.08f else 0.25f),
                             Color.Transparent
                         )
                     )

@@ -16,14 +16,16 @@ private fun darkColorScheme(accent: Color) = darkColorScheme(
     onPrimary = if (accent.luminance() > 0.5f) Color.Black else Color.White,
     primaryContainer = accent.copy(alpha = 0.2f),
     onPrimaryContainer = accent,
-    background = Color.Black,
-    surface = DarkGrey,
+    background = VaultBackground,
+    surface = VaultSurface,
     onBackground = Color.White,
     onSurface = Color.White,
-    onSurfaceVariant = Color.Gray,
-    surfaceVariant = Color(0xFF1A1A1A),
-    secondary = CardGrey,
+    onSurfaceVariant = Color.White.copy(alpha = 0.60f),
+    surfaceVariant = VaultSurfaceElevated,
+    secondary = VaultSurfaceElevated,
     onSecondary = Color.White,
+    outline = VaultBorder,
+    outlineVariant = VaultBorder,
     tertiary = accent,
     onTertiary = if (accent.luminance() > 0.5f) Color.Black else Color.White,
     error = RedBalance,
@@ -84,6 +86,7 @@ fun VaultTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
+        shapes = VaultShapes,
         content = content
     )
 }

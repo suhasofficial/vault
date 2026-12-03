@@ -54,8 +54,6 @@ fun AccountsScreen(
     val currencySymbol by viewModel.currencySymbol.collectAsState(initial = "₹")
 
     var showArchiveScreen by remember { mutableStateOf(false) }
-    var showAddAccountDialog by remember { mutableStateOf(false) }
-    var showAddRecurringSheet by remember { mutableStateOf(false) }
 
     var currentMonth by remember { mutableStateOf(YearMonth.now()) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
@@ -66,6 +64,7 @@ fun AccountsScreen(
     var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
     var showEditTxSheet by remember { mutableStateOf(false) }
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
+    var transactionToDuplicate by remember { mutableStateOf<VaultTransaction?>(null) }
 
     // Dynamic Accent: use LimeGreen in dark mode (or user's accent), LightAccent in light mode
     val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
@@ -78,23 +77,17 @@ fun AccountsScreen(
     val totalBalance = accounts.sumOf { it.balance }
 
     // Transactions for the clicked calendar date
-    val dayTransactions = remember(transactions, clickedDateForSheet) {
-        if (clickedDateForSheet == null) emptyList() else {
-            transactions.filter { tx ->
-                val dateMillis = tx.date.toLongOrNull()
-                if (dateMillis != null) {
-                    java.time.Instant.ofEpochMilli(dateMillis)
-                        .atZone(java.time.ZoneId.systemDefault())
-                        .toLocalDate() == clickedDateForSheet
-                } else {
-                    try {
-                        java.time.LocalDate.parse(tx.date) == clickedDateForSheet
-                    } catch (e: Exception) {
-                        false
-                    }
-                }
-            }.sortedByDescending { it.date.toLongOrNull() ?: 0L }
-        }
+    val dayTransactions = remember(transactions, selectedDate) {
+        transactions.filter { tx ->
+            val dateMillis = tx.date.toLongOrNull()
+            if (dateMillis != null) {
+                java.time.Instant.ofEpochMilli(dateMillis)
+                    .atZone(java.time.ZoneId.systemDefault())
+                    .toLocalDate() == selectedDate
+            } else {
+                runCatching { LocalDate.parse(tx.date) == selectedDate }.getOrDefault(false)
+            }
+        }.sortedByDescending { it.date.toLongOrNull() ?: 0L }
     }
 
     val dayTotalExpense = remember(dayTransactions) {
@@ -139,38 +132,15 @@ fun AccountsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Ledger",
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 26.sp
-                    ),
+                    style = MaterialTheme.typography.headlineMedium,
                     color = textColor
                 )
-
-                // Pro badge chip
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color(0xFF261D08),
-                    border = BorderStroke(1.dp, Color(0xFFD97706).copy(alpha = 0.5f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "👑 7-Days Trial ⇡",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFFBBF24)
-                        )
-                    }
-                }
             }
         }
     ) { padding ->
@@ -180,6 +150,7 @@ fun AccountsScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
+                .padding(bottom = 120.dp)
         ) {
             // CALENDAR SECTION
             Row(
@@ -322,6 +293,20 @@ fun AccountsScreen(
                             }
 
                             val isSelected = isCurrentMonth && dateForCell == selectedDate
+                            val dateTransactions = transactions.filter { tx ->
+                                val millis = tx.date.toLongOrNull()
+                                if (millis != null) {
+                                    java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == dateForCell
+                                } else runCatching { LocalDate.parse(tx.date) == dateForCell }.getOrDefault(false)
+                            }
+                            val billDue = YearMonth.from(dateForCell) == currentMonth &&
+                                upcomingBills.any { it.isActive && !it.isPaid && it.dayOfMonth == dateForCell.dayOfMonth }
+                            val markerColor = when {
+                                billDue -> VaultWarningAmber
+                                dateTransactions.any { it.type.equals("expense", true) } -> VaultExpense
+                                dateTransactions.any { it.type.equals("income", true) } -> VaultIncome
+                                else -> Color.Transparent
+                            }
 
                             Box(
                                 modifier = Modifier
@@ -337,23 +322,66 @@ fun AccountsScreen(
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isSelected) currentAccent.copy(alpha = 0.22f) else Color.Transparent),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = dayNumber.toString(),
-                                        fontSize = 13.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isSelected) currentAccent else if (isCurrentMonth) textColor else textSecondary.copy(alpha = 0.35f)
-                                    )
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isSelected) currentAccent.copy(alpha = 0.22f) else Color.Transparent),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = dayNumber.toString(),
+                                            fontSize = 13.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (isSelected) currentAccent else if (isCurrentMonth) textColor else textSecondary.copy(alpha = 0.35f)
+                                        )
+                                    }
+                                    Box(Modifier.padding(top = 2.dp).size(4.dp).clip(CircleShape).background(markerColor))
                                 }
                             }
                         }
                     }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            SectionHeader(
+                title = "Transactions",
+                actionText = "See all",
+                onAction = { showArchiveScreen = true }
+            )
+            Text(
+                text = when (selectedDate) {
+                    LocalDate.now() -> "Today"
+                    LocalDate.now().minusDays(1) -> "Yesterday"
+                    else -> selectedDate.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = textSecondary
+            )
+            if (dayTransactions.isEmpty()) {
+                Column(
+                    Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = currentAccent, modifier = Modifier.size(48.dp))
+                    Text("No transactions on this date", style = MaterialTheme.typography.titleSmall, color = textColor)
+                    Text("Choose another day or add a transaction.", style = MaterialTheme.typography.bodySmall, color = textSecondary)
+                }
+            } else {
+                dayTransactions.forEach { transaction ->
+                    TransactionListItem(
+                        transaction = transaction,
+                        category = categories.firstOrNull { it.name == transaction.category },
+                        accountName = accounts.firstOrNull { it.id == transaction.accountId }?.name ?: "Account",
+                        currencySymbol = currencySymbol,
+                        isDarkMode = isDarkMode,
+                        isBalanceVisible = isBalanceVisible,
+                        accentColor = currentAccent,
+                        onClick = { selectedTransaction = transaction }
+                    )
                 }
             }
 
@@ -420,149 +448,14 @@ fun AccountsScreen(
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     items(accounts) { account ->
-                        val cardGradient = CardGradientUtils.getCardGradient(account.color)
-                        val accountTypeBadge = when {
-                            account.category.contains("credit", ignoreCase = true) || account.type.contains("credit", ignoreCase = true) -> "CREDIT CARD"
-                            account.category.contains("debit", ignoreCase = true) -> "DEBIT CARD"
-                            account.category.contains("wallet", ignoreCase = true) || account.type.contains("wallet", ignoreCase = true) || account.name.contains("wallet", ignoreCase = true) -> "E-WALLET"
-                            account.category.contains("cash", ignoreCase = true) || account.type.contains("cash", ignoreCase = true) || account.name.contains("cash", ignoreCase = true) -> "CASH"
-                            account.category.contains("bank", ignoreCase = true) || account.name.contains("bank", ignoreCase = true) || account.type.contains("bank", ignoreCase = true) -> "BANK"
-                            account.category.isNotEmpty() -> account.category.uppercase()
-                            else -> "BANK"
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = Color.Transparent,
-                            border = BorderStroke(1.dp, borderColor),
-                            modifier = Modifier
-                                .width(175.dp)
-                                .height(105.dp)
-                                .clickable { onNavigateToEditAccount(account.id) }
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(cardGradient)
-                                    .padding(14.dp)
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxSize(),
-                                    verticalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    // Top Row: Icon & Badge
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(CircleShape)
-                                                .background(Color.White.copy(alpha = 0.18f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            AccountIcon(
-                                                iconId = account.icon,
-                                                size = 20.dp,
-                                                tint = Color.White,
-                                                backgroundColor = Color.Transparent
-                                            )
-                                        }
-
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = Color.White.copy(alpha = 0.2f)
-                                        ) {
-                                            Text(
-                                                text = accountTypeBadge,
-                                                color = Color.White,
-                                                fontSize = 9.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                            )
-                                        }
-                                    }
-
-                                    // Bottom Column: Name & Balance
-                                    Column {
-                                        Text(
-                                            text = account.name,
-                                            color = Color.White.copy(alpha = 0.9f),
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = formatCurrency(account.balance, currencySymbol = currencySymbol, isVisible = isBalanceVisible).toString(),
-                                            color = Color.White,
-                                            fontSize = 17.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // SUBSCRIPTIONS SECTION
-            Text(
-                text = "Subscriptions",
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                ),
-                color = textColor
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Dotted Button: "+ Add Subscription"
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .drawBehind {
-                        drawRoundRect(
-                            color = borderColor,
-                            cornerRadius = CornerRadius(20.dp.toPx()),
-                            style = Stroke(
-                                width = 1.5.dp.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 12f), 0f)
-                            )
+                        AccountCard(
+                            account = account,
+                            isBalanceVisible = isBalanceVisible,
+                            currencySymbol = currencySymbol,
+                            modifier = Modifier.width(260.dp).height(160.dp),
+                            onClick = { onNavigateToEditAccount(account.id) }
                         )
                     }
-                    .clickable { showAddRecurringSheet = true },
-                contentAlignment = Alignment.Center
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.08f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = null,
-                            tint = textColor,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "Add Subscription",
-                        color = textColor,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
-                    )
                 }
             }
 
@@ -801,36 +694,6 @@ fun AccountsScreen(
         }
     }
 
-    // Add Recurring / Subscription Bottom Sheet
-    if (showAddRecurringSheet) {
-        AddRecurringBottomSheet(
-            viewModel = viewModel,
-            onDismiss = { showAddRecurringSheet = false }
-        )
-    }
-
-    // Add Account Dialog
-    if (showAddAccountDialog) {
-        AddAccountDialog(
-            onDismiss = { showAddAccountDialog = false },
-            onAdd = { name, type, balance, icon, color, category, accountNum, limit, billingDate, dueDate ->
-                viewModel.addAccount(
-                    name = name,
-                    type = type,
-                    balance = balance,
-                    icon = icon,
-                    color = color,
-                    category = category,
-                    accountNumber = accountNum,
-                    creditLimit = limit,
-                    billingDate = billingDate,
-                    dueDate = dueDate
-                )
-                showAddAccountDialog = false
-            }
-        )
-    }
-
     // Transaction Details Bottom Sheet
     if (selectedTransaction != null) {
         TransactionDetailBottomSheet(
@@ -851,6 +714,49 @@ fun AccountsScreen(
                 transactionToEdit = it
                 showEditTxSheet = true
                 selectedTransaction = null
+            },
+            onAttachReceipt = { tx, newPath ->
+                viewModel.updateTransactionReceipt(tx, newPath)
+            },
+            onRemoveReceipt = { tx ->
+                viewModel.updateTransactionReceipt(tx, null)
+            },
+            onDuplicate = { tx ->
+                transactionToDuplicate = tx.copy(
+                    id = UUID.randomUUID().toString(),
+                    date = System.currentTimeMillis().toString()
+                )
+                selectedTransaction = null
+            },
+            viewModel = viewModel,
+            accounts = accounts
+        )
+    }
+
+    if (transactionToDuplicate != null) {
+        val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+        AddTransactionDialog(
+            viewModel = viewModel,
+            accounts = accounts,
+            transaction = transactionToDuplicate,
+            initialDateMillis = System.currentTimeMillis(),
+            onDismiss = { transactionToDuplicate = null },
+            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath ->
+                viewModel.addTransaction(
+                    name = name,
+                    description = description,
+                    amount = amount,
+                    type = type,
+                    category = category,
+                    accountId = accId,
+                    date = date,
+                    linkedGoalId = linkedGoalId,
+                    loanId = loanId,
+                    debtId = debtId,
+                    receiptImagePath = receiptImagePath,
+                    id = id
+                )
+                transactionToDuplicate = null
             }
         )
     }

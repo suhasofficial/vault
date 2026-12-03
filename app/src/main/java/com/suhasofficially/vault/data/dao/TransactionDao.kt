@@ -30,4 +30,10 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions WHERE debtId = :debtId ORDER BY date DESC")
     fun getByDebtId(debtId: String?): Flow<List<VaultTransaction>>
+
+    @Query("SELECT * FROM transactions WHERE refundOfTransactionId = :transactionId ORDER BY date ASC")
+    fun getRefundsForTransaction(transactionId: String): Flow<List<VaultTransaction>>
+
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    fun getByIdFlow(id: String): Flow<VaultTransaction?>
 }

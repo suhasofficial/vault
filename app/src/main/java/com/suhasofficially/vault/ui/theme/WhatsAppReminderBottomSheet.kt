@@ -50,7 +50,7 @@ fun WhatsAppReminderBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+        containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
         Column(

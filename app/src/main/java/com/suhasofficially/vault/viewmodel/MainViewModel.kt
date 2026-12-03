@@ -37,6 +37,87 @@ import kotlin.math.pow
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+data class StatsDerivedData(
+    val visibleTotal: Double,
+    val outflow: Double,
+    val inflow: Double,
+    val netSaved: Double,
+    val dailyAverage: Double,
+    val monthSpend: Double,
+    val safePerDay: Double,
+    val weekdayAverage: Double,
+    val weekendAverage: Double,
+    val biggestDayAmount: Double,
+    val biggestDayLabel: String,
+    val noSpendDays: Int,
+    val noSpendPercent: Double,
+    val phaseAmounts: List<Double>,
+    val topCategory: String,
+    val topCategoryAmount: Double
+)
+
+/** Pure aggregation used by Stats; the caller supplies already period- and wallet-scoped data. */
+fun deriveStats(
+    periodTransactions: List<VaultTransaction>,
+    visibleTransactions: List<VaultTransaction>,
+    budgets: List<Budget>,
+    monthlyBudget: Double,
+    elapsedDays: Int,
+    monthTransactions: List<VaultTransaction> = periodTransactions,
+    periodStart: java.time.LocalDate,
+    periodEnd: java.time.LocalDate,
+    remainingDays: Int
+): StatsDerivedData {
+    val refundsTotal = periodTransactions.filter { it.refundOfTransactionId != null }.sumOf { it.amount }
+    val outflow = (periodTransactions.filter { it.type.equals("expense", true) && !it.isPassThrough }.sumOf { it.amount } - refundsTotal).coerceAtLeast(0.0)
+    val inflow = periodTransactions.filter { it.type.equals("income", true) && it.refundOfTransactionId == null && !it.isPassThrough }.sumOf { it.amount }
+    val visibleTotal = visibleTransactions.sumOf { it.amount }
+    val expensesByDay = periodTransactions.filter { it.type.equals("expense", true) }
+        .groupBy { tx -> tx.date.toLongOrNull()?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() } }
+    val visibleByDay = visibleTransactions.groupBy { tx -> tx.date.toLongOrNull()?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() } }
+    val dailyValues = visibleByDay.values.map { txs -> txs.sumOf { it.amount } }
+    val weekdays = visibleByDay.filterKeys { it?.dayOfWeek?.value in 1..5 }.values.flatten()
+    val weekends = visibleByDay.filterKeys { it?.dayOfWeek?.value in 6..7 }.values.flatten()
+    var weekdayCount = 0
+    var weekendCount = 0
+    var cursor = periodStart
+    while (!cursor.isAfter(periodEnd)) {
+        if (cursor.dayOfWeek.value <= 5) weekdayCount++ else weekendCount++
+        cursor = cursor.plusDays(1)
+    }
+    val allIncome = monthTransactions.filter { it.type.equals("income", true) }.sumOf { it.amount }
+    val allExpense = monthTransactions.filter { it.type.equals("expense", true) }.sumOf { it.amount }
+    val categoryTotals = visibleTransactions.groupBy { it.category }.mapValues { (_, txs) -> txs.sumOf { it.amount } }
+    val top = categoryTotals.maxByOrNull { it.value }
+    val phases = MutableList(3) { 0.0 }
+    visibleTransactions.forEach { tx ->
+        val day = tx.date.toLongOrNull()?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).dayOfMonth } ?: return@forEach
+        val index = when { day <= 10 -> 0; day <= 20 -> 1; else -> 2 }
+        phases[index] += tx.amount
+    }
+    val elapsed = elapsedDays.coerceAtLeast(1)
+    val noSpend = (elapsed - expensesByDay.size).coerceAtLeast(0)
+    val labelDate = visibleByDay.maxByOrNull { it.value.sumOf { tx -> tx.amount } }?.key
+    return StatsDerivedData(
+        visibleTotal = visibleTotal,
+        outflow = outflow,
+        inflow = inflow,
+        netSaved = inflow - outflow,
+        dailyAverage = visibleTotal / elapsed,
+        monthSpend = allExpense,
+        safePerDay = (monthlyBudget - allExpense).coerceAtLeast(0.0) / remainingDays.coerceAtLeast(1),
+        weekdayAverage = if (weekdayCount == 0) 0.0 else weekdays.sumOf { it.amount } / weekdayCount,
+        weekendAverage = if (weekendCount == 0) 0.0 else weekends.sumOf { it.amount } / weekendCount,
+        biggestDayAmount = dailyValues.maxOrNull() ?: 0.0,
+        biggestDayLabel = labelDate?.format(java.time.format.DateTimeFormatter.ofPattern("dd MMM")) ?: "No data",
+        noSpendDays = noSpend,
+        noSpendPercent = noSpend * 100.0 / elapsed,
+        phaseAmounts = phases,
+        topCategory = top?.key.orEmpty(),
+        topCategoryAmount = top?.value ?: 0.0
+    )
+}
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = application.getSharedPreferences("vault_prefs", Context.MODE_PRIVATE)
@@ -273,6 +354,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _budgetExceededEvent = MutableSharedFlow<String>()
     val budgetExceededEvent = _budgetExceededEvent.asSharedFlow()
 
+    private val _transactionSavedEvent = MutableSharedFlow<VaultTransaction>(extraBufferCapacity = 1)
+    val transactionSavedEvent = _transactionSavedEvent.asSharedFlow()
+
     // 🎉 SAVINGS GOAL CELEBRATION EVENT
     private val _goalAchievedEvent = MutableSharedFlow<SavingsGoal>()
     val goalAchievedEvent = _goalAchievedEvent.asSharedFlow()
@@ -355,6 +439,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addTransaction(name: String, description: String, amount: Double, type: String, category: String, accountId: String, date: String, linkedGoalId: String? = null, loanId: String? = null, debtId: String? = null, receiptImagePath: String? = null, id: String? = null) {
         val txId = id ?: UUID.randomUUID().toString()
         viewModelScope.launch(Dispatchers.IO) {
+            var savedTransaction: VaultTransaction? = null
             if (type == "transfer") {
                 val parts = accountId.split("->")
                 if (parts.size == 2) {
@@ -369,12 +454,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         db.transactionDao().insert(toTx)
                         db.accountDao().update(fromAcc.copy(balance = fromAcc.balance - amount))
                         db.accountDao().update(toAcc.copy(balance = toAcc.balance + amount))
+                        savedTransaction = fromTx
                     }
                 }
             } else {
                 val acc = db.accountDao().getById(accountId) ?: return@launch
                 val tx = VaultTransaction(id = txId, name = name, description = description, amount = amount, type = type, category = category, accountId = accountId, date = date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId, receiptImagePath = receiptImagePath)
                 db.transactionDao().insert(tx)
+                savedTransaction = tx
                 val updatedBalance = if (type == "income") acc.balance + amount else acc.balance - amount
                 db.accountDao().update(acc.copy(balance = updatedBalance))
 
@@ -412,6 +499,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             }
+            savedTransaction?.let { _transactionSavedEvent.emit(it) }
         }
     }
 
@@ -469,6 +557,137 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun getTransactionsForDebt(debtId: String): Flow<List<VaultTransaction>> {
         return db.transactionDao().getByDebtId(debtId)
+    }
+
+    fun getRefundsForTransaction(transactionId: String): Flow<List<VaultTransaction>> {
+        return db.transactionDao().getRefundsForTransaction(transactionId)
+    }
+
+    fun getOriginalTransaction(transactionId: String): Flow<VaultTransaction?> {
+        return db.transactionDao().getByIdFlow(transactionId)
+    }
+
+    fun getDebtByTransactionId(transactionId: String): Flow<Debt?> {
+        return db.debtDao().getDebtByTransactionId(transactionId)
+    }
+
+    fun updateTransactionReceipt(tx: VaultTransaction, newReceiptPath: String?) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val updatedTx = tx.copy(receiptImagePath = newReceiptPath)
+            db.transactionDao().update(updatedTx)
+        }
+    }
+
+    fun addRefundTransaction(
+        originalTx: VaultTransaction,
+        refundAmount: Double,
+        targetAccountId: String,
+        dateMillis: Long = System.currentTimeMillis(),
+        note: String = ""
+    ): VaultTransaction {
+        val refundTx = VaultTransaction(
+            id = UUID.randomUUID().toString(),
+            name = "Refund: ${originalTx.name}",
+            description = note.ifEmpty { "Refund for ${originalTx.name}" },
+            amount = refundAmount,
+            type = "income",
+            category = originalTx.category,
+            accountId = targetAccountId,
+            date = dateMillis.toString(),
+            refundOfTransactionId = originalTx.id
+        )
+        viewModelScope.launch(Dispatchers.IO) {
+            val acc = db.accountDao().getById(targetAccountId) ?: return@launch
+            db.transactionDao().insert(refundTx)
+            db.accountDao().update(acc.copy(balance = acc.balance + refundAmount))
+        }
+        return refundTx
+    }
+
+    fun deleteRefundTransaction(refundTx: VaultTransaction) {
+        deleteTransaction(refundTx)
+    }
+
+    fun createReimbursementDebt(
+        tx: VaultTransaction,
+        personName: String,
+        amountOwed: Double,
+        dueDateMillis: String = "",
+        notes: String = ""
+    ): Debt {
+        val isExpense = tx.type == "expense"
+        val debtType = if (isExpense) "lent" else "borrowed"
+        val debt = Debt(
+            id = UUID.randomUUID().toString(),
+            personName = personName,
+            amount = amountOwed,
+            type = debtType,
+            date = System.currentTimeMillis().toString(),
+            dueDate = dueDateMillis,
+            description = notes.ifEmpty { "Reimbursement for ${tx.name}" },
+            accountId = tx.accountId,
+            isSettled = false,
+            settledDate = "",
+            principalAmount = amountOwed,
+            paidAmount = 0.0,
+            remainingAmount = amountOwed,
+            notes = notes,
+            linkedTransactionId = tx.id
+        )
+        viewModelScope.launch(Dispatchers.IO) {
+            db.debtDao().insertDebt(debt)
+        }
+        return debt
+    }
+
+    fun settleReimbursementDebt(
+        debt: Debt,
+        settleAmount: Double,
+        targetAccountId: String,
+        dateMillis: Long = System.currentTimeMillis()
+    ): VaultTransaction {
+        val isLent = debt.type == "lent"
+        val txType = if (isLent) "income" else "expense"
+        val txName = if (isLent) "Reimbursement from ${debt.personName}" else "Reimbursement to ${debt.personName}"
+        val passThroughTx = VaultTransaction(
+            id = UUID.randomUUID().toString(),
+            name = txName,
+            description = "Settlement for ${debt.personName}",
+            amount = settleAmount,
+            type = txType,
+            category = "Others",
+            accountId = targetAccountId,
+            date = dateMillis.toString(),
+            debtId = debt.id,
+            isPassThrough = true
+        )
+
+        viewModelScope.launch(Dispatchers.IO) {
+            val acc = db.accountDao().getById(targetAccountId)
+            db.transactionDao().insert(passThroughTx)
+            if (acc != null) {
+                val newBalance = if (txType == "income") acc.balance + settleAmount else acc.balance - settleAmount
+                db.accountDao().update(acc.copy(balance = newBalance))
+            }
+
+            val newPaidAmount = debt.paidAmount + settleAmount
+            val newRemaining = (debt.remainingAmount - settleAmount).coerceAtLeast(0.0)
+            val isSettled = newRemaining <= 0.0
+            val updatedDebt = debt.copy(
+                paidAmount = newPaidAmount,
+                remainingAmount = newRemaining,
+                isSettled = isSettled,
+                settledDate = if (isSettled) dateMillis.toString() else debt.settledDate
+            )
+            db.debtDao().updateDebt(updatedDebt)
+        }
+        return passThroughTx
+    }
+
+    fun deleteReimbursementDebt(debt: Debt) {
+        viewModelScope.launch(Dispatchers.IO) {
+            db.debtDao().deleteDebt(debt)
+        }
     }
 
     // 🔔 BILLS

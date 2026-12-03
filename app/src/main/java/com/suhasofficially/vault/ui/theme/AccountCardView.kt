@@ -1,37 +1,324 @@
 package com.suhasofficially.vault.ui.theme
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Account
-import com.suhasofficially.vault.ui.CardGradientUtils
-import com.suhasofficially.vault.ui.formatCurrency
+import java.text.NumberFormat
+import java.util.Locale
+import kotlin.math.abs
 
+/** HSV-based adjust so colors stay saturated instead of turning pastel */
+private fun Color.adjust(satMul: Float = 1f, valMul: Float = 1f): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(this.toArgb(), hsv)
+    hsv[1] = (hsv[1] * satMul).coerceIn(0f, 1f)
+    hsv[2] = (hsv[2] * valMul).coerceIn(0f, 1f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+private val indianNumberFormat: NumberFormat =
+    NumberFormat.getNumberInstance(Locale("en", "IN")).apply {
+        minimumFractionDigits = 2
+        maximumFractionDigits = 2
+    }
+
+/** 💳 Glassmorphic Fintech Account Card */
+@Composable
+fun AccountCard(
+    account: Account,
+    isBalanceVisible: Boolean,
+    currencySymbol: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {}
+) {
+    val cardShape = RoundedCornerShape(24.dp)
+
+    val baseColor = remember(account.color) {
+        try {
+            Color(android.graphics.Color.parseColor(account.color))
+        } catch (e: Exception) {
+            LimeGreen
+        }
+    }
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.97f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "glassCardScale"
+    )
+
+    val typeTag = remember(account.type) {
+        val t = account.type.lowercase()
+        when {
+            t.contains("bank") -> "BANK"
+            t.contains("cash") -> "CASH"
+            t.contains("wallet") -> "WALLET"
+            t.contains("card") -> "CARD"
+            else -> account.type.uppercase().ifEmpty { "SAVINGS" }
+        }
+    }
+
+    // Auto-shrink: reduce font size until the balance fits on one line
+    var balanceSizeSp by remember(account.balance, isBalanceVisible) { mutableFloatStateOf(30f) }
+
+    val balanceAnnotated = remember(account.balance, isBalanceVisible, currencySymbol, balanceSizeSp) {
+        if (isBalanceVisible) {
+            val formatted = indianNumberFormat.format(abs(account.balance))
+            val dot = formatted.lastIndexOf('.')
+            val intPart = if (dot >= 0) formatted.substring(0, dot) else formatted
+            val decPart = if (dot >= 0) formatted.substring(dot) else ".00"
+            val sign = if (account.balance < 0) "-" else ""
+
+            buildAnnotatedString {
+                append("$sign$currencySymbol$intPart")
+                withStyle(
+                    SpanStyle(
+                        fontSize = (balanceSizeSp / 2f).sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White.copy(alpha = 0.50f)
+                    )
+                ) { append(decPart) }
+            }
+        } else {
+            buildAnnotatedString { append("$currencySymbol ••••••") }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .width(260.dp)
+            .height(160.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .shadow(
+                elevation = 16.dp,
+                shape = cardShape,
+                clip = false,
+                spotColor = baseColor.copy(alpha = 0.35f),
+                ambientColor = baseColor.copy(alpha = 0.35f)
+            )
+            .clip(cardShape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+
+            // 1. Base: pure account color -> deeper, still-saturated shade
+            drawRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        baseColor.adjust(satMul = 1.05f, valMul = 1.05f),
+                        baseColor.adjust(satMul = 1.10f, valMul = 0.72f)
+                    ),
+                    start = Offset(0f, 0f),
+                    end = Offset(w, h)
+                )
+            )
+
+            // 2. Soft top-left glow (subtle)
+            val r1 = 130.dp.toPx()
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.12f), Color.Transparent),
+                    center = Offset(0f, 0f),
+                    radius = r1
+                ),
+                center = Offset(0f, 0f),
+                radius = r1
+            )
+
+            // 3. Bottom-right color orb (same hue, brighter, keeps saturation)
+            val r2 = 140.dp.toPx()
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        baseColor.adjust(satMul = 1.0f, valMul = 1.15f).copy(alpha = 0.45f),
+                        Color.Transparent
+                    ),
+                    center = Offset(w, h),
+                    radius = r2
+                ),
+                center = Offset(w, h),
+                radius = r2
+            )
+
+            // 4. Very light frost (top only)
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.06f), Color.Transparent),
+                    endY = h * 0.6f
+                )
+            )
+
+            // 5. Faint sheen
+            val sheen = Path().apply {
+                moveTo(w * 0.35f, 0f)
+                lineTo(w, h * 0.65f)
+                lineTo(w, h * 0.40f)
+                lineTo(w * 0.60f, 0f)
+                close()
+            }
+            drawPath(
+                path = sheen,
+                brush = Brush.linearGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.07f), Color.Transparent),
+                    start = Offset(w * 0.35f, 0f),
+                    end = Offset(w, h * 0.65f)
+                )
+            )
+
+            // 6. Glass edge
+            val strokeW = 1.2.dp.toPx()
+            drawRoundRect(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.40f),
+                        Color.White.copy(alpha = 0.05f)
+                    ),
+                    start = Offset(0f, 0f),
+                    end = Offset(w, h)
+                ),
+                topLeft = Offset(strokeW / 2f, strokeW / 2f),
+                size = Size(w - strokeW, h - strokeW),
+                cornerRadius = CornerRadius(28.dp.toPx() - strokeW / 2f),
+                style = Stroke(width = strokeW)
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = account.name,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White.copy(alpha = 0.90f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                )
+
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.16f))
+                        .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AccountIcon(
+                        iconId = account.icon,
+                        size = 22.dp,
+                        backgroundColor = Color.Transparent,
+                        tint = Color.White
+                    )
+                }
+            }
+
+            Column {
+                Text(
+                    text = balanceAnnotated,
+                    style = TextStyle(
+                        fontFamily = FontFamily.Default,
+                        fontSize = balanceSizeSp.sp,
+                        lineHeight = balanceSizeSp.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        letterSpacing = (-0.5).sp,
+                        fontFeatureSettings = "tnum",
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    ),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
+                    onTextLayout = { result ->
+                        if (result.hasVisualOverflow && balanceSizeSp > 16f) {
+                            balanceSizeSp -= 2f
+                        }
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .border(1.dp, Color.White.copy(alpha = 0.40f), RoundedCornerShape(50))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = typeTag,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        color = Color.White,
+                        letterSpacing = 1.2.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Compatibility wrapper so existing call sites keep working */
 @Composable
 fun AccountCardView(
     account: Account,
@@ -45,332 +332,11 @@ fun AccountCardView(
     accentColor: Color = LimeGreen,
     onClick: () -> Unit = {}
 ) {
-    val cardGradient = CardGradientUtils.getCardGradient(account.color)
-
-    if (isSmall) {
-        // Home Screen Small Card Design (Kept compact for grid/row)
-        Box(
-            modifier = modifier
-                .clip(RoundedCornerShape(20.dp))
-                .background(cardGradient)
-                .clickable { onClick() }
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.15f),
-                                Color.Transparent,
-                                Color.Transparent
-                            ),
-                            start = Offset(0f, 0f),
-                            end = Offset(200f, 200f)
-                        )
-                    )
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = account.category.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.7f),
-                            fontSize = 10.sp
-                        )
-                        Text(
-                            text = account.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1
-                        )
-                    }
-                    AccountIcon(
-                        iconId = account.icon,
-                        size = 36.dp,
-                        backgroundColor = Color.White.copy(alpha = 0.2f),
-                        tint = Color.White
-                    )
-                }
-
-                Column {
-                    Text(
-                        text = formatCurrency(account.balance, currencySymbol, isVisible = isBalanceVisible),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    Text(
-                        text = account.type,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.5f)
-                    )
-                }
-            }
-            
-            Box(
-                modifier = Modifier
-                    .padding(12.dp)
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(if (account.balance < 0) RedBalance else accentColor)
-                    .align(Alignment.TopEnd)
-            )
-        }
-    } else {
-        // Full Width Card Design (Accounts Screen) - High Realism
-        Surface(
-            modifier = modifier,
-            shape = RoundedCornerShape(24.dp),
-            color = Color.Transparent,
-            shadowElevation = 12.dp
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(cardGradient)
-                    .border(
-                        width = 1.dp,
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.4f),
-                                Color.Transparent,
-                                Color.White.copy(alpha = 0.15f)
-                            )
-                        ),
-                        shape = RoundedCornerShape(24.dp)
-                    )
-                    .clickable { onClick() }
-            ) {
-                // Background Pattern (Subtle circular gradients)
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(Color.White.copy(alpha = 0.08f), Color.Transparent),
-                            center = Offset(size.width * 0.9f, size.height * 0.1f),
-                            radius = size.width * 0.4f
-                        )
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(26.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    // Top Row: Bank Info & Branding
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Column {
-                            Text(
-                                text = account.category.uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.85f),
-                                letterSpacing = 2.5.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = account.name,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color.White,
-                                fontSize = 22.sp
-                            )
-                        }
-                        
-                        AccountIcon(
-                            iconId = account.icon,
-                            size = 46.dp,
-                            backgroundColor = Color.White.copy(alpha = 0.25f),
-                            tint = Color.White
-                        )
-                    }
-
-                    // Middle Row: Chip, Contactless Icon, and Account Number
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            if (account.category.contains("Card", ignoreCase = true) || account.type.contains("Card", ignoreCase = true)) {
-                                // Realistic Metallic Chip
-                                Box(
-                                    modifier = Modifier
-                                        .width(46.dp)
-                                        .height(34.dp)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(
-                                            brush = Brush.linearGradient(
-                                                colors = listOf(
-                                                    Color(0xFFFFD700),
-                                                    Color(0xFFE6BE00),
-                                                    Color(0xFFCC9900)
-                                                )
-                                            )
-                                        )
-                                ) {
-                                    Canvas(modifier = Modifier.fillMaxSize()) {
-                                        val strokeWidth = 0.8.dp.toPx()
-                                        val color = Color.Black.copy(alpha = 0.3f)
-                                        
-                                        drawLine(color, Offset(size.width * 0.3f, 0f), Offset(size.width * 0.3f, size.height), strokeWidth)
-                                        drawLine(color, Offset(size.width * 0.7f, 0f), Offset(size.width * 0.7f, size.height), strokeWidth)
-                                        drawLine(color, Offset(0f, size.height * 0.5f), Offset(size.width, size.height * 0.5f), strokeWidth)
-                                        
-                                        drawRoundRect(
-                                            color = color,
-                                            topLeft = Offset(size.width * 0.25f, size.height * 0.25f),
-                                            size = androidx.compose.ui.geometry.Size(size.width * 0.5f, size.height * 0.5f),
-                                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
-                                            style = Stroke(width = strokeWidth)
-                                        )
-                                    }
-                                }
-                                
-                                Icon(
-                                    imageVector = Icons.Default.Wifi,
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .rotate(90f),
-                                    tint = Color.White.copy(alpha = 0.7f)
-                                )
-                            }
-                        }
-
-                        // Abstract Card Brand Logo (Two overlapping circles like Mastercard)
-                        if (account.category.contains("Card", ignoreCase = true)) {
-                            Row(modifier = Modifier.offset(x = 4.dp)) {
-                                Box(modifier = Modifier.size(28.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.15f)))
-                                Box(modifier = Modifier.size(28.dp).offset(x = (-12).dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)))
-                            }
-                        }
-                    }
-
-                    // Account Number Section
-                    val accNumber = account.accountNumber ?: ""
-                    if (accNumber.isNotEmpty()) {
-                        val lastFour = accNumber.takeLast(4)
-                        val maskedNumber = if (accNumber.length >= 12) {
-                            "••••  ••••  ••••  $lastFour"
-                        } else if (accNumber.length >= 8) {
-                            "••••  ••••  $lastFour"
-                        } else {
-                            "••••  $lastFour"
-                        }
-                        
-                        Text(
-                            text = maskedNumber,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = FontFamily.Monospace,
-                                letterSpacing = 3.sp
-                            ),
-                            color = Color.White.copy(alpha = 0.95f),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    // Bottom Row: Balance & Activity
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom
-                    ) {
-                        Column {
-                            Text(
-                                text = "TOTAL BALANCE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.75f),
-                                letterSpacing = 1.2.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = formatCurrency(account.balance, currencySymbol, isVisible = isBalanceVisible),
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Black,
-                                color = Color.White,
-                                fontSize = 26.sp
-                            )
-                        }
-
-                        if (showIncome) {
-                            Column(
-                                horizontalAlignment = Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                RealisticStatPill(
-                                    amount = income,
-                                    symbol = currencySymbol,
-                                    isVisible = isBalanceVisible,
-                                    icon = Icons.Default.ArrowDownward,
-                                    iconColor = Color(0xFF4CAF50)
-                                )
-                                RealisticStatPill(
-                                    amount = expense,
-                                    symbol = currencySymbol,
-                                    isVisible = isBalanceVisible,
-                                    icon = Icons.Default.ArrowUpward,
-                                    iconColor = Color(0xFFFF5252)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RealisticStatPill(
-    amount: Double,
-    symbol: String,
-    isVisible: Boolean,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    iconColor: Color
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.End,
-        modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color.Black.copy(alpha = 0.2f))
-            .padding(horizontal = 10.dp, vertical = 5.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = iconColor,
-            modifier = Modifier.size(12.dp)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = formatCurrency(amount, symbol, isVisible = isVisible),
-            style = MaterialTheme.typography.labelMedium,
-            color = Color.White,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 12.sp
-        )
-    }
+    AccountCard(
+        account = account,
+        isBalanceVisible = isBalanceVisible,
+        currencySymbol = currencySymbol,
+        modifier = modifier,
+        onClick = onClick
+    )
 }

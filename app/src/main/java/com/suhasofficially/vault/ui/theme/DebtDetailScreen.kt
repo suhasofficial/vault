@@ -105,7 +105,8 @@ fun DebtDetailScreen(
                 contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                 shape = RoundedCornerShape(16.dp),
                 icon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                text = { Text("Edit", fontWeight = FontWeight.Bold) }
+                text = { Text("Edit", fontWeight = FontWeight.Bold) },
+                modifier = Modifier.padding(bottom = BottomNavigationFabClearance)
             )
         }
     ) { paddingValues ->
@@ -380,7 +381,7 @@ fun DebtDetailScreen(
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) { Text(stringResource(R.string.debt_action_cancel), color = if (isDarkMode) Color.White else Color.Black) }
             },
-            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+            containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White
         )
     }
 
@@ -434,7 +435,7 @@ fun DebtDetailScreen(
             dismissButton = {
                 TextButton(onClick = { showSettleDialog = false }) { Text(stringResource(R.string.debt_action_cancel), color = if (isDarkMode) Color.White else Color.Black) }
             },
-            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+            containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White
         )
     }
 
@@ -525,7 +526,7 @@ fun DebtDetailScreen(
             dismissButton = {
                 TextButton(onClick = { showAddPaymentDialog = false }) { Text(stringResource(R.string.debt_action_cancel), color = if (isDarkMode) Color.White else Color.Black) }
             },
-            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+            containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White
         )
     }
 
@@ -559,7 +560,7 @@ fun PaymentHistoryItem(tx: VaultTransaction, accountName: String, currencySymbol
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF0F0F0)),
+                    .background(if (isDarkMode) VaultSurfaceElevated else Color(0xFFF0F0F0)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

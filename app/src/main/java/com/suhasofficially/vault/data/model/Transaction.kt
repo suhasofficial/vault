@@ -29,5 +29,7 @@ data class VaultTransaction(
     val linkedGoalId: String? = null,
     val loanId: String? = null,
     val debtId: String? = null,
-    val receiptImagePath: String? = null
+    val receiptImagePath: String? = null,
+    val refundOfTransactionId: String? = null,
+    val isPassThrough: Boolean = false
 )

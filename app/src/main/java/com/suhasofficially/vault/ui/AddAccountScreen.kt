@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.ui.theme.AccountIcon
 import com.suhasofficially.vault.ui.theme.DarkLimeGreen
-import com.suhasofficially.vault.ui.theme.IconPickerBottomSheet
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.Locale
@@ -58,19 +57,11 @@ fun AddAccountScreen(
     var billingDate by remember { mutableStateOf("") }
     var dueDate by remember { mutableStateOf("") }
 
-    var showIconPicker by remember { mutableStateOf(false) }
-    var categoryExpanded by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
 
     val hasChanges = name.isNotEmpty() || balance.isNotEmpty() || accountNumber.isNotEmpty()
 
-    val categories = listOf("Debit Card", "Credit Card", "Savings", "Current", "Wallet", "Cash", "Bank Account")
-    val quickIcons = listOf(
-        "bank", "creditcard", "wallet", "money", "coins", "savings", 
-        "investment", "stocks", "crypto", "salary", "wallet_alt", 
-        "receipt", "tax", "loan", "insurance", "calculate"
-    )
-    
+
     val accentHex = String.format(Locale.US, "#%06X", (0xFFFFFF and accentColor.toArgb()))
     val baseColors = listOf("#6B7335", "#E91E63", "#9C27B0", "#673AB7", "#3F51B5", "#2196F3", "#00BCD4", "#009688", "#4CAF50", "#FFC107", "#FF9800", "#FF5722")
     val colors = if (baseColors.any { it.equals(accentHex, ignoreCase = true) }) baseColors else listOf(accentHex) + baseColors
@@ -168,37 +159,73 @@ fun AddAccountScreen(
                     )
                 )
 
-                // Category
-                ExposedDropdownMenuBox(
-                    expanded = categoryExpanded,
-                    onExpandedChange = { categoryExpanded = !categoryExpanded }
-                ) {
-                    OutlinedTextField(
-                        value = category,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Category") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded) },
-                        modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, true).fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
-                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                            focusedTextColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    )
-                    ExposedDropdownMenu(
-                        expanded = categoryExpanded,
-                        onDismissRequest = { categoryExpanded = false }
-                    ) {
-                        categories.forEach { selectionOption ->
-                            DropdownMenuItem(
-                                text = { Text(selectionOption) },
-                                onClick = {
-                                    category = selectionOption
-                                    categoryExpanded = false
+                // Wallet type also sets the account category.
+                Text(
+                    "CATEGORY",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
+                )
+                val walletTypes = listOf(
+                    listOf("Cash", "Cash", "money", "Money on hand"),
+                    listOf("Bank Account", "Bank Account", "bank", "Bank account"),
+                    listOf("Wallet", "E-Wallet", "wallet", "Digital balance"),
+                    listOf("Credit Card", "Credit Card", "creditcard", "Pay later & limit")
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    walletTypes.chunked(2).forEach { rowTypes ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            rowTypes.forEach { (walletType, title, iconId, subtitle) ->
+                                val selected = category == walletType
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(82.dp)
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .background(
+                                            if (selected) accentColor.copy(alpha = 0.16f)
+                                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+                                        )
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (selected) accentColor.copy(alpha = 0.65f)
+                                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                                            shape = RoundedCornerShape(20.dp)
+                                        )
+                                        .clickable {
+                                            category = walletType
+                                            selectedIcon = iconId
+                                        }
+                                        .padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    AccountIcon(
+                                        iconId = iconId,
+                                        size = 28.dp,
+                                        backgroundColor = Color.Transparent,
+                                        tint = if (selected) accentColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Column {
+                                        Text(
+                                            title,
+                                            color = if (selected) accentColor else MaterialTheme.colorScheme.onSurface,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 14.sp
+                                        )
+                                        Text(
+                                            subtitle,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                            fontSize = 11.sp,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
-                            )
+                            }
                         }
                     }
                 }
@@ -294,44 +321,7 @@ fun AddAccountScreen(
                     )
                 )
 
-                // Select Icon
-                Text("Select Icon", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    quickIcons.forEach { iconId ->
-                        val isSelected = selectedIcon == iconId
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(if (isSelected) parsedColor.copy(0.2f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-                                .border(width = if (isSelected) 2.dp else 0.dp, color = if (isSelected) parsedColor else Color.Transparent, shape = CircleShape)
-                                .clickable { selectedIcon = iconId },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AccountIcon(
-                                iconId = iconId,
-                                size = 32.dp,
-                                backgroundColor = Color.Transparent,
-                                tint = if (isSelected) parsedColor else MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                    
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-                            .clickable { showIconPicker = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("...", fontSize = 20.sp, color = MaterialTheme.colorScheme.onSurface)
-                    }
-                }
+
 
                 // Select Color
                 Text("Select Color", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
@@ -412,15 +402,6 @@ fun AddAccountScreen(
                 }
             }
         }
-    }
-
-    if (showIconPicker) {
-        IconPickerBottomSheet(
-            currentIconId = selectedIcon,
-            onIconSelected = { selectedIcon = it },
-            onDismiss = { showIconPicker = false },
-            accentColor = parsedColor
-        )
     }
 
     if (showDiscardDialog) {

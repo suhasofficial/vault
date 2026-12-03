@@ -25,7 +25,8 @@ class VaultApplication : Application(), Configuration.Provider {
                 AppDatabase.MIGRATION_31_32,
                 AppDatabase.MIGRATION_32_33,
                 AppDatabase.MIGRATION_33_34,
-                AppDatabase.MIGRATION_34_35
+                AppDatabase.MIGRATION_34_35,
+                AppDatabase.MIGRATION_35_36
             )
             .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
             .build()
@@ -58,8 +59,17 @@ class VaultApplication : Application(), Configuration.Provider {
                 description = "Daily transaction review reminders"
             }
             
+            val transactionChannel = NotificationChannel(
+                "transaction_updates",
+                "Transaction Updates",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Confirmation notifications after saving transactions"
+            }
+
             notificationManager.createNotificationChannel(planningChannel)
             notificationManager.createNotificationChannel(dailyChannel)
+            notificationManager.createNotificationChannel(transactionChannel)
         }
     }
 

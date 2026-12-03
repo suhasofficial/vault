@@ -18,6 +18,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -191,7 +192,7 @@ fun AddTransactionDialog(
                 TextButton(onClick = { showDatePicker = false }) { Text("Cancel", color = textColor.copy(alpha = 0.6f)) }
             },
             colors = DatePickerDefaults.colors(
-                containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+                containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White
             )
         ) {
             DatePicker(state = datePickerState)
@@ -219,7 +220,7 @@ fun AddTransactionDialog(
             dismissButton = {
                 TextButton(onClick = { showTimePicker = false }) { Text("Cancel", color = textColor.copy(alpha = 0.6f)) }
             },
-            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+            containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
             text = {
                 TimePicker(state = timePickerState)
             }
@@ -294,7 +295,7 @@ fun AddTransactionDialog(
                                     .fillMaxWidth()
                                     .padding(vertical = 12.dp)
                                     .clip(RoundedCornerShape(16.dp))
-                                    .background(if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6))
+                                    .background(if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6))
                                     .padding(4.dp)
                             ) {
                                 listOf("expense" to "Expense", "income" to "Income", "transfer" to "Transfer").forEach { (id, label) ->
@@ -447,10 +448,9 @@ fun AddTransactionDialog(
 
                             // Account Selection
                             SectionHeader("ACCOUNT", isDarkMode)
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 accounts.forEach { acc ->
                                     AccountChip(
@@ -464,10 +464,9 @@ fun AddTransactionDialog(
                             if (type == "transfer") {
                                 Spacer(modifier = Modifier.height(12.dp))
                                 SectionHeader("TO ACCOUNT", isDarkMode)
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     accounts.forEach { acc ->
                                         AccountChip(
@@ -484,10 +483,9 @@ fun AddTransactionDialog(
                             // Category Selection
                             if (type != "transfer") {
                                 SectionHeader("CATEGORY", isDarkMode)
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     filteredCategories.forEach { category ->
                                         CategoryChip(
@@ -550,7 +548,7 @@ fun AddTransactionDialog(
                                                 Surface(
                                                     onClick = { selectedDebt = debt },
                                                     shape = RoundedCornerShape(12.dp),
-                                                    color = if (selectedDebt?.id == debt.id) currentAccent.copy(alpha = 0.15f) else (if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6)),
+                                                    color = if (selectedDebt?.id == debt.id) currentAccent.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
                                                     border = BorderStroke(1.dp, if (selectedDebt?.id == debt.id) currentAccent else dividerColor)
                                                 ) {
                                                     Row(
@@ -630,7 +628,7 @@ fun AddTransactionDialog(
                                                             amount = loan.emiAmount.toString()
                                                         },
                                                         shape = RoundedCornerShape(12.dp),
-                                                        color = if (selectedLoan?.id == loan.id) currentAccent.copy(alpha = 0.15f) else (if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6)),
+                                                        color = if (selectedLoan?.id == loan.id) currentAccent.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
                                                         border = BorderStroke(1.dp, if (selectedLoan?.id == loan.id) currentAccent else dividerColor)
                                                     ) {
                                                         Row(
@@ -820,7 +818,7 @@ fun ReceiptOptionButton(
         onClick = onClick,
         modifier = modifier.height(64.dp),
         shape = RoundedCornerShape(12.dp),
-        color = Color(0xFF1A1A1A),
+        color = VaultSurfaceElevated,
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.3f))
     ) {
         Column(
@@ -938,7 +936,7 @@ fun SimpleCalculatorDialog(
         try { evaluateExpression(expression).let { if (it % 1 == 0.0) it.toLong().toString() else it.toString() } } catch (e: Exception) { "0" }
     }
     
-    val backgroundColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White
+    val backgroundColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     
     AlertDialog(

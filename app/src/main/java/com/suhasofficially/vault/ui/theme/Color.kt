@@ -2,17 +2,30 @@ package com.suhasofficially.vault.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Black = Color(0xFF000000)
-val DarkGrey = Color(0xFF0D0D0D)
-val CardGrey = Color(0xFF161616)
-val BorderGrey = Color(0xFF262626)
-val LimeGreen = Color(0xFFC6FF00) // Bright Lime
-val DarkLimeGreen = Color(0xFF6B9900) // Darker Lime/Green for better visibility on light backgrounds
+// Legacy base and accent tokens retained for existing screens.
+val LimeGreen = Color(0xFFC6FF00)
 val RedBalance = Color(0xFFFF5252)
+
+// Shared VAULT dark palette.
+val VaultBackground = Color(0xFF000000)
+val VaultSurface = Color(0xFF141414)
+val VaultSurfaceElevated = Color(0xFF1A1A1A)
+val VaultNavigationSurface = Color(0xFF0F0F0F)
+val VaultBorder = Color.White.copy(alpha = 0.08f)
+val VaultExpense = RedBalance
+val VaultIncome = LimeGreen
+val VaultTransferCyan = Color(0xFF18FFFF)
+val VaultWarningAmber = Color(0xFFFFB300)
+
+val Black = VaultBackground
+val DarkGrey = Color(0xFF0D0D0D)
+val CardGrey = VaultSurfaceElevated
+val BorderGrey = Color(0xFF262626)
+val DarkLimeGreen = Color(0xFF6B9900)
 val TextSecondary = Color(0xFF757575)
 val White = Color(0xFFFFFFFF)
 
-// Light Mode Colors
+// Light mode tokens retained for existing light-theme screens.
 val LightBg = Color(0xFFF5F5F5)
 val LightSurface = Color(0xFFFFFFFF)
 val LightTextPrimary = Color(0xFF0A0A0A)
@@ -26,12 +39,10 @@ val LightTransfer = Color(0xFF2563EB)
 val LightBorder = Color(0x14000000)
 val LightDivider = Color(0x0F000000)
 
-// Quick Action Icon Backgrounds (Light Mode)
 val LightRedBg = Color(0xFFFEE2E2)
 val LightGreenBg = Color(0xFFDCFCE7)
 val LightBlueBg = Color(0xFFDBEAFE)
 
-// Additional Accent Colors
 val VividOrange = Color(0xFFFF9100)
 val DeepPink = Color(0xFFFF4081)
 val ElectricViolet = Color(0xFF7C4DFF)
@@ -44,11 +55,9 @@ val Teal = Color(0xFF009688)
 val BlueGrey = Color(0xFF607D8B)
 val LightBlue = Color(0xFF03A9F4)
 
-// Default Material colors
 val Purple80 = Color(0xFFD0BCFF)
 val PurpleGrey80 = Color(0xFFCCC2DC)
 val Pink80 = Color(0xFFEFB8C8)
-
 val Purple40 = Color(0xFF6650a4)
 val PurpleGrey40 = Color(0xFF625b71)
 val Pink40 = Color(0xFF7D5260)

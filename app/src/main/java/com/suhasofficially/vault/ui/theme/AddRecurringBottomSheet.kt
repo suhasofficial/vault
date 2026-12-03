@@ -370,7 +370,7 @@ fun AddRecurringBottomSheet(
                     Text("Cancel")
                 }
             },
-            containerColor = if (isDarkMode) Color(0xFF1E1E1E) else Color.White,
+            containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
             titleContentColor = if (isDarkMode) Color.White else Color.Black,
             textContentColor = if (isDarkMode) Color.LightGray else Color.DarkGray
         )

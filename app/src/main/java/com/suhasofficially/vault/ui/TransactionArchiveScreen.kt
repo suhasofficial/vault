@@ -64,6 +64,7 @@ fun TransactionArchiveScreen(
     var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
     var showEditSheet by remember { mutableStateOf(false) }
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
+    var transactionToDuplicate by remember { mutableStateOf<VaultTransaction?>(null) }
     var pdfPreviewFile by remember { mutableStateOf<File?>(null) }
 
     val currentAccent = if (isDarkMode) accentColor else Color(0xFF7AB800)
@@ -104,9 +105,18 @@ fun TransactionArchiveScreen(
     }
 
     val groupedTransactions = remember(filteredTransactions) {
-        val sdfGroup = SimpleDateFormat("MMMM d, yyyy", Locale.getDefault())
         filteredTransactions.groupBy { tx ->
-            tx.date.toLongOrNull()?.let { sdfGroup.format(Date(it)) } ?: "Unknown Date"
+            val date = tx.date.toLongOrNull()?.let { millis ->
+                runCatching {
+                    java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                }.getOrNull()
+            }
+            when (date) {
+                java.time.LocalDate.now() -> "Today"
+                java.time.LocalDate.now().minusDays(1) -> "Yesterday"
+                null -> "Unknown Date"
+                else -> date.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
+            }
         }
     }
 
@@ -122,8 +132,7 @@ fun TransactionArchiveScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
@@ -357,17 +366,18 @@ fun TransactionArchiveScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 120.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     groupedTransactions.forEach { (dateHeader, txList) ->
                         val dayIncome = txList.filter { it.type == "income" }.sumOf { it.amount }
                         val dayExpense = txList.filter { it.type == "expense" }.sumOf { it.amount }
                         val dayNet = dayIncome - dayExpense
-                        val dayTotalDisplay = if (dayNet >= 0) {
-                            "+$currencySymbol${String.format(Locale.US, "%,.2f", dayNet)}"
-                        } else {
-                            "-$currencySymbol${String.format(Locale.US, "%,.2f", kotlin.math.abs(dayNet))}"
-                        }
+                        val dayTotalDisplay = formatCurrency(
+                            dayNet,
+                            currencySymbol,
+                            prefix = if (dayNet > 0) "+" else ""
+                        )
 
                         item {
                             Column {
@@ -411,12 +421,16 @@ fun TransactionArchiveScreen(
                                             val category = categories.find { it.name == tx.category }
                                             val account = accounts.find { it.id == tx.accountId }
                                             
-                                            val (txColor, amountPrefix) = when (tx.type.lowercase()) {
-                                                "income" -> Pair(if (isDarkMode) LimeGreen else LightIncome, "+")
-                                                "transfer" -> Pair(if (isDarkMode) Color(0xFF18FFFF) else LightTransfer, "")
-                                                else -> Pair(if (isDarkMode) RedBalance else LightExpense, "")
+                                            val txColor = when (tx.type.lowercase()) {
+                                                "income" -> if (isDarkMode) VaultIncome else LightIncome
+                                                "transfer" -> if (isDarkMode) VaultTransferCyan else LightTransfer
+                                                else -> if (isDarkMode) VaultExpense else LightExpense
                                             }
-                                            val amountDisplay = "$amountPrefix$currencySymbol${String.format(Locale.US, "%,.2f", tx.amount)}"
+                                            val signedAmount = when (tx.type.lowercase()) {
+                                                "expense" -> -tx.amount
+                                                "income" -> tx.amount
+                                                else -> tx.amount
+                                            }
 
                                             Row(
                                                 modifier = Modifier
@@ -456,13 +470,12 @@ fun TransactionArchiveScreen(
                                                 }
 
                                                 // Amount colored based on transaction type (Green for income, Red for expense, Cyan for transfer)
-                                                Text(
-                                                    text = amountDisplay,
-                                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 15.sp
-                                                    ),
-                                                    color = txColor
+                                                MoneyText(
+                                                    amount = signedAmount,
+                                                    fontSize = 15.sp,
+                                                    color = txColor,
+                                                    showSign = tx.type.equals("expense", true) || tx.type.equals("income", true),
+                                                    isVisible = isBalanceVisible
                                                 )
                                             }
 
@@ -718,6 +731,48 @@ fun TransactionArchiveScreen(
                 transactionToEdit = it
                 showEditSheet = true
                 selectedTransaction = null
+            },
+            onAttachReceipt = { tx, newPath ->
+                viewModel.updateTransactionReceipt(tx, newPath)
+            },
+            onRemoveReceipt = { tx ->
+                viewModel.updateTransactionReceipt(tx, null)
+            },
+            onDuplicate = { tx ->
+                transactionToDuplicate = tx.copy(
+                    id = UUID.randomUUID().toString(),
+                    date = System.currentTimeMillis().toString()
+                )
+                selectedTransaction = null
+            },
+            viewModel = viewModel,
+            accounts = accounts
+        )
+    }
+
+    if (transactionToDuplicate != null) {
+        AddTransactionDialog(
+            viewModel = viewModel,
+            accounts = accounts,
+            transaction = transactionToDuplicate,
+            initialDateMillis = System.currentTimeMillis(),
+            onDismiss = { transactionToDuplicate = null },
+            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath ->
+                viewModel.addTransaction(
+                    name = name,
+                    description = description,
+                    amount = amount,
+                    type = type,
+                    category = category,
+                    accountId = accId,
+                    date = date,
+                    linkedGoalId = linkedGoalId,
+                    loanId = loanId,
+                    debtId = debtId,
+                    receiptImagePath = receiptImagePath,
+                    id = id
+                )
+                transactionToDuplicate = null
             }
         )
     }

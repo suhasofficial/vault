@@ -65,10 +65,9 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        stringResource(R.string.recurring_appbar_title).uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = currentAccent,
-                        letterSpacing = 2.sp
+                        stringResource(R.string.recurring_appbar_title),
+                        style = ScreenTitle,
+                        color = textColor
                     )
                 },
                 navigationIcon = {
@@ -80,24 +79,19 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                         )
                     }
                 },
+                actions = {
+                    IconButton(
+                        onClick = { selectedRt = null; showAddBottomSheet = true },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Add recurring transaction", tint = currentAccent)
+                    }
+                },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = backgroundColor
                 ),
                 windowInsets = WindowInsets(top = 0.dp)
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    selectedRt = null
-                    showAddBottomSheet = true
-                },
-                containerColor = currentAccent,
-                contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Recurring")
-            }
         },
         containerColor = backgroundColor
     ) { padding ->
@@ -140,7 +134,7 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 80.dp)
+                    contentPadding = PaddingValues(bottom = 120.dp)
                 ) {
                     items(recurringTransactions) { rt ->
                         RecurringItem(

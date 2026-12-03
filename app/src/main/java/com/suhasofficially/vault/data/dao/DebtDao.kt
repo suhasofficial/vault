@@ -33,4 +33,7 @@ interface DebtDao {
 
     @Query("SELECT * FROM transactions WHERE description LIKE '%' || :debtId || '%' OR name LIKE '%' || :debtId || '%'")
     fun getPaymentHistory(debtId: String): Flow<List<VaultTransaction>>
+
+    @Query("SELECT * FROM debts WHERE linkedTransactionId = :transactionId LIMIT 1")
+    fun getDebtByTransactionId(transactionId: String): Flow<Debt?>
 }

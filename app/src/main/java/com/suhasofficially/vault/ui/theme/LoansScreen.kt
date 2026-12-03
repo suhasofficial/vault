@@ -89,10 +89,9 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 CenterAlignedTopAppBar(
                     title = {
                         Text(
-                            stringResource(R.string.loans_appbar_title).uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = accentColor,
-                            letterSpacing = 2.sp
+                            stringResource(R.string.loans_appbar_title),
+                            style = ScreenTitle,
+                            color = textColor
                         )
                     },
                     navigationIcon = {
@@ -104,21 +103,16 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                             )
                         }
                     },
+                    actions = {
+                        IconButton(onClick = { showAddSheet = true }, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.loan_add_cd), tint = accentColor)
+                        }
+                    },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                         containerColor = backgroundColor
                     ),
                     windowInsets = WindowInsets(top = 0.dp)
                 )
-            },
-            floatingActionButton = {
-                FloatingActionButton(
-                    onClick = { showAddSheet = true },
-                    containerColor = accentColor,
-                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.loan_add_cd))
-                }
             }
         ) { padding ->
             Column(
@@ -138,7 +132,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 // Header Summary
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
+                    colors = CardDefaults.cardColors(containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White),
                     shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f))
                 ) {
@@ -155,7 +149,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
 
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 16.dp, bottom = 80.dp),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(loans) { loan ->
@@ -219,7 +213,7 @@ fun LoanCard(
     
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White),
+        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White),
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f))
     ) {

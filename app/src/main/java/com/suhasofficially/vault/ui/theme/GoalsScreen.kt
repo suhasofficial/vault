@@ -79,10 +79,9 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        stringResource(R.string.goals_appbar_title).uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = accentColor,
-                        letterSpacing = 2.sp
+                        stringResource(R.string.goals_appbar_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = textColor
                     )
                 },
                 navigationIcon = {
@@ -94,28 +93,23 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                         )
                     }
                 },
+                actions = {
+                    IconButton(onClick = { showAddSheet = true }, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.Add, contentDescription = "Add goal", tint = accentColor)
+                    }
+                },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = backgroundColor
                 ),
                 windowInsets = WindowInsets(top = 0.dp)
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddSheet = true },
-                containerColor = accentColor,
-                contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Goal")
-            }
         }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 20.dp)
         ) {
             Spacer(modifier = Modifier.height(8.dp))
             PlanningPageHeader(
@@ -132,7 +126,7 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(bottom = 80.dp)
+                    contentPadding = PaddingValues(bottom = 120.dp)
                 ) {
                     item {
                         GoalsSummaryCard(activeGoals, currencySymbol, accentColor, isDarkMode)
@@ -263,7 +257,7 @@ fun GoalsSummaryCard(
                     .fillMaxWidth()
                     .height(PlanningCardStyle.progressBarHeight)
                     .clip(PlanningCardStyle.progressBarRadius),
-                color = if (overallProgress >= 1f) Color(0xFF4CAF50) else accentColor,
+                color = if (overallProgress >= 1f) LimeGreen else accentColor,
                 trackColor = PlanningCardStyle.progressBarTrack(isDarkMode)
             )
         }
@@ -289,9 +283,9 @@ fun GoalCard(
     )
     
     val progressColor = when {
-        goal.isCompleted -> Color(0xFF4CAF50)
-        progress >= 0.9f -> Color(0xFF4CAF50)
-        progress >= 0.6f -> Color(0xFF4CAF50)
+        goal.isCompleted -> LimeGreen
+        progress >= 0.9f -> LimeGreen
+        progress >= 0.6f -> LimeGreen
         progress >= 0.3f -> accentColor
         else -> Color.Gray
     }

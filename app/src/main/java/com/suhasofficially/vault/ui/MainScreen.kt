@@ -6,6 +6,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -18,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -50,6 +52,36 @@ fun MainScreen(viewModel: MainViewModel) {
 
     val userName by viewModel.userName.collectAsState()
     val userPhoto by viewModel.userPhoto.collectAsState()
+    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
+    val currencySymbol by viewModel.currencySymbol.collectAsState()
+    val monthlyBudget by viewModel.monthlyBudget.collectAsState()
+    var completedTransaction by remember { mutableStateOf<com.suhasofficially.vault.data.model.VaultTransaction?>(null) }
+    val latestAccounts = rememberUpdatedState(accounts)
+    val latestTransactions = rememberUpdatedState(transactions)
+    val latestCurrency = rememberUpdatedState(currencySymbol)
+    val latestMonthlyBudget = rememberUpdatedState(monthlyBudget)
+    val context = LocalContext.current
+
+    LaunchedEffect(viewModel) {
+        viewModel.transactionSavedEvent.collectLatest { transaction ->
+            completedTransaction = transaction
+            val now = java.time.LocalDate.now()
+            val monthStart = now.withDayOfMonth(1)
+            val monthExpenses = latestTransactions.value.filterNot { it.id == transaction.id }.filter { tx ->
+                tx.type == "expense" && tx.date.toLongOrNull()?.let { millis ->
+                    val date = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                    date >= monthStart && date <= now
+                } == true
+            }.sumOf { it.amount } + if (transaction.type == "expense" && transaction.date.toLongOrNull()?.let { millis ->
+                val date = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                date >= monthStart && date <= now
+            } == true) transaction.amount else 0.0
+            val leftThisMonth = (latestMonthlyBudget.value - monthExpenses).coerceAtLeast(0.0)
+            val accountName = latestAccounts.value.firstOrNull { it.id == transaction.accountId }?.name ?: "Vault"
+            postTransactionNotification(context, transaction, accountName, latestCurrency.value, leftThisMonth)
+        }
+    }
 
     val unselectedIconColor = if (isDarkMode) Color.White else Color(0xFF374151)
     val unselectedTextColor = if (isDarkMode) Color.White.copy(alpha = 0.85f) else Color(0xFF4B5563)
@@ -64,8 +96,6 @@ fun MainScreen(viewModel: MainViewModel) {
     var showBudgetInternal by remember { mutableStateOf(false) }
     var planningFeature by remember { mutableStateOf(PlanningFeature.MAIN) }
 
-    val context = LocalContext.current
-
     LaunchedEffect(Unit) {
         viewModel.budgetExceededEvent.collectLatest { category ->
             exceededCategory = category
@@ -73,18 +103,20 @@ fun MainScreen(viewModel: MainViewModel) {
     }
 
     // Global BackHandler for settings navigation, internal navigation, and tab navigation
-    BackHandler(enabled = currentSettingsScreen != SettingsScreenType.NONE || showBudgetInternal || selectedTab != 0) {
-        if (currentSettingsScreen != SettingsScreenType.NONE) {
+    BackHandler(enabled = completedTransaction != null || currentSettingsScreen != SettingsScreenType.NONE || showBudgetInternal || selectedTab != 0) {
+        if (completedTransaction != null) {
+            completedTransaction = null
+        } else if (currentSettingsScreen != SettingsScreenType.NONE) {
             currentSettingsScreen = when (currentSettingsScreen) {
                 SettingsScreenType.SETTINGS -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.PROFILE_EDIT -> SettingsScreenType.MANAGE_ACCOUNTS
-                SettingsScreenType.PERSONALISATION -> SettingsScreenType.SETTINGS
-                SettingsScreenType.NOTIFICATIONS -> SettingsScreenType.SETTINGS
-                SettingsScreenType.BACKUP -> SettingsScreenType.SETTINGS
+                SettingsScreenType.PERSONALISATION -> SettingsScreenType.MANAGE_ACCOUNTS
+                SettingsScreenType.NOTIFICATIONS -> SettingsScreenType.MANAGE_ACCOUNTS
+                SettingsScreenType.BACKUP -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.BACKUP_HISTORY -> SettingsScreenType.BACKUP
-                SettingsScreenType.CURRENCY -> SettingsScreenType.SETTINGS
-                SettingsScreenType.PRIVACY_POLICY -> SettingsScreenType.SETTINGS
-                SettingsScreenType.CHANGELOG -> SettingsScreenType.SETTINGS
+                SettingsScreenType.CURRENCY -> SettingsScreenType.MANAGE_ACCOUNTS
+                SettingsScreenType.PRIVACY_POLICY -> SettingsScreenType.MANAGE_ACCOUNTS
+                SettingsScreenType.CHANGELOG -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.CATEGORIES -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.MANAGE_ACCOUNTS -> SettingsScreenType.NONE
                 SettingsScreenType.ADD_ACCOUNT -> SettingsScreenType.NONE
@@ -108,6 +140,7 @@ fun MainScreen(viewModel: MainViewModel) {
         VaultBottomNavItem("Goals", Icons.Default.TrackChanges, "goals")
     )
 
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -121,12 +154,9 @@ fun MainScreen(viewModel: MainViewModel) {
                 ) {
                     Surface(
                         shape = RoundedCornerShape(32.dp),
-                        color = if (isDarkMode) Color(0xFF141416).copy(alpha = 0.96f) else Color.White,
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFE4E4E7)
-                        ),
-                        shadowElevation = if (isDarkMode) 10.dp else 6.dp,
+                        color = VaultNavigationSurface,
+                        border = BorderStroke(1.dp, VaultBorder),
+                        shadowElevation = if (isDarkMode) 12.dp else 6.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(66.dp)
@@ -135,27 +165,23 @@ fun MainScreen(viewModel: MainViewModel) {
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceAround,
+                            horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             navItems.forEachIndexed { index, item ->
                                 val isSelected = selectedTab == index
                                 val animatedPillColor by animateColorAsState(
-                                    targetValue = if (isSelected) {
-                                        if (isDarkMode) accentColor.copy(alpha = 0.22f) else accentColor.copy(alpha = 0.15f)
-                                    } else {
-                                        Color.Transparent
-                                    },
+                                    targetValue = if (isSelected) accentColor else Color.Transparent,
                                     animationSpec = tween(durationMillis = 200),
                                     label = "pillColor_$index"
                                 )
                                 val animatedIconColor by animateColorAsState(
-                                    targetValue = if (isSelected) accentColor else unselectedIconColor,
+                                    targetValue = if (isSelected) Color.Black else unselectedIconColor,
                                     animationSpec = tween(durationMillis = 200),
                                     label = "iconColor_$index"
                                 )
                                 val animatedTextColor by animateColorAsState(
-                                    targetValue = if (isSelected) accentColor else unselectedTextColor,
+                                    targetValue = if (isSelected) Color.Black else unselectedTextColor,
                                     animationSpec = tween(durationMillis = 200),
                                     label = "textColor_$index"
                                 )
@@ -163,15 +189,15 @@ fun MainScreen(viewModel: MainViewModel) {
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .fillMaxHeight(),
+                                        .fillMaxHeight()
+                                        .padding(horizontal = 3.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .fillMaxWidth(0.92f)
-                                            .fillMaxHeight()
+                                            .fillMaxSize()
                                             .clip(RoundedCornerShape(22.dp))
-                                            .background(animatedPillColor)
+                                            .background(animatedPillColor, RoundedCornerShape(22.dp))
                                             .clickable(
                                                 interactionSource = remember { MutableInteractionSource() },
                                                 indication = null
@@ -215,7 +241,13 @@ fun MainScreen(viewModel: MainViewModel) {
             }
         }
     ) { padding ->
-        Box(modifier = Modifier.padding(if (showBottomBar) padding else PaddingValues(0.dp))) {
+        val contentTopPadding = if (showBottomBar) padding.calculateTopPadding() else 0.dp
+        val consumedInsets = if (showBottomBar) padding else PaddingValues(0.dp)
+        Box(
+            modifier = Modifier
+                .padding(top = contentTopPadding)
+                .consumeWindowInsets(consumedInsets)
+        ) {
             // Main Content
             when (selectedTab) {
                 0 -> HomeScreen(
@@ -236,8 +268,7 @@ fun MainScreen(viewModel: MainViewModel) {
                         planningFeature = PlanningFeature.RECURRING
                     },
                     externalSettingsScreen = currentSettingsScreen,
-                    onSettingsScreenChange = { currentSettingsScreen = it },
-                    onAccountIdToEditChange = { accountIdToEdit = it }
+                    onSettingsScreenChange = { currentSettingsScreen = it }
                 )
                 1 -> AccountsScreen(
                     viewModel = viewModel,
@@ -275,10 +306,30 @@ fun MainScreen(viewModel: MainViewModel) {
                             userName = userName,
                             userPhoto = userPhoto,
                             accentColor = accentColor,
+                            viewModel = viewModel,
                             onBack = { currentSettingsScreen = SettingsScreenType.NONE },
-                            onSettingsClick = { currentSettingsScreen = SettingsScreenType.SETTINGS },
                             onProfileEditClick = { currentSettingsScreen = SettingsScreenType.PROFILE_EDIT },
-                            onCategoriesClick = { currentSettingsScreen = SettingsScreenType.CATEGORIES }
+                            onCategoriesClick = { currentSettingsScreen = SettingsScreenType.CATEGORIES },
+                            onPersonalisationClick = { currentSettingsScreen = SettingsScreenType.PERSONALISATION },
+                            onNotificationsClick = { currentSettingsScreen = SettingsScreenType.NOTIFICATIONS },
+                            onBackupClick = { currentSettingsScreen = SettingsScreenType.BACKUP },
+                            onCurrencyClick = { currentSettingsScreen = SettingsScreenType.CURRENCY },
+                            onPrivacyPolicyClick = { currentSettingsScreen = SettingsScreenType.PRIVACY_POLICY },
+                            onChangelogClick = { currentSettingsScreen = SettingsScreenType.CHANGELOG },
+                            onFeedbackClick = {
+                                val intent = Intent(Intent.ACTION_SENDTO).apply {
+                                    data = "mailto:suhaskuthnikar0p@gmail.com".toUri()
+                                    putExtra(Intent.EXTRA_SUBJECT, "Vault Feedback")
+                                }
+                                context.startActivity(intent)
+                            },
+                            onShareClick = {
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, "Check out Vault, my personal finance tracker!")
+                                }
+                                context.startActivity(Intent.createChooser(intent, "Share Vault"))
+                            }
                         )
                         SettingsScreenType.SETTINGS -> SettingsDetailsScreen(
                             viewModel = viewModel,
@@ -310,15 +361,15 @@ fun MainScreen(viewModel: MainViewModel) {
                         )
                         SettingsScreenType.PERSONALISATION -> PersonalisationScreen(
                             viewModel = viewModel,
-                            onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS }
+                            onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS }
                         )
                         SettingsScreenType.NOTIFICATIONS -> NotificationsSettingsScreen(
                             viewModel = viewModel,
-                            onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS }
+                            onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS }
                         )
                         SettingsScreenType.BACKUP -> DataBackupScreen(
                             viewModel = viewModel,
-                            onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS },
+                            onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS },
                             onNavigateToHistory = { currentSettingsScreen = SettingsScreenType.BACKUP_HISTORY }
                         )
                         SettingsScreenType.BACKUP_HISTORY -> BackupHistoryScreen(
@@ -327,15 +378,15 @@ fun MainScreen(viewModel: MainViewModel) {
                         )
                         SettingsScreenType.CURRENCY -> CurrencyPickerScreen(
                             viewModel = viewModel,
-                            onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS }
+                            onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS }
                         )
                         SettingsScreenType.PRIVACY_POLICY -> PrivacyPolicyScreen(
                             viewModel = viewModel,
-                            onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS }
+                            onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS }
                         )
                         SettingsScreenType.CHANGELOG -> ChangelogScreen(
                             viewModel = viewModel,
-                            onBack = { currentSettingsScreen = SettingsScreenType.SETTINGS }
+                            onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS }
                         )
                         SettingsScreenType.CATEGORIES -> CategoriesManagementScreen(
                             viewModel = viewModel,
@@ -359,5 +410,31 @@ fun MainScreen(viewModel: MainViewModel) {
                 }
             }
         }
+    }
+    completedTransaction?.let { transaction ->
+        val now = java.time.LocalDate.now()
+        val monthStart = now.withDayOfMonth(1)
+        val completionTransactions = transactions.filterNot { it.id == transaction.id } + transaction
+        val todaySpent = completionTransactions.filter { tx ->
+            tx.type == "expense" && tx.date.toLongOrNull()?.let { millis ->
+                java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == now
+            } == true
+        }.sumOf { it.amount }
+        val monthSpent = completionTransactions.filter { tx ->
+            tx.type == "expense" && tx.date.toLongOrNull()?.let { millis ->
+                val date = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                date >= monthStart && date <= now
+            } == true
+        }.sumOf { it.amount }
+        val dailyLimit = if (monthlyBudget > 0) monthlyBudget / now.lengthOfMonth() else 0.0
+        TransactionSuccessScreen(
+            transaction = transaction,
+            accountName = accounts.firstOrNull { it.id == transaction.accountId }?.name ?: "Vault",
+            currencySymbol = currencySymbol,
+            amountLeftToday = (dailyLimit - todaySpent).coerceAtLeast(0.0),
+            amountLeftThisMonth = (monthlyBudget - monthSpent).coerceAtLeast(0.0),
+            onContinue = { completedTransaction = null }
+        )
+    }
     }
 }

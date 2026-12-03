@@ -91,10 +91,9 @@ fun DebtScreen(
                 CenterAlignedTopAppBar(
                     title = {
                         Text(
-                            stringResource(R.string.debt_appbar_title).uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = accentColor,
-                            letterSpacing = 2.sp
+                            stringResource(R.string.debt_appbar_title),
+                            style = ScreenTitle,
+                            color = textColor
                         )
                     },
                     navigationIcon = {
@@ -106,21 +105,16 @@ fun DebtScreen(
                             )
                         }
                     },
+                    actions = {
+                        IconButton(onClick = onNavigateToAddDebt, modifier = Modifier.size(48.dp)) {
+                            Icon(Icons.Default.Add, contentDescription = "Add debt", tint = accentColor)
+                        }
+                    },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                         containerColor = backgroundColor
                     ),
                     windowInsets = WindowInsets(top = 0.dp)
                 )
-            },
-            floatingActionButton = {
-                FloatingActionButton(
-                    onClick = onNavigateToAddDebt,
-                    containerColor = accentColor,
-                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Debt")
-                }
             }
         ) { padding ->
             Column(
@@ -212,7 +206,7 @@ fun DebtScreen(
 
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 16.dp, bottom = 80.dp),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     items(if (selectedTab == 0) lentDebts else borrowedDebts) { debt ->
