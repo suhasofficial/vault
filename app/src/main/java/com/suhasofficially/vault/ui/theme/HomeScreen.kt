@@ -85,6 +85,7 @@ import com.github.mikephil.charting.formatter.ValueFormatter
 import com.github.mikephil.charting.components.XAxis
 import android.graphics.drawable.GradientDrawable
 import androidx.compose.ui.graphics.toArgb
+import kotlinx.coroutines.delay
 
 enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY, NOTIFICATIONS, PRIVACY_POLICY, CHANGELOG }
 
@@ -97,7 +98,9 @@ fun HomeScreen(
     onNavigateToBills: () -> Unit = {},
     onNavigateToRecurring: () -> Unit = {},
     externalSettingsScreen: SettingsScreenType = SettingsScreenType.NONE,
-    onSettingsScreenChange: (SettingsScreenType) -> Unit = {}
+    onSettingsScreenChange: (SettingsScreenType) -> Unit = {},
+    hasPlayedBudgetStatusAnimation: Boolean = false,
+    onBudgetStatusAnimationPlayed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
@@ -114,6 +117,13 @@ fun HomeScreen(
     val userName by viewModel.userName.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
+    var animateNetWorthDigits by remember { mutableStateOf(false) }
+    LaunchedEffect(animateNetWorthDigits, isBalanceVisible) {
+        if (animateNetWorthDigits) {
+            delay(700)
+            animateNetWorthDigits = false
+        }
+    }
 
     val monthlyBudget by viewModel.monthlyBudget.collectAsState()
 
@@ -130,38 +140,37 @@ fun HomeScreen(
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
     var transactionToDuplicate by remember { mutableStateOf<VaultTransaction?>(null) }
 
-    val totalBalance = accounts.sumOf { it.balance }
+    val totalBalance = remember(accounts) { accounts.sumOf { it.balance } }
 
     // Theme-based primary color (already darkened for Light mode in VaultTheme)
     val currentAccent = MaterialTheme.colorScheme.primary
     val textColor = MaterialTheme.colorScheme.onSurface
     val secondaryText = Color(0xFF8E8E93)
 
-    // Calculate budget metrics
-    val calendar = Calendar.getInstance()
-    val maxDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
-
-    val monthStart = Calendar.getInstance().apply {
-        set(Calendar.DAY_OF_MONTH, 1)
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }.timeInMillis
-
-    val monthEnd = Calendar.getInstance().apply {
-        set(Calendar.DAY_OF_MONTH, maxDays)
-        set(Calendar.HOUR_OF_DAY, 23)
-        set(Calendar.MINUTE, 59)
-        set(Calendar.SECOND, 59)
-        set(Calendar.MILLISECOND, 999)
-    }.timeInMillis
-
-    val monthExpenses = transactions.filter {
-        val t = it.date.toLongOrNull() ?: 0L
-        it.type == "expense" && t in monthStart..monthEnd
+    // Cache the monthly transaction scan; only recalculate when transactions or month change.
+    val currentCalendar = Calendar.getInstance()
+    val calendarYear = currentCalendar.get(Calendar.YEAR)
+    val calendarMonth = currentCalendar.get(Calendar.MONTH)
+    val monthSpent = remember(transactions, calendarYear, calendarMonth) {
+        val monthStart = (currentCalendar.clone() as Calendar).apply {
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val monthEnd = (currentCalendar.clone() as Calendar).apply {
+            set(Calendar.DAY_OF_MONTH, getActualMaximum(Calendar.DAY_OF_MONTH))
+            set(Calendar.HOUR_OF_DAY, 23)
+            set(Calendar.MINUTE, 59)
+            set(Calendar.SECOND, 59)
+            set(Calendar.MILLISECOND, 999)
+        }.timeInMillis
+        transactions.sumOf { tx ->
+            val timestamp = tx.date.toLongOrNull() ?: 0L
+            if (tx.type == "expense" && timestamp in monthStart..monthEnd) tx.amount else 0.0
+        }
     }
-    val monthSpent = monthExpenses.sumOf { it.amount }
     val budgetLeftPct = if (monthlyBudget > 0) (((monthlyBudget - monthSpent) / monthlyBudget) * 100).roundToInt().coerceIn(0, 100) else 100
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -239,8 +248,8 @@ fun HomeScreen(
             ) {
                 // Net Worth Section
                 item {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    
+                    Spacer(modifier = Modifier.height(4.dp))
+
                     // Monospace uppercase label & Eye toggle
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -257,7 +266,10 @@ fun HomeScreen(
                         )
 
                         IconButton(
-                            onClick = { viewModel.toggleBalanceVisibility() },
+                            onClick = {
+                                animateNetWorthDigits = true
+                                viewModel.toggleBalanceVisibility()
+                            },
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(textColor.copy(alpha = 0.05f))
@@ -293,12 +305,16 @@ fun HomeScreen(
                             AnimatedContent(
                                 targetState = character,
                                 transitionSpec = {
-                                    (slideInVertically(
-                                        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing)
-                                    ) { height -> height } + fadeIn(animationSpec = tween(180))) togetherWith
-                                        (slideOutVertically(
+                                    if (animateNetWorthDigits) {
+                                        (slideInVertically(
                                             animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing)
-                                        ) { height -> -height } + fadeOut(animationSpec = tween(180)))
+                                        ) { height -> height } + fadeIn(animationSpec = tween(180))) togetherWith
+                                            (slideOutVertically(
+                                                animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing)
+                                            ) { height -> -height } + fadeOut(animationSpec = tween(180))) using null
+                                    } else {
+                                        EnterTransition.None togetherWith ExitTransition.None using null
+                                    }
                                 },
                                 contentKey = { index to it },
                                 label = "netWorthDigit$index"
@@ -460,27 +476,31 @@ fun HomeScreen(
                 }
 
                 // New Sections: Bills, Recurring, Budget
-                item {
-                    UpcomingBillsSection(
-                        bills = upcomingBills,
-                        currencySymbol = currencySymbol,
-                        isDarkMode = isDarkMode,
-                        accentColor = currentAccent,
-                        onSeeAllClick = onNavigateToBills,
-                        onBillClick = { /* Can add direct bill action here if needed */ }
-                    )
-                    Spacer(modifier = Modifier.height(24.dp))
+                if (upcomingBills.isNotEmpty()) {
+                    item {
+                        UpcomingBillsSection(
+                            bills = upcomingBills,
+                            currencySymbol = currencySymbol,
+                            isDarkMode = isDarkMode,
+                            accentColor = currentAccent,
+                            onSeeAllClick = onNavigateToBills,
+                            onBillClick = { /* Can add direct bill action here if needed */ }
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
                 }
 
-                item {
-                    UpcomingRecurringSection(
-                        recurring = upcomingRecurring,
-                        currencySymbol = currencySymbol,
-                        isDarkMode = isDarkMode,
-                        accentColor = currentAccent,
-                        onSeeAllClick = onNavigateToRecurring
-                    )
-                    Spacer(modifier = Modifier.height(24.dp))
+                if (upcomingRecurring.isNotEmpty()) {
+                    item {
+                        UpcomingRecurringSection(
+                            recurring = upcomingRecurring,
+                            currencySymbol = currencySymbol,
+                            isDarkMode = isDarkMode,
+                            accentColor = currentAccent,
+                            onSeeAllClick = onNavigateToRecurring
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
                 }
 
                 item {
@@ -491,7 +511,9 @@ fun HomeScreen(
                         currencySymbol = currencySymbol,
                         isDarkMode = isDarkMode,
                         accentColor = currentAccent,
-                        onSeeAllClick = onNavigateToBudget
+                        onSeeAllClick = onNavigateToBudget,
+                        hasPlayedAnimation = hasPlayedBudgetStatusAnimation,
+                        onAnimationPlayed = onBudgetStatusAnimationPlayed
                     )
                     Spacer(modifier = Modifier.height(100.dp))
                 }
@@ -1850,8 +1872,17 @@ fun SpendingOverviewCard(
         }
     }
 
-    val totalExpense = filteredTransactions.filter { it.type == "expense" }.sumOf { it.amount }
-    val totalIncome = filteredTransactions.filter { it.type == "income" }.sumOf { it.amount }
+    val (totalExpense, totalIncome) = remember(filteredTransactions) {
+        var expense = 0.0
+        var income = 0.0
+        filteredTransactions.forEach { transaction ->
+            when (transaction.type) {
+                "expense" -> expense += transaction.amount
+                "income" -> income += transaction.amount
+            }
+        }
+        expense to income
+    }
     val currentAccent = MaterialTheme.colorScheme.primary
 
     GlassCard(

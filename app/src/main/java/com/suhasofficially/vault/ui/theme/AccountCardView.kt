@@ -3,7 +3,7 @@ package com.suhasofficially.vault.ui.theme
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -167,91 +167,52 @@ fun AccountCard(
                 onClick = onClick
             )
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        Spacer(modifier = Modifier.fillMaxSize().drawWithCache {
             val w = size.width
             val h = size.height
-
-            // 1. Base: pure account color -> deeper, still-saturated shade
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        baseColor.adjust(satMul = 1.05f, valMul = 1.05f),
-                        baseColor.adjust(satMul = 1.10f, valMul = 0.72f)
-                    ),
-                    start = Offset(0f, 0f),
-                    end = Offset(w, h)
-                )
+            val backgroundBrush = Brush.linearGradient(
+                listOf(baseColor.adjust(1.05f, 1.05f), baseColor.adjust(1.10f, 0.72f)),
+                Offset.Zero, Offset(w, h)
             )
-
-            // 2. Soft top-left glow (subtle)
-            val r1 = 130.dp.toPx()
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.12f), Color.Transparent),
-                    center = Offset(0f, 0f),
-                    radius = r1
-                ),
-                center = Offset(0f, 0f),
-                radius = r1
+            val glowRadius = 130.dp.toPx()
+            val glowBrush = Brush.radialGradient(
+                listOf(Color.White.copy(alpha = 0.12f), Color.Transparent), Offset.Zero, glowRadius
             )
-
-            // 3. Bottom-right color orb (same hue, brighter, keeps saturation)
-            val r2 = 140.dp.toPx()
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        baseColor.adjust(satMul = 1.0f, valMul = 1.15f).copy(alpha = 0.45f),
-                        Color.Transparent
-                    ),
-                    center = Offset(w, h),
-                    radius = r2
-                ),
-                center = Offset(w, h),
-                radius = r2
+            val orbRadius = 140.dp.toPx()
+            val orbBrush = Brush.radialGradient(
+                listOf(baseColor.adjust(1f, 1.15f).copy(alpha = 0.45f), Color.Transparent), Offset(w, h), orbRadius
             )
-
-            // 4. Very light frost (top only)
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.06f), Color.Transparent),
-                    endY = h * 0.6f
-                )
+            val frostBrush = Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.06f), Color.Transparent), endY = h * 0.6f
             )
-
-            // 5. Faint sheen
             val sheen = Path().apply {
-                moveTo(w * 0.35f, 0f)
-                lineTo(w, h * 0.65f)
-                lineTo(w, h * 0.40f)
-                lineTo(w * 0.60f, 0f)
-                close()
+                moveTo(w * 0.35f, 0f); lineTo(w, h * 0.65f); lineTo(w, h * 0.40f)
+                lineTo(w * 0.60f, 0f); close()
             }
-            drawPath(
-                path = sheen,
-                brush = Brush.linearGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.07f), Color.Transparent),
-                    start = Offset(w * 0.35f, 0f),
-                    end = Offset(w, h * 0.65f)
-                )
+            val sheenBrush = Brush.linearGradient(
+                listOf(Color.White.copy(alpha = 0.07f), Color.Transparent),
+                Offset(w * 0.35f, 0f), Offset(w, h * 0.65f)
             )
-
-            // 6. Glass edge
             val strokeW = 1.2.dp.toPx()
-            drawRoundRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.40f),
-                        Color.White.copy(alpha = 0.05f)
-                    ),
-                    start = Offset(0f, 0f),
-                    end = Offset(w, h)
-                ),
-                topLeft = Offset(strokeW / 2f, strokeW / 2f),
-                size = Size(w - strokeW, h - strokeW),
-                cornerRadius = CornerRadius(28.dp.toPx() - strokeW / 2f),
-                style = Stroke(width = strokeW)
+            val edgeBrush = Brush.linearGradient(
+                listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.05f)),
+                Offset.Zero, Offset(w, h)
             )
-        }
+            onDrawBehind {
+                drawRect(backgroundBrush)
+                drawCircle(brush = glowBrush, center = Offset.Zero, radius = glowRadius)
+                drawCircle(brush = orbBrush, center = Offset(w, h), radius = orbRadius)
+                drawRect(frostBrush)
+                drawPath(sheen, sheenBrush)
+                drawRoundRect(
+                    brush = edgeBrush,
+                    topLeft = Offset(strokeW / 2f, strokeW / 2f),
+                    size = Size(w - strokeW, h - strokeW),
+                    cornerRadius = CornerRadius(28.dp.toPx() - strokeW / 2f),
+                    style = Stroke(width = strokeW)
+                )
+            }
+        })
 
         Column(
             modifier = Modifier

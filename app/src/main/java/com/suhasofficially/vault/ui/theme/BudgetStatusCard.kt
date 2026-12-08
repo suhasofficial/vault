@@ -1,6 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -39,7 +40,9 @@ fun BudgetStatusCard(
     currencySymbol: String,
     isDarkMode: Boolean,
     accentColor: Color,
-    onSeeAllClick: () -> Unit
+    onSeeAllClick: () -> Unit,
+    hasPlayedAnimation: Boolean = false,
+    onAnimationPlayed: () -> Unit = {}
 ) {
     val cardBackground = if (isDarkMode) VaultSurfaceElevated else Color.White
     val borderColor = if (isDarkMode) VaultBorder else Color.Black.copy(alpha = 0.05f)
@@ -76,9 +79,11 @@ fun BudgetStatusCard(
     val maxDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
     val daysLeft = maxDays - today
 
-    var animationPlayed by remember { mutableStateOf(false) }
+    val animateOnThisVisit = remember { !hasPlayedAnimation }
+    var animationPlayed by remember { mutableStateOf(hasPlayedAnimation) }
     LaunchedEffect(Unit) {
         animationPlayed = true
+        if (animateOnThisVisit) onAnimationPlayed()
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -150,7 +155,7 @@ fun BudgetStatusCard(
                     ) {
                         val animatedMonthlyPercent by animateFloatAsState(
                             targetValue = if (animationPlayed) totalPercent else 0f,
-                            animationSpec = tween(800),
+                            animationSpec = if (animateOnThisVisit) tween(800) else snap(),
                             label = "monthlyPercent"
                         )
 
@@ -198,6 +203,7 @@ fun BudgetStatusCard(
                             categories = categories,
                             currencySymbol = currencySymbol,
                             animationPlayed = animationPlayed,
+                            animateOnThisVisit = animateOnThisVisit,
                             accentColor = labelAccent,
                             isDarkMode = isDarkMode
                         )
@@ -234,6 +240,7 @@ private fun CategoryBudgetRow(
     categories: List<Category>,
     currencySymbol: String,
     animationPlayed: Boolean,
+    animateOnThisVisit: Boolean,
     accentColor: Color,
     isDarkMode: Boolean
 ) {
@@ -341,7 +348,7 @@ private fun CategoryBudgetRow(
 
             val animatedPercent by animateFloatAsState(
                 targetValue = if (animationPlayed) info.percent else 0f,
-                animationSpec = tween(800),
+                animationSpec = if (animateOnThisVisit) tween(800) else snap(),
                 label = "categoryPercent"
             )
 

@@ -4,7 +4,6 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +40,7 @@ private data class VaultBottomNavItem(
 @Composable
 fun MainScreen(viewModel: MainViewModel) {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var hasPlayedBudgetStatusAnimation by rememberSaveable { mutableStateOf(false) }
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val baseAccentColor by viewModel.accentColor.collectAsState()
     
@@ -139,7 +140,24 @@ fun MainScreen(viewModel: MainViewModel) {
         VaultBottomNavItem("Stats", Icons.Default.PieChart, "stats"),
         VaultBottomNavItem("Goals", Icons.Default.TrackChanges, "goals")
     )
-
+    val navBarShape = RoundedCornerShape(32.dp)
+    val navBarLiquidBrush = remember(isDarkMode) {
+        Brush.verticalGradient(
+            if (isDarkMode) {
+                listOf(
+                    Color(0xFF626262).copy(alpha = 0.84f),
+                    Color(0xFF303030).copy(alpha = 0.90f),
+                    Color(0xFF101010).copy(alpha = 0.94f)
+                )
+            } else {
+                listOf(
+                    Color.White.copy(alpha = 0.88f),
+                    Color(0xFFF8FAFD).copy(alpha = 0.90f),
+                    Color(0xFFDCE4EC).copy(alpha = 0.92f)
+                )
+            }
+        )
+    }
     Box(Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -153,9 +171,8 @@ fun MainScreen(viewModel: MainViewModel) {
                     contentAlignment = Alignment.Center
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(32.dp),
-                        color = VaultNavigationSurface,
-                        border = BorderStroke(1.dp, VaultBorder),
+                        shape = navBarShape,
+                        color = Color.Transparent,
                         shadowElevation = if (isDarkMode) 12.dp else 6.dp,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -164,6 +181,7 @@ fun MainScreen(viewModel: MainViewModel) {
                         Row(
                             modifier = Modifier
                                 .fillMaxSize()
+                                .background(navBarLiquidBrush, navBarShape)
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
@@ -171,7 +189,7 @@ fun MainScreen(viewModel: MainViewModel) {
                             navItems.forEachIndexed { index, item ->
                                 val isSelected = selectedTab == index
                                 val animatedPillColor by animateColorAsState(
-                                    targetValue = if (isSelected) accentColor else Color.Transparent,
+                                    targetValue = if (isSelected) accentColor.copy(alpha = if (isDarkMode) 0.58f else 0.26f) else Color.Transparent,
                                     animationSpec = tween(durationMillis = 200),
                                     label = "pillColor_$index"
                                 )
@@ -197,7 +215,18 @@ fun MainScreen(viewModel: MainViewModel) {
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .clip(RoundedCornerShape(22.dp))
-                                            .background(animatedPillColor, RoundedCornerShape(22.dp))
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    listOf(
+                                                        animatedPillColor.copy(
+                                                            alpha = (animatedPillColor.alpha + 0.12f).coerceAtMost(1f)
+                                                        ),
+                                                        animatedPillColor,
+                                                        animatedPillColor.copy(alpha = animatedPillColor.alpha * 0.82f)
+                                                    )
+                                                ),
+                                                RoundedCornerShape(22.dp)
+                                            )
                                             .clickable(
                                                 interactionSource = remember { MutableInteractionSource() },
                                                 indication = null
@@ -212,6 +241,21 @@ fun MainScreen(viewModel: MainViewModel) {
                                             },
                                         contentAlignment = Alignment.Center
                                     ) {
+                                        if (isSelected) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .background(
+                                                        Brush.verticalGradient(
+                                                            listOf(
+                                                                Color.White.copy(alpha = if (isDarkMode) 0.16f else 0.32f),
+                                                                Color.Transparent
+                                                            )
+                                                        ),
+                                                        RoundedCornerShape(22.dp)
+                                                    )
+                                            )
+                                        }
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.Center
@@ -268,7 +312,9 @@ fun MainScreen(viewModel: MainViewModel) {
                         planningFeature = PlanningFeature.RECURRING
                     },
                     externalSettingsScreen = currentSettingsScreen,
-                    onSettingsScreenChange = { currentSettingsScreen = it }
+                    onSettingsScreenChange = { currentSettingsScreen = it },
+                    hasPlayedBudgetStatusAnimation = hasPlayedBudgetStatusAnimation,
+                    onBudgetStatusAnimationPlayed = { hasPlayedBudgetStatusAnimation = true }
                 )
                 1 -> AccountsScreen(
                     viewModel = viewModel,
