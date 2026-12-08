@@ -371,8 +371,11 @@ fun HomeScreen(
                 if (accounts.isNotEmpty()) {
                     item {
                         LazyRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 20.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
+                            contentPadding = PaddingValues(start = 0.dp, end = 24.dp, top = 0.dp, bottom = 0.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             items(accounts, key = { it.id }) { account ->
