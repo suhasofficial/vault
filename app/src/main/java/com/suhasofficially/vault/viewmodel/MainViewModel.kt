@@ -391,7 +391,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { db.categoryDao().insert(category) }
     }
 
-    fun addAccount(name: String, type: String, balance: Double, icon: String, color: String, category: String, accountNumber: String?, creditLimit: Double? = null, billingDate: Int? = null, dueDate: Int? = null) {
+    fun addAccount(name: String, type: String, balance: Double, icon: String, color: String, category: String, accountNumber: String?, creditLimit: Double? = null, billingDate: Int? = null, dueDate: Int? = null, cardNumber: String? = null, validThru: String? = null, cardNetwork: String? = null) {
         viewModelScope.launch(Dispatchers.IO) {
             val account = Account(
                 id = UUID.randomUUID().toString(),
@@ -404,7 +404,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 accountNumber = accountNumber,
                 creditLimit = creditLimit,
                 billingDate = billingDate,
-                dueDate = dueDate
+                dueDate = dueDate,
+                cardNumber = cardNumber,
+                validThru = validThru,
+                cardNetwork = cardNetwork
             )
             db.accountDao().insert(account)
         }

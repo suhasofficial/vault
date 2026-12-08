@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -91,6 +92,10 @@ fun AccountCard(
         label = "glassCardScale"
     )
 
+    val isWallet = account.category.equals("Wallet", true) ||
+        account.category.equals("Cash", true) || account.type.equals("Wallet", true) ||
+        account.type.equals("Cash", true)
+
     val typeTag = remember(account.type) {
         val t = account.type.lowercase()
         when {
@@ -100,6 +105,19 @@ fun AccountCard(
             t.contains("card") -> "CARD"
             else -> account.type.uppercase().ifEmpty { "SAVINGS" }
         }
+    }
+
+    if (!isWallet && !compact) {
+        BankCardLayout(
+            account = account,
+            modifier = modifier,
+            baseColor = baseColor,
+            scale = scale,
+            interactionSource = interactionSource,
+            isBalanceVisible = isBalanceVisible,
+            onClick = onClick
+        )
+        return
     }
 
     // Auto-shrink: reduce font size until the balance fits on one line
@@ -315,6 +333,62 @@ fun AccountCard(
                         color = Color.White,
                         letterSpacing = 1.2.sp
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BankCardLayout(
+    account: Account,
+    modifier: Modifier,
+    baseColor: Color,
+    scale: Float,
+    interactionSource: MutableInteractionSource,
+    isBalanceVisible: Boolean,
+    onClick: () -> Unit
+) {
+    val foreground = if (baseColor.luminance() > 0.62f) Color(0xFF101010) else Color.White
+    val muted = foreground.copy(alpha = 0.68f)
+    val digits = account.cardNumber.orEmpty().filter(Char::isDigit).takeLast(4)
+    val masked = "**** **** **** " + digits.ifEmpty { "••••" }
+    val type = account.type.uppercase().let {
+        when {
+            it.contains("CURRENT") -> "CURRENT"
+            it.contains("SAVING") -> "SAVINGS"
+            it.contains("CREDIT") -> "CREDIT"
+            else -> "BANK"
+        }
+    }
+    Box(
+        modifier = modifier.aspectRatio(CARD_ASPECT_RATIO)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .shadow(12.dp, RoundedCornerShape(22.dp), clip = false)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(listOf(baseColor.adjust(valMul = 1.08f), baseColor.adjust(valMul = 0.78f))))
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    Text(account.name, color = foreground, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(5.dp))
+                    Text(type, color = muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                }
+                Text(account.cardNetwork?.takeIf { it != "NONE" }?.uppercase() ?: "▣",
+                    color = foreground, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(masked, color = foreground, fontSize = 15.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Text("Balance", color = muted, fontSize = 10.sp)
+                    MoneyText(account.balance, 22.sp, color = foreground, isVisible = isBalanceVisible)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("Valid Thru", color = muted, fontSize = 9.sp)
+                    Text(account.validThru?.ifBlank { "--/--" } ?: "--/--", color = foreground, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
                 }
             }
         }

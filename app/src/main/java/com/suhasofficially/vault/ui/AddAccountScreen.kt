@@ -53,6 +53,9 @@ fun AddAccountScreen(
     var selectedColor by remember { mutableStateOf(String.format("#%06X", (0xFFFFFF and accentColor.toArgb()))) }
     var category by remember { mutableStateOf("Bank Account") }
     var accountNumber by remember { mutableStateOf("") }
+    var cardNetwork by remember { mutableStateOf("NONE") }
+    var cardNumber by remember { mutableStateOf("") }
+    var validThru by remember { mutableStateOf("") }
     var creditLimit by remember { mutableStateOf("") }
     var billingDate by remember { mutableStateOf("") }
     var dueDate by remember { mutableStateOf("") }
@@ -246,6 +249,10 @@ fun AddAccountScreen(
                     )
                 )
 
+                if (category !in listOf("Wallet", "Cash")) {
+                    AccountCardDetailsFields(cardNetwork, { cardNetwork = it }, cardNumber, { cardNumber = it }, validThru, { validThru = it })
+                }
+
                 // Credit Card Specific Fields
                 if (category == "Credit Card") {
                     OutlinedTextField(
@@ -380,7 +387,10 @@ fun AddAccountScreen(
                                 accountNumber = accountNumber.ifEmpty { null },
                                 creditLimit = creditLimit.toDoubleOrNull(),
                                 billingDate = billingDate.toIntOrNull(),
-                                dueDate = dueDate.toIntOrNull()
+                                dueDate = dueDate.toIntOrNull(),
+                                cardNumber = cardNumber.takeIf { category !in listOf("Wallet", "Cash") && it.isNotBlank() },
+                                validThru = validThru.takeIf { category !in listOf("Wallet", "Cash") && it.isNotBlank() },
+                                cardNetwork = cardNetwork.takeIf { category !in listOf("Wallet", "Cash") && it != "NONE" }
                             )
                             Toast.makeText(context, "Account added ✓", Toast.LENGTH_SHORT).show()
                             onBack()

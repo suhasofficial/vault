@@ -19,7 +19,7 @@ import com.suhasofficially.vault.data.model.*
         Debt::class,
         Loan::class
     ],
-    version = 36,
+    version = 37,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -121,6 +121,14 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE transactions ADD COLUMN refundOfTransactionId TEXT DEFAULT NULL")
                 db.execSQL("ALTER TABLE transactions ADD COLUMN isPassThrough INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE debts ADD COLUMN linkedTransactionId TEXT DEFAULT NULL")
+            }
+        }
+
+        val MIGRATION_36_37 = object : Migration(36, 37) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE Account ADD COLUMN cardNumber TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE Account ADD COLUMN validThru TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE Account ADD COLUMN cardNetwork TEXT DEFAULT NULL")
             }
         }
     }

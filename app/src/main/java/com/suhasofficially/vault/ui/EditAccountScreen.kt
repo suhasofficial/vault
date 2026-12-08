@@ -63,6 +63,9 @@ fun EditAccountScreen(
     var selectedColor by remember { mutableStateOf(account.color) }
     var category by remember { mutableStateOf(account.category) }
     var accountNumber by remember { mutableStateOf(account.accountNumber ?: "") }
+    var cardNetwork by remember { mutableStateOf(account.cardNetwork ?: "NONE") }
+    var cardNumber by remember { mutableStateOf(account.cardNumber ?: "") }
+    var validThru by remember { mutableStateOf(account.validThru ?: "") }
     var creditLimit by remember { mutableStateOf(account.creditLimit?.toString() ?: "") }
     var billingDate by remember { mutableStateOf(account.billingDate?.toString() ?: "") }
     var dueDate by remember { mutableStateOf(account.dueDate?.toString() ?: "") }
@@ -269,6 +272,10 @@ fun EditAccountScreen(
                     )
                 )
 
+                if (category !in listOf("Wallet", "Cash")) {
+                    AccountCardDetailsFields(cardNetwork, { cardNetwork = it }, cardNumber, { cardNumber = it }, validThru, { validThru = it })
+                }
+
                 // Credit Card Specific Fields
                 if (category == "Credit Card") {
                     OutlinedTextField(
@@ -399,7 +406,10 @@ fun EditAccountScreen(
                                 accountNumber = accountNumber.ifEmpty { null },
                                 creditLimit = creditLimit.toDoubleOrNull(),
                                 billingDate = billingDate.toIntOrNull(),
-                                dueDate = dueDate.toIntOrNull()
+                                dueDate = dueDate.toIntOrNull(),
+                                cardNumber = cardNumber.takeIf { category !in listOf("Wallet", "Cash") && it.isNotBlank() },
+                                validThru = validThru.takeIf { category !in listOf("Wallet", "Cash") && it.isNotBlank() },
+                                cardNetwork = cardNetwork.takeIf { category !in listOf("Wallet", "Cash") && it != "NONE" }
                             ))
                             Toast.makeText(context, "Account updated ✓", Toast.LENGTH_SHORT).show()
                             onBack()
