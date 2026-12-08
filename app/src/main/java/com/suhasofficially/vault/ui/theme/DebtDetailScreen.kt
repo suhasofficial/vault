@@ -81,7 +81,7 @@ fun DebtDetailScreen(
     )
 
     Scaffold(
-        containerColor = if (isDarkMode) Color.Black else Color(0xFFF8F9FA),
+        containerColor = if (isDarkMode) VaultBackground else Color(0xFFF8F9FA),
         topBar = {
             TopAppBar(
                 title = {},
@@ -670,7 +670,7 @@ fun DetailDaysBadge(dueDate: String, isDarkMode: Boolean) {
 fun DetailCard(title: String, isDarkMode: Boolean, content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) Color(0xFF111111) else Color.White),
+        colors = CardDefaults.cardColors(containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White),
         shape = RoundedCornerShape(24.dp)
     ) {
         Column(modifier = Modifier.padding(24.dp)) {

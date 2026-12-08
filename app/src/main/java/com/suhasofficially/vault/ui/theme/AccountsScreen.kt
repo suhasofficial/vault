@@ -68,8 +68,8 @@ fun AccountsScreen(
 
     // Dynamic Accent: use LimeGreen in dark mode (or user's accent), LightAccent in light mode
     val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
-    val backgroundColor = if (isDarkMode) Color.Black else LightBg
-    val surfaceColor = if (isDarkMode) Color(0xFF141416) else Color.White
+    val backgroundColor = if (isDarkMode) VaultBackground else LightBg
+    val surfaceColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val textSecondary = if (isDarkMode) Color(0xFF8E8E93) else LightTextSecondary
     val borderColor = if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFE5E7EB)
@@ -189,7 +189,7 @@ fun AccountsScreen(
                 // < Today > Control Pill
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = if (isDarkMode) Color(0xFF161618) else Color(0xFFF3F4F6),
+                    color = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6),
                     border = BorderStroke(1.dp, borderColor)
                 ) {
                     Row(
@@ -619,7 +619,7 @@ fun AccountsScreen(
                 } else {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = if (isDarkMode) Color(0xFF1A1A1D) else Color(0xFFF3F4F6),
+                        color = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6),
                         border = BorderStroke(1.dp, borderColor),
                         modifier = Modifier.fillMaxWidth()
                     ) {

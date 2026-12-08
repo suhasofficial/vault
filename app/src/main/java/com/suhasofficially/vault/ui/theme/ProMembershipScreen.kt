@@ -32,8 +32,8 @@ fun ProMembershipScreen(onBack: () -> Unit) {
     var showRestoreDialog by remember { mutableStateOf(false) }
 
     val proAccent = Color(0xFFC6FF00)
-    val bgColor = Color.Black
-    val cardBg = Color(0xFF1A1A1A)
+    val bgColor = VaultBackground
+    val cardBg = VaultSurfaceElevated
 
     if (showSoonDialog) {
         AlertDialog(
@@ -187,7 +187,7 @@ fun PricingCard(
             .fillMaxWidth()
             .padding(vertical = 8.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) Color(0xFF1A1A1A) else Color(0xFF0D0D0D))
+            .background(if (selected) VaultSurfaceElevated else VaultBackground)
             .border(
                 width = if (selected) 2.dp else 1.dp,
                 color = if (selected) proAccent else Color.White.copy(alpha = 0.1f),

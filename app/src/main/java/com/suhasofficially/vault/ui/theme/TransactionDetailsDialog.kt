@@ -56,7 +56,7 @@ fun TransactionDetailsDialog(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .clip(RoundedCornerShape(28.dp)),
-            color = Color(0xFF0D0D0D)
+            color = VaultSurfaceElevated
         ) {
             Column(
                 modifier = Modifier
@@ -131,7 +131,7 @@ fun TransactionDetailsDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
-                        .background(Color(0xFF1A1A1A))
+                        .background(VaultSurfaceElevated)
                         .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp))
                         .padding(20.dp)
                 ) {

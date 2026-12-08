@@ -58,7 +58,7 @@ fun CategoryIcon(
         }
     } else {
         finalTint = tint ?: (if (isDarkTheme) Color.White else Color.Black)
-        finalBg = backgroundColors ?: (if (isDarkTheme) Color(0xFF1A1A1A) else Color(0xFFF0F0F0))
+        finalBg = backgroundColors ?: (if (isDarkTheme) VaultSurfaceElevated else Color(0xFFF0F0F0))
     }
 
     Box(

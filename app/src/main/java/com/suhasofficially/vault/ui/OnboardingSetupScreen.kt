@@ -42,6 +42,8 @@ import com.suhasofficially.vault.data.model.Currency
 import com.suhasofficially.vault.data.model.CurrencyData
 import com.suhasofficially.vault.ui.theme.DarkLimeGreen
 import com.suhasofficially.vault.ui.theme.LimeGreen
+import com.suhasofficially.vault.ui.theme.VaultBackground
+import com.suhasofficially.vault.ui.theme.VaultSurfaceElevated
 import com.suhasofficially.vault.utils.OnboardingManager
 import com.suhasofficially.vault.viewmodel.MainViewModel
 
@@ -65,7 +67,7 @@ fun OnboardingSetupScreen(
     val selectedCurrency by viewModel.selectedCurrency.collectAsState()
     val context = LocalContext.current
 
-    val backgroundColor = if (isDarkMode) Color(0xFF0A0A0A) else Color(0xFFF5F5F5)
+    val backgroundColor = if (isDarkMode) VaultBackground else Color(0xFFF5F5F5)
     // Use dynamic accent color if available, fallback to default onboarding green
     val baseAccentColor by viewModel.accentColor.collectAsState()
     val accentColor = if (isDarkMode) baseAccentColor else {
@@ -302,8 +304,8 @@ fun SetupStepName(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accentColor,
                     unfocusedBorderColor = textColor.copy(alpha = 0.1f),
-                    focusedContainerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
-                    unfocusedContainerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+                    focusedContainerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
+                    unfocusedContainerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
                     focusedTextColor = textColor,
                     unfocusedTextColor = textColor
                 )
@@ -531,8 +533,8 @@ fun SetupStepCurrency(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = accentColor,
                 unfocusedBorderColor = textColor.copy(alpha = 0.1f),
-                focusedContainerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
-                unfocusedContainerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+                focusedContainerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
+                unfocusedContainerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
                 focusedTextColor = textColor,
                 unfocusedTextColor = textColor
             )
@@ -626,7 +628,7 @@ fun CurrencyItem(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(if (isSelected) accentColor.copy(alpha = 0.1f) else (if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6)))
+            .background(if (isSelected) accentColor.copy(alpha = 0.1f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)))
             .border(
                 1.dp,
                 if (isSelected) accentColor else Color.Transparent,

@@ -73,8 +73,8 @@ fun AddTransactionDialog(
     val accentColor by viewModel.accentColor.collectAsState()
     val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
     
-    val backgroundColor = if (isDarkMode) Color.Black else LightSurface
-    val inputBgColor = if (isDarkMode) Color(0xFF111111) else Color(0xFFF9FAFB)
+    val backgroundColor = if (isDarkMode) VaultBackground else LightSurface
+    val inputBgColor = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF9FAFB)
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val secondaryTextColor = if (isDarkMode) Color.White.copy(alpha = 0.4f) else LightTextSecondary
     val dividerColor = if (isDarkMode) Color.White.copy(alpha = 0.05f) else LightDivider

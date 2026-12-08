@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.ui.theme.VaultSurfaceElevated
+
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -93,8 +95,8 @@ fun TransactionDetailBottomSheet(
     val haptic = LocalHapticFeedback.current
 
     val isDarkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val backgroundColor = if (isDarkMode) Color(0xFF141416) else Color.White
-    val cardBgColor = if (isDarkMode) Color(0xFF1E1E22) else Color(0xFFF6F7F9)
+    val backgroundColor = if (isDarkMode) VaultSurfaceElevated else Color.White
+    val cardBgColor = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF6F7F9)
     val textColor = MaterialTheme.colorScheme.onSurface
     val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -370,7 +372,7 @@ fun TransactionDetailBottomSheet(
                                 iconId = iconId,
                                 categoryColor = categoryColor,
                                 size = 72.dp,
-                                backgroundColors = if (isDarkMode) Color(0xFF252528) else Color(0xFFECEEF2)
+                                backgroundColors = if (isDarkMode) VaultSurfaceElevated else Color(0xFFECEEF2)
                             )
 
                             Spacer(modifier = Modifier.height(12.dp))
@@ -968,7 +970,7 @@ fun RefundBottomSheet(
     onConfirm: (refundAmount: Double, targetAccountId: String, note: String) -> Unit
 ) {
     val isDarkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val backgroundColor = if (isDarkMode) Color(0xFF1B1B1E) else Color.White
+    val backgroundColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     val textColor = MaterialTheme.colorScheme.onSurface
     val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -1100,7 +1102,7 @@ fun ReimburseBottomSheet(
     onConfirm: (personName: String, amountOwed: Double, notes: String) -> Unit
 ) {
     val isDarkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val backgroundColor = if (isDarkMode) Color(0xFF1B1B1E) else Color.White
+    val backgroundColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     val textColor = MaterialTheme.colorScheme.onSurface
     val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -1208,7 +1210,7 @@ fun SettleDebtBottomSheet(
     onConfirm: (settleAmount: Double, targetAccountId: String) -> Unit
 ) {
     val isDarkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val backgroundColor = if (isDarkMode) Color(0xFF1B1B1E) else Color.White
+    val backgroundColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     val textColor = MaterialTheme.colorScheme.onSurface
     val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 

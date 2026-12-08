@@ -75,7 +75,7 @@ fun LoanDetailScreen(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Scaffold(
-            containerColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5),
+            containerColor = if (isDarkMode) VaultBackground else Color(0xFFF5F5F5),
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.loan_detail_title), color = if (isDarkMode) Color.White else Color.Black) },

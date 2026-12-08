@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.ui.theme.DarkLimeGreen
 import com.suhasofficially.vault.ui.theme.LimeGreen
+import com.suhasofficially.vault.ui.theme.VaultBackground
+import com.suhasofficially.vault.ui.theme.VaultSurfaceElevated
 import kotlinx.coroutines.launch
 
 @Composable
@@ -39,8 +41,8 @@ fun OnboardingScreen(
     val pagerState = rememberPagerState(pageCount = { onboardingSlides.size })
     val scope = rememberCoroutineScope()
 
-    val backgroundColor = if (isDarkMode) Color(0xFF0A0A0A) else Color(0xFFF5F5F5)
-    val cardColor = if (isDarkMode) Color(0xFF111111) else Color.White
+    val backgroundColor = if (isDarkMode) VaultBackground else Color(0xFFF5F5F5)
+    val cardColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     val titleColor = if (isDarkMode) Color.White else Color(0xFF1A1A1A)
     val subtitleColor = if (isDarkMode) Color(0xFF9CA3AF) else Color(0xFF4B5563)
     

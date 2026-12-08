@@ -46,6 +46,7 @@ import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.ui.theme.AccountChip
 import com.suhasofficially.vault.ui.theme.CategoryChip
 import com.suhasofficially.vault.ui.theme.LimeGreen
+import com.suhasofficially.vault.ui.theme.VaultSurfaceElevated
 import com.suhasofficially.vault.utils.ReceiptImageManager
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.io.File
@@ -134,7 +135,7 @@ fun EditTransactionBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (isDarkMode) Color.Black else Color.White,
+        containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
         dragHandle = { BottomSheetDefaults.DragHandle(color = Color.Gray.copy(alpha = 0.4f)) },
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     ) {
@@ -162,7 +163,7 @@ fun EditTransactionBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6))
+                        .background(if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6))
                         .padding(4.dp)
                 ) {
                     listOf("expense" to "Expense", "income" to "Income", "transfer" to "Transfer").forEach { (id, label) ->
@@ -246,7 +247,7 @@ fun EditTransactionBottomSheet(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6))
+                            .background(if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6))
                             .clickable { showDatePicker = true }
                             .padding(16.dp)
                     ) {
@@ -260,7 +261,7 @@ fun EditTransactionBottomSheet(
                         modifier = Modifier
                             .weight(0.7f)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6))
+                            .background(if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6))
                             .clickable { showTimePicker = true }
                             .padding(16.dp)
                     ) {
@@ -377,7 +378,7 @@ fun EditTransactionBottomSheet(
                                 Surface(
                                     onClick = { selectedDebt = null },
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (selectedDebt == null) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6)),
+                                    color = if (selectedDebt == null) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
                                     border = BorderStroke(1.dp, if (selectedDebt == null) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)))
                                 ) {
                                     Text("None", color = if (isDarkMode) Color.White else Color.Black, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
@@ -387,7 +388,7 @@ fun EditTransactionBottomSheet(
                                 Surface(
                                     onClick = { selectedDebt = d },
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (selectedDebt?.id == d.id) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6)),
+                                    color = if (selectedDebt?.id == d.id) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
                                     border = BorderStroke(1.dp, if (selectedDebt?.id == d.id) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)))
                                 ) {
                                     Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -418,7 +419,7 @@ fun EditTransactionBottomSheet(
                                     Surface(
                                         onClick = { selectedLoan = null },
                                         shape = RoundedCornerShape(12.dp),
-                                        color = if (selectedLoan == null) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6)),
+                                        color = if (selectedLoan == null) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
                                         border = BorderStroke(1.dp, if (selectedLoan == null) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)))
                                     ) {
                                         Text("None", color = if (isDarkMode) Color.White else Color.Black, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
@@ -431,7 +432,7 @@ fun EditTransactionBottomSheet(
                                             amount = l.emiAmount.toString()
                                         },
                                         shape = RoundedCornerShape(12.dp),
-                                        color = if (selectedLoan?.id == l.id) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6)),
+                                        color = if (selectedLoan?.id == l.id) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
                                         border = BorderStroke(1.dp, if (selectedLoan?.id == l.id) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)))
                                     ) {
                                         Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

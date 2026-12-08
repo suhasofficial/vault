@@ -100,7 +100,9 @@ fun HomeScreen(
     externalSettingsScreen: SettingsScreenType = SettingsScreenType.NONE,
     onSettingsScreenChange: (SettingsScreenType) -> Unit = {},
     hasPlayedBudgetStatusAnimation: Boolean = false,
-    onBudgetStatusAnimationPlayed: () -> Unit = {}
+    onBudgetStatusAnimationPlayed: () -> Unit = {},
+    widgetTransactionType: String? = null,
+    onWidgetTransactionRequestHandled: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
@@ -133,7 +135,16 @@ fun HomeScreen(
     var showCategoryBudgetsSheet by remember { mutableStateOf(false) }
 
     var showTxDialog by remember { mutableStateOf(false) }
+    var showStreakDetails by remember { mutableStateOf(false) }
     var txTypeForDialog by remember { mutableStateOf("expense") }
+    val streakSummary = remember(transactions) { calculateStreakSummary(transactions) }
+    LaunchedEffect(widgetTransactionType) {
+        widgetTransactionType?.let { type ->
+            txTypeForDialog = type
+            showTxDialog = true
+            onWidgetTransactionRequestHandled()
+        }
+    }
 
     var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
     var showEditTxSheet by remember { mutableStateOf(false) }
@@ -195,7 +206,35 @@ fun HomeScreen(
                         )
                     },
                     actions = {
-                        IconButton(onClick = { onSettingsScreenChange(SettingsScreenType.MANAGE_ACCOUNTS) }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable { showStreakDetails = true },
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Default.LocalFireDepartment,
+                                        contentDescription = null,
+                                        tint = Color(0xFFFF9D32),
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        streakSummary.currentStreak.toString(),
+                                        color = textColor,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                            IconButton(onClick = { onSettingsScreenChange(SettingsScreenType.MANAGE_ACCOUNTS) }) {
                             Box(
                                 modifier = Modifier.size(32.dp).clip(CircleShape),
                                 contentAlignment = Alignment.Center
@@ -215,6 +254,7 @@ fun HomeScreen(
                                         Icon(Icons.Default.Person, contentDescription = null, tint = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White, modifier = Modifier.size(18.dp))
                                     }
                                 }
+                            }
                             }
                         }
                     },
@@ -521,6 +561,13 @@ fun HomeScreen(
         }
     }
 
+    if (showStreakDetails) {
+        StreakDetailsDialog(
+            transactions = transactions,
+            onDismiss = { showStreakDetails = false }
+        )
+    }
+
     if (showTxDialog) {
         AddTransactionDialog(
             viewModel = viewModel,
@@ -710,7 +757,7 @@ fun ManageProfileScreen(
     val textColor = MaterialTheme.colorScheme.onSurface
     val isDarkMode = textColor.luminance() > 0.5f
     val currentAccent = MaterialTheme.colorScheme.primary
-    val placeholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+    val placeholderColor = if (isDarkMode) VaultSurfaceElevated else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
     val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
 
     Scaffold(
@@ -743,7 +790,8 @@ fun ManageProfileScreen(
                     modifier = Modifier
                         .size(120.dp)
                         .clip(CircleShape)
-                        .background(placeholderColor),
+                        .background(placeholderColor)
+                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     if (userPhoto.isNotEmpty()) {
@@ -773,7 +821,10 @@ fun ManageProfileScreen(
                 OutlinedButton(
                     onClick = onProfileEditClick,
                     shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, textColor.copy(alpha = 0.3f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = if (isDarkMode) VaultSurfaceElevated else Color.Transparent
+                    )
                 ) {
                     Text("Manage your profile", color = textColor)
                 }
@@ -786,8 +837,15 @@ fun ManageProfileScreen(
                     SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Notifications, "Notifications & Reminders", "Daily review and bill alerts", onClick = onNotificationsClick)
                     SettingsDivider()
+                    val appLockShape = RoundedCornerShape(16.dp)
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .clip(appLockShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, appLockShape)
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1030,8 +1088,15 @@ fun SettingsDetailsScreen(
                 SettingsDivider()
 
                 // App Lock Row in Group
+                val appLockShape = RoundedCornerShape(16.dp)
                 Row(
-                    modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .clip(appLockShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .border(1.dp, MaterialTheme.colorScheme.outline, appLockShape)
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1099,15 +1164,13 @@ fun SettingsSection(
 ) {
     val isDarkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val glassBrush = if (isDarkMode) {
-        Brush.verticalGradient(
-            listOf(Color(0xFF242426).copy(alpha = 0.92f), Color(0xFF151517).copy(alpha = 0.98f))
-        )
+        Brush.verticalGradient(listOf(Color(0xFF2B2A30), VaultSurfaceElevated))
     } else {
         Brush.verticalGradient(
             listOf(Color.White.copy(alpha = 0.96f), Color(0xFFF1F3F6).copy(alpha = 0.98f))
         )
     }
-    val glassBorder = if (isDarkMode) Color.White.copy(alpha = 0.12f) else Color(0xFFD9DDE3)
+    val glassBorder = if (isDarkMode) VaultBorder else Color(0xFFD9DDE3)
 
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         Text(
@@ -1149,11 +1212,16 @@ fun SettingsDetailItemInGroup(
     onClick: () -> Unit
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
+    val optionShape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(optionShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, MaterialTheme.colorScheme.outline, optionShape)
             .clickable { onClick() }
-            .padding(16.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = null, tint = textColor.copy(alpha = 0.7f))
@@ -1209,7 +1277,10 @@ fun NotificationsSettingsScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = textColor.copy(alpha = 0.05f))
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     // Daily transaction reminder
@@ -1351,7 +1422,8 @@ fun SettingsDetailItem(
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable { onClick() },
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -1377,11 +1449,16 @@ fun SettingsDetailSimpleItem(
     onClick: (() -> Unit)? = null
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
+    val optionShape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(optionShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, MaterialTheme.colorScheme.outline, optionShape)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(16.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -1903,7 +1980,8 @@ fun SpendingOverviewCard(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50))
                         .padding(2.dp)
                 ) {
                     listOf("W", "M", "Y").forEach { time ->

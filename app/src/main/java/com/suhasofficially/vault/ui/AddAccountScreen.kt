@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.ui.theme.AccountIcon
+import com.suhasofficially.vault.ui.theme.VaultSurfaceElevated
 import com.suhasofficially.vault.ui.theme.DarkLimeGreen
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.viewmodel.MainViewModel
@@ -424,7 +425,7 @@ fun AddAccountScreen(
             dismissButton = {
                 TextButton(onClick = { showDiscardDialog = false }) { Text("Keep Editing", color = accentColor) }
             },
-            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+            containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
             titleContentColor = MaterialTheme.colorScheme.onSurface
         )
     }

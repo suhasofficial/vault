@@ -1,5 +1,8 @@
 <resources>
     <string name="app_name">vault</string>
+    <string name="widget_quick_transaction_label">Vault quick log</string>
+    <string name="widget_streaks_label">Vault activity streak</string>
+    <string name="widget_activity_chart">Transaction activity for the last 26 weeks</string>
 
     <!-- Common -->
     <string name="common_back">Back</string>

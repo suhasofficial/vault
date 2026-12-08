@@ -120,8 +120,8 @@ fun TransactionArchiveScreen(
         }
     }
 
-    val backgroundColor = if (isDarkMode) Color.Black else LightBg
-    val surfaceColor = if (isDarkMode) Color(0xFF141416) else Color.White
+    val backgroundColor = if (isDarkMode) VaultBackground else LightBg
+    val surfaceColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val textSecondary = if (isDarkMode) Color(0xFF8E8E93) else LightTextSecondary
     val borderColor = if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFE5E7EB)

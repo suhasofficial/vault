@@ -3,6 +3,7 @@ package com.suhasofficially.vault.ui
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -23,12 +23,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.suhasofficially.vault.ui.theme.*
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import com.suhasofficially.vault.widget.StreakWidgetProvider
+import com.suhasofficially.vault.widget.WidgetLaunchRequest
 import kotlinx.coroutines.flow.collectLatest
 
 private data class VaultBottomNavItem(
@@ -38,8 +38,13 @@ private data class VaultBottomNavItem(
 )
 
 @Composable
-fun MainScreen(viewModel: MainViewModel) {
+fun MainScreen(
+    viewModel: MainViewModel,
+    widgetLaunchRequest: WidgetLaunchRequest? = null,
+    onWidgetRequestHandled: () -> Unit = {}
+) {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var showStreakDetails by remember { mutableStateOf(false) }
     var hasPlayedBudgetStatusAnimation by rememberSaveable { mutableStateOf(false) }
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val baseAccentColor by viewModel.accentColor.collectAsState()
@@ -64,6 +69,18 @@ fun MainScreen(viewModel: MainViewModel) {
     val latestMonthlyBudget = rememberUpdatedState(monthlyBudget)
     val context = LocalContext.current
 
+    LaunchedEffect(transactions) {
+        StreakWidgetProvider.requestRefresh(context)
+    }
+    LaunchedEffect(widgetLaunchRequest) {
+        val request = widgetLaunchRequest ?: return@LaunchedEffect
+        selectedTab = 0
+        if (request.showStreaks) {
+            showStreakDetails = true
+            onWidgetRequestHandled()
+        }
+    }
+
     LaunchedEffect(viewModel) {
         viewModel.transactionSavedEvent.collectLatest { transaction ->
             completedTransaction = transaction
@@ -85,7 +102,6 @@ fun MainScreen(viewModel: MainViewModel) {
     }
 
     val unselectedIconColor = if (isDarkMode) Color.White else Color(0xFF374151)
-    val unselectedTextColor = if (isDarkMode) Color.White.copy(alpha = 0.85f) else Color(0xFF4B5563)
 
     var exceededCategory by remember { mutableStateOf<String?>(null) }
 
@@ -140,20 +156,20 @@ fun MainScreen(viewModel: MainViewModel) {
         VaultBottomNavItem("Stats", Icons.Default.PieChart, "stats"),
         VaultBottomNavItem("Goals", Icons.Default.TrackChanges, "goals")
     )
-    val navBarShape = RoundedCornerShape(32.dp)
+    val navBarShape = CircleShape
     val navBarLiquidBrush = remember(isDarkMode) {
         Brush.verticalGradient(
             if (isDarkMode) {
                 listOf(
-                    Color(0xFF626262).copy(alpha = 0.84f),
-                    Color(0xFF303030).copy(alpha = 0.90f),
-                    Color(0xFF101010).copy(alpha = 0.94f)
+                    Color(0xFF2B2A30),
+                    VaultSurfaceElevated,
+                    VaultSurfaceElevated
                 )
             } else {
                 listOf(
-                    Color.White.copy(alpha = 0.88f),
-                    Color(0xFFF8FAFD).copy(alpha = 0.90f),
-                    Color(0xFFDCE4EC).copy(alpha = 0.92f)
+                    Color.White.copy(alpha = 0.90f),
+                    Color(0xFFFAFAFA).copy(alpha = 0.92f),
+                    Color(0xFFF1F1F1).copy(alpha = 0.94f)
                 )
             }
         )
@@ -182,6 +198,16 @@ fun MainScreen(viewModel: MainViewModel) {
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(navBarLiquidBrush, navBarShape)
+                                .border(
+                                    width = 1.dp,
+                                    brush = Brush.verticalGradient(
+                                        listOf(
+                                            Color.White.copy(alpha = if (isDarkMode) 0.28f else 0.56f),
+                                            Color.White.copy(alpha = if (isDarkMode) 0.10f else 0.24f)
+                                        )
+                                    ),
+                                    shape = navBarShape
+                                )
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
@@ -189,19 +215,23 @@ fun MainScreen(viewModel: MainViewModel) {
                             navItems.forEachIndexed { index, item ->
                                 val isSelected = selectedTab == index
                                 val animatedPillColor by animateColorAsState(
-                                    targetValue = if (isSelected) accentColor.copy(alpha = if (isDarkMode) 0.58f else 0.26f) else Color.Transparent,
+                                    targetValue = if (isSelected) accentColor.copy(alpha = if (isDarkMode) 0.42f else 0.24f) else Color.Transparent,
                                     animationSpec = tween(durationMillis = 200),
                                     label = "pillColor_$index"
                                 )
                                 val animatedIconColor by animateColorAsState(
-                                    targetValue = if (isSelected) Color.Black else unselectedIconColor,
+                                    targetValue = if (isSelected) {
+                                        if (isDarkMode) Color.White else Color.Black
+                                    } else {
+                                        unselectedIconColor
+                                    },
                                     animationSpec = tween(durationMillis = 200),
                                     label = "iconColor_$index"
                                 )
-                                val animatedTextColor by animateColorAsState(
-                                    targetValue = if (isSelected) Color.Black else unselectedTextColor,
+                                val iconSize by animateDpAsState(
+                                    targetValue = if (isSelected) 26.dp else 22.dp,
                                     animationSpec = tween(durationMillis = 200),
-                                    label = "textColor_$index"
+                                    label = "iconSize_$index"
                                 )
 
                                 Box(
@@ -214,7 +244,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .clip(RoundedCornerShape(22.dp))
+                                            .clip(CircleShape)
                                             .background(
                                                 Brush.verticalGradient(
                                                     listOf(
@@ -225,7 +255,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                                         animatedPillColor.copy(alpha = animatedPillColor.alpha * 0.82f)
                                                     )
                                                 ),
-                                                RoundedCornerShape(22.dp)
+                                                CircleShape
                                             )
                                             .clickable(
                                                 interactionSource = remember { MutableInteractionSource() },
@@ -252,30 +282,16 @@ fun MainScreen(viewModel: MainViewModel) {
                                                                 Color.Transparent
                                                             )
                                                         ),
-                                                        RoundedCornerShape(22.dp)
+                                                        CircleShape
                                                     )
                                             )
                                         }
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = item.icon,
-                                                contentDescription = item.label,
-                                                tint = animatedIconColor,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                            Spacer(modifier = Modifier.height(2.dp))
-                                            Text(
-                                                text = item.label,
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontSize = 11.sp,
-                                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
-                                                ),
-                                                color = animatedTextColor
-                                            )
-                                        }
+                                        Icon(
+                                            imageVector = item.icon,
+                                            contentDescription = item.label,
+                                            tint = animatedIconColor,
+                                            modifier = Modifier.size(iconSize)
+                                        )
                                     }
                                 }
                             }
@@ -314,7 +330,9 @@ fun MainScreen(viewModel: MainViewModel) {
                     externalSettingsScreen = currentSettingsScreen,
                     onSettingsScreenChange = { currentSettingsScreen = it },
                     hasPlayedBudgetStatusAnimation = hasPlayedBudgetStatusAnimation,
-                    onBudgetStatusAnimationPlayed = { hasPlayedBudgetStatusAnimation = true }
+                    onBudgetStatusAnimationPlayed = { hasPlayedBudgetStatusAnimation = true },
+                    widgetTransactionType = widgetLaunchRequest?.transactionType,
+                    onWidgetTransactionRequestHandled = onWidgetRequestHandled
                 )
                 1 -> AccountsScreen(
                     viewModel = viewModel,
@@ -456,6 +474,12 @@ fun MainScreen(viewModel: MainViewModel) {
                 }
             }
         }
+    }
+    if (showStreakDetails) {
+        StreakDetailsDialog(
+            transactions = transactions,
+            onDismiss = { showStreakDetails = false }
+        )
     }
     completedTransaction?.let { transaction ->
         val now = java.time.LocalDate.now()

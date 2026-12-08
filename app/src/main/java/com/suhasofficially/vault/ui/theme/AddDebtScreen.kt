@@ -118,7 +118,7 @@ fun AddDebtScreen(
         }
     }
 
-    val backgroundColor = if (isDarkMode) Color.Black else Color.White
+    val backgroundColor = if (isDarkMode) VaultBackground else Color.White
     val textColor = if (isDarkMode) Color.White else Color.Black
 
     Scaffold(
@@ -206,7 +206,7 @@ fun AddDebtScreen(
                             permissionLauncher.launch(Manifest.permission.READ_CONTACTS)
                         }
                     },
-                colors = CardDefaults.cardColors(containerColor = if(isDarkMode) Color(0xFF1A1A1A) else Color(0xFFF3F4F6)),
+                colors = CardDefaults.cardColors(containerColor = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Row(

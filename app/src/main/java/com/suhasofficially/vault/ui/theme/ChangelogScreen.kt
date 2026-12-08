@@ -138,7 +138,7 @@ fun ChangelogScreen(
     val baseAccentColor by viewModel.accentColor.collectAsState()
 
     val accentColor = if (isDarkMode) LimeGreen else Color(0xFF4A7C00)
-    val backgroundColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5)
+    val backgroundColor = if (isDarkMode) VaultBackground else Color(0xFFF5F5F5)
     val textColor = if (isDarkMode) Color.White else Color.Black
 
     Scaffold(

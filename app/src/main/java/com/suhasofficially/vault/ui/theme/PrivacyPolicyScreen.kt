@@ -31,8 +31,8 @@ fun PrivacyPolicyScreen(
 ) {
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     
-    val backgroundColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5)
-    val cardColor = if (isDarkMode) Color(0xFF141414) else Color.White
+    val backgroundColor = if (isDarkMode) VaultBackground else Color(0xFFF5F5F5)
+    val cardColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     val textColor = if (isDarkMode) Color.White else Color(0xFF0A0A0A)
     val secondaryTextColor = if (isDarkMode) Color(0xFF757575) else Color(0xFF6B7280)
     val sectionTitleColor = if (isDarkMode) Color(0xFFC6FF00) else Color(0xFF6B9900)

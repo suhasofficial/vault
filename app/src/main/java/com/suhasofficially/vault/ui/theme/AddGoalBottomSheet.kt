@@ -90,7 +90,7 @@ fun AddGoalBottomSheet(
         calendar.get(Calendar.DAY_OF_MONTH)
     )
 
-    val backgroundColor = if (isDarkMode) Color.Black else Color.White
+    val backgroundColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     val textColor = if (isDarkMode) Color.White else Color.Black
 
     if (showDeleteConfirmation && goal != null) {

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.ui.theme.AccountIcon
+import com.suhasofficially.vault.ui.theme.VaultSurfaceElevated
 import com.suhasofficially.vault.ui.theme.RedBalance
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.Locale
@@ -432,7 +433,7 @@ fun EditAccountScreen(
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel", color = accentColor) }
             },
-            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+            containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
             titleContentColor = MaterialTheme.colorScheme.onSurface,
             textContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
         )
@@ -448,7 +449,7 @@ fun EditAccountScreen(
             dismissButton = {
                 TextButton(onClick = { showDiscardDialog = false }) { Text("Keep Editing", color = accentColor) }
             },
-            containerColor = if (isDarkMode) Color(0xFF1A1A1A) else Color.White,
+            containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
             titleContentColor = MaterialTheme.colorScheme.onSurface
         )
     }

@@ -2,6 +2,7 @@ package com.suhasofficially.vault
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -25,13 +26,22 @@ import com.suhasofficially.vault.utils.BiometricHelper
 import com.suhasofficially.vault.utils.OnboardingManager
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import com.suhasofficially.vault.viewmodel.ThemeMode
+import com.suhasofficially.vault.widget.WidgetLaunchRequest
 
 class MainActivity : AppCompatActivity() {
+    private var widgetLaunchRequest by mutableStateOf<WidgetLaunchRequest?>(null)
+
+    companion object {
+        const val EXTRA_WIDGET_TRANSACTION_TYPE = "widget_transaction_type"
+        const val EXTRA_WIDGET_SHOW_STREAKS = "widget_show_streaks"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        widgetLaunchRequest = requestFromIntent(intent)
         installSplashScreen()
         
         // Fix white flash — set window background to dark before Compose loads
-        window.decorView.setBackgroundColor(android.graphics.Color.BLACK)
+        window.decorView.setBackgroundColor(android.graphics.Color.rgb(11, 10, 15))
         
         super.onCreate(savedInstanceState)
 
@@ -136,10 +146,30 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                     else -> {
-                        MainScreen(vm)
+                        MainScreen(
+                            viewModel = vm,
+                            widgetLaunchRequest = widgetLaunchRequest,
+                            onWidgetRequestHandled = { widgetLaunchRequest = null }
+                        )
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        widgetLaunchRequest = requestFromIntent(intent)
+    }
+
+    private fun requestFromIntent(intent: Intent): WidgetLaunchRequest? {
+        val transactionType = intent.getStringExtra(EXTRA_WIDGET_TRANSACTION_TYPE)
+        val showStreaks = intent.getBooleanExtra(EXTRA_WIDGET_SHOW_STREAKS, false)
+        return if (transactionType != null || showStreaks) {
+            WidgetLaunchRequest(transactionType = transactionType, showStreaks = showStreaks)
+        } else {
+            null
         }
     }
 }

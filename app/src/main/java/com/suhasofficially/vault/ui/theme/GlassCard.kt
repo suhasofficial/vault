@@ -24,8 +24,8 @@ fun GlassCard(
     val backgroundColor = if (isDarkMode) {
         Brush.verticalGradient(
             colors = listOf(
-                (tintColor?.copy(alpha = 0.34f) ?: Color(0xFF252525).copy(alpha = 0.82f)),
-                (tintColor?.copy(alpha = 0.18f) ?: Color(0xFF151515).copy(alpha = 0.94f))
+                (tintColor?.copy(alpha = 0.34f) ?: Color(0xFF2B2A30)),
+                (tintColor?.copy(alpha = 0.18f) ?: VaultSurfaceElevated)
             )
         )
     } else {

@@ -57,7 +57,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val totalRemaining = activeLoans.sumOf { it.remainingAmount }
     val totalEMI = activeLoans.sumOf { it.emiAmount }
 
-    val backgroundColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5)
+    val backgroundColor = if (isDarkMode) VaultBackground else Color(0xFFF5F5F5)
     val textColor = if (isDarkMode) Color.White else Color.Black
 
     // Detect loan completion for confetti

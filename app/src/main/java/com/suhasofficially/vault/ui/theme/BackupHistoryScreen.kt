@@ -71,7 +71,7 @@ fun BackupHistoryScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
-        containerColor = if (isDarkMode) Color.Black else Color(0xFFF5F5F5)
+        containerColor = if (isDarkMode) VaultBackground else Color(0xFFF5F5F5)
     ) { padding ->
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

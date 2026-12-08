@@ -63,7 +63,7 @@ fun AddBillBottomSheet(
     var showCustomReminderDialog by remember { mutableStateOf(false) }
     var showDeleteWarning by remember { mutableStateOf(false) }
 
-    val backgroundColor = if (isDarkMode) Color.Black else Color.White
+    val backgroundColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     val textColor = if (isDarkMode) Color.White else Color.Black
 
     val filePickerLauncher = rememberLauncherForActivityResult(
