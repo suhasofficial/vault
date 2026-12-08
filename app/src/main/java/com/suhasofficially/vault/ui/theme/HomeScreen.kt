@@ -9,6 +9,9 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -270,8 +273,7 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Single AnnotatedString on a single Text composable (Proportional sans-serif, tnum)
-                    val netWorthAnnotated = remember(totalBalance, isBalanceVisible, currencySymbol, textColor) {
+                    val netWorthText = remember(totalBalance, isBalanceVisible, currencySymbol) {
                         formatAmountAnnotated(
                             amount = totalBalance,
                             currencySymbol = currencySymbol,
@@ -282,22 +284,42 @@ fun HomeScreen(
                             decimalFontSize = 24.sp,
                             decimalFontWeight = FontWeight.SemiBold,
                             decimalAlpha = 0.45f
-                        )
+                        ).text
                     }
-
-                    Text(
-                        text = netWorthAnnotated,
-                        style = TextStyle(
-                            fontFamily = FontFamily.Default,
-                            fontSize = 52.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = textColor,
-                            letterSpacing = (-1.5).sp,
-                            lineHeight = 52.sp,
-                            fontFeatureSettings = "tnum",
-                            platformStyle = PlatformTextStyle(includeFontPadding = false)
-                        )
-                    )
+                    val decimalStart = netWorthText.lastIndexOf('.')
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        netWorthText.forEachIndexed { index, character ->
+                            val isDecimal = decimalStart >= 0 && index > decimalStart
+                            AnimatedContent(
+                                targetState = character,
+                                transitionSpec = {
+                                    (slideInVertically(
+                                        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing)
+                                    ) { height -> height } + fadeIn(animationSpec = tween(180))) togetherWith
+                                        (slideOutVertically(
+                                            animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing)
+                                        ) { height -> -height } + fadeOut(animationSpec = tween(180)))
+                                },
+                                contentKey = { index to it },
+                                label = "netWorthDigit$index"
+                            ) { digit ->
+                                Text(
+                                    text = digit.toString(),
+                                    modifier = Modifier.alignByBaseline(),
+                                    style = TextStyle(
+                                        fontFamily = FontFamily.Default,
+                                        fontSize = if (isDecimal) 24.sp else 52.sp,
+                                        fontWeight = if (isDecimal) FontWeight.SemiBold else FontWeight.ExtraBold,
+                                        color = if (isDecimal) textColor.copy(alpha = 0.45f) else textColor,
+                                        letterSpacing = if (isDecimal) 0.sp else (-1.5).sp,
+                                        lineHeight = 52.sp,
+                                        fontFeatureSettings = "tnum",
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                    )
+                                )
+                            }
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(8.dp))
 

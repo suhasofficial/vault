@@ -256,22 +256,6 @@ fun EditAccountScreen(
                     }
                 }
 
-                // Account Number
-                OutlinedTextField(
-                    value = accountNumber,
-                    onValueChange = { if (it.length <= 4) accountNumber = it },
-                    label = { Text("Last 4 digit of card/account number") },
-                    placeholder = { Text("Ex: 1234") },
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = accentColor,
-                        focusedLabelColor = accentColor,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-
                 if (category !in listOf("Wallet", "Cash")) {
                     AccountCardDetailsFields(cardNetwork, { cardNetwork = it }, cardNumber, { cardNumber = it }, validThru, { validThru = it })
                 }
