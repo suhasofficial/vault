@@ -372,15 +372,15 @@ fun HomeScreen(
                     item {
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            contentPadding = PaddingValues(bottom = 24.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            items(accounts) { account ->
+                            items(accounts, key = { it.id }) { account ->
                                 AccountCard(
                                     account = account,
                                     isBalanceVisible = isBalanceVisible,
                                     currencySymbol = currencySymbol,
-                                    modifier = Modifier.width(260.dp).height(160.dp),
+                                    modifier = Modifier.width(280.dp),
                                     onClick = { showWalletsSheet = true }
                                 )
                             }

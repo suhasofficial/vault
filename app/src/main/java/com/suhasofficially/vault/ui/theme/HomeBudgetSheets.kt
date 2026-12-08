@@ -393,12 +393,13 @@ private fun WalletRowCard(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit
 ) {
-    Box(Modifier.fillMaxWidth().height(160.dp)) {
+    Box(Modifier.fillMaxWidth().aspectRatio(CARD_ASPECT_RATIO)) {
         AccountCard(
             account = account,
             isBalanceVisible = isBalanceVisible,
             currencySymbol = currencySymbol,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            compact = true
         )
         if (reorderMode) {
             Column(

@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -51,6 +52,8 @@ private fun Color.adjust(satMul: Float = 1f, valMul: Float = 1f): Color {
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
+const val CARD_ASPECT_RATIO = 1.586f
+
 private val indianNumberFormat: NumberFormat =
     NumberFormat.getNumberInstance(Locale("en", "IN")).apply {
         minimumFractionDigits = 2
@@ -64,7 +67,8 @@ fun AccountCard(
     isBalanceVisible: Boolean,
     currencySymbol: String,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    compact: Boolean = false
 ) {
     val cardShape = RoundedCornerShape(24.dp)
 
@@ -126,8 +130,7 @@ fun AccountCard(
 
     Box(
         modifier = modifier
-            .width(260.dp)
-            .height(160.dp)
+            .aspectRatio(CARD_ASPECT_RATIO)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -330,13 +333,15 @@ fun AccountCardView(
     expense: Double = 0.0,
     isSmall: Boolean = false,
     accentColor: Color = LimeGreen,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    compact: Boolean = false
 ) {
     AccountCard(
         account = account,
         isBalanceVisible = isBalanceVisible,
         currencySymbol = currencySymbol,
         modifier = modifier,
-        onClick = onClick
+        onClick = onClick,
+        compact = compact
     )
 }

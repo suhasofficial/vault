@@ -445,14 +445,16 @@ fun AccountsScreen(
                 }
             } else {
                 LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp)
                 ) {
-                    items(accounts) { account ->
+                    items(accounts, key = { it.id }) { account ->
                         AccountCard(
                             account = account,
                             isBalanceVisible = isBalanceVisible,
                             currencySymbol = currencySymbol,
-                            modifier = Modifier.width(260.dp).height(160.dp),
+                            modifier = Modifier.width(172.dp),
+                            compact = true,
                             onClick = { onNavigateToEditAccount(account.id) }
                         )
                     }
