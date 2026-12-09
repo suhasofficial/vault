@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.RotateLeft
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
@@ -95,7 +97,7 @@ fun TransactionDetailBottomSheet(
     val haptic = LocalHapticFeedback.current
 
     val isDarkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val backgroundColor = if (isDarkMode) VaultSurfaceElevated else Color.White
+    val backgroundColor = if (isDarkMode) com.suhasofficially.vault.ui.theme.VaultSurface else Color.White
     val cardBgColor = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF6F7F9)
     val textColor = MaterialTheme.colorScheme.onSurface
     val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -311,7 +313,11 @@ fun TransactionDetailBottomSheet(
     // FLOATING CARD DIALOG
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnClickOutside = true,
+            dismissOnBackPress = true
+        )
     ) {
         Scaffold(
             containerColor = Color.Transparent,
@@ -320,16 +326,24 @@ fun TransactionDetailBottomSheet(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues),
+                    .padding(paddingValues)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { onDismiss() },
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth(0.92f)
                         .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.85f).dp)
-                        .clip(RoundedCornerShape(28.dp)),
+                        .clip(RoundedCornerShape(28.dp))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {},
                     color = backgroundColor,
-                    tonalElevation = 8.dp
+                    tonalElevation = 0.dp
                 ) {
                     Box(modifier = Modifier.fillMaxWidth()) {
                         // Close X Top Right
@@ -337,6 +351,7 @@ fun TransactionDetailBottomSheet(
                             onClick = onDismiss,
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
+                                .zIndex(1f)
                                 .padding(top = 12.dp, end = 12.dp)
                         ) {
                             Icon(

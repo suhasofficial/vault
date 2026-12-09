@@ -61,6 +61,11 @@
         </receiver>
 
         <receiver
+            android:name=".receiver.NoSpendReminderReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
             android:name=".receiver.BootReceiver"
             android:enabled="true"
             android:exported="true">

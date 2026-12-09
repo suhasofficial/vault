@@ -86,6 +86,7 @@ import com.github.mikephil.charting.components.XAxis
 import android.graphics.drawable.GradientDrawable
 import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 
 enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY, NOTIFICATIONS, PRIVACY_POLICY, CHANGELOG }
 
@@ -102,7 +103,9 @@ fun HomeScreen(
     hasPlayedBudgetStatusAnimation: Boolean = false,
     onBudgetStatusAnimationPlayed: () -> Unit = {},
     widgetTransactionType: String? = null,
-    onWidgetTransactionRequestHandled: () -> Unit = {}
+    onWidgetTransactionRequestHandled: () -> Unit = {},
+    noSpendDates: Set<LocalDate> = emptySet(),
+    onMarkNoSpendToday: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
@@ -137,7 +140,9 @@ fun HomeScreen(
     var showTxDialog by remember { mutableStateOf(false) }
     var showStreakDetails by remember { mutableStateOf(false) }
     var txTypeForDialog by remember { mutableStateOf("expense") }
-    val streakSummary = remember(transactions) { calculateStreakSummary(transactions) }
+    val streakSummary = remember(transactions, noSpendDates) {
+        calculateStreakSummary(transactions, noSpendDates = noSpendDates)
+    }
     LaunchedEffect(widgetTransactionType) {
         widgetTransactionType?.let { type ->
             txTypeForDialog = type
@@ -509,6 +514,66 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
+                item {
+                    val today = LocalDate.now()
+                    val isMarkedNoSpend = today in noSpendDates
+                    val hasExpenseToday = remember(transactions, today) {
+                        transactions.any { it.type == "expense" && transactionLocalDate(it) == today }
+                    }
+                    val noSpendAccent = Color(0xFFFF9D32)
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp)
+                            .clickable(enabled = !isMarkedNoSpend && !hasExpenseToday) {
+                                onMarkNoSpendToday()
+                            },
+                        shape = RoundedCornerShape(18.dp),
+                        color = if (isMarkedNoSpend) noSpendAccent.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(
+                            1.dp,
+                            if (isMarkedNoSpend) noSpendAccent.copy(alpha = 0.65f)
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                if (isMarkedNoSpend) Icons.Default.CheckCircle else Icons.Default.Savings,
+                                contentDescription = null,
+                                tint = noSpendAccent,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(
+                                    when {
+                                        isMarkedNoSpend -> "No-spend day logged"
+                                        hasExpenseToday -> "Expense recorded today"
+                                        else -> "No spend today"
+                                    },
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Text(
+                                    when {
+                                        isMarkedNoSpend -> "Your activity grid is marked in orange"
+                                        hasExpenseToday -> "A no-spend day is unavailable today"
+                                        else -> "Mark today and keep your streak alive"
+                                    },
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            if (!isMarkedNoSpend && !hasExpenseToday) {
+                                Text("MARK", color = noSpendAccent, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
+
                 // Spending Overview
                 item {
                     SpendingOverviewCard(transactions, currencySymbol, isBalanceVisible, isDarkMode, currentAccent, onClick = onNavigateToStats)
@@ -564,7 +629,12 @@ fun HomeScreen(
     if (showStreakDetails) {
         StreakDetailsDialog(
             transactions = transactions,
-            onDismiss = { showStreakDetails = false }
+            onDismiss = { showStreakDetails = false },
+            userName = userName,
+            userPhoto = userPhoto,
+            currencySymbol = currencySymbol,
+            noSpendDates = noSpendDates,
+            onMarkNoSpendToday = onMarkNoSpendToday
         )
     }
 
@@ -837,15 +907,10 @@ fun ManageProfileScreen(
                     SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Notifications, "Notifications & Reminders", "Daily review and bill alerts", onClick = onNotificationsClick)
                     SettingsDivider()
-                    val appLockShape = RoundedCornerShape(16.dp)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                            .clip(appLockShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .border(1.dp, MaterialTheme.colorScheme.outline, appLockShape)
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1088,15 +1153,10 @@ fun SettingsDetailsScreen(
                 SettingsDivider()
 
                 // App Lock Row in Group
-                val appLockShape = RoundedCornerShape(16.dp)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                        .clip(appLockShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .border(1.dp, MaterialTheme.colorScheme.outline, appLockShape)
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1212,16 +1272,11 @@ fun SettingsDetailItemInGroup(
     onClick: () -> Unit
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
-    val optionShape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-            .clip(optionShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, MaterialTheme.colorScheme.outline, optionShape)
             .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = null, tint = textColor.copy(alpha = 0.7f))
@@ -1449,16 +1504,11 @@ fun SettingsDetailSimpleItem(
     onClick: (() -> Unit)? = null
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
-    val optionShape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-            .clip(optionShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, MaterialTheme.colorScheme.outline, optionShape)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {

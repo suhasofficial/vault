@@ -11,6 +11,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.suhasofficially.vault.MainActivity
 import com.suhasofficially.vault.R
+import com.suhasofficially.vault.receiver.NoSpendReminderReceiver
 
 class DailyReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -41,10 +42,21 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         }
         val pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
+        val noSpendIntent = Intent(context, NoSpendReminderReceiver::class.java).apply {
+            action = "com.suhasofficially.vault.action.MARK_NO_SPEND"
+        }
+        val noSpendPendingIntent = PendingIntent.getBroadcast(
+            context,
+            2041,
+            noSpendIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_small)
             .setContentTitle("Daily Review")
-            .setContentText("Don't forget to record your transactions for today!")
+            .setContentText("Log today's transactions or mark a no-spend day.")
+            .addAction(R.drawable.ic_notification_small, "No spend today", noSpendPendingIntent)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()

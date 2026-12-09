@@ -7,7 +7,7 @@ val LimeGreen = Color(0xFFC6FF00)
 val RedBalance = Color(0xFFFF5252)
 
 // Shared VAULT dark palette.
-val VaultBackground = Color(0xFF0B0A0F)
+val VaultBackground = Color(0xFF000000)
 val VaultSurface = Color(0xFF242329)
 val VaultSurfaceElevated = Color(0xFF242329)
 val VaultNavigationSurface = Color(0xFF242329)

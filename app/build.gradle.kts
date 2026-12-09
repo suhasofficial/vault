@@ -12,6 +12,12 @@ android {
     namespace = "com.suhasofficially.vault"
     compileSdk = 35
 
+    sourceSets {
+        named("main") {
+            kotlin.directories += "src/main/kotlin"
+        }
+    }
+
     defaultConfig {
         applicationId = "com.suhasofficially.vault"
         minSdk = 33
