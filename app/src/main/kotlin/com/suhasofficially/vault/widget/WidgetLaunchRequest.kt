@@ -1,0 +1,7 @@
+package com.suhasofficially.vault.widget
+
+data class WidgetLaunchRequest(
+    val transactionType: String? = null,
+    val showStreaks: Boolean = false,
+    val requestId: Long = System.currentTimeMillis()
+)
