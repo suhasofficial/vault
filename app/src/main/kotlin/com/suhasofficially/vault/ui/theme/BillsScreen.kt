@@ -36,6 +36,7 @@ import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Bill
 import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.isBillPaidForCurrentMonth
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.Calendar
 
@@ -46,6 +47,9 @@ fun BillsScreen(
     onBack: () -> Unit
 ) {
     val bills by viewModel.bills.collectAsState(initial = emptyList())
+    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
+    val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
+
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColorState by viewModel.accentColor.collectAsState()
     val currentAccent = if (isDarkMode) accentColorState else {
@@ -137,6 +141,8 @@ fun BillsScreen(
                     items(bills) { bill ->
                         BillItem(
                             bill = bill,
+                            transactions = transactions,
+                            budgetCycleStartDay = budgetCycleStartDay,
                             currencySymbol = currencySymbol,
                             isDarkMode = isDarkMode,
                             accentColor = currentAccent,
@@ -145,7 +151,8 @@ fun BillsScreen(
                                 showAddBill = true
                             },
                             onDelete = { showDeleteConfirm = bill },
-                            onPay = { showPayConfirm = bill }
+                            onPay = { showPayConfirm = bill },
+                            onTogglePaid = { viewModel.toggleBillPaidStatus(bill) }
                         )
                     }
                 }
@@ -202,26 +209,32 @@ fun BillsScreen(
 @Composable
 fun BillItem(
     bill: Bill,
+    transactions: List<com.suhasofficially.vault.data.model.VaultTransaction>,
+    budgetCycleStartDay: Int,
     currencySymbol: String,
     isDarkMode: Boolean,
     accentColor: Color,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    onPay: () -> Unit
+    onPay: () -> Unit,
+    onTogglePaid: () -> Unit
 ) {
+    val isPaid = isBillPaidForCurrentMonth(bill, transactions, budgetCycleStartDay)
     val today = Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
     
     val statusText = when {
+        isPaid -> "Paid ✓"
         bill.dayOfMonth == today -> "Due Today"
         bill.dayOfMonth < today -> "Overdue"
         bill.dayOfMonth <= today + 3 -> "Due Soon"
         else -> "Upcoming"
     }
     
-    val statusColor = when (statusText) {
-        "Overdue" -> Color.Red
-        "Due Today" -> Color(0xFFFF9800)
-        "Due Soon" -> Color(0xFFFFC107)
+    val statusColor = when {
+        isPaid -> LimeGreen
+        statusText == "Overdue" -> Color.Red
+        statusText == "Due Today" -> Color(0xFFFF9800)
+        statusText == "Due Soon" -> Color(0xFFFFC107)
         else -> accentColor
     }
 
@@ -247,14 +260,14 @@ fun BillItem(
                         modifier = Modifier
                             .size(PlanningCardStyle.iconCircleSize)
                             .clip(CircleShape)
-                            .background(accentColor.copy(alpha = 0.1f)),
+                            .background(if (isPaid) LimeGreen.copy(alpha = 0.15f) else accentColor.copy(alpha = 0.1f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Receipt,
+                            imageVector = if (isPaid) Icons.Default.CheckCircle else Icons.Default.Receipt,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
-                            tint = accentColor
+                            tint = if (isPaid) LimeGreen else accentColor
                         )
                     }
                     Spacer(modifier = Modifier.width(PlanningCardStyle.cardInternalSpacing))
@@ -267,9 +280,9 @@ fun BillItem(
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "Due ${bill.dayOfMonth}th month",
+                                text = if (isPaid) "Paid for this month ✓" else "Due ${bill.dayOfMonth}th month",
                                 fontSize = PlanningCardStyle.cardSubtitleSize,
-                                color = PlanningCardStyle.cardSubtitleColor(isDarkMode)
+                                color = if (isPaid) LimeGreen else PlanningCardStyle.cardSubtitleColor(isDarkMode)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Surface(
@@ -296,7 +309,7 @@ fun BillItem(
                         text = formatCurrency(bill.amount, currencySymbol),
                         fontSize = PlanningCardStyle.amountSize,
                         fontWeight = PlanningCardStyle.amountWeight,
-                        color = accentColor
+                        color = if (isPaid) LimeGreen else accentColor
                     )
                     IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
                         Icon(
@@ -311,15 +324,33 @@ fun BillItem(
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            Button(
-                onClick = onPay,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(PlanningCardStyle.primaryButtonHeight),
-                shape = PlanningCardStyle.primaryButtonShape,
-                colors = PlanningCardStyle.primaryButtonColors(accentColor)
-            ) {
-                Text("Mark as Paid", fontWeight = FontWeight.Bold)
+            if (isPaid) {
+                OutlinedButton(
+                    onClick = onTogglePaid,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(PlanningCardStyle.primaryButtonHeight),
+                    shape = PlanningCardStyle.primaryButtonShape,
+                    border = BorderStroke(1.dp, LimeGreen.copy(alpha = 0.5f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = LimeGreen)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp), tint = LimeGreen)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Paid for this month", fontWeight = FontWeight.Bold)
+                    }
+                }
+            } else {
+                Button(
+                    onClick = onPay,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(PlanningCardStyle.primaryButtonHeight),
+                    shape = PlanningCardStyle.primaryButtonShape,
+                    colors = PlanningCardStyle.primaryButtonColors(accentColor)
+                ) {
+                    Text("Mark as Paid", fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

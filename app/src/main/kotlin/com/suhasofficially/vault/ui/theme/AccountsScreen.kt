@@ -48,6 +48,7 @@ fun AccountsScreen(
     val loans by viewModel.loans.collectAsState(initial = emptyList())
     val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
     val upcomingBills by viewModel.upcomingBills.collectAsState(initial = emptyList())
+    val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
@@ -300,7 +301,7 @@ fun AccountsScreen(
                                 } else runCatching { LocalDate.parse(tx.date) == dateForCell }.getOrDefault(false)
                             }
                             val billDue = YearMonth.from(dateForCell) == currentMonth &&
-                                upcomingBills.any { it.isActive && !it.isPaid && it.dayOfMonth == dateForCell.dayOfMonth }
+                                upcomingBills.any { it.isActive && !isBillPaidForCurrentMonth(it, transactions, budgetCycleStartDay) && it.dayOfMonth == dateForCell.dayOfMonth }
                             val markerColor = when {
                                 billDue -> VaultWarningAmber
                                 dateTransactions.any { it.type.equals("expense", true) } -> VaultExpense
