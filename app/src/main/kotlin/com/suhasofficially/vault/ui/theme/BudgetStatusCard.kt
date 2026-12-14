@@ -28,7 +28,9 @@ import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Budget
 import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
+import com.suhasofficially.vault.ui.calculateBudgetSummary
 import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.getBudgetCycleInfo
 import java.util.*
 import kotlin.math.roundToInt
 
@@ -42,7 +44,10 @@ fun BudgetStatusCard(
     accentColor: Color,
     onSeeAllClick: () -> Unit,
     hasPlayedAnimation: Boolean = false,
-    onAnimationPlayed: () -> Unit = {}
+    onAnimationPlayed: () -> Unit = {},
+    monthlyBudget: Double = 0.0,
+    rawMonthlyBudget: Double = 0.0,
+    budgetCycleStartDay: Int = 1
 ) {
     val cardBackground = if (isDarkMode) VaultSurfaceElevated else Color.White
     val borderColor = if (isDarkMode) VaultBorder else Color.Black.copy(alpha = 0.05f)
@@ -51,33 +56,18 @@ fun BudgetStatusCard(
     val textSecondary = if (isDarkMode) Color(0xFF9E9E9E) else LightTextSecondary
     val labelAccent = if (isDarkMode) accentColor else (if (accentColor == LimeGreen) LightAccent else accentColor)
 
-    val calendar = Calendar.getInstance()
-    val currentYear = calendar.get(Calendar.YEAR)
-    val currentMonth = calendar.get(Calendar.MONTH)
+    val summary = calculateBudgetSummary(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay)
+    val totalBudget = summary.totalBudget
+    val totalSpent = summary.totalSpent
+    val totalPercent = summary.percentUsed
+    val isTotalOver = summary.isOver
+    val daysLeft = summary.daysRemaining
 
-    val monthStart = Calendar.getInstance().apply {
-        set(currentYear, currentMonth, 1, 0, 0, 0)
-        set(Calendar.MILLISECOND, 0)
-    }.timeInMillis
-
-    val monthEnd = Calendar.getInstance().apply {
-        set(currentYear, currentMonth, getActualMaximum(Calendar.DAY_OF_MONTH), 23, 59, 59)
-        set(Calendar.MILLISECOND, 999)
-    }.timeInMillis
-
+    val cycleInfo = getBudgetCycleInfo(budgetCycleStartDay)
     val currentMonthExpenses = transactions.filter {
         val txDate = it.date.toLongOrNull() ?: 0L
-        it.type == "expense" && txDate in monthStart..monthEnd
+        it.type.equals("expense", ignoreCase = true) && txDate in cycleInfo.startMillis..cycleInfo.endMillis
     }
-
-    val totalBudget = budgets.sumOf { it.limit }
-    val totalSpent = currentMonthExpenses.sumOf { it.amount }
-    val totalPercent = if (totalBudget > 0) (totalSpent / totalBudget).toFloat() else 0f
-    val isTotalOver = totalBudget > 0 && totalSpent > totalBudget
-
-    val today = calendar.get(Calendar.DAY_OF_MONTH)
-    val maxDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
-    val daysLeft = maxDays - today
 
     val animateOnThisVisit = remember { !hasPlayedAnimation }
     var animationPlayed by remember { mutableStateOf(hasPlayedAnimation) }

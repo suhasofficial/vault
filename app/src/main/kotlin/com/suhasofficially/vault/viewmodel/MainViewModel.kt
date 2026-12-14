@@ -18,9 +18,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -255,13 +259,57 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         prefs.edit().putBoolean("is_biometric_enabled", enabled).apply()
     }
 
-    // 💰 MONTHLY BUDGET STATE
-    private val _monthlyBudget = MutableStateFlow(prefs.getFloat("monthly_budget", 10000f).toDouble())
-    val monthlyBudget = _monthlyBudget.asStateFlow()
+    // 💰 UNIFIED BUDGET STATE & CONFIGURATION
+    private val _rawMonthlyBudget = MutableStateFlow(prefs.getFloat("monthly_budget", 0f).toDouble())
+    val rawMonthlyBudget = _rawMonthlyBudget.asStateFlow()
+
+    val monthlyBudget: StateFlow<Double> = combine(_rawMonthlyBudget, budgets) { explicitLimit, budgetList ->
+        val catSum = budgetList.sumOf { it.limit }
+        if (explicitLimit > 0.0) {
+            maxOf(explicitLimit, catSum)
+        } else if (catSum > 0.0) {
+            catSum
+        } else {
+            0.0
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, prefs.getFloat("monthly_budget", 0f).toDouble())
+
+    private val _budgetCycleStartDay = MutableStateFlow(prefs.getInt("budget_cycle_start_day", 1))
+    val budgetCycleStartDay = _budgetCycleStartDay.asStateFlow()
+
+    private val _isWeeklyBudgetCustom = MutableStateFlow(prefs.getBoolean("is_weekly_budget_custom", false))
+    val isWeeklyBudgetCustom = _isWeeklyBudgetCustom.asStateFlow()
+
+    private val _customWeeklyBudget = MutableStateFlow(prefs.getFloat("custom_weekly_budget", 0f).toDouble())
+    val customWeeklyBudget = _customWeeklyBudget.asStateFlow()
+
+    private val _isDailyBudgetCustom = MutableStateFlow(prefs.getBoolean("is_daily_budget_custom", false))
+    val isDailyBudgetCustom = _isDailyBudgetCustom.asStateFlow()
+
+    private val _customDailyBudget = MutableStateFlow(prefs.getFloat("custom_daily_budget", 0f).toDouble())
+    val customDailyBudget = _customDailyBudget.asStateFlow()
 
     fun setMonthlyBudget(limit: Double) {
-        _monthlyBudget.value = limit
+        _rawMonthlyBudget.value = limit
         prefs.edit().putFloat("monthly_budget", limit.toFloat()).apply()
+    }
+
+    fun setBudgetCycleStartDay(day: Int) {
+        val validDay = day.coerceIn(1, 28)
+        _budgetCycleStartDay.value = validDay
+        prefs.edit().putInt("budget_cycle_start_day", validDay).apply()
+    }
+
+    fun setWeeklyBudget(isCustom: Boolean, limit: Double) {
+        _isWeeklyBudgetCustom.value = isCustom
+        _customWeeklyBudget.value = limit
+        prefs.edit().putBoolean("is_weekly_budget_custom", isCustom).putFloat("custom_weekly_budget", limit.toFloat()).apply()
+    }
+
+    fun setDailyBudget(isCustom: Boolean, limit: Double) {
+        _isDailyBudgetCustom.value = isCustom
+        _customDailyBudget.value = limit
+        prefs.edit().putBoolean("is_daily_budget_custom", isCustom).putFloat("custom_daily_budget", limit.toFloat()).apply()
     }
 
     // 🔔 NOTIFICATION SETTINGS
@@ -373,6 +421,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 db.categoryDao().insert(Category("6", "Freelance", "laptop", "income", "#00BCD4"))
                 db.categoryDao().insert(Category("7", "Debt", "miscellaneous", "expense", "#607D8B"))
             }
+            // Clean up any duplicate category budget entries in DB
+            val allBudgets = db.budgetDao().getAll().first()
+            val grouped = allBudgets.groupBy { it.category }
+            for ((_, list) in grouped) {
+                if (list.size > 1) {
+                    val keep = list.maxByOrNull { it.limit } ?: list.first()
+                    list.filter { it.id != keep.id }.forEach { db.budgetDao().delete(it) }
+                }
+            }
         }
         scheduleDailyReminder() // Initialize scheduling on startup
     }
@@ -428,7 +485,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addBudget(category: String, limit: Double) {
         viewModelScope.launch(Dispatchers.IO) {
-            db.budgetDao().insert(Budget(id = UUID.randomUUID().toString(), category = category, limit = limit))
+            val existing = db.budgetDao().getByCategory(category)
+            if (existing != null) {
+                db.budgetDao().insert(existing.copy(limit = limit))
+            } else {
+                db.budgetDao().insert(Budget(id = UUID.randomUUID().toString(), category = category, limit = limit))
+            }
         }
     }
 
@@ -711,6 +773,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun markBillAsPaid(bill: Bill, accountId: String) {
         viewModelScope.launch(Dispatchers.IO) {
+            val nowStr = System.currentTimeMillis().toString()
             addTransaction(
                 name = "Bill: ${bill.name}",
                 description = bill.description,
@@ -718,12 +781,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 type = "expense",
                 category = bill.category,
                 accountId = accountId,
-                date = System.currentTimeMillis().toString(),
-                receiptImagePath = bill.billImagePath // Carry over the document if available
+                date = nowStr,
+                receiptImagePath = bill.billImagePath
             )
-            if (!bill.isRecurring) {
-                db.billDao().updateBill(bill.copy(isActive = false))
+            val updatedBill = bill.copy(
+                isPaid = true,
+                lastPaidDate = nowStr,
+                isActive = if (!bill.isRecurring) false else bill.isActive
+            )
+            db.billDao().updateBill(updatedBill)
+        }
+    }
+
+    fun toggleBillPaidStatus(bill: Bill) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val nowStr = System.currentTimeMillis().toString()
+            val currentTxs = transactions.first()
+            val isCurrentlyPaid = bill.isPaid || com.suhasofficially.vault.ui.isBillPaidForCurrentMonth(bill, currentTxs, _budgetCycleStartDay.value)
+            val updatedBill = if (isCurrentlyPaid) {
+                bill.copy(isPaid = false, lastPaidDate = "")
+            } else {
+                bill.copy(isPaid = true, lastPaidDate = nowStr)
             }
+            db.billDao().updateBill(updatedBill)
         }
     }
 

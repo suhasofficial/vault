@@ -28,7 +28,9 @@ import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Budget
 import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
+import com.suhasofficially.vault.ui.calculateBudgetSummary
 import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.getBudgetCycleInfo
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
@@ -451,39 +453,27 @@ fun BudgetOverviewBottomSheet(
     val textColor = Color.White
     val secondaryText = Color(0xFF8E8E93)
 
-    val calendar = Calendar.getInstance()
-    val maxDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
-    val currentDay = calendar.get(Calendar.DAY_OF_MONTH)
-    val daysLeft = (maxDays - currentDay + 1).coerceAtLeast(1)
+    val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
+    val rawMonthlyBudget by viewModel.rawMonthlyBudget.collectAsState()
+    val budgets by viewModel.budgets.collectAsState(initial = emptyList())
+    val isWeeklyBudgetCustom by viewModel.isWeeklyBudgetCustom.collectAsState()
+    val customWeeklyBudget by viewModel.customWeeklyBudget.collectAsState()
+    val isDailyBudgetCustom by viewModel.isDailyBudgetCustom.collectAsState()
+    val customDailyBudget by viewModel.customDailyBudget.collectAsState()
 
-    val monthStart = Calendar.getInstance().apply {
-        set(Calendar.DAY_OF_MONTH, 1)
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }.timeInMillis
+    val summary = calculateBudgetSummary(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay)
+    val cycleInfo = getBudgetCycleInfo(budgetCycleStartDay)
+    val daysLeft = summary.daysRemaining
 
-    val monthEnd = Calendar.getInstance().apply {
-        set(Calendar.DAY_OF_MONTH, maxDays)
-        set(Calendar.HOUR_OF_DAY, 23)
-        set(Calendar.MINUTE, 59)
-        set(Calendar.SECOND, 59)
-        set(Calendar.MILLISECOND, 999)
-    }.timeInMillis
-
-    val monthExpenses = transactions.filter {
-        val t = it.date.toLongOrNull() ?: 0L
-        it.type == "expense" && t in monthStart..monthEnd
-    }
-    val spentThisMonth = monthExpenses.sumOf { it.amount }
-    val remainingThisMonth = (monthlyBudget - spentThisMonth).coerceAtLeast(0.0)
-    val spentPct = if (monthlyBudget > 0) ((spentThisMonth / monthlyBudget) * 100).roundToInt() else 0
+    val spentThisMonth = summary.totalSpent
+    val effectiveMonthlyBudget = summary.totalBudget
+    val remainingThisMonth = summary.remaining
+    val spentPct = if (effectiveMonthlyBudget > 0) ((spentThisMonth / effectiveMonthlyBudget) * 100).roundToInt() else 0
     val safePerDay = remainingThisMonth / daysLeft
 
     val statusText = when {
-        spentThisMonth >= monthlyBudget -> "OVER"
-        remainingThisMonth < (monthlyBudget * 0.2) -> "WATCH"
+        summary.isOver -> "OVER"
+        remainingThisMonth < (effectiveMonthlyBudget * 0.2) && effectiveMonthlyBudget > 0 -> "WATCH"
         else -> "ON TRACK"
     }
     val statusBg = when (statusText) {
@@ -508,9 +498,10 @@ fun BudgetOverviewBottomSheet(
         it.type == "expense" && t >= todayStart
     }.sumOf { it.amount }
 
-    val autoDailyBudget = monthlyBudget / maxDays
-    val autoWeeklyBudget = (monthlyBudget * 7.0) / maxDays
+    val autoDailyBudget = if (isDailyBudgetCustom && customDailyBudget > 0) customDailyBudget else (if (effectiveMonthlyBudget > 0) effectiveMonthlyBudget / cycleInfo.daysInCycle else 0.0)
+    val autoWeeklyBudget = if (isWeeklyBudgetCustom && customWeeklyBudget > 0) customWeeklyBudget else (if (effectiveMonthlyBudget > 0) (effectiveMonthlyBudget * 7.0) / cycleInfo.daysInCycle else 0.0)
 
+    val calendar = Calendar.getInstance()
     val weekStart = Calendar.getInstance().apply {
         set(Calendar.DAY_OF_WEEK, calendar.firstDayOfWeek)
         set(Calendar.HOUR_OF_DAY, 0)
@@ -685,7 +676,7 @@ fun BudgetOverviewBottomSheet(
                                     color = secondaryText
                                 )
                                 Text(
-                                    text = "Limit: ${formatCurrency(monthlyBudget, currencySymbol)}",
+                                    text = "Limit: ${formatCurrency(effectiveMonthlyBudget, currencySymbol)}",
                                     fontSize = 12.sp,
                                     color = secondaryText
                                 )
@@ -899,20 +890,26 @@ fun SetBudgetLimitsBottomSheet(
     val textColor = Color.White
     val secondaryText = Color(0xFF8E8E93)
 
-    var budgetInput by remember { mutableStateOf(monthlyBudget.toLong().toString()) }
-    var weeklyCustom by remember { mutableStateOf(false) }
-    var dailyCustom by remember { mutableStateOf(false) }
-    var cycleStartDay by remember { mutableIntStateOf(1) }
+    val initialCycleDay by viewModel.budgetCycleStartDay.collectAsState()
+    val initialWeeklyCustom by viewModel.isWeeklyBudgetCustom.collectAsState()
+    val initialCustomWeekly by viewModel.customWeeklyBudget.collectAsState()
+    val initialDailyCustom by viewModel.isDailyBudgetCustom.collectAsState()
+    val initialCustomDaily by viewModel.customDailyBudget.collectAsState()
+
+    var budgetInput by remember(monthlyBudget) { mutableStateOf(if (monthlyBudget > 0) monthlyBudget.toLong().toString() else "") }
+    var weeklyCustom by remember(initialWeeklyCustom) { mutableStateOf(initialWeeklyCustom) }
+    var weeklyInput by remember(initialCustomWeekly) { mutableStateOf(if (initialCustomWeekly > 0) initialCustomWeekly.toLong().toString() else "") }
+    var dailyCustom by remember(initialDailyCustom) { mutableStateOf(initialDailyCustom) }
+    var dailyInput by remember(initialCustomDaily) { mutableStateOf(if (initialCustomDaily > 0) initialCustomDaily.toLong().toString() else "") }
+    var cycleStartDay by remember(initialCycleDay) { mutableIntStateOf(initialCycleDay) }
+
+    var showCycleDialog by remember { mutableStateOf(false) }
 
     val numericLimit = budgetInput.toDoubleOrNull() ?: 0.0
+    val cycleInfo = getBudgetCycleInfo(cycleStartDay)
 
-    val calendar = Calendar.getInstance()
-    val maxDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
-
-    val autoDaily = numericLimit / maxDays
-    val autoWeekly = (numericLimit * 7.0) / maxDays
-
-    val monthStartName = SimpleDateFormat("MMM", Locale.getDefault()).format(Date())
+    val autoDaily = if (dailyCustom && dailyInput.toDoubleOrNull() != null) dailyInput.toDouble() else (if (numericLimit > 0) numericLimit / cycleInfo.daysInCycle else 0.0)
+    val autoWeekly = if (weeklyCustom && weeklyInput.toDoubleOrNull() != null) weeklyInput.toDouble() else (if (numericLimit > 0) (numericLimit * 7.0) / cycleInfo.daysInCycle else 0.0)
 
     ModalBottomSheet(
         sheetState = sheetState,
@@ -949,7 +946,7 @@ fun SetBudgetLimitsBottomSheet(
                         color = textColor
                     )
                     Text(
-                        text = "Set a monthly limit - daily & weekly follow automatically",
+                        text = "Set monthly, weekly & daily limits and budget cycle",
                         fontSize = 12.sp,
                         color = secondaryText
                     )
@@ -1054,80 +1051,131 @@ fun SetBudgetLimitsBottomSheet(
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            // Weekly budget option
+                            Column {
                                 Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(LimeGreen.copy(alpha = 0.15f)),
-                                        contentAlignment = Alignment.Center
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        Icon(Icons.Default.CalendarToday, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(18.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .size(38.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(LimeGreen.copy(alpha = 0.15f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(18.dp))
+                                        }
+                                        Column {
+                                            Text("Weekly Budget", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
+                                            Text(
+                                                if (weeklyCustom) "Custom limit set" else "Auto · ${formatCurrency((numericLimit * 7.0) / cycleInfo.daysInCycle, currencySymbol)} / wk",
+                                                fontSize = 12.sp,
+                                                color = secondaryText
+                                            )
+                                        }
                                     }
-                                    Column {
-                                        Text("Weekly Budget", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
-                                        Text(if (weeklyCustom) "Custom · ${formatCurrency(autoWeekly, currencySymbol)} / wk" else "Auto · ${formatCurrency(autoWeekly, currencySymbol)} / wk", fontSize = 12.sp, color = secondaryText)
-                                    }
-                                }
 
-                                Switch(
-                                    checked = weeklyCustom,
-                                    onCheckedChange = { weeklyCustom = it },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = Color.Black,
-                                        checkedTrackColor = LimeGreen
+                                    Switch(
+                                        checked = weeklyCustom,
+                                        onCheckedChange = { weeklyCustom = it },
+                                        colors = SwitchDefaults.colors(
+                                            checkedThumbColor = Color.Black,
+                                            checkedTrackColor = LimeGreen
+                                        )
                                     )
-                                )
+                                }
+                                if (weeklyCustom) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedTextField(
+                                        value = weeklyInput,
+                                        onValueChange = { if (it.isEmpty() || it.all { char -> char.isDigit() }) weeklyInput = it },
+                                        label = { Text("Custom Weekly Limit ($currencySymbol)", color = secondaryText) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedBorderColor = LimeGreen,
+                                            unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
+                                            focusedTextColor = textColor,
+                                            unfocusedTextColor = textColor
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
                             }
 
                             HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            // Daily budget option
+                            Column {
                                 Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(LimeGreen.copy(alpha = 0.15f)),
-                                        contentAlignment = Alignment.Center
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        Icon(Icons.Default.CalendarToday, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(18.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .size(38.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(LimeGreen.copy(alpha = 0.15f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(18.dp))
+                                        }
+                                        Column {
+                                            Text("Daily Budget", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
+                                            Text(
+                                                if (dailyCustom) "Custom limit set" else "Auto · ${formatCurrency(numericLimit / cycleInfo.daysInCycle, currencySymbol)} / day",
+                                                fontSize = 12.sp,
+                                                color = secondaryText
+                                            )
+                                        }
                                     }
-                                    Column {
-                                        Text("Daily Budget", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
-                                        Text(if (dailyCustom) "Custom · ${formatCurrency(autoDaily, currencySymbol)} / day" else "Auto · ${formatCurrency(autoDaily, currencySymbol)} / day", fontSize = 12.sp, color = secondaryText)
-                                    }
-                                }
 
-                                Switch(
-                                    checked = dailyCustom,
-                                    onCheckedChange = { dailyCustom = it },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = Color.Black,
-                                        checkedTrackColor = LimeGreen
+                                    Switch(
+                                        checked = dailyCustom,
+                                        onCheckedChange = { dailyCustom = it },
+                                        colors = SwitchDefaults.colors(
+                                            checkedThumbColor = Color.Black,
+                                            checkedTrackColor = LimeGreen
+                                        )
                                     )
-                                )
+                                }
+                                if (dailyCustom) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedTextField(
+                                        value = dailyInput,
+                                        onValueChange = { if (it.isEmpty() || it.all { char -> char.isDigit() }) dailyInput = it },
+                                        label = { Text("Custom Daily Limit ($currencySymbol)", color = secondaryText) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedBorderColor = LimeGreen,
+                                            unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
+                                            focusedTextColor = textColor,
+                                            unfocusedTextColor = textColor
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
                             }
 
                             HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
 
+                            // Budget cycle option
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showCycleDialog = true },
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1146,7 +1194,7 @@ fun SetBudgetLimitsBottomSheet(
                                     }
                                     Column {
                                         Text("Budget cycle", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
-                                        Text("$monthStartName $cycleStartDay - $monthStartName $maxDays · $maxDays days", fontSize = 12.sp, color = secondaryText)
+                                        Text("Starts on day $cycleStartDay of each month", fontSize = 12.sp, color = secondaryText)
                                     }
                                 }
 
@@ -1219,6 +1267,9 @@ fun SetBudgetLimitsBottomSheet(
             Button(
                 onClick = {
                     viewModel.setMonthlyBudget(numericLimit)
+                    viewModel.setWeeklyBudget(weeklyCustom, weeklyInput.toDoubleOrNull() ?: 0.0)
+                    viewModel.setDailyBudget(dailyCustom, dailyInput.toDoubleOrNull() ?: 0.0)
+                    viewModel.setBudgetCycleStartDay(cycleStartDay)
                     onDismiss()
                 },
                 modifier = Modifier
@@ -1230,6 +1281,43 @@ fun SetBudgetLimitsBottomSheet(
                 Text("Save", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
+    }
+
+    if (showCycleDialog) {
+        val daysOptions = listOf(1, 5, 7, 10, 15, 20, 25, 28)
+        AlertDialog(
+            onDismissRequest = { showCycleDialog = false },
+            containerColor = cardBg,
+            title = { Text("Select Budget Cycle Start Day", color = textColor, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    daysOptions.forEach { day ->
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    cycleStartDay = day
+                                    showCycleDialog = false
+                                },
+                            color = if (cycleStartDay == day) LimeGreen.copy(alpha = 0.2f) else Color.Transparent,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = "Day $day of each month",
+                                modifier = Modifier.padding(12.dp),
+                                color = if (cycleStartDay == day) LimeGreen else textColor,
+                                fontWeight = if (cycleStartDay == day) FontWeight.Bold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showCycleDialog = false }) {
+                    Text("Cancel", color = LimeGreen)
+                }
+            }
+        )
     }
 }
 

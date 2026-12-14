@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,9 +29,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -38,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Budget
 import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.calculateBudgetSummary
+import com.suhasofficially.vault.ui.getBudgetCycleInfo
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.*
 import kotlin.math.roundToInt
@@ -48,10 +49,15 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val budgets by viewModel.budgets.collectAsState(initial = emptyList())
     val transactions by viewModel.transactions.collectAsState(initial = emptyAsList())
     val categories by viewModel.categories.collectAsState(initial = emptyList())
+    val monthlyBudget by viewModel.monthlyBudget.collectAsState()
+    val rawMonthlyBudget by viewModel.rawMonthlyBudget.collectAsState()
+    val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
+
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
 
+    var showLimitsSheet by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
     var budgetToEdit by remember { mutableStateOf<Budget?>(null) }
     var budgetToDelete by remember { mutableStateOf<Budget?>(null) }
@@ -60,19 +66,18 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
 
-    val calendar = Calendar.getInstance()
-    val currentYear = calendar.get(Calendar.YEAR)
-    val currentMonth = calendar.get(Calendar.MONTH)
-    
-    val monthStart = Calendar.getInstance().apply {
-        set(currentYear, currentMonth, 1, 0, 0, 0)
-        set(Calendar.MILLISECOND, 0)
-    }.timeInMillis
-    
-    val monthEnd = Calendar.getInstance().apply {
-        set(currentYear, currentMonth, calendar.getActualMaximum(Calendar.DAY_OF_MONTH), 23, 59, 59)
-        set(Calendar.MILLISECOND, 999)
-    }.timeInMillis
+    val summary = calculateBudgetSummary(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay)
+    val totalBudget = summary.totalBudget
+    val totalSpent = summary.totalSpent
+    val totalPercent = summary.percentUsed
+    val isTotalOver = summary.isOver
+    val daysLeft = summary.daysRemaining
+
+    val cycleInfo = getBudgetCycleInfo(budgetCycleStartDay)
+    val currentMonthTransactions = transactions.filter {
+        val txDate = it.date.toLongOrNull() ?: 0L
+        it.type == "expense" && txDate in cycleInfo.startMillis..cycleInfo.endMillis
+    }
 
     Scaffold(
         containerColor = backgroundColor,
@@ -95,11 +100,19 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = { budgetToEdit = null; showAddDialog = true },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.budget_add_cd), tint = currentAccent)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = { showLimitsSheet = true },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(Icons.Default.Tune, contentDescription = "Adjust Limits", tint = currentAccent)
+                        }
+                        IconButton(
+                            onClick = { budgetToEdit = null; showAddDialog = true },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.budget_add_cd), tint = currentAccent)
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -123,19 +136,6 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
             )
             Spacer(modifier = Modifier.height(24.dp))
 
-            val totalBudget = budgets.sumOf { it.limit }
-            val currentMonthTransactions = transactions.filter {
-                val txDate = it.date.toLongOrNull() ?: 0L
-                it.type == "expense" && txDate in monthStart..monthEnd
-            }
-            val totalSpent = currentMonthTransactions.sumOf { it.amount }
-            val totalPercent = if (totalBudget > 0) (totalSpent / totalBudget).toFloat() else 0f
-            val isTotalOver = totalBudget > 0 && totalSpent >= totalBudget
-
-            val today = calendar.get(Calendar.DAY_OF_MONTH)
-            val maxDays = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
-            val daysLeft = maxDays - today
-            
             val animatedTotalPercent by animateFloatAsState(
                 targetValue = totalPercent.coerceIn(0f, 1f),
                 animationSpec = tween(durationMillis = 1000),
@@ -324,6 +324,17 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
         }
     }
 
+    if (showLimitsSheet) {
+        SetBudgetLimitsBottomSheet(
+            viewModel = viewModel,
+            monthlyBudget = monthlyBudget,
+            budgets = budgets,
+            currencySymbol = currencySymbol,
+            onDismiss = { showLimitsSheet = false },
+            onOpenCategoryBudgets = { showLimitsSheet = false }
+        )
+    }
+
     if (showAddDialog) {
         var selectedCategory by remember { mutableStateOf(budgetToEdit?.category ?: "") }
         var limit by remember { mutableStateOf(budgetToEdit?.limit?.toString() ?: "") }
@@ -385,12 +396,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                 Button(
                     onClick = {
                         if (selectedCategory.isNotEmpty() && limit.isNotEmpty()) {
-                            if (budgetToEdit == null) {
-                                viewModel.addBudget(selectedCategory, limit.toDoubleOrNull() ?: 0.0)
-                            } else {
-                                // Assuming addBudget handles updates or there's an updateBudget call
-                                viewModel.addBudget(selectedCategory, limit.toDoubleOrNull() ?: 0.0)
-                            }
+                            viewModel.addBudget(selectedCategory, limit.toDoubleOrNull() ?: 0.0)
                             showAddDialog = false
                         }
                     },

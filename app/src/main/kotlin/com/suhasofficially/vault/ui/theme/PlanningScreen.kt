@@ -29,7 +29,9 @@ import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Debt
 import com.suhasofficially.vault.data.model.Loan
+import com.suhasofficially.vault.ui.calculateBudgetSummary
 import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.isBillPaidForCurrentMonth
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.Calendar
 import java.util.Locale
@@ -62,38 +64,25 @@ fun PlanningScreen(
     val loans by viewModel.loans.collectAsState(initial = emptyList())
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
+    val monthlyBudget by viewModel.monthlyBudget.collectAsState()
+    val rawMonthlyBudget by viewModel.rawMonthlyBudget.collectAsState()
+    val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
 
     val currentAccent = MaterialTheme.colorScheme.primary
     val backgroundColor = MaterialTheme.colorScheme.background
 
-    val calendar = Calendar.getInstance()
-    val currentYear = calendar.get(Calendar.YEAR)
-    val currentMonth = calendar.get(Calendar.MONTH)
+    val summary = calculateBudgetSummary(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay)
+    val totalBudget = summary.totalBudget
+    val totalSpent = summary.totalSpent
 
-    val monthStart = Calendar.getInstance().apply {
-        set(currentYear, currentMonth, 1, 0, 0, 0)
-        set(Calendar.MILLISECOND, 0)
-    }.timeInMillis
-
-    val monthEnd = Calendar.getInstance().apply {
-        set(currentYear, currentMonth, calendar.getActualMaximum(Calendar.DAY_OF_MONTH), 23, 59, 59)
-        set(Calendar.MILLISECOND, 999)
-    }.timeInMillis
-
-    val totalBudget = budgets.sumOf { it.limit }
-    val totalSpent = transactions.filter {
-        val txDate = it.date.toLongOrNull() ?: 0L
-        it.type == "expense" && txDate in monthStart..monthEnd
-    }.sumOf { it.amount }
-
-    val budgetBadgeText = if (budgets.isEmpty()) 
+    val budgetBadgeText = if (totalBudget <= 0 && budgets.isEmpty()) 
         stringResource(R.string.planning_card_budget_no_budgets) 
     else 
         stringResource(R.string.planning_card_budget_used_of, formatCurrency(totalSpent, currencySymbol), formatCurrency(totalBudget, currencySymbol))
         
-    val budgetBadgeColor = if (totalSpent > totalBudget && budgets.isNotEmpty()) (if (isDarkMode) Color.Red else LightExpense) else currentAccent
+    val budgetBadgeColor = if (summary.isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent
 
-    val upcomingBillsCount = bills.filter { it.isActive }.size
+    val upcomingBillsCount = bills.filter { it.isActive && !isBillPaidForCurrentMonth(it, transactions, budgetCycleStartDay) }.size
     val activeRecurringCount = recurring.filter { it.isActive }.size
     val activeGoalsCount = goals.filter { !it.isCompleted }.size
     val activeLoansCount = loans.filter { it.isActive }.size

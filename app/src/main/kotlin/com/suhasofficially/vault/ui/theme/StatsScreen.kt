@@ -61,6 +61,7 @@ import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.theme.CategoryIcon
 import com.suhasofficially.vault.ui.theme.BudgetOverviewBottomSheet
 import com.suhasofficially.vault.ui.theme.CategoryBudgetsBottomSheet
+import com.suhasofficially.vault.ui.theme.SetBudgetLimitsBottomSheet
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.RedBalance
 import com.suhasofficially.vault.ui.theme.MoneyText
@@ -127,6 +128,7 @@ fun StatsScreen(
     var accountId by remember { mutableStateOf<String?>(null) }
     var showWalletPicker by remember { mutableStateOf(false) }
     var showBudgetSheet by remember { mutableStateOf(false) }
+    var showSetBudgetLimitsSheet by remember { mutableStateOf(false) }
     var showCategoryBudgets by remember { mutableStateOf(false) }
     var expandedCategory by remember { mutableStateOf<String?>(null) }
     var chartIndex by remember { mutableIntStateOf(-1) }
@@ -530,8 +532,14 @@ fun StatsScreen(
     }
     if (showBudgetSheet) {
         BudgetOverviewBottomSheet(viewModel, monthlyBudget, walletTransactions, currency,
-            onDismiss = { showBudgetSheet = false }, onAdjustLimits = { showBudgetSheet = false },
+            onDismiss = { showBudgetSheet = false },
+            onAdjustLimits = { showBudgetSheet = false; showSetBudgetLimitsSheet = true },
             onCategoryBudgetsClick = { showBudgetSheet = false; showCategoryBudgets = true })
+    }
+    if (showSetBudgetLimitsSheet) {
+        SetBudgetLimitsBottomSheet(viewModel, monthlyBudget, budgets, currency,
+            onDismiss = { showSetBudgetLimitsSheet = false },
+            onOpenCategoryBudgets = { showSetBudgetLimitsSheet = false; showCategoryBudgets = true })
     }
     if (showCategoryBudgets) {
         CategoryBudgetsBottomSheet(viewModel, categories, budgets, currency, onDismiss = { showCategoryBudgets = false })

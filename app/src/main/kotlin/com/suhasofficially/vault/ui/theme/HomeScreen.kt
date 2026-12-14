@@ -50,7 +50,9 @@ import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.data.model.Debt
+import com.suhasofficially.vault.ui.calculateBudgetSummary
 import com.suhasofficially.vault.ui.formatCurrency
+import com.suhasofficially.vault.ui.isBillPaidForCurrentMonth
 import com.suhasofficially.vault.ui.formatAmountAnnotated
 import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
 import androidx.compose.ui.text.PlatformTextStyle
@@ -131,6 +133,8 @@ fun HomeScreen(
     }
 
     val monthlyBudget by viewModel.monthlyBudget.collectAsState()
+    val rawMonthlyBudget by viewModel.rawMonthlyBudget.collectAsState()
+    val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
 
     var showWalletsSheet by remember { mutableStateOf(false) }
     var showBudgetOverviewSheet by remember { mutableStateOf(false) }
@@ -163,31 +167,14 @@ fun HomeScreen(
     val textColor = MaterialTheme.colorScheme.onSurface
     val secondaryText = Color(0xFF8E8E93)
 
-    // Cache the monthly transaction scan; only recalculate when transactions or month change.
-    val currentCalendar = Calendar.getInstance()
-    val calendarYear = currentCalendar.get(Calendar.YEAR)
-    val calendarMonth = currentCalendar.get(Calendar.MONTH)
-    val monthSpent = remember(transactions, calendarYear, calendarMonth) {
-        val monthStart = (currentCalendar.clone() as Calendar).apply {
-            set(Calendar.DAY_OF_MONTH, 1)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-        val monthEnd = (currentCalendar.clone() as Calendar).apply {
-            set(Calendar.DAY_OF_MONTH, getActualMaximum(Calendar.DAY_OF_MONTH))
-            set(Calendar.HOUR_OF_DAY, 23)
-            set(Calendar.MINUTE, 59)
-            set(Calendar.SECOND, 59)
-            set(Calendar.MILLISECOND, 999)
-        }.timeInMillis
-        transactions.sumOf { tx ->
-            val timestamp = tx.date.toLongOrNull() ?: 0L
-            if (tx.type == "expense" && timestamp in monthStart..monthEnd) tx.amount else 0.0
-        }
+    val budgetSummary = remember(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay) {
+        calculateBudgetSummary(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay)
     }
-    val budgetLeftPct = if (monthlyBudget > 0) (((monthlyBudget - monthSpent) / monthlyBudget) * 100).roundToInt().coerceIn(0, 100) else 100
+    val budgetLeftPct = if (budgetSummary.totalBudget > 0) (((budgetSummary.totalBudget - budgetSummary.totalSpent) / budgetSummary.totalBudget) * 100).roundToInt().coerceIn(0, 100) else 100
+
+    val unpaidUpcomingBills = remember(upcomingBills, transactions, budgetCycleStartDay) {
+        upcomingBills.filter { it.isActive && !isBillPaidForCurrentMonth(it, transactions, budgetCycleStartDay) }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -581,10 +568,10 @@ fun HomeScreen(
                 }
 
                 // New Sections: Bills, Recurring, Budget
-                if (upcomingBills.isNotEmpty()) {
+                if (unpaidUpcomingBills.isNotEmpty()) {
                     item {
                         UpcomingBillsSection(
-                            bills = upcomingBills,
+                            bills = unpaidUpcomingBills,
                             currencySymbol = currencySymbol,
                             isDarkMode = isDarkMode,
                             accentColor = currentAccent,
@@ -618,7 +605,10 @@ fun HomeScreen(
                         accentColor = currentAccent,
                         onSeeAllClick = onNavigateToBudget,
                         hasPlayedAnimation = hasPlayedBudgetStatusAnimation,
-                        onAnimationPlayed = onBudgetStatusAnimationPlayed
+                        onAnimationPlayed = onBudgetStatusAnimationPlayed,
+                        monthlyBudget = monthlyBudget,
+                        rawMonthlyBudget = rawMonthlyBudget,
+                        budgetCycleStartDay = budgetCycleStartDay
                     )
                     Spacer(modifier = Modifier.height(100.dp))
                 }
