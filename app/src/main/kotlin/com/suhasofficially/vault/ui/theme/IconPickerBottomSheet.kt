@@ -128,39 +128,57 @@ fun IconPickerBottomSheet(
                                 modifier = Modifier.padding(bottom = 12.dp)
                             )
 
-                            val chunkedIcons = icons.chunked(5)
+                            val chunkedIcons = icons.chunked(4)
                             chunkedIcons.forEach { rowIcons ->
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     rowIcons.forEach { iconOption ->
                                         val isSelected = selectedIcon == iconOption.id
-                                        val scale by animateFloatAsState(if (isSelected) 1.1f else 1f, label = "iconScale")
+                                        val scale by animateFloatAsState(if (isSelected) 1.03f else 1f, label = "iconScale")
 
-                                        Box(
+                                        Column(
                                             modifier = Modifier
-                                                .size(56.dp)
+                                                .weight(1f)
+                                                .height(68.dp)
                                                 .scale(scale)
-                                                .clip(CircleShape)
-                                                .background(if (isSelected) accentColor else textColor.copy(alpha = 0.05f))
-                                                .clickable { selectedIcon = iconOption.id },
-                                            contentAlignment = Alignment.Center
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(
+                                                    if (isSelected) accentColor.copy(alpha = 0.14f)
+                                                    else textColor.copy(alpha = 0.05f)
+                                                )
+                                                .border(
+                                                    width = if (isSelected) 1.5.dp else 1.dp,
+                                                    color = if (isSelected) accentColor else textColor.copy(alpha = 0.08f),
+                                                    shape = RoundedCornerShape(14.dp)
+                                                )
+                                                .clickable { selectedIcon = iconOption.id }
+                                                .padding(horizontal = 4.dp, vertical = 8.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
                                         ) {
                                             Icon(
                                                 imageVector = iconOption.icon,
                                                 contentDescription = iconOption.name,
-                                                modifier = Modifier.size(24.dp),
-                                                tint = if (isSelected) {
-                                                    if (accentColor.luminance() > 0.5f) Color.Black else Color.White
-                                                } else {
-                                                    textColor
-                                                }
+                                                modifier = Modifier.size(22.dp),
+                                                tint = if (isSelected) accentColor else textColor
+                                            )
+                                            Spacer(modifier = Modifier.height(5.dp))
+                                            Text(
+                                                text = iconOption.name,
+                                                fontSize = 11.sp,
+                                                color = if (isSelected) accentColor else textColor.copy(alpha = 0.65f),
+                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                                maxLines = 1,
+                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                             )
                                         }
                                     }
-                                    repeat(5 - rowIcons.size) {
-                                        Spacer(modifier = Modifier.size(56.dp))
+                                    repeat(4 - rowIcons.size) {
+                                        Spacer(modifier = Modifier.weight(1f))
                                     }
                                 }
                             }

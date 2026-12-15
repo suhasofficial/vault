@@ -15,7 +15,7 @@
 
     <!-- Planning Main -->
     <string name="planning_label">Planning</string>
-    <string name="planning_title">Bills, Goals &amp; More</string>
+    <string name="planning_title">Goals, Bills &amp; More</string>
     <string name="planning_card_budget_title">Budget</string>
     <string name="planning_card_budget_subtitle">Track monthly spending</string>
     <string name="planning_card_budget_no_budgets">No budgets set</string>

@@ -128,22 +128,7 @@ fun AccountsScreen(
     }
 
     Scaffold(
-        containerColor = backgroundColor,
-        topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Ledger",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = textColor
-                )
-            }
-        }
+        containerColor = backgroundColor
     ) { padding ->
         Column(
             modifier = Modifier
@@ -153,6 +138,22 @@ fun AccountsScreen(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 120.dp)
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp, bottom = 20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Ledger",
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = textColor
+                )
+            }
+
             // CALENDAR SECTION CARD
             Card(
                 modifier = Modifier.fillMaxWidth(),

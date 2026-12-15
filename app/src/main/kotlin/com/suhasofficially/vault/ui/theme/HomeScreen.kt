@@ -297,25 +297,27 @@ fun HomeScreen(
                             letterSpacing = 1.sp
                         )
 
-                        IconButton(
-                            onClick = {
-                                animateNetWorthDigits = true
-                                viewModel.toggleBalanceVisibility()
-                            },
+                        Box(
                             modifier = Modifier
+                                .size(32.dp)
                                 .clip(CircleShape)
                                 .background(textColor.copy(alpha = 0.05f))
+                                .clickable {
+                                    animateNetWorthDigits = true
+                                    viewModel.toggleBalanceVisibility()
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                                 contentDescription = "Toggle Visibility",
                                 tint = secondaryText,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
 
                     val netWorthText = remember(totalBalance, isBalanceVisible, currencySymbol) {
                         formatAmountAnnotated(
@@ -1722,158 +1724,6 @@ fun HomeCircularActionButton(
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CategoriesManagementScreen(
-    viewModel: MainViewModel,
-    onBack: () -> Unit
-) {
-    val categories by viewModel.categories.collectAsState(initial = emptyList())
-    val accentColor by viewModel.accentColor.collectAsState()
-    val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val textColor = MaterialTheme.colorScheme.onSurface
-    val currentAccent = MaterialTheme.colorScheme.primary
-
-    var categoryToEdit by remember { mutableStateOf<Category?>(null) }
-    var showAddDialog by remember { mutableStateOf(false) }
-    var selectedTab by remember { mutableStateOf("Income") }
-
-    val filteredCategories = remember(categories, selectedTab) {
-        when (selectedTab) {
-            "Income" -> categories.filter { it.type == "income" }
-            "Expense" -> categories.filter { it.type == "expense" }
-            else -> categories
-        }
-    }
-
-    Scaffold(
-        topBar = {
-            Column(modifier = Modifier.background(Color.Transparent)) {
-                TopAppBar(
-                    title = { Text("Categories", color = textColor) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-                )
-
-                // Filter Tabs
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .background(textColor.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    val tabs = listOf("Income", "Expense")
-                    tabs.forEach { tab ->
-                        val isSelected = selectedTab == tab
-                        val activeColor = when (tab) {
-                            "Income" -> Color(0xFF4CAF50)
-                            "Expense" -> Color(0xFFF44336)
-                            else -> currentAccent
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (isSelected) activeColor.copy(alpha = 0.25f) else Color.Transparent)
-                                .clickable { selectedTab = tab }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = tab.uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isSelected) activeColor else textColor.copy(alpha = 0.4f)
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddDialog = true },
-                containerColor = currentAccent,
-                contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Category")
-            }
-        }
-    ) { paddingValues ->
-        LazyColumn(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
-            items(filteredCategories) { category ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = textColor.copy(alpha = 0.05f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            val iconColor = try {
-                                Color(android.graphics.Color.parseColor(category.color))
-                            } catch (e: Exception) {
-                                accentColor
-                            }
-                            CategoryIcon(
-                                iconId = category.icon,
-                                size = 40.dp,
-                                backgroundColors = iconColor.copy(alpha = 0.2f),
-                                categoryColor = category.color
-                            )
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Column {
-                                Text(category.name, color = textColor, style = MaterialTheme.typography.bodyLarge)
-                                Text(category.type.replaceFirstChar { it.uppercase() }, color = textColor.copy(alpha = 0.4f), style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                        Row {
-                            IconButton(onClick = { categoryToEdit = category }) {
-                                Icon(Icons.Default.Edit, contentDescription = "Edit", tint = textColor.copy(alpha = 0.5f))
-                            }
-                            IconButton(onClick = { viewModel.deleteCategory(category) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = RedBalance.copy(alpha = 0.7f))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (showAddDialog) {
-        AddCategoryDialog(
-            onDismiss = { showAddDialog = false },
-            onSave = {
-                viewModel.addCategory(it.name, it.icon, it.type, it.color)
-                showAddDialog = false
-            }
-        )
-    }
-
-    if (categoryToEdit != null) {
-        AddCategoryDialog(
-            category = categoryToEdit,
-            onDismiss = { categoryToEdit = null },
-            onSave = {
-                viewModel.updateCategory(it)
-                categoryToEdit = null
-            }
         )
     }
 }

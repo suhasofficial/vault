@@ -108,6 +108,7 @@ fun StatsScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit
 ) {
+    val isDarkMode by viewModel.isDarkMode.collectAsStateWithLifecycle(initialValue = true)
     val transactions by viewModel.transactions.collectAsStateWithLifecycle(initialValue = emptyList())
     val categories by viewModel.categories.collectAsStateWithLifecycle(initialValue = emptyList())
     val accounts by viewModel.accounts.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -271,22 +272,35 @@ fun StatsScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item(key = "header") {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Stats", color = MaterialTheme.colorScheme.onBackground, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp, bottom = 0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Stats",
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = MaterialTheme.colorScheme.onBackground
+                )
                 Box {
                     Surface(
                         modifier = Modifier.clip(CircleShape).clickable { showWalletPicker = true },
                         color = StatsCard, shape = CircleShape, border = androidx.compose.foundation.BorderStroke(1.dp, StatsLine)
                     ) {
-                        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(Modifier.size(8.dp).clip(CircleShape).background(StatsBlue))
                             Text(if (accountId == null) "All Wallets" else accounts.firstOrNull { it.id == accountId }?.name ?: "Wallet",
-                                color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Icon(Icons.Default.ExpandMore, null, tint = Color.White)
+                                color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Icon(Icons.Default.ExpandMore, null, tint = Color.White, modifier = Modifier.size(16.dp))
                         }
                     }
                 }

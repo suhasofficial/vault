@@ -108,16 +108,7 @@ fun PlanningScreen(
         when (currentFeature) {
             PlanningFeature.MAIN -> {
                 Scaffold(
-                    containerColor = Color.Transparent,
-                    topBar = {
-                        CenterAlignedTopAppBar(
-                            title = { },
-                            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                                containerColor = Color.Transparent
-                            ),
-                            windowInsets = WindowInsets(top = 0.dp)
-                        )
-                    }
+                    containerColor = Color.Transparent
                 ) { padding ->
                     LazyColumn(
                         modifier = Modifier
@@ -127,12 +118,21 @@ fun PlanningScreen(
                         contentPadding = PaddingValues(bottom = 120.dp)
                     ) {
                         item {
-                            PlanningPageHeader(
-                                label = stringResource(R.string.planning_label),
-                                title = stringResource(R.string.planning_title),
-                                isDarkMode = isDarkMode
-                            )
-                            Spacer(modifier = Modifier.height(24.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 16.dp, bottom = 20.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.planning_title),
+                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                        fontSize = 28.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = if (isDarkMode) Color.White else LightTextPrimary
+                                )
+                            }
                         }
 
                         item {

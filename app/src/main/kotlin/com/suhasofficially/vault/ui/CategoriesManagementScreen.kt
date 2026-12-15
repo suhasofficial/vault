@@ -1,0 +1,861 @@
+package com.suhasofficially.vault.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.graphics.toColorInt
+import com.suhasofficially.vault.data.model.Category
+import com.suhasofficially.vault.ui.theme.CategoryIcon
+import com.suhasofficially.vault.ui.theme.IconMapper
+import com.suhasofficially.vault.ui.theme.IconOption
+import com.suhasofficially.vault.ui.theme.IconPickerBottomSheet
+import com.suhasofficially.vault.ui.theme.RedBalance
+import com.suhasofficially.vault.viewmodel.MainViewModel
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+private const val MAX_CATEGORY_NAME_LENGTH = 24
+private const val ICONS_PER_PAGE = 12
+private const val ICON_GRID_COLUMNS = 4
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CategoriesManagementScreen(
+    viewModel: MainViewModel,
+    onBack: () -> Unit
+) {
+    val categories by viewModel.categories.collectAsState(initial = emptyList())
+    val accentColor by viewModel.accentColor.collectAsState()
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val currentAccent = MaterialTheme.colorScheme.primary
+
+    var selectedTab by remember { mutableStateOf("Expense") }
+    var showEditor by remember { mutableStateOf(false) }
+    var categoryToEdit by remember { mutableStateOf<Category?>(null) }
+
+    val filteredCategories = remember(categories, selectedTab) {
+        when (selectedTab) {
+            "Income" -> categories.filter { it.type.equals("income", ignoreCase = true) }
+            "Expense" -> categories.filter { it.type.equals("expense", ignoreCase = true) }
+            else -> categories
+        }
+    }
+
+    if (showEditor) {
+        BackHandler {
+            showEditor = false
+            categoryToEdit = null
+        }
+
+        AddEditCategoryScreen(
+            category = categoryToEdit,
+            initialType = categoryToEdit?.type?.lowercase()
+                ?: if (selectedTab == "Income") "income" else "expense",
+            accentColor = currentAccent,
+            onDismiss = {
+                showEditor = false
+                categoryToEdit = null
+            },
+            onSave = { savedCategory ->
+                if (categoryToEdit == null) {
+                    viewModel.addCategory(
+                        name = savedCategory.name,
+                        icon = savedCategory.icon,
+                        type = savedCategory.type,
+                        color = savedCategory.color
+                    )
+                } else {
+                    viewModel.updateCategory(savedCategory)
+                }
+                selectedTab = if (savedCategory.type.equals("income", ignoreCase = true)) "Income" else "Expense"
+                showEditor = false
+                categoryToEdit = null
+            }
+        )
+        return
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            Column(modifier = Modifier.background(Color.Transparent)) {
+                TopAppBar(
+                    title = { Text("Categories", color = textColor, fontWeight = FontWeight.SemiBold) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = textColor
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                )
+
+                // Filter Tabs
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .background(textColor.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val tabs = listOf("Income", "Expense")
+                    tabs.forEach { tab ->
+                        val isSelected = selectedTab == tab
+                        val activeColor = when (tab) {
+                            "Income" -> Color(0xFF4CAF50)
+                            "Expense" -> Color(0xFFF44336)
+                            else -> currentAccent
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (isSelected) activeColor.copy(alpha = 0.25f) else Color.Transparent)
+                                .clickable { selectedTab = tab }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = tab.uppercase(),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isSelected) activeColor else textColor.copy(alpha = 0.4f)
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    categoryToEdit = null
+                    showEditor = true
+                },
+                containerColor = currentAccent,
+                contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Add Category")
+            }
+        }
+    ) { paddingValues ->
+        LazyColumn(
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize(),
+            contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)
+        ) {
+            items(filteredCategories, key = { it.id }) { category ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable {
+                            categoryToEdit = category
+                            showEditor = true
+                        },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = textColor.copy(alpha = 0.05f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .padding(16.dp)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            val iconColor = try {
+                                Color(category.color.toColorInt())
+                            } catch (_: Exception) {
+                                accentColor
+                            }
+                            CategoryIcon(
+                                iconId = category.icon,
+                                size = 40.dp,
+                                backgroundColors = iconColor.copy(alpha = 0.2f),
+                                categoryColor = category.color
+                            )
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Column {
+                                Text(
+                                    text = category.name,
+                                    color = textColor,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = category.type.replaceFirstChar { it.uppercase() },
+                                    color = textColor.copy(alpha = 0.45f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                        Row {
+                            IconButton(
+                                onClick = {
+                                    categoryToEdit = category
+                                    showEditor = true
+                                }
+                            ) {
+                                Icon(
+                                    Icons.Default.Edit,
+                                    contentDescription = "Edit ${category.name}",
+                                    tint = textColor.copy(alpha = 0.55f)
+                                )
+                            }
+                            IconButton(onClick = { viewModel.deleteCategory(category) }) {
+                                Icon(
+                                    Icons.Default.Delete,
+                                    contentDescription = "Delete ${category.name}",
+                                    tint = RedBalance.copy(alpha = 0.75f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun AddEditCategoryScreen(
+    category: Category? = null,
+    initialType: String = "expense",
+    accentColor: Color,
+    onDismiss: () -> Unit,
+    onSave: (Category) -> Unit
+) {
+    val bgColor = MaterialTheme.colorScheme.background
+    val cardColor = MaterialTheme.colorScheme.surface
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val isDarkTheme = bgColor.luminance() < 0.5f
+    val subtleSurface = if (isDarkTheme) textColor.copy(alpha = 0.05f) else Color(0xFFF3F4F6)
+    val cardBorderColor = MaterialTheme.colorScheme.outline
+
+    val defaultHex = remember(accentColor) {
+        val hex = String.format(Locale.US, "#%06X", 0xFFFFFF and accentColor.toArgb())
+        IconMapper.categoryColorPalette.find { it.hex.equals(hex, ignoreCase = true) }?.hex ?: "#C6FF00"
+    }
+
+    var selectedType by remember(category) { mutableStateOf(category?.type?.lowercase() ?: initialType) }
+    var name by remember(category) { mutableStateOf(category?.name?.take(MAX_CATEGORY_NAME_LENGTH) ?: "") }
+    var selectedColor by remember(category) { mutableStateOf(category?.color ?: defaultHex) }
+    var selectedIcon by remember(category) {
+        mutableStateOf(
+            category?.icon ?: if ((category?.type ?: initialType) == "income") "salary" else "coffee"
+        )
+    }
+    var showAllIconsSheet by remember { mutableStateOf(false) }
+    var isNameFocused by remember { mutableStateOf(false) }
+
+    val iconPages = remember { IconMapper.mostUsedCategoryIcons.chunked(ICONS_PER_PAGE) }
+    val initialPage = remember(category) {
+        val idx = IconMapper.mostUsedCategoryIcons.indexOfFirst { it.id == selectedIcon }
+        if (idx >= 0) (idx / ICONS_PER_PAGE).coerceIn(0, (iconPages.size - 1).coerceAtLeast(0)) else 0
+    }
+    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { iconPages.size.coerceAtLeast(1) })
+    val coroutineScope = rememberCoroutineScope()
+
+    val parsedSelectedColor = remember(selectedColor, accentColor) {
+        try {
+            Color(selectedColor.toColorInt())
+        } catch (_: Exception) {
+            accentColor
+        }
+    }
+
+    // Ensure labels/icons using the chosen category color stay readable on light backgrounds
+    val readableSelectedColor = if (!isDarkTheme && parsedSelectedColor.luminance() > 0.68f) {
+        Color(0xFF4B5563)
+    } else {
+        parsedSelectedColor
+    }
+
+    Scaffold(
+        containerColor = bgColor,
+        topBar = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = "Back",
+                        tint = textColor,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+
+                Text(
+                    text = if (category == null) "Add Category" else "Edit Category",
+                    color = textColor,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+
+                Surface(
+                    onClick = onDismiss,
+                    shape = RoundedCornerShape(50),
+                    color = cardColor,
+                    border = BorderStroke(1.dp, cardBorderColor),
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                ) {
+                    Text(
+                        text = "Close",
+                        color = textColor.copy(alpha = 0.85f),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    )
+                }
+            }
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Segmented Expense / Income Pill Bar
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = cardColor,
+                border = BorderStroke(1.dp, cardBorderColor),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf("expense" to "Expense", "income" to "Income").forEach { (typeKey, label) ->
+                        val isSelected = selectedType == typeKey
+                        val pillColor by animateColorAsState(
+                            targetValue = if (isSelected) accentColor else Color.Transparent,
+                            label = "typeTabPill"
+                        )
+                        val labelColor = if (isSelected) {
+                            if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+                        } else {
+                            textColor.copy(alpha = 0.55f)
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(50))
+                                .background(pillColor)
+                                .clickable { selectedType = typeKey }
+                                .padding(vertical = 11.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                color = labelColor,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Main Editor Card
+            val typeTitle = if (selectedType == "income") "Income" else "Expense"
+            val cardHeading = if (category == null) "Add $typeTitle Category" else "Edit $typeTitle Category"
+
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = cardColor,
+                border = BorderStroke(1.dp, cardBorderColor),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    // Header + char count
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = cardHeading,
+                            color = textColor,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "${name.length}/$MAX_CATEGORY_NAME_LENGTH",
+                            color = textColor.copy(alpha = 0.45f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                    // Live icon preview + Category name field
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(parsedSelectedColor.copy(alpha = 0.18f))
+                                .border(
+                                    width = 1.dp,
+                                    color = readableSelectedColor.copy(alpha = 0.6f),
+                                    shape = RoundedCornerShape(14.dp)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = IconMapper.getIconById(selectedIcon),
+                                contentDescription = null,
+                                tint = readableSelectedColor,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(52.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(subtleSurface)
+                                .border(
+                                    width = 1.dp,
+                                    color = if (isNameFocused) accentColor else cardBorderColor,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                .padding(horizontal = 14.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (name.isEmpty()) {
+                                Text(
+                                    text = if (selectedType == "expense") {
+                                        "Category name (e.g. Coffee, Gym)"
+                                    } else {
+                                        "Category name (e.g. Salary, Bonus)"
+                                    },
+                                    color = textColor.copy(alpha = 0.4f),
+                                    fontSize = 14.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            BasicTextField(
+                                value = name,
+                                onValueChange = { input ->
+                                    if (input.length <= MAX_CATEGORY_NAME_LENGTH) {
+                                        name = input
+                                    }
+                                },
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    color = textColor,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                cursorBrush = SolidColor(accentColor),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onFocusChanged { isNameFocused = it.isFocused }
+                            )
+                        }
+                    }
+
+                    // COLOR Section (uses the app's original category palette)
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "COLOR",
+                                color = textColor.copy(alpha = 0.55f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.8.sp
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(parsedSelectedColor)
+                                )
+                                Text(
+                                    text = IconMapper.getCategoryColorName(selectedColor),
+                                    color = readableSelectedColor,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+
+                        val colorRows = IconMapper.categoryColorPalette.chunked(5)
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            colorRows.forEach { rowColors ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    rowColors.forEach { colorOption ->
+                                        val swatchColor = remember(colorOption.hex) {
+                                            Color(colorOption.hex.toColorInt())
+                                        }
+                                        val isSelected = selectedColor.equals(colorOption.hex, ignoreCase = true)
+                                        val ringColor = if (isDarkTheme) {
+                                            swatchColor
+                                        } else if (swatchColor.luminance() > 0.7f) {
+                                            Color.Black.copy(alpha = 0.65f)
+                                        } else {
+                                            swatchColor
+                                        }
+                                        val checkTint = if (swatchColor.luminance() > 0.55f) Color.Black else Color.White
+
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(CircleShape)
+                                                .then(
+                                                    if (isSelected) {
+                                                        Modifier.border(2.dp, ringColor, CircleShape)
+                                                    } else {
+                                                        Modifier
+                                                    }
+                                                )
+                                                .clickable { selectedColor = colorOption.hex },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(if (isSelected) 30.dp else 36.dp)
+                                                    .clip(CircleShape)
+                                                    .background(swatchColor),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                if (isSelected) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Check,
+                                                        contentDescription = colorOption.name,
+                                                        tint = checkTint,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // SELECT ICON Section
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "SELECT ICON",
+                                color = textColor.copy(alpha = 0.55f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.8.sp
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable { showAllIconsSheet = true }
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Search,
+                                        contentDescription = "Browse all icons",
+                                        tint = accentColor,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "All",
+                                        color = accentColor,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                Text(
+                                    text = "${pagerState.currentPage + 1} / ${iconPages.size}",
+                                    color = textColor.copy(alpha = 0.55f),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxWidth(),
+                            pageSpacing = 12.dp
+                        ) { pageIndex ->
+                            val pageIcons = iconPages[pageIndex]
+                            val rows = pageIcons.chunked(ICON_GRID_COLUMNS)
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                rows.forEach { rowIcons ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        rowIcons.forEach { iconOption ->
+                                            IconGridTile(
+                                                iconOption = iconOption,
+                                                isSelected = selectedIcon == iconOption.id,
+                                                selectedTint = readableSelectedColor,
+                                                selectedBgTint = parsedSelectedColor,
+                                                textColor = textColor,
+                                                unselectedBg = subtleSurface,
+                                                unselectedBorder = cardBorderColor,
+                                                onClick = { selectedIcon = iconOption.id },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                        repeat(ICON_GRID_COLUMNS - rowIcons.size) {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Pager dots
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 2.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            repeat(iconPages.size) { index ->
+                                val isCurrent = pagerState.currentPage == index
+                                val dotWidth by animateDpAsState(
+                                    targetValue = if (isCurrent) 20.dp else 6.dp,
+                                    label = "dotWidth"
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .padding(horizontal = 3.dp)
+                                        .height(6.dp)
+                                        .width(dotWidth)
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(
+                                            if (isCurrent) accentColor else textColor.copy(alpha = 0.2f)
+                                        )
+                                        .clickable {
+                                            coroutineScope.launch {
+                                                pagerState.animateScrollToPage(index)
+                                            }
+                                        }
+                                )
+                            }
+                        }
+                    }
+
+                    // Save / Update CTA
+                    val canSave = name.trim().isNotEmpty()
+                    val saveButtonColor = if (canSave) accentColor else accentColor.copy(alpha = 0.28f)
+                    val saveTextColor = if (canSave) {
+                        if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+                    } else {
+                        textColor.copy(alpha = 0.45f)
+                    }
+
+                    Button(
+                        onClick = {
+                            val trimmedName = name.trim()
+                            if (trimmedName.isNotEmpty()) {
+                                onSave(
+                                    Category(
+                                        id = category?.id ?: System.currentTimeMillis().toString(),
+                                        name = trimmedName,
+                                        icon = selectedIcon,
+                                        type = selectedType,
+                                        color = selectedColor
+                                    )
+                                )
+                            }
+                        },
+                        enabled = canSave,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = saveButtonColor,
+                            contentColor = saveTextColor,
+                            disabledContainerColor = saveButtonColor,
+                            disabledContentColor = saveTextColor
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    ) {
+                        Text(
+                            text = if (category == null) "Save Category" else "Update Category",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAllIconsSheet) {
+        IconPickerBottomSheet(
+            currentIconId = selectedIcon,
+            onIconSelected = { iconId ->
+                selectedIcon = iconId
+                val idx = IconMapper.mostUsedCategoryIcons.indexOfFirst { it.id == iconId }
+                if (idx >= 0) {
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(idx / ICONS_PER_PAGE)
+                    }
+                }
+            },
+            onDismiss = { showAllIconsSheet = false },
+            accentColor = accentColor
+        )
+    }
+}
+
+@Composable
+private fun IconGridTile(
+    iconOption: IconOption,
+    isSelected: Boolean,
+    selectedTint: Color,
+    selectedBgTint: Color,
+    textColor: Color,
+    unselectedBg: Color,
+    unselectedBorder: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val bg = if (isSelected) selectedBgTint.copy(alpha = 0.14f) else unselectedBg
+    val borderColor = if (isSelected) selectedTint else unselectedBorder
+    val borderWidth = if (isSelected) 1.5.dp else 1.dp
+    val iconTint = if (isSelected) selectedTint else textColor.copy(alpha = 0.85f)
+    val labelColor = if (isSelected) selectedTint else textColor.copy(alpha = 0.65f)
+
+    Column(
+        modifier = modifier
+            .height(66.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(bg)
+            .border(borderWidth, borderColor, RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = iconOption.icon,
+            contentDescription = iconOption.name,
+            tint = iconTint,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = iconOption.name,
+            color = labelColor,
+            fontSize = 11.sp,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}

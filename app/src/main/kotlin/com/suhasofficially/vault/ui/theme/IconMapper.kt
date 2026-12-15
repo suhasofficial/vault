@@ -12,6 +12,11 @@ data class IconOption(
     val group: String
 )
 
+data class CategoryColorOption(
+    val hex: String,
+    val name: String
+)
+
 object IconMapper {
     val icons = listOf(
         // GROUP 1 — Subscriptions & Streaming
@@ -60,11 +65,13 @@ object IconMapper {
         // GROUP 3 — Groceries & Food
         IconOption("apple", Icons.Default.LocalDining, "Groceries", "Groceries & Food"),
         IconOption("fastfood", Icons.Default.Fastfood, "Fast Food", "Groceries & Food"),
-        IconOption("cart", Icons.Default.ShoppingCart, "Shopping Cart", "Groceries & Food"),
-        IconOption("basket", Icons.Default.ShoppingBasket, "Basket", "Groceries & Food"),
-        IconOption("store", Icons.Default.Store, "Store", "Groceries & Food"),
+        IconOption("cart", Icons.Default.ShoppingCart, "Supermarket", "Groceries & Food"),
+        IconOption("basket", Icons.Default.ShoppingBasket, "Groceries", "Groceries & Food"),
+        IconOption("store", Icons.Default.Storefront, "Store", "Groceries & Food"),
         IconOption("coffee", Icons.Default.Coffee, "Coffee", "Groceries & Food"),
-        IconOption("bottle", Icons.Default.LocalBar, "Bar", "Groceries & Food"),
+        IconOption("tea", Icons.Default.EmojiFoodBeverage, "Tea", "Groceries & Food"),
+        IconOption("drinks", Icons.Default.LocalDrink, "Drinks", "Groceries & Food"),
+        IconOption("bottle", Icons.Default.WineBar, "Bar & Wine", "Groceries & Food"),
         IconOption("restaurant", Icons.Default.Restaurant, "Restaurant", "Groceries & Food"),
         IconOption("dining", Icons.Default.DinnerDining, "Dining", "Groceries & Food"),
         IconOption("pizza", Icons.Default.LocalPizza, "Pizza", "Groceries & Food"),
@@ -122,6 +129,7 @@ object IconMapper {
 
         // GROUP 6 — Health & Fitness
         IconOption("heart", Icons.Default.Favorite, "Heart", "Health & Fitness"),
+        IconOption("health_pulse", Icons.Default.MonitorHeart, "Health", "Health & Fitness"),
         IconOption("fitness", Icons.Default.FitnessCenter, "Fitness", "Health & Fitness"),
         IconOption("yoga", Icons.Default.SelfImprovement, "Yoga", "Health & Fitness"),
         IconOption("sports", Icons.Default.SportsSoccer, "Sports", "Health & Fitness"),
@@ -227,6 +235,100 @@ object IconMapper {
         IconOption("lock", Icons.Default.Lock, "Security", "Others"),
         IconOption("support", Icons.Default.SupportAgent, "Support", "Others"),
     )
+
+    val categoryColorPalette: List<CategoryColorOption> = listOf(
+        CategoryColorOption("#F44336", "Red"),
+        CategoryColorOption("#E91E63", "Pink"),
+        CategoryColorOption("#9C27B0", "Purple"),
+        CategoryColorOption("#673AB7", "Deep Purple"),
+        CategoryColorOption("#2196F3", "Blue"),
+        CategoryColorOption("#03A9F4", "Light Blue"),
+        CategoryColorOption("#00BCD4", "Cyan"),
+        CategoryColorOption("#009688", "Teal"),
+        CategoryColorOption("#4CAF50", "Green"),
+        CategoryColorOption("#8BC34A", "Light Green"),
+        CategoryColorOption("#CDDC39", "Lime"),
+        CategoryColorOption("#FFEB3B", "Yellow"),
+        CategoryColorOption("#FFC107", "Amber"),
+        CategoryColorOption("#FF9800", "Orange"),
+        CategoryColorOption("#FF5722", "Deep Orange"),
+        CategoryColorOption("#795548", "Brown"),
+        CategoryColorOption("#9E9E9E", "Grey"),
+        CategoryColorOption("#607D8B", "Blue Grey"),
+        CategoryColorOption("#C6FF00", "Vault Lime"),
+        CategoryColorOption("#E0E0E0", "Silver")
+    )
+
+    val mostUsedCategoryIcons: List<IconOption> by lazy {
+        val curatedIds = listOf(
+            // Page 1: Food, Shopping & Health (matches reference layout)
+            "coffee" to "Coffee",
+            "tea" to "Tea",
+            "fastfood" to "Fast Food",
+            "dining" to "Dining",
+            "drinks" to "Drinks",
+            "bottle" to "Bar & Wine",
+            "basket" to "Groceries",
+            "cart" to "Supermarket",
+            "bag" to "Shopping",
+            "store" to "Store",
+            "pharmacy" to "Pharmacy",
+            "health_pulse" to "Health",
+
+            // Page 2: Transport, Travel, Home & Bills
+            "car" to "Car",
+            "gas_station" to "Fuel",
+            "bus" to "Transit",
+            "taxi" to "Taxi",
+            "flight" to "Flight",
+            "hotel" to "Hotel",
+            "home" to "Home",
+            "rent" to "Rent",
+            "electricity" to "Electric",
+            "water" to "Water",
+            "wifi" to "Internet",
+            "phone" to "Phone",
+
+            // Page 3: Finance, Income & Work
+            "salary" to "Salary",
+            "money" to "Cash",
+            "bank" to "Bank",
+            "creditcard" to "Card",
+            "savings" to "Savings",
+            "investment" to "Invest",
+            "laptop" to "Freelance",
+            "receipt" to "Bills",
+            "tax" to "Tax",
+            "crypto" to "Crypto",
+            "transfer" to "Transfer",
+            "coins" to "Bonus",
+
+            // Page 4: Lifestyle, Entertainment & Personal
+            "fitness" to "Gym",
+            "movie" to "Movies",
+            "music" to "Music",
+            "game" to "Gaming",
+            "school" to "Education",
+            "book" to "Books",
+            "gift" to "Gifts",
+            "pet" to "Pets",
+            "family" to "Family",
+            "haircut" to "Personal",
+            "repair" to "Repair",
+            "miscellaneous" to "Other"
+        )
+        curatedIds.mapNotNull { (id, label) ->
+            icons.find { it.id == id }?.copy(name = label)
+        }
+    }
+
+    fun getCategoryColorName(hex: String): String {
+        return categoryColorPalette.find { it.hex.equals(hex, ignoreCase = true) }?.name ?: "Custom"
+    }
+
+    fun getIconOptionById(id: String): IconOption? {
+        return mostUsedCategoryIcons.find { it.id == id } ?: icons.find { it.id == id }
+    }
 
     fun getIconById(id: String): ImageVector {
         return icons.find { it.id == id }?.icon ?: Icons.Default.Category
