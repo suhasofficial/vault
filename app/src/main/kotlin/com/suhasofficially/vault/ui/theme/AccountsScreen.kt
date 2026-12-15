@@ -153,192 +153,219 @@ fun AccountsScreen(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 120.dp)
         ) {
-            // CALENDAR SECTION
-            Row(
+            // CALENDAR SECTION CARD
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White),
+                border = BorderStroke(1.dp, borderColor)
             ) {
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = currentMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault()),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp
-                            ),
-                            color = currentAccent // LimeGreen accent instead of blue
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = currentMonth.year.toString(),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp
-                            ),
-                            color = textColor
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = if (upcomingBills.isEmpty()) "No upcoming bills" else "${upcomingBills.size} upcoming bills",
-                        fontSize = 12.sp,
-                        color = textSecondary
-                    )
-                }
-
-                // < Today > Control Pill
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6),
-                    border = BorderStroke(1.dp, borderColor)
-                ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    // Month Header
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                    ) {
-                        IconButton(
-                            onClick = { currentMonth = currentMonth.minusMonths(1) },
-                            modifier = Modifier.size(28.dp)
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                contentDescription = "Previous Month",
-                                tint = textColor,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Text(
-                            text = "Today",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = textColor,
-                            modifier = Modifier
-                                .clickable {
-                                    currentMonth = YearMonth.now()
-                                    selectedDate = LocalDate.now()
-                                    clickedDateForSheet = LocalDate.now()
-                                    showDateTransactionsSheet = true
-                                }
-                                .padding(horizontal = 6.dp)
-                        )
-                        IconButton(
-                            onClick = { currentMonth = currentMonth.plusMonths(1) },
-                            modifier = Modifier.size(28.dp)
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = "Next Month",
-                                tint = textColor,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Weekday Headers (M T W T F S S)
-            val weekdays = listOf("M", "T", "W", "T", "F", "S", "S")
-            Row(modifier = Modifier.fillMaxWidth()) {
-                weekdays.forEach { day ->
-                    Text(
-                        text = day,
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = textSecondary
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Calendar Grid
-            val daysInMonth = currentMonth.lengthOfMonth()
-            val firstDayOfWeek = (currentMonth.atDay(1).dayOfWeek.value - 1) % 7 // Monday = 0
-            val prevMonth = currentMonth.minusMonths(1)
-            val prevMonthDays = prevMonth.lengthOfMonth()
-
-            val totalCells = ((firstDayOfWeek + daysInMonth + 6) / 7) * 7
-
-            Column(modifier = Modifier.fillMaxWidth()) {
-                val numRows = totalCells / 7
-                for (row in 0 until numRows) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        for (col in 0 until 7) {
-                            val cellIndex = row * 7 + col
-                            val dayNumber: Int
-                            val isCurrentMonth: Boolean
-                            val dateForCell: LocalDate
-
-                            if (cellIndex < firstDayOfWeek) {
-                                dayNumber = prevMonthDays - (firstDayOfWeek - cellIndex - 1)
-                                isCurrentMonth = false
-                                dateForCell = prevMonth.atDay(dayNumber)
-                            } else if (cellIndex < firstDayOfWeek + daysInMonth) {
-                                dayNumber = cellIndex - firstDayOfWeek + 1
-                                isCurrentMonth = true
-                                dateForCell = currentMonth.atDay(dayNumber)
-                            } else {
-                                dayNumber = cellIndex - (firstDayOfWeek + daysInMonth) + 1
-                                isCurrentMonth = false
-                                dateForCell = currentMonth.plusMonths(1).atDay(dayNumber)
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = currentMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault()),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 18.sp
+                                    ),
+                                    color = currentAccent
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = currentMonth.year.toString(),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 18.sp
+                                    ),
+                                    color = textColor
+                                )
                             }
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = if (upcomingBills.isEmpty()) "No upcoming bills" else "${upcomingBills.size} upcoming bills",
+                                fontSize = 12.sp,
+                                color = textSecondary
+                            )
+                        }
 
-                            val isSelected = isCurrentMonth && dateForCell == selectedDate
-                            val dateTransactions = transactions.filter { tx ->
-                                val millis = tx.date.toLongOrNull()
-                                if (millis != null) {
-                                    java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == dateForCell
-                                } else runCatching { LocalDate.parse(tx.date) == dateForCell }.getOrDefault(false)
-                            }
-                            val billDue = YearMonth.from(dateForCell) == currentMonth &&
-                                upcomingBills.any { it.isActive && !isBillPaidForCurrentMonth(it, transactions, budgetCycleStartDay) && it.dayOfMonth == dateForCell.dayOfMonth }
-                            val markerColor = when {
-                                billDue -> VaultWarningAmber
-                                dateTransactions.any { it.type.equals("expense", true) } -> VaultExpense
-                                dateTransactions.any { it.type.equals("income", true) } -> VaultIncome
-                                else -> Color.Transparent
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(38.dp)
-                                    .clickable {
-                                        selectedDate = dateForCell
-                                        clickedDateForSheet = dateForCell
-                                        showDateTransactionsSheet = true
-                                        if (!isCurrentMonth) {
-                                            currentMonth = YearMonth.from(dateForCell)
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center
+                        // < Today > Control Pill
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFF3F4F6),
+                            border = BorderStroke(1.dp, borderColor)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                             ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                IconButton(
+                                    onClick = { currentMonth = currentMonth.minusMonths(1) },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                        contentDescription = "Previous Month",
+                                        tint = textColor,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "Today",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = textColor,
+                                    modifier = Modifier
+                                        .clickable {
+                                            currentMonth = YearMonth.now()
+                                            selectedDate = LocalDate.now()
+                                            clickedDateForSheet = LocalDate.now()
+                                            showDateTransactionsSheet = true
+                                        }
+                                        .padding(horizontal = 6.dp)
+                                )
+                                IconButton(
+                                    onClick = { currentMonth = currentMonth.plusMonths(1) },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = "Next Month",
+                                        tint = textColor,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Weekday Headers (Mon Tue Wed Thu Fri Sat Sun)
+                    val weekdays = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        weekdays.forEach { day ->
+                            Text(
+                                text = day,
+                                modifier = Modifier.weight(1f),
+                                textAlign = TextAlign.Center,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = textSecondary
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Calendar Grid
+                    val daysInMonth = currentMonth.lengthOfMonth()
+                    val firstDayOfWeek = (currentMonth.atDay(1).dayOfWeek.value - 1) % 7 // Monday = 0
+                    val prevMonth = currentMonth.minusMonths(1)
+                    val prevMonthDays = prevMonth.lengthOfMonth()
+
+                    val totalCells = ((firstDayOfWeek + daysInMonth + 6) / 7) * 7
+                    val numRows = totalCells / 7
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        for (row in 0 until numRows) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                for (col in 0 until 7) {
+                                    val cellIndex = row * 7 + col
+                                    val dayNumber: Int
+                                    val isCurrentMonth: Boolean
+                                    val dateForCell: LocalDate
+
+                                    if (cellIndex < firstDayOfWeek) {
+                                        dayNumber = prevMonthDays - (firstDayOfWeek - cellIndex - 1)
+                                        isCurrentMonth = false
+                                        dateForCell = prevMonth.atDay(dayNumber)
+                                    } else if (cellIndex < firstDayOfWeek + daysInMonth) {
+                                        dayNumber = cellIndex - firstDayOfWeek + 1
+                                        isCurrentMonth = true
+                                        dateForCell = currentMonth.atDay(dayNumber)
+                                    } else {
+                                        dayNumber = cellIndex - (firstDayOfWeek + daysInMonth) + 1
+                                        isCurrentMonth = false
+                                        dateForCell = currentMonth.plusMonths(1).atDay(dayNumber)
+                                    }
+
+                                    val isSelected = isCurrentMonth && dateForCell == selectedDate
+                                    val dateTransactions = transactions.filter { tx ->
+                                        val millis = tx.date.toLongOrNull()
+                                        if (millis != null) {
+                                            java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == dateForCell
+                                        } else runCatching { LocalDate.parse(tx.date) == dateForCell }.getOrDefault(false)
+                                    }
+                                    val billDue = YearMonth.from(dateForCell) == currentMonth &&
+                                        upcomingBills.any { it.isActive && !isBillPaidForCurrentMonth(it, transactions, budgetCycleStartDay) && it.dayOfMonth == dateForCell.dayOfMonth }
+                                    val markerColor = when {
+                                        billDue -> VaultWarningAmber
+                                        dateTransactions.any { it.type.equals("expense", true) } -> VaultExpense
+                                        dateTransactions.any { it.type.equals("income", true) } -> VaultIncome
+                                        else -> Color.Transparent
+                                    }
+
+                                    val tileBg = when {
+                                        isSelected -> currentAccent
+                                        isCurrentMonth -> if (isDarkMode) Color(0xFF1C1C20) else Color(0xFFF0F1F5)
+                                        else -> Color.Transparent
+                                    }
+
                                     Box(
                                         modifier = Modifier
-                                            .size(34.dp)
-                                            .clip(CircleShape)
-                                            .background(if (isSelected) currentAccent.copy(alpha = 0.22f) else Color.Transparent),
+                                            .weight(1f)
+                                            .aspectRatio(1f)
+                                            .padding(2.5.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(tileBg)
+                                            .clickable {
+                                                selectedDate = dateForCell
+                                                clickedDateForSheet = dateForCell
+                                                showDateTransactionsSheet = true
+                                                if (!isCurrentMonth) {
+                                                    currentMonth = YearMonth.from(dateForCell)
+                                                }
+                                            },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(
-                                            text = dayNumber.toString(),
-                                            fontSize = 13.sp,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (isSelected) currentAccent else if (isCurrentMonth) textColor else textSecondary.copy(alpha = 0.35f)
-                                        )
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            Text(
+                                                text = dayNumber.toString(),
+                                                fontSize = 13.sp,
+                                                fontWeight = if (isSelected) FontWeight.ExtraBold else if (isCurrentMonth) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (isSelected) Color.Black else if (isCurrentMonth) textColor else textSecondary.copy(alpha = 0.35f)
+                                            )
+                                            if (markerColor != Color.Transparent) {
+                                                Spacer(modifier = Modifier.height(2.dp))
+                                                Box(
+                                                    Modifier
+                                                        .size(4.dp)
+                                                        .clip(CircleShape)
+                                                        .background(if (isSelected) Color.Black else markerColor)
+                                                )
+                                            }
+                                        }
                                     }
-                                    Box(Modifier.padding(top = 2.dp).size(4.dp).clip(CircleShape).background(markerColor))
                                 }
                             }
                         }
