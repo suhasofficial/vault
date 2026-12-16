@@ -331,82 +331,26 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
             budgets = budgets,
             currencySymbol = currencySymbol,
             onDismiss = { showLimitsSheet = false },
-            onOpenCategoryBudgets = { showLimitsSheet = false }
+            onOpenCategoryBudgets = { 
+                showLimitsSheet = false
+                budgetToEdit = null
+                showAddDialog = true
+            }
         )
     }
 
     if (showAddDialog) {
-        var selectedCategory by remember { mutableStateOf(budgetToEdit?.category ?: "") }
-        var limit by remember { mutableStateOf(budgetToEdit?.limit?.toString() ?: "") }
-        
-        AlertDialog(
-            onDismissRequest = { showAddDialog = false },
-            containerColor = PlanningCardStyle.cardBackground(isDarkMode),
-            title = { Text(if (budgetToEdit == null) stringResource(R.string.budget_new_title) else stringResource(R.string.budget_edit_title), color = PlanningCardStyle.cardTitleColor(isDarkMode)) },
-            text = {
-                Column {
-                    Text(stringResource(R.string.budget_category_label), color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    val expenseCategories = categories.filter { it.type == "expense" }
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        expenseCategories.forEach { cat ->
-                            val isSelected = selectedCategory == cat.name
-                            Surface(
-                                modifier = Modifier.clickable { selectedCategory = cat.name },
-                                color = if (isSelected) currentAccent.copy(alpha = 0.15f) else if (isDarkMode) Color.Transparent else Color(0xFFF5F5F5),
-                                shape = RoundedCornerShape(8.dp),
-                                border = if (isSelected) androidx.compose.foundation.BorderStroke(1.dp, currentAccent) else null
-                            ) {
-                                Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    CategoryIcon(
-                                        iconId = cat.icon,
-                                        categoryColor = cat.color,
-                                        size = 24.dp,
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(cat.name, color = if (isSelected) currentAccent else (if (isDarkMode) Color.White else LightTextPrimary), fontSize = 14.sp)
-                                }
-                            }
-                        }
-                    }
-                    
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(stringResource(R.string.budget_limit_label, currencySymbol), color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = limit,
-                        onValueChange = { limit = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = currentAccent,
-                            unfocusedBorderColor = Color.Gray,
-                            focusedTextColor = if (isDarkMode) Color.White else LightTextPrimary,
-                            unfocusedTextColor = if (isDarkMode) Color.White else LightTextPrimary
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                }
+        val initialCat = budgetToEdit?.let { b -> categories.find { it.name == b.category } }
+        CategoryBudgetsBottomSheet(
+            viewModel = viewModel,
+            categories = categories,
+            budgets = budgets,
+            currencySymbol = currencySymbol,
+            onDismiss = {
+                showAddDialog = false
+                budgetToEdit = null
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        if (selectedCategory.isNotEmpty() && limit.isNotEmpty()) {
-                            viewModel.addBudget(selectedCategory, limit.toDoubleOrNull() ?: 0.0)
-                            showAddDialog = false
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = Color.Black),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(if (budgetToEdit == null) stringResource(R.string.budget_action_set) else stringResource(R.string.budget_action_save), fontWeight = FontWeight.Bold)
-                }
-            }
+            initialCategory = initialCat
         )
     }
 

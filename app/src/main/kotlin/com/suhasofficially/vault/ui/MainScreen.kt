@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -178,7 +179,7 @@ fun MainScreen(
         VaultBottomNavItem("Stats", Icons.Default.PieChart, "stats"),
         VaultBottomNavItem("Goals", Icons.Default.TrackChanges, "goals")
     )
-    val navBarShape = RoundedCornerShape(34.dp)
+    val navBarShape = RoundedCornerShape(32.dp)
     val navBarGlassColor = if (isDarkMode) {
         Color(0xFF18171D).copy(alpha = 0.78f)
     } else {
@@ -214,7 +215,7 @@ fun MainScreen(
                                 .fillMaxSize()
                                 .background(navBarGlassColor, navBarShape)
                                 .border(1.dp, navBarBorderColor, navBarShape)
-                                .padding(horizontal = 5.dp, vertical = 4.dp),
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -240,17 +241,19 @@ fun MainScreen(
                                     label = "iconSize_$index"
                                 )
 
+                                val itemShape = CircleShape
+
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight()
-                                        .padding(horizontal = 3.dp),
+                                        .padding(horizontal = 2.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .clip(RoundedCornerShape(30.dp))
+                                            .clip(itemShape)
                                             .background(
                                                 Brush.verticalGradient(
                                                     listOf(
@@ -261,7 +264,7 @@ fun MainScreen(
                                                         animatedPillColor.copy(alpha = animatedPillColor.alpha * 0.82f)
                                                     )
                                                 ),
-                                                RoundedCornerShape(24.dp)
+                                                itemShape
                                             )
                                             .clickable(
                                                 interactionSource = remember { MutableInteractionSource() },

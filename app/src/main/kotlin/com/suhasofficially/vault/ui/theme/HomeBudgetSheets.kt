@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -1331,7 +1332,8 @@ fun CategoryBudgetsBottomSheet(
     categories: List<Category>,
     budgets: List<Budget>,
     currencySymbol: String,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    initialCategory: Category? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -1340,8 +1342,16 @@ fun CategoryBudgetsBottomSheet(
     val textColor = Color.White
     val secondaryText = Color(0xFF8E8E93)
 
-    var editingCategory by remember { mutableStateOf<Category?>(null) }
-    var limitInput by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf<Category?>(initialCategory) }
+
+    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
+    val monthlyBudget by viewModel.monthlyBudget.collectAsState()
+    val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
+    val cycleInfo = remember(budgetCycleStartDay) { getBudgetCycleInfo(budgetCycleStartDay) }
+
+    val accentColor by viewModel.accentColor.collectAsState()
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
 
     ModalBottomSheet(
         sheetState = sheetState,
@@ -1365,161 +1375,527 @@ fun CategoryBudgetsBottomSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Category Budgets",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = textColor
-                )
-
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.08f))
+            val cat = selectedCategory
+            if (cat == null) {
+                // STEP 1: Category Selection Screen (Image 2)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = "Close",
-                        tint = textColor,
-                        modifier = Modifier.size(18.dp)
+                    Column {
+                        Text(
+                            text = "Category Budgets",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = textColor
+                        )
+                        Text(
+                            text = "Set monthly spending limits for specific categories",
+                            fontSize = 12.sp,
+                            color = secondaryText
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.08f))
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "Close",
+                            tint = textColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "SELECT CATEGORY",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        color = secondaryText,
+                        letterSpacing = 1.sp
+                    )
+                    Text(
+                        text = "3-MO AVG / MO",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        color = secondaryText,
+                        letterSpacing = 1.sp
                     )
                 }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-            if (editingCategory != null) {
+                val expenseCategories = remember(categories) {
+                    categories.filter { it.type.lowercase() == "expense" }.ifEmpty { categories }
+                }
+
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = cardBg),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
                 ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(
-                            text = "Set Limit for ${editingCategory?.name}",
-                            fontWeight = FontWeight.Bold,
-                            color = textColor,
-                            fontSize = 16.sp
-                        )
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false),
+                    ) {
+                        items(expenseCategories.size) { index ->
+                            val itemCat = expenseCategories[index]
+                            val catBudget = budgets.find { it.category.equals(itemCat.name, ignoreCase = true) }
 
-                        OutlinedTextField(
-                            value = limitInput,
-                            onValueChange = { if (it.all { char -> char.isDigit() }) limitInput = it },
-                            label = { Text("Monthly Limit ($currencySymbol)", color = secondaryText) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = LimeGreen,
-                                unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                                focusedTextColor = textColor,
-                                unfocusedTextColor = textColor
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                            val threeMonthsAgo = remember {
+                                Calendar.getInstance().apply { add(Calendar.MONTH, -3) }.timeInMillis
+                            }
+                            val catTxs = transactions.filter {
+                                it.category.equals(itemCat.name, ignoreCase = true) &&
+                                it.type == "expense" &&
+                                (it.date.toLongOrNull() ?: 0L) >= threeMonthsAgo
+                            }
+                            val avg3Month = if (catTxs.isNotEmpty()) catTxs.sumOf { it.amount } / 3.0 else 0.0
+                            val displayAmount = if (catBudget != null && catBudget.limit > 0) catBudget.limit else avg3Month
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedButton(
-                                onClick = { editingCategory = null },
-                                modifier = Modifier.weight(1f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { selectedCategory = itemCat }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Cancel", color = textColor)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    CategoryIcon(
+                                        iconId = itemCat.icon,
+                                        categoryColor = itemCat.color,
+                                        size = 36.dp
+                                    )
+                                    Text(
+                                        text = itemCat.name,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = textColor
+                                    )
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = formatCurrency(displayAmount, currencySymbol),
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (catBudget != null && catBudget.limit > 0) currentAccent else secondaryText
+                                    )
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                        contentDescription = null,
+                                        tint = secondaryText,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
                             }
 
-                            Button(
-                                onClick = {
-                                    val limit = limitInput.toDoubleOrNull() ?: 0.0
-                                    if (limit > 0 && editingCategory != null) {
-                                        viewModel.addBudget(editingCategory!!.name, limit)
-                                    }
-                                    editingCategory = null
-                                },
-                                modifier = Modifier.weight(1f),
-                                colors = ButtonDefaults.buttonColors(containerColor = LimeGreen)
-                            ) {
-                                Text("Save", color = Color.Black, fontWeight = FontWeight.Bold)
+                            if (index < expenseCategories.size - 1) {
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
                             }
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
-            }
+            } else {
+                // STEP 2: Set Amount for Selected Category (Image 3)
+                val catBudget = remember(cat.name, budgets) {
+                    budgets.find { it.category.equals(cat.name, ignoreCase = true) }
+                }
+                var amountInput by remember(cat.name) {
+                    mutableStateOf(catBudget?.limit?.let { if (it > 0) it.toLong().toString() else "" } ?: "")
+                }
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = false),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(categories) { cat ->
-                    val catBudget = budgets.find { it.category.equals(cat.name, ignoreCase = true) }
-                    Card(
+                val numericAmount = amountInput.toDoubleOrNull() ?: 0.0
+                val plannedPercent = if (monthlyBudget > 0) ((numericAmount / monthlyBudget) * 100).roundToInt() else 0
+
+                val categorySpent = remember(transactions, cat.name, cycleInfo) {
+                    transactions.filter {
+                        val txDate = it.date.toLongOrNull() ?: 0L
+                        it.type == "expense" &&
+                        it.category.equals(cat.name, ignoreCase = true) &&
+                        txDate in cycleInfo.startMillis..cycleInfo.endMillis
+                    }.sumOf { it.amount }
+                }
+                val remaining = (numericAmount - categorySpent).coerceAtLeast(0.0)
+                val progress = if (numericAmount > 0) (categorySpent / numericAmount).toFloat().coerceIn(0f, 1f) else 0f
+
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CategoryIcon(
+                            iconId = cat.icon,
+                            categoryColor = cat.color,
+                            size = 40.dp
+                        )
+                        Column {
+                            Text(
+                                text = cat.name,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = textColor
+                            )
+                            Text(
+                                text = "Monthly Limit",
+                                fontSize = 12.sp,
+                                color = secondaryText
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onDismiss,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                editingCategory = cat
-                                limitInput = catBudget?.limit?.toLong()?.toString() ?: ""
-                            },
-                        colors = CardDefaults.cardColors(containerColor = cardBg),
-                        shape = RoundedCornerShape(14.dp)
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.08f))
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "Close",
+                            tint = textColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Monthly Budget Progress Card (Dark teal/green box as in Image 3)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F2620)),
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, LimeGreen.copy(alpha = 0.2f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = cat.name,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = textColor
+                                text = "MONTHLY BUDGET",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                color = Color(0xFF8E8E93),
+                                letterSpacing = 1.sp
                             )
 
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (catBudget != null) {
-                                    Text(
-                                        text = formatCurrency(catBudget.limit, currencySymbol),
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = LimeGreen
-                                    )
-                                    IconButton(
-                                        onClick = { viewModel.deleteBudget(catBudget) },
-                                        modifier = Modifier.size(24.dp)
-                                    ) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(LimeGreen.copy(alpha = 0.15f))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "$plannedPercent% Planned",
+                                    fontSize = 11.sp,
+                                    color = LimeGreen,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(CircleShape),
+                            color = LimeGreen,
+                            trackColor = Color.White.copy(alpha = 0.1f)
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Spent: ${formatCurrency(categorySpent, currencySymbol)}",
+                                fontSize = 12.sp,
+                                color = Color(0xFF8E8E93),
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "Remaining: ${formatCurrency(remaining, currencySymbol)}",
+                                fontSize = 12.sp,
+                                color = Color(0xFF8E8E93),
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Amount Display
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = currencySymbol,
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = textColor.copy(alpha = 0.7f)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = if (amountInput.isEmpty()) "0" else amountInput,
+                            fontSize = 48.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = textColor
+                        )
+                    }
+
+                    val dailyAllowance = if (cycleInfo.daysInCycle > 0) numericAmount / cycleInfo.daysInCycle else 0.0
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "Daily safe allowance: ~${formatCurrency(dailyAllowance, currencySymbol)} / day",
+                            fontSize = 12.sp,
+                            color = secondaryText,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Quick Adjustment Buttons (-10%, Round up)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Card(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable {
+                                val current = amountInput.toDoubleOrNull() ?: 0.0
+                                if (current > 0) {
+                                    val reduced = (current * 0.9).roundToInt()
+                                    amountInput = if (reduced > 0) reduced.toString() else "0"
+                                }
+                            },
+                        colors = CardDefaults.cardColors(containerColor = cardBg),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "-10%",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = textColor
+                            )
+                        }
+                    }
+
+                    Card(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable {
+                                val current = amountInput.toDoubleOrNull() ?: 0.0
+                                val rounded = if (current <= 0) 100L else ((kotlin.math.floor(current / 100.0) + 1) * 100).toLong()
+                                amountInput = rounded.toString()
+                            },
+                        colors = CardDefaults.cardColors(containerColor = cardBg),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Round up",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = textColor
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Custom Numpad Keypad
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val keypadRows = listOf(
+                        listOf("1", "2", "3"),
+                        listOf("4", "5", "6"),
+                        listOf("7", "8", "9"),
+                        listOf(".", "0", "⌫")
+                    )
+
+                    keypadRows.forEach { rowKeys ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowKeys.forEach { key ->
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(52.dp)
+                                        .clip(RoundedCornerShape(26.dp))
+                                        .background(Color.White.copy(alpha = 0.08f))
+                                        .clickable {
+                                            when (key) {
+                                                "⌫" -> {
+                                                    if (amountInput.isNotEmpty()) {
+                                                        amountInput = amountInput.dropLast(1)
+                                                    }
+                                                }
+                                                "." -> {
+                                                    if (!amountInput.contains(".")) {
+                                                        amountInput = if (amountInput.isEmpty()) "0." else "$amountInput."
+                                                    }
+                                                }
+                                                else -> {
+                                                    if (amountInput == "0") {
+                                                        amountInput = key
+                                                    } else if (amountInput.length < 9) {
+                                                        amountInput += key
+                                                    }
+                                                }
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (key == "⌫") {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.Backspace,
+                                            contentDescription = "Backspace",
+                                            tint = textColor,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    } else {
+                                        Text(
+                                            text = key,
+                                            fontSize = 20.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = textColor
+                                        )
                                     }
-                                } else {
-                                    Text("Not set", fontSize = 13.sp, color = secondaryText)
-                                    Icon(Icons.Default.Add, contentDescription = "Set", tint = LimeGreen, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-            Button(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = LimeGreen)
-            ) {
-                Text("Done", color = Color.Black, fontWeight = FontWeight.Bold)
+                // Action Buttons Row (Back & Save)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            if (initialCategory != null) {
+                                onDismiss()
+                            } else {
+                                selectedCategory = null
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp),
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.1f))
+                    ) {
+                        Text(
+                            text = "Back",
+                            color = textColor,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            val limit = amountInput.toDoubleOrNull() ?: 0.0
+                            if (limit > 0) {
+                                viewModel.addBudget(cat.name, limit)
+                            } else {
+                                catBudget?.let { viewModel.deleteBudget(it) }
+                            }
+                            onDismiss()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp),
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = currentAccent)
+                    ) {
+                        Text(
+                            text = "Save",
+                            color = Color.Black,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        )
+                    }
+                }
             }
         }
     }
 }
+
