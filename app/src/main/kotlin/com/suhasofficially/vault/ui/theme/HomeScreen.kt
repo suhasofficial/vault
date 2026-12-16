@@ -921,6 +921,8 @@ fun ManageProfileScreen(
                         )
                     }
                     SettingsDivider()
+                    WidgetBalanceSetting(isBiometricEnabled, textColor, currentAccent)
+                    SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Backup, "Backup & Restore", "Import or export your data", onClick = onBackupClick)
                     SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Language, "Currency", "Change currency symbol", onClick = onCurrencyClick)
@@ -1173,6 +1175,8 @@ fun SettingsDetailsScreen(
                 }
                 SettingsDivider()
 
+                WidgetBalanceSetting(isBiometricEnabled, textColor, currentAccent)
+                SettingsDivider()
                 SettingsDetailItemInGroup(Icons.Default.Backup, "Backup & Restore", "Import or export your data", onClick = onBackupClick)
                 SettingsDivider()
                 SettingsDetailItemInGroup(Icons.Default.Language, "Currency", "Change currency symbol", onClick = onCurrencyClick)
@@ -2086,4 +2090,36 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
             .fillMaxWidth()
             .height(220.dp)
     )
+}
+
+@Composable
+private fun WidgetBalanceSetting(locked: Boolean, textColor: Color, accent: Color) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("vault_prefs", android.content.Context.MODE_PRIVATE) }
+    var enabled by remember { mutableStateOf(prefs.getBoolean("widget_net_worth", false)) }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = textColor.copy(alpha = 0.7f))
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Widget net worth", color = textColor, fontWeight = FontWeight.Medium)
+            Text(
+                if (locked) "Hidden while App Lock is on" else "Show visible balances on your home screen",
+                style = MaterialTheme.typography.bodySmall,
+                color = textColor.copy(alpha = 0.65f)
+            )
+        }
+        Switch(
+            checked = enabled && !locked,
+            enabled = !locked,
+            onCheckedChange = {
+                enabled = it
+                prefs.edit().putBoolean("widget_net_worth", it).apply()
+                com.suhasofficially.vault.widget.StreakWidgetProvider.requestRefresh(context)
+            },
+            colors = SwitchDefaults.colors(checkedTrackColor = accent)
+        )
+    }
 }

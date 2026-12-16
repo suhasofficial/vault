@@ -108,6 +108,7 @@ class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWork
             }
         }
 
+        com.suhasofficially.vault.widget.StreakWidgetProvider.requestRefresh(applicationContext)
         return Result.success()
     }
 

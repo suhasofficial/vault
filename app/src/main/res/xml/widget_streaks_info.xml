@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:label="@string/widget_streaks_label"
-    android:minWidth="250dp"
-    android:minHeight="150dp"
+    android:minWidth="280dp"
+    android:minResizeWidth="250dp"
+    android:minResizeHeight="156dp"
+    android:minHeight="168dp"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_streaks"
     android:previewLayout="@layout/widget_streaks"

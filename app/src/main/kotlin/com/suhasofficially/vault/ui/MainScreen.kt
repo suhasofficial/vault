@@ -77,6 +77,12 @@ fun MainScreen(
     var noSpendDates by remember(context) { mutableStateOf(NoSpendDayStore.read(context)) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    val balancesVisible by viewModel.isBalanceVisible.collectAsState()
+    val lockEnabled by viewModel.isBiometricEnabled.collectAsState()
+    LaunchedEffect(accounts, currencySymbol, balancesVisible, lockEnabled) {
+        StreakWidgetProvider.requestQuickRefresh(context)
+    }
+
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {

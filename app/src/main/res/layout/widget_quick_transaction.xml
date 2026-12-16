@@ -3,66 +3,148 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="14dp"
+    android:paddingHorizontal="13dp"
+    android:paddingVertical="11dp"
     android:background="@drawable/widget_background">
-    <TextView
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="VAULT"
-        android:textColor="#C6FF00"
-        android:textSize="12sp"
-        android:letterSpacing="0.12"
-        android:textStyle="bold" />
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:text="Log a transaction"
-        android:textColor="#FFFFFF"
-        android:textSize="17sp"
-        android:textStyle="bold" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                style="@style/VaultWidgetText"
+                android:drawableStart="@drawable/widget_wallet"
+                android:drawablePadding="5dp"
+                android:gravity="center_vertical"
+                android:text="VAULT"
+                android:textColor="#C6FA54"
+                android:letterSpacing="0.09"
+                android:textStyle="bold" />
+            <TextView
+                style="@style/VaultWidgetText"
+                android:layout_marginTop="3dp"
+                android:text="Log a transaction"
+                android:layout_width="match_parent"
+                android:layout_height="21dp"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="15sp"
+                android:autoSizeStepGranularity="1sp"
+                android:gravity="center_vertical"
+                android:textColor="#F7F8FA"
+                android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="end">
+            <LinearLayout
+                android:id="@+id/widget_quick_streak"
+                android:layout_width="wrap_content"
+                android:layout_height="22dp"
+                android:paddingHorizontal="8dp"
+                android:background="@drawable/widget_chip"
+                android:gravity="center"
+                android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:src="@drawable/widget_flame" />
+                <TextView
+                    android:id="@+id/widget_quick_count"
+                    style="@style/VaultWidgetText"
+                    android:layout_marginStart="3dp"
+                    android:textColor="#F7F8FA"
+                    android:text="–" />
+            </LinearLayout>
+            <TextView
+                android:id="@+id/widget_net_worth"
+                style="@style/VaultWidgetText"
+                android:layout_marginTop="2dp"
+                android:maxWidth="118dp"
+                android:layout_height="16dp"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="9sp"
+                android:autoSizeMaxTextSize="11sp"
+                android:autoSizeStepGranularity="1sp"
+                android:gravity="end|center_vertical"
+                android:text="Net worth ••••" />
+        </LinearLayout>
+    </LinearLayout>
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="10dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
-        <TextView
+        android:layout_marginTop="9dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+        <LinearLayout
             android:id="@+id/widget_expense"
             android:layout_width="0dp"
-            android:layout_height="42dp"
+            android:layout_height="match_parent"
             android:layout_weight="1"
-            android:layout_marginEnd="5dp"
-            android:background="@drawable/widget_action_expense"
+            android:orientation="horizontal"
             android:gravity="center"
-            android:text="−  Expense"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-        <TextView
+            android:paddingHorizontal="4dp"
+            android:background="@drawable/widget_action_expense"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:contentDescription="@string/home_action_expense">
+            <ImageView
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:src="@drawable/widget_expense"
+                android:importantForAccessibility="no" />
+            <TextView
+                style="@style/VaultWidgetAction"
+                android:text="@string/home_action_expense" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/widget_income"
             android:layout_width="0dp"
-            android:layout_height="42dp"
+            android:layout_height="match_parent"
             android:layout_weight="1"
-            android:layout_marginHorizontal="5dp"
-            android:background="@drawable/widget_action_income"
+            android:layout_marginStart="7dp"
+            android:orientation="horizontal"
             android:gravity="center"
-            android:text="+  Income"
-            android:textColor="#101010"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-        <TextView
+            android:paddingHorizontal="4dp"
+            android:background="@drawable/widget_action_income"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:contentDescription="@string/home_action_income">
+            <ImageView
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:src="@drawable/widget_income"
+                android:importantForAccessibility="no" />
+            <TextView
+                style="@style/VaultWidgetAction"
+                android:text="@string/home_action_income" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/widget_transfer"
             android:layout_width="0dp"
-            android:layout_height="42dp"
+            android:layout_height="match_parent"
             android:layout_weight="1"
-            android:layout_marginStart="5dp"
-            android:background="@drawable/widget_action_transfer"
+            android:layout_marginStart="7dp"
+            android:orientation="horizontal"
             android:gravity="center"
-            android:text="⇄  Move"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:paddingHorizontal="4dp"
+            android:background="@drawable/widget_action_transfer"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:contentDescription="@string/home_action_transfer">
+            <ImageView
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:src="@drawable/widget_transfer"
+                android:importantForAccessibility="no" />
+            <TextView
+                style="@style/VaultWidgetAction"
+                android:text="@string/home_action_transfer" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

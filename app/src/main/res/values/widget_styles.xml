@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="VaultWidgetText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">#B3B8C3</item>
+    </style>
+    <style name="VaultWidgetAction" parent="VaultWidgetText">
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:layout_height">28dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">9sp</item>
+        <item name="android:autoSizeMaxTextSize">13sp</item>
+        <item name="android:autoSizeStepGranularity">1sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">#F7F8FA</item>
+    </style>
+    <style name="VaultWidgetBadge" parent="VaultWidgetText">
+        <item name="android:background">@drawable/widget_chip</item>
+        <item name="android:paddingHorizontal">9dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">#F4F5F7</item>
+    </style>
+    <string name="widget_net_worth">Net worth %1$s</string>
+    <string name="widget_streak_best">Best %1$d</string>
+    <string name="widget_streak_open">Open streaks, %1$d days</string>
+    <string name="widget_streak_title">%1$d day streak</string>
+    <plurals name="widget_active_days">
+        <item quantity="one">%1$d active day</item>
+        <item quantity="other">%1$d active days</item>
+    </plurals>
+</resources>
