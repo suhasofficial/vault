@@ -33,19 +33,20 @@ class ScheduledBackupWorker(
 
         try {
             val viewModel = MainViewModel(applicationContext as android.app.Application)
-            val backupData = viewModel.getBackupData()
 
             val timeStamp = SimpleDateFormat("dd_MM_yyyy_HH_mm", Locale.getDefault()).format(Date())
             val fileName = "vault_backup_$timeStamp.vault"
 
             var savedUri: Uri? = null
+            var fileSizeStr = "0 B"
             if (folderUri != null) {
                 val directory = DocumentFile.fromTreeUri(applicationContext, folderUri)
                 val file = directory?.createFile("application/octet-stream", fileName)
                 file?.let { docFile ->
                     val uri = docFile.uri
-                    applicationContext.contentResolver.openOutputStream(uri)?.use { 
-                        it.write(backupData.toByteArray())
+                    applicationContext.contentResolver.openOutputStream(uri)?.use { outputStream ->
+                        val bytesWritten = viewModel.writeZipBackupToStream(outputStream, applicationContext)
+                        fileSizeStr = formatFileSize(bytesWritten)
                     }
                     savedUri = uri
                 }
@@ -67,7 +68,7 @@ class ScheduledBackupWorker(
 
             if (savedUri != null) {
                 prefs.lastBackupTime = System.currentTimeMillis()
-                prefs.lastBackupSize = formatFileSize(backupData.length.toLong())
+                prefs.lastBackupSize = fileSizeStr
                 prefs.lastBackupPath = fileName
 
                 sendNotification(fileName)

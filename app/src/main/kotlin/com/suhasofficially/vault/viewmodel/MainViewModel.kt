@@ -1392,16 +1392,50 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun writeZipBackupToStream(outputStream: OutputStream, context: Context): Long {
+        var totalBytes = 0L
+        val json = kotlinx.coroutines.runBlocking(Dispatchers.IO) { getBackupData() }
+        ZipOutputStream(outputStream).use { zipOut ->
+            // 1. Add JSON data
+            zipOut.putNextEntry(ZipEntry("backup_data.json"))
+            val bytes = json.toByteArray()
+            zipOut.write(bytes)
+            totalBytes += bytes.size.toLong()
+            zipOut.closeEntry()
+
+            // 2. Add Receipts/Documents folder
+            val receiptsDir = File(context.filesDir, "receipts")
+            if (receiptsDir.exists() && receiptsDir.isDirectory) {
+                receiptsDir.listFiles()?.forEach { file ->
+                    if (file.isFile) {
+                        zipOut.putNextEntry(ZipEntry("receipts/${file.name}"))
+                        file.inputStream().use { input ->
+                            val copied = input.copyTo(zipOut)
+                            totalBytes += copied
+                        }
+                        zipOut.closeEntry()
+                    }
+                }
+            }
+        }
+        return totalBytes
+    }
+
     fun exportToCsv(uri: Uri, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val txList = transactions.first()
                 val accList = accounts.first()
                 val csvContent = StringBuilder()
+                csvContent.append("# VAULT_APP_TRANSACTIONS_CSV_V1\n")
                 csvContent.append("Date,Title,Description,Amount,Type,Category,Account\n")
                 txList.forEach { tx ->
                     val accName = accList.find { it.id == tx.accountId }?.name ?: "Unknown"
-                    csvContent.append("${tx.date},${tx.name},${tx.description},${tx.amount},${tx.type},${tx.category},$accName\n")
+                    val cleanTitle = tx.name.replace("\"", "\"\"")
+                    val cleanDesc = tx.description.replace("\"", "\"\"")
+                    val cleanCat = tx.category.replace("\"", "\"\"")
+                    val cleanAcc = accName.replace("\"", "\"\"")
+                    csvContent.append("\"${tx.date}\",\"$cleanTitle\",\"$cleanDesc\",${tx.amount},\"${tx.type}\",\"$cleanCat\",\"$cleanAcc\"\n")
                 }
                 context.contentResolver.openOutputStream(uri)?.use {
                     it.write(csvContent.toString().toByteArray())
@@ -1411,6 +1445,138 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } catch (e: Exception) { e.printStackTrace() }
         }
+    }
+
+    fun importFromCsv(uri: Uri, context: Context) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val inputStream = context.contentResolver.openInputStream(uri)
+                if (inputStream == null) {
+                    withContext(Dispatchers.Main) {
+                        android.widget.Toast.makeText(context, "Failed to open CSV file", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    return@launch
+                }
+                val lines = inputStream.bufferedReader().readLines()
+                inputStream.close()
+
+                if (lines.isEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        android.widget.Toast.makeText(context, "CSV file is empty", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    return@launch
+                }
+
+                // Strict validation: must start with Vault header signature
+                val firstLine = lines.first().trim()
+                if (!firstLine.startsWith("# VAULT_APP_TRANSACTIONS_CSV_V1") && !firstLine.startsWith("# Vault")) {
+                    withContext(Dispatchers.Main) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "Import Failed: Only CSV files exported from Vault app can be imported.",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    return@launch
+                }
+
+                val dataLines = lines.filter { !it.startsWith("#") && it.isNotBlank() }
+                if (dataLines.size <= 1) {
+                    withContext(Dispatchers.Main) {
+                        android.widget.Toast.makeText(context, "No transaction records found in CSV", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    return@launch
+                }
+
+                val accList = accounts.first()
+                val defaultAccount = accList.firstOrNull()
+                if (defaultAccount == null) {
+                    withContext(Dispatchers.Main) {
+                        android.widget.Toast.makeText(context, "Please create an account first before importing CSV", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    return@launch
+                }
+
+                val newTransactions = mutableListOf<VaultTransaction>()
+                val sdf = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+
+                dataLines.drop(1).forEach { line ->
+                    val tokens = parseCsvLine(line)
+                    if (tokens.size >= 4) {
+                        val dateStr = tokens[0]
+                        val title = tokens[1]
+                        val desc = if (tokens.size >= 3) tokens[2] else ""
+                        val amountVal = (if (tokens.size >= 4) tokens[3] else "0").replace("[^0-9.]".toRegex(), "").toDoubleOrNull() ?: 0.0
+                        val typeVal = if (tokens.size >= 5) tokens[4].lowercase() else "expense"
+                        val catVal = if (tokens.size >= 6) tokens[5] else "General"
+                        val accVal = if (tokens.size >= 7) tokens[6] else ""
+
+                        val matchedAccount = accList.find { it.name.equals(accVal, ignoreCase = true) } ?: defaultAccount
+
+                        val dateMillis = try {
+                            sdf.parse(dateStr)?.time?.toString() ?: dateStr.toLongOrNull()?.toString() ?: System.currentTimeMillis().toString()
+                        } catch (e: Exception) {
+                            dateStr.toLongOrNull()?.toString() ?: System.currentTimeMillis().toString()
+                        }
+
+                        if (title.isNotBlank() && amountVal > 0) {
+                            newTransactions.add(
+                                VaultTransaction(
+                                    id = UUID.randomUUID().toString(),
+                                    name = title,
+                                    description = desc,
+                                    amount = amountVal,
+                                    type = if (typeVal.contains("income")) "income" else if (typeVal.contains("transfer")) "transfer" else "expense",
+                                    category = catVal.ifBlank { "General" },
+                                    accountId = matchedAccount.id,
+                                    date = dateMillis
+                                )
+                            )
+                        }
+                    }
+                }
+
+                if (newTransactions.isNotEmpty()) {
+                    newTransactions.forEach { db.transactionDao().insert(it) }
+                    withContext(Dispatchers.Main) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "Successfully imported ${newTransactions.size} transactions from Vault CSV ✓",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                } else {
+                    withContext(Dispatchers.Main) {
+                        android.widget.Toast.makeText(context, "No valid transactions found in file", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+            } catch (e: Exception) {
+                e.printStackTrace()
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(context, "Error importing CSV: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun parseCsvLine(line: String): List<String> {
+        val result = mutableListOf<String>()
+        val sb = StringBuilder()
+        var inQuotes = false
+        for (i in 0 until line.length) {
+            val c = line[i]
+            if (c == '"') {
+                inQuotes = !inQuotes
+            } else if (c == ',' && !inQuotes) {
+                result.add(sb.toString().trim())
+                sb.clear()
+            } else {
+                sb.append(c)
+            }
+        }
+        result.add(sb.toString().trim())
+        return result
     }
 
     fun clearAllData() {

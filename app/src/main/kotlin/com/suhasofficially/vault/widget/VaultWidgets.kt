@@ -22,7 +22,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.text.NumberFormat
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -53,43 +52,25 @@ class QuickTransactionWidgetProvider : AppWidgetProvider() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val summary = loadStreak(context)
-                val app = context.applicationContext as VaultApplication
-                val balance = if (showNetWorth(context)) {
-                    app.database.accountDao().getAll().first().sumOf { it.balance }
-                } else null
                 appWidgetIds.forEach { id ->
-                    updateQuickWidget(context, manager, id, summary.currentStreak, balance)
+                    updateQuickWidget(context, manager, id, summary.currentStreak)
                 }
             } catch (error: Exception) {
                 Log.e("VaultQuickWidget", "Unable to load widget data", error)
-                appWidgetIds.forEach { id -> updateQuickWidget(context, manager, id, null, null) }
+                appWidgetIds.forEach { id -> updateQuickWidget(context, manager, id, null) }
             } finally {
                 result.finish()
             }
         }
     }
 
-    private fun showNetWorth(context: Context): Boolean {
-        val prefs = context.getSharedPreferences("vault_prefs", Context.MODE_PRIVATE)
-        return prefs.getBoolean("widget_net_worth", false) &&
-            prefs.getBoolean("is_balance_visible", true) && !prefs.getBoolean("is_biometric_enabled", false)
-    }
-
     private fun updateQuickWidget(
         context: Context,
         manager: AppWidgetManager,
         widgetId: Int,
-        streak: Int?,
-        balance: Double?
+        streak: Int?
     ) {
         val views = RemoteViews(context.packageName, R.layout.widget_quick_transaction)
-        val label = if (balance != null && showNetWorth(context)) {
-            val prefs = context.getSharedPreferences("vault_prefs", Context.MODE_PRIVATE)
-            val symbol = prefs.getString("currency_symbol", "₹").orEmpty()
-            val formatter = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 2 }
-            symbol + formatter.format(balance)
-        } else "••••"
-        views.setTextViewText(R.id.widget_net_worth, context.getString(R.string.widget_net_worth, label))
         views.setTextViewText(R.id.widget_quick_count, streak?.toString() ?: "–")
         views.setContentDescription(R.id.widget_quick_streak, context.getString(R.string.widget_streak_open, streak ?: 0))
         views.setOnClickPendingIntent(R.id.widget_quick_streak, streakIntent(context, widgetId))
