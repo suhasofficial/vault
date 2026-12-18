@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -41,9 +40,19 @@ fun BackupHistoryScreen(
 ) {
     val context = LocalContext.current
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColor by viewModel.accentColor.collectAsState()
+    val accentColor = MaterialTheme.colorScheme.primary
     val backupPrefs = remember { BackupPreferences(context) }
     
+    var pendingRestore by remember { mutableStateOf<Uri?>(null) }
+    pendingRestore?.let { uri ->
+        RestoreConfirmation(
+            onCancel = { pendingRestore = null },
+            onConfirm = {
+                pendingRestore = null
+                viewModel.restoreData(uri, context)
+            }
+        )
+    }
     val folderUri = backupPrefs.backupFolderUri
     var backupFiles by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -71,7 +80,7 @@ fun BackupHistoryScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
         },
-        containerColor = if (isDarkMode) VaultBackground else Color(0xFFF5F5F5)
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -99,7 +108,7 @@ fun BackupHistoryScreen(
                         file = file,
                         isDarkMode = isDarkMode,
                         accentColor = accentColor,
-                        onRestore = { viewModel.restoreData(file.uri, context) },
+                        onRestore = { pendingRestore = file.uri },
                         onDelete = {
                             file.delete()
                             backupFiles = backupFiles.filter { it != file }
@@ -179,8 +188,8 @@ fun BackupHistoryItem(
                     onClick = onDelete,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red.copy(alpha = 0.7f)),
-                    border = BorderStroke(1.dp, Color.Red.copy(alpha = 0.1f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f)),
                     contentPadding = PaddingValues(0.dp)
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))

@@ -7,14 +7,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -25,18 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.RecurringTransaction
 import com.suhasofficially.vault.ui.VaultDateUtils
@@ -49,15 +38,12 @@ import java.util.*
 fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val recurringTransactions by viewModel.recurringTransactions.collectAsState(initial = emptyList())
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColorState by viewModel.accentColor.collectAsState()
-    val currentAccent = if (isDarkMode) accentColorState else {
-        if (accentColorState == LimeGreen) Color(0xFF7AB800) else accentColorState
-    }
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     var showAddBottomSheet by remember { mutableStateOf(false) }
     var selectedRt by remember { mutableStateOf<RecurringTransaction?>(null) }
 
-    val backgroundColor = if (isDarkMode) Black else LightBg
+    val backgroundColor = MaterialTheme.colorScheme.background
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
 
     Scaffold(

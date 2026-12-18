@@ -18,13 +18,13 @@ fun formatCurrency(
     currencySymbol: String = "",
     prefix: String = "",
     isVisible: Boolean = true,
-    decimalAlpha: Float = 0.5f,
+    decimalAlpha: Float = 0.82f,
     decimalColor: Color? = null
 ): AnnotatedString {
     val effectivePrefix = prefix.ifEmpty { if (amount < 0.0) "−" else "" }
     if (!isVisible) {
         return buildAnnotatedString {
-            append(effectivePrefix)
+            append(prefix)
             append(currencySymbol)
             append("••••")
         }
@@ -40,11 +40,10 @@ fun formatCurrency(
         append(currencySymbol)
         append(parts[0])
         if (parts.size > 1) {
-            val style = if (decimalColor != null) {
-                SpanStyle(color = decimalColor.copy(alpha = 0.5f), fontSize = 0.5.em)
-            } else {
-                SpanStyle(color = Color.White.copy(alpha = decimalAlpha), fontSize = 0.5.em)
-            }
+            val style = SpanStyle(
+                color = decimalColor?.copy(alpha = decimalAlpha) ?: Color.Unspecified,
+                fontSize = 0.65.em
+            )
             withStyle(style = style) {
                 append(decimalSeparator)
                 append(parts[1])
@@ -62,7 +61,7 @@ fun formatAmountAnnotated(
     integerColor: Color = Color.White,
     decimalFontSize: TextUnit = 26.sp,
     decimalFontWeight: FontWeight = FontWeight.SemiBold,
-    decimalAlpha: Float = 0.5f
+    decimalAlpha: Float = 0.82f
 ): AnnotatedString {
     if (!isVisible) {
         return buildAnnotatedString {
@@ -77,6 +76,7 @@ fun formatAmountAnnotated(
     val decPart = parts.getOrNull(1) ?: "00"
 
     return buildAnnotatedString {
+        if (amount < 0) append("−")
         append("$currencySymbol$intPart")
         withStyle(
             style = SpanStyle(

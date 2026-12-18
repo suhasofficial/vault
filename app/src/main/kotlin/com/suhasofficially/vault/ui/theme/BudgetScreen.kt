@@ -7,13 +7,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -31,7 +27,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.R
@@ -54,7 +49,6 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
 
     val currencySymbol by viewModel.currencySymbol.collectAsState()
-    val accentColor by viewModel.accentColor.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
 
     var showLimitsSheet by remember { mutableStateOf(false) }
@@ -62,8 +56,9 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     var budgetToEdit by remember { mutableStateOf<Budget?>(null) }
     var budgetToDelete by remember { mutableStateOf<Budget?>(null) }
 
-    val backgroundColor = if (isDarkMode) Black else LightBg
-    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val currentAccent = MaterialTheme.colorScheme.primary
+    val errorColor = MaterialTheme.colorScheme.error
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
 
     val summary = calculateBudgetSummary(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay)
@@ -170,7 +165,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                 style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
                             )
                             drawArc(
-                                color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
+                                color = if (isTotalOver) errorColor else currentAccent,
                                 startAngle = -90f,
                                 sweepAngle = (animatedTotalPercent * 360f),
                                 useCenter = false,
@@ -179,7 +174,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                         }
                         Text(
                             text = "${(totalPercent * 100).roundToInt()}%",
-                            color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else textColor,
+                            color = if (isTotalOver) errorColor else textColor,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         )
@@ -192,7 +187,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = formatCurrency(totalSpent, currencySymbol),
-                                color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else textColor,
+                                color = if (isTotalOver) errorColor else textColor,
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -205,7 +200,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = stringResource(R.string.budget_days_left, daysLeft),
-                            color = if (isTotalOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
+                            color = if (isTotalOver) errorColor else currentAccent,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -268,12 +263,12 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                 
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Surface(
-                                        color = (if (isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent).copy(alpha = 0.1f),
+                                        color = (if (isOver) errorColor else currentAccent).copy(alpha = 0.1f),
                                         shape = PlanningCardStyle.badgeShape
                                     ) {
                                         Text(
                                             text = if (isOver) stringResource(R.string.budget_over) else stringResource(R.string.budget_used_percent, (percent * 100).roundToInt()),
-                                            color = if (isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
+                                            color = if (isOver) errorColor else currentAccent,
                                             modifier = Modifier.padding(horizontal = PlanningCardStyle.badgePaddingH, vertical = PlanningCardStyle.badgePaddingV),
                                             fontSize = PlanningCardStyle.badgeTextSize,
                                             fontWeight = FontWeight.Bold
@@ -314,7 +309,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                     .fillMaxWidth()
                                     .height(PlanningCardStyle.progressBarHeight)
                                     .clip(PlanningCardStyle.progressBarRadius),
-                                color = if (isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent,
+                                color = if (isOver) errorColor else currentAccent,
                                 trackColor = PlanningCardStyle.progressBarTrack(isDarkMode),
                             )
                         }

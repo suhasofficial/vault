@@ -7,7 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,7 +17,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,7 +26,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -37,10 +34,8 @@ import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.SavingsGoal
 import com.suhasofficially.vault.ui.formatCurrency
-import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlinx.coroutines.flow.collectLatest
-import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.roundToInt
 
@@ -50,11 +45,8 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val goals by viewModel.savingsGoals.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColorState by viewModel.accentColor.collectAsState()
     
-    val accentColor = if (isDarkMode) accentColorState else {
-        if (accentColorState == LimeGreen) Color(0xFF7AB800) else accentColorState
-    }
+    val accentColor = MaterialTheme.colorScheme.primary
 
     var showAddSheet by remember { mutableStateOf(false) }
     var editingGoal by remember { mutableStateOf<SavingsGoal?>(null) }
@@ -70,7 +62,7 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val activeGoals = goals.filter { !it.isCompleted }
     val completedGoals = goals.filter { it.isCompleted }
 
-    val backgroundColor = if (isDarkMode) Black else LightBg
+    val backgroundColor = MaterialTheme.colorScheme.background
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
 
     Scaffold(

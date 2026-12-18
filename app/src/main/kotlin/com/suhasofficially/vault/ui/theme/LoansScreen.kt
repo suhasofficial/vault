@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
@@ -30,13 +29,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.R
-import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Loan
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlinx.coroutines.delay
-import java.util.Locale
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,8 +43,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColorState by viewModel.accentColor.collectAsState()
-    val accentColor = if (isDarkMode) accentColorState else Color(0xFF7AB800)
+    val accentColor = MaterialTheme.colorScheme.primary
 
     var showAddSheet by remember { mutableStateOf(false) }
     var selectedLoanForDetail by remember { mutableStateOf<Loan?>(null) }
@@ -57,7 +53,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val totalRemaining = activeLoans.sumOf { it.remainingAmount }
     val totalEMI = activeLoans.sumOf { it.emiAmount }
 
-    val backgroundColor = if (isDarkMode) VaultBackground else Color(0xFFF5F5F5)
+    val backgroundColor = MaterialTheme.colorScheme.background
     val textColor = if (isDarkMode) Color.White else Color.Black
 
     // Detect loan completion for confetti

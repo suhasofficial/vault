@@ -188,7 +188,7 @@ fun TransactionDetailBottomSheet(
                     Text("Cancel", color = secondaryTextColor)
                 }
             },
-            containerColor = if (isDarkMode) Color(0xFF222226) else Color.White,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(28.dp)
         )
     }
@@ -223,7 +223,7 @@ fun TransactionDetailBottomSheet(
                     Text("Cancel", color = secondaryTextColor)
                 }
             },
-            containerColor = if (isDarkMode) Color(0xFF222226) else Color.White,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(28.dp)
         )
     }
@@ -825,7 +825,7 @@ fun TransactionDetailBottomSheet(
                                             .fillMaxWidth()
                                             .height(90.dp)
                                             .clip(RoundedCornerShape(16.dp))
-                                            .background(if (isDarkMode) Color(0xFF1E1E22) else Color(0xFFF6F7F9))
+                                            .background(if (isDarkMode) VaultSurfaceElevated else Color(0xFFF6F7F9))
                                             .clickable { fileLauncher.launch("*/*") },
                                         contentAlignment = Alignment.Center
                                     ) {

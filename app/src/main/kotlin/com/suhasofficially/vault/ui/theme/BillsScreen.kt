@@ -2,19 +2,13 @@ package com.suhasofficially.vault.ui
 
 import com.suhasofficially.vault.ui.theme.*
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -25,15 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.R
-import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Bill
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.isBillPaidForCurrentMonth
@@ -51,10 +40,7 @@ fun BillsScreen(
     val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
 
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColorState by viewModel.accentColor.collectAsState()
-    val currentAccent = if (isDarkMode) accentColorState else {
-        if (accentColorState == LimeGreen) Color(0xFF7AB800) else accentColorState
-    }
+    val currentAccent = MaterialTheme.colorScheme.primary
     
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     
@@ -63,7 +49,7 @@ fun BillsScreen(
     var showDeleteConfirm by remember { mutableStateOf<Bill?>(null) }
     var showPayConfirm by remember { mutableStateOf<Bill?>(null) }
 
-    val backgroundColor = if (isDarkMode) Black else LightBg
+    val backgroundColor = MaterialTheme.colorScheme.background
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
 
     Scaffold(
@@ -367,10 +353,7 @@ fun PayBillDialog(
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     var selectedAccountId by remember { mutableStateOf("") }
     val isDarkModeState by viewModel.isDarkMode.collectAsState()
-    val accentColorState by viewModel.accentColor.collectAsState()
-    val currentAccent = if (isDarkModeState) accentColorState else {
-        if (accentColorState == LimeGreen) Color(0xFF7AB800) else accentColorState
-    }
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -403,7 +386,7 @@ fun PayBillDialog(
                 onClick = { if (selectedAccountId.isNotEmpty()) onConfirm(selectedAccountId) },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = currentAccent,
-                    contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) { Text("Add Transaction", fontWeight = FontWeight.Bold) }
         },

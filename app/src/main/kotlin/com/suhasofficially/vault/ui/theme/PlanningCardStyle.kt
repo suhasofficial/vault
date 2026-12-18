@@ -9,16 +9,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object PlanningCardStyle {
-    val cardCornerRadius = 24.dp
+    val cardCornerRadius = 20.dp
     val cardShape = RoundedCornerShape(cardCornerRadius)
 
     @Composable
     fun cardBackground(isDarkMode: Boolean) =
-        if (isDarkMode) VaultSurfaceElevated else Color.White
+        if (isDarkMode) VaultSurface else LightSurface
 
     @Composable
     fun cardBorderColor(isDarkMode: Boolean) =
-        if (isDarkMode) VaultBorder else Color(0xFFE5E7EB)
+        if (isDarkMode) VaultBorder else LightBorder
 
     val cardBorderWidth = 1.dp
 
@@ -31,11 +31,11 @@ object PlanningCardStyle {
 
     @Composable
     fun cardTitleColor(isDarkMode: Boolean) =
-        if (isDarkMode) Color.White else Color(0xFF111827)
+        if (isDarkMode) Color.White else LightTextPrimary
 
     @Composable
     fun cardSubtitleColor(isDarkMode: Boolean) =
-        if (isDarkMode) Color.White.copy(alpha = 0.60f) else Color(0xFF6B7280)
+        if (isDarkMode) Color.White.copy(alpha = 0.60f) else LightTextSecondary
 
     val progressBarHeight = 6.dp
     val progressBarRadius = RoundedCornerShape(99.dp)
@@ -51,7 +51,7 @@ object PlanningCardStyle {
 
     @Composable
     fun primaryButtonColors(accentColor: Color) =
-        ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = Color.Black)
+        ButtonDefaults.buttonColors(containerColor = accentColor, contentColor = accentColor.contrastingText())
 
     val primaryButtonShape = RoundedCornerShape(16.dp)
     val primaryButtonHeight = 48.dp

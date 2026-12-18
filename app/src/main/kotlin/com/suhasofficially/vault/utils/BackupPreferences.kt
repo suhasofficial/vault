@@ -43,6 +43,10 @@ class BackupPreferences(context: Context) {
         get() = prefs.getInt("auto_delete_versions", 0) // 0 means Off
         set(value) = prefs.edit { putInt("auto_delete_versions", value) }
 
+    var googleAccountEmail: String?
+        get() = prefs.getString("google_account_email", null)
+        set(value) = prefs.edit { putString("google_account_email", value) }
+
     fun clearFolder() {
         prefs.edit { remove("backup_folder_uri") }
     }

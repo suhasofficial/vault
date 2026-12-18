@@ -6,29 +6,28 @@ import android.app.TimePickerDialog
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -42,38 +41,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.toColorInt
-import androidx.core.net.toUri
 import coil.compose.AsyncImage
 import com.suhasofficially.vault.R
-import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
-import com.suhasofficially.vault.data.model.Debt
 import com.suhasofficially.vault.ui.calculateBudgetSummary
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.isBillPaidForCurrentMonth
-import com.suhasofficially.vault.ui.formatAmountAnnotated
 import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextStyle
 import com.suhasofficially.vault.ui.EditTransactionBottomSheet
-import com.suhasofficially.vault.ui.AddAccountScreen
-import com.suhasofficially.vault.ui.EditAccountScreen
 import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import com.suhasofficially.vault.viewmodel.ThemeMode
-import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.roundToInt
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.material.ripple.rememberRipple
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.CornerRadius
@@ -87,7 +69,6 @@ import com.github.mikephil.charting.formatter.ValueFormatter
 import com.github.mikephil.charting.components.XAxis
 import android.graphics.drawable.GradientDrawable
 import androidx.compose.ui.graphics.toArgb
-import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY, NOTIFICATIONS, PRIVACY_POLICY, CHANGELOG }
@@ -124,13 +105,8 @@ fun HomeScreen(
     val userName by viewModel.userName.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
-    var animateNetWorthDigits by remember { mutableStateOf(false) }
-    LaunchedEffect(animateNetWorthDigits, isBalanceVisible) {
-        if (animateNetWorthDigits) {
-            delay(700)
-            animateNetWorthDigits = false
-        }
-    }
+    val listState = rememberLazyListState()
+    val showAddButton by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
 
     val monthlyBudget by viewModel.monthlyBudget.collectAsState()
     val rawMonthlyBudget by viewModel.rawMonthlyBudget.collectAsState()
@@ -165,7 +141,7 @@ fun HomeScreen(
     // Theme-based primary color (already darkened for Light mode in VaultTheme)
     val currentAccent = MaterialTheme.colorScheme.primary
     val textColor = MaterialTheme.colorScheme.onSurface
-    val secondaryText = Color(0xFF8E8E93)
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant
 
     val budgetSummary = remember(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay) {
         calculateBudgetSummary(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay)
@@ -180,90 +156,46 @@ fun HomeScreen(
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                CenterAlignedTopAppBar(
-                    title = {
-                        Text(
-                            "VAULT",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = currentAccent
-                        )
-                    },
-                    navigationIcon = {
-                        Image(
-                            painter = painterResource(id = R.drawable.vault_),
-                            contentDescription = "Logo",
-                            modifier = Modifier
-                                .size(70.dp)
-                                .padding(start = 12.dp)
-                        )
-                    },
-                    actions = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Surface(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable { showStreakDetails = true },
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Default.LocalFireDepartment,
-                                        contentDescription = null,
-                                        tint = Color(0xFFFF9D32),
-                                        modifier = Modifier.size(17.dp)
-                                    )
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(
-                                        streakSummary.currentStreak.toString(),
-                                        color = textColor,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                            IconButton(onClick = { onSettingsScreenChange(SettingsScreenType.MANAGE_ACCOUNTS) }) {
+                Box(Modifier.padding(start = 20.dp, end = 12.dp)) {
+                    VaultPageHeader("vault", showLogo = true, titleColor = currentAccent) {
+                        val days = streakSummary.currentStreak
+                        TextButton(
+                            onClick = { showStreakDetails = true },
+                            modifier = Modifier.semantics { contentDescription = "View streak, $days days" }
+                        ) {
+                            Icon(
+                                Icons.Default.LocalFireDepartment, null,
+                                tint = if (isDarkMode) VaultWarningAmber else Color(0xFF935000)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(days.toString(), color = textColor)
+                        }
+                        IconButton(onClick = { onSettingsScreenChange(SettingsScreenType.MANAGE_ACCOUNTS) }) {
                             Box(
-                                modifier = Modifier.size(32.dp).clip(CircleShape),
+                                Modifier.size(36.dp).clip(CircleShape).background(currentAccent),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (userPhoto.isNotEmpty()) {
                                     AsyncImage(
-                                        model = userPhoto,
-                                        contentDescription = "Profile",
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop
+                                        model = userPhoto, contentDescription = "Profile and settings",
+                                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
                                     )
                                 } else {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize().background(currentAccent),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(Icons.Default.Person, contentDescription = null, tint = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White, modifier = Modifier.size(18.dp))
-                                    }
+                                    Icon(Icons.Default.Person, "Profile and settings", tint = MaterialTheme.colorScheme.onPrimary)
                                 }
                             }
-                            }
                         }
-                    },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
-                    ),
-                    windowInsets = WindowInsets(top = 0.dp)
-                )
+                    }
+                }
             },
             floatingActionButton = {
-                FloatingActionButton(
+                if (showAddButton) FloatingActionButton(
                     onClick = {
                         txTypeForDialog = "expense"
                         showTxDialog = true
                     },
                     containerColor = currentAccent,
-                    contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.padding(bottom = BottomNavigationFabClearance, end = 8.dp)
                 ) {
@@ -272,235 +204,141 @@ fun HomeScreen(
             }
         ) { paddingValues ->
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
                     .padding(horizontal = 20.dp),
                 contentPadding = PaddingValues(bottom = 120.dp)
             ) {
-                // Net Worth Section
-                item {
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    // Monospace uppercase label & Eye toggle
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "NET WORTH",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            color = secondaryText,
-                            letterSpacing = 1.sp
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(textColor.copy(alpha = 0.05f))
-                                .clickable {
-                                    animateNetWorthDigits = true
-                                    viewModel.toggleBalanceVisibility()
-                                },
-                            contentAlignment = Alignment.Center
+                item(key = "balance") {
+                    val budgetLabel = when {
+                        budgetSummary.totalBudget <= 0 -> "Set budget"
+                        budgetSummary.isOver -> "Over budget"
+                        else -> "$budgetLeftPct% budget left"
+                    }
+                    VaultPanel {
+                        Column(
+                            Modifier.fillMaxWidth().then(
+                                if (isDarkMode) Modifier else Modifier.background(
+                                    Brush.linearGradient(listOf(currentAccent.copy(alpha = 0.085f), Color.Transparent))
+                                )
+                            ).padding(horizontal = 18.dp, vertical = 8.dp)
                         ) {
-                            Icon(
-                                imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                contentDescription = "Toggle Visibility",
-                                tint = secondaryText,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    val netWorthText = remember(totalBalance, isBalanceVisible, currencySymbol) {
-                        formatAmountAnnotated(
-                            amount = totalBalance,
-                            currencySymbol = currencySymbol,
-                            isVisible = isBalanceVisible,
-                            integerFontSize = 52.sp,
-                            integerFontWeight = FontWeight.ExtraBold,
-                            integerColor = textColor,
-                            decimalFontSize = 24.sp,
-                            decimalFontWeight = FontWeight.SemiBold,
-                            decimalAlpha = 0.45f
-                        ).text
-                    }
-                    val decimalStart = netWorthText.lastIndexOf('.')
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        netWorthText.forEachIndexed { index, character ->
-                            val isDecimal = decimalStart >= 0 && index > decimalStart
-                            AnimatedContent(
-                                targetState = character,
-                                transitionSpec = {
-                                    if (animateNetWorthDigits) {
-                                        (slideInVertically(
-                                            animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing)
-                                        ) { height -> height } + fadeIn(animationSpec = tween(180))) togetherWith
-                                            (slideOutVertically(
-                                                animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing)
-                                            ) { height -> -height } + fadeOut(animationSpec = tween(180))) using null
-                                    } else {
-                                        EnterTransition.None togetherWith ExitTransition.None using null
-                                    }
-                                },
-                                contentKey = { index to it },
-                                label = "netWorthDigit$index"
-                            ) { digit ->
-                                Text(
-                                    text = digit.toString(),
-                                    modifier = Modifier.alignByBaseline(),
-                                    style = TextStyle(
-                                        fontFamily = FontFamily.Default,
-                                        fontSize = if (isDecimal) 24.sp else 52.sp,
-                                        fontWeight = if (isDecimal) FontWeight.SemiBold else FontWeight.ExtraBold,
-                                        color = if (isDecimal) textColor.copy(alpha = 0.45f) else textColor,
-                                        letterSpacing = if (isDecimal) 0.sp else (-1.5).sp,
-                                        lineHeight = 52.sp,
-                                        fontFeatureSettings = "tnum",
-                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Net worth", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = secondaryText)
+                                IconButton(onClick = { viewModel.toggleBalanceVisibility() }) {
+                                    Icon(
+                                        if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                        if (isBalanceVisible) "Hide balances" else "Show balances",
+                                        tint = secondaryText, modifier = Modifier.size(21.dp)
                                     )
-                                )
+                                }
+                            }
+                            FittedAmount(
+                                formatCurrency(
+                                    totalBalance, currencySymbol,
+                                    isVisible = isBalanceVisible, decimalColor = textColor
+                                ),
+                                42.sp, textColor
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(
+                                    onClick = { showWalletsSheet = true },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(0.dp)
+                                ) {
+                                    Icon(Icons.Default.AccountBalanceWallet, null, Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(if (accounts.size == 1) "1 wallet" else "${accounts.size} wallets")
+                                }
+                                VerticalDivider(Modifier.height(20.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                                TextButton(
+                                    onClick = {
+                                        if (budgetSummary.totalBudget > 0) showBudgetOverviewSheet = true
+                                        else showSetBudgetLimitsSheet = true
+                                    },
+                                    modifier = Modifier.weight(1.2f),
+                                    contentPadding = PaddingValues(0.dp)
+                                ) {
+                                    Text(
+                                        budgetLabel, textAlign = TextAlign.Center,
+                                        color = if (budgetSummary.isOver) MaterialTheme.colorScheme.error else currentAccent
+                                    )
+                                }
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Summary Row (Clickable: [N] Wallets  >  •  [X]% budget left  >)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(bottom = 24.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { showWalletsSheet = true }
-                                .padding(vertical = 4.dp, horizontal = 2.dp)
-                        ) {
-                            Text(
-                                text = "${accounts.size}",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = LimeGreen
-                            )
-                            Text(
-                                text = " Wallets ",
-                                fontSize = 14.sp,
-                                color = textColor
-                            )
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowForwardIos,
-                                contentDescription = null,
-                                tint = secondaryText,
-                                modifier = Modifier.size(11.dp)
-                            )
-                        }
-
-                        Text(
-                            text = "  •  ",
-                            fontSize = 14.sp,
-                            color = secondaryText,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { showBudgetOverviewSheet = true }
-                                .padding(vertical = 4.dp, horizontal = 2.dp)
-                        ) {
-                            Text(
-                                text = "$budgetLeftPct%",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = LimeGreen
-                            )
-                            Text(
-                                text = " budget left ",
-                                fontSize = 14.sp,
-                                color = textColor
-                            )
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowForwardIos,
-                                contentDescription = null,
-                                tint = secondaryText,
-                                modifier = Modifier.size(11.dp)
-                            )
-                        }
-                    }
+                    Spacer(Modifier.height(14.dp))
                 }
 
-                // Accounts Carousel (260dp x 160dp Glassmorphic Cards)
-                if (accounts.isNotEmpty()) {
-                    item {
-                        LazyRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            contentPadding = PaddingValues(start = 0.dp, end = 24.dp, top = 0.dp, bottom = 0.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            items(accounts, key = { it.id }) { account ->
-                                AccountCard(
-                                    account = account,
-                                    isBalanceVisible = isBalanceVisible,
-                                    currencySymbol = currencySymbol,
-                                    modifier = Modifier.width(280.dp),
-                                    onClick = { showWalletsSheet = true }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Quick Actions (3 Circular Buttons: Expense, Income, Transfer)
-                item {
+                item(key = "actions") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceAround,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        HomeCircularActionButton(
+                        QuickAction(
                             icon = Icons.Default.CallMade,
                             label = stringResource(R.string.home_action_expense),
-                            accentColor = if (isDarkMode) RedBalance else LightExpense,
+                            accentColor = MaterialTheme.colorScheme.error,
                             onClick = {
                                 txTypeForDialog = "expense"
                                 showTxDialog = true
                             }
                         )
 
-                        HomeCircularActionButton(
+                        QuickAction(
                             icon = Icons.Default.CallReceived,
                             label = stringResource(R.string.home_action_income),
-                            accentColor = LimeGreen,
+                            accentColor = MaterialTheme.colorScheme.incomeColor,
                             onClick = {
                                 txTypeForDialog = "income"
                                 showTxDialog = true
                             }
                         )
 
-                        HomeCircularActionButton(
+                        QuickAction(
                             icon = Icons.Default.SwapHoriz,
                             label = stringResource(R.string.home_action_transfer),
-                            accentColor = Color(0xFF18FFFF),
+                            accentColor = MaterialTheme.colorScheme.transferColor,
                             onClick = {
                                 txTypeForDialog = "transfer"
                                 showTxDialog = true
                             }
                         )
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
+
+                if (accounts.isNotEmpty()) {
+                    item(key = "accounts") {
+                        val pager = rememberPagerState { accounts.size }
+                        Column(
+                            Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            HorizontalPager(
+                                state = pager,
+                                modifier = Modifier.widthIn(max = 412.dp).fillMaxWidth(),
+                                pageSpacing = 16.dp,
+                                key = { accounts[it].id }
+                            ) { page ->
+                                AccountCard(
+                                    account = accounts[page],
+                                    isBalanceVisible = isBalanceVisible,
+                                    currencySymbol = currencySymbol,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { showWalletsSheet = true }
+                                )
+                            }
+                            if (accounts.size > 1) {
+                                CardPosition(pager.currentPage, accounts.size)
+                            }
+                        }
+                    }
                 }
 
                 item {
@@ -509,20 +347,19 @@ fun HomeScreen(
                     val hasExpenseToday = remember(transactions, today) {
                         transactions.any { it.type == "expense" && transactionLocalDate(it) == today }
                     }
-                    val noSpendAccent = Color(0xFFFF9D32)
+                    val noSpendAccent = if (isDarkMode) VaultWarningAmber else Color(0xFF935000)
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
                             .clickable(enabled = !isMarkedNoSpend && !hasExpenseToday) {
                                 onMarkNoSpendToday()
                             },
                         shape = RoundedCornerShape(18.dp),
-                        color = if (isMarkedNoSpend) noSpendAccent.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant,
+                        color = if (isMarkedNoSpend) noSpendAccent.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surface,
                         border = BorderStroke(
                             1.dp,
                             if (isMarkedNoSpend) noSpendAccent.copy(alpha = 0.65f)
-                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                            else MaterialTheme.colorScheme.outlineVariant
                         )
                     ) {
                         Row(
@@ -547,16 +384,16 @@ fun HomeScreen(
                                 )
                                 Text(
                                     when {
-                                        isMarkedNoSpend -> "Your activity grid is marked in orange"
-                                        hasExpenseToday -> "A no-spend day is unavailable today"
+                                        isMarkedNoSpend -> "Saved to your activity calendar"
+                                        hasExpenseToday -> "Today already counts toward your streak"
                                         else -> "Mark today and keep your streak alive"
                                     },
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
                             if (!isMarkedNoSpend && !hasExpenseToday) {
-                                Text("MARK", color = noSpendAccent, style = MaterialTheme.typography.labelMedium)
+                                Text("Mark", color = noSpendAccent, style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
@@ -578,7 +415,7 @@ fun HomeScreen(
                             isDarkMode = isDarkMode,
                             accentColor = currentAccent,
                             onSeeAllClick = onNavigateToBills,
-                            onBillClick = { /* Can add direct bill action here if needed */ }
+                            onBillClick = { onNavigateToBills() }
                         )
                         Spacer(modifier = Modifier.height(24.dp))
                     }
@@ -874,7 +711,7 @@ fun ManageProfileScreen(
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Hi, ${userName.ifEmpty { "Suhas" }}!",
+                    text = if (userName.isBlank()) "Your profile" else "Hi, $userName!",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = textColor
@@ -892,7 +729,7 @@ fun ManageProfileScreen(
                 }
                 Spacer(modifier = Modifier.height(32.dp))
 
-                SettingsSection(title = "PREFERENCES & TOOLS", accentColor = currentAccent) {
+                SettingsSection(title = "Preferences and tools", accentColor = currentAccent) {
                     SettingsDetailItemInGroup(Icons.Default.Category, "Categories", "Manage income and expense categories", onClick = onCategoriesClick)
                     SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Palette, "Personalisation", "Themes and colors", onClick = onPersonalisationClick)
@@ -928,7 +765,7 @@ fun ManageProfileScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                SettingsSection(title = "SUPPORT & SHARING", accentColor = currentAccent) {
+                SettingsSection(title = "Support and sharing", accentColor = currentAccent) {
                     SettingsDetailItemInGroup(Icons.Default.Shield, "Privacy & Policy", "App information and version", onClick = onPrivacyPolicyClick)
                     SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Feedback, "Feedback & Beta", "Send us your feedback", onClick = onFeedbackClick)
@@ -938,7 +775,7 @@ fun ManageProfileScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                SettingsSection(title = "ABOUT VAULT", accentColor = currentAccent) {
+                SettingsSection(title = "About Vault", accentColor = currentAccent) {
                     SettingsDetailItemInGroup(Icons.AutoMirrored.Filled.EventNote, "Changelog", "", onClick = onChangelogClick)
                     SettingsDivider()
                     SettingsDetailSimpleItem(Icons.Default.Info, "Version", "v2026.04.161")
@@ -1138,7 +975,7 @@ fun SettingsDetailsScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             // Group 1: Preferences & Tools
-            SettingsSection(title = "PREFERENCES & TOOLS", accentColor = currentAccent) {
+            SettingsSection(title = "Preferences and tools", accentColor = currentAccent) {
                 SettingsDetailItemInGroup(Icons.Default.Palette, "Personalisation", "Themes and colors", onClick = onPersonalisationClick)
                 SettingsDivider()
                 SettingsDetailItemInGroup(Icons.Default.Notifications, "Notifications & Reminders", "Daily review and bill alerts", onClick = onNotificationsClick)
@@ -1164,7 +1001,7 @@ fun SettingsDetailsScreen(
                         checked = isBiometricEnabled,
                         onCheckedChange = { viewModel.toggleBiometric(it) },
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
+                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                             checkedTrackColor = currentAccent,
                             uncheckedThumbColor = Color.Gray,
                             uncheckedTrackColor = textColor.copy(alpha = 0.1f)
@@ -1172,7 +1009,6 @@ fun SettingsDetailsScreen(
                     )
                 }
                 SettingsDivider()
-
                 SettingsDetailItemInGroup(Icons.Default.Backup, "Backup & Restore", "Import or export your data", onClick = onBackupClick)
                 SettingsDivider()
                 SettingsDetailItemInGroup(Icons.Default.Language, "Currency", "Change currency symbol", onClick = onCurrencyClick)
@@ -1181,7 +1017,7 @@ fun SettingsDetailsScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Group 2: Support & Sharing
-            SettingsSection(title = "SUPPORT & SHARING", accentColor = currentAccent) {
+            SettingsSection(title = "Support and sharing", accentColor = currentAccent) {
                 SettingsDetailItemInGroup(Icons.Default.Shield, "Privacy & Policy", "App information and version", onClick = onPrivacyPolicyClick)
                 SettingsDivider()
                 SettingsDetailItemInGroup(Icons.Default.Feedback, "Feedback & Beta", "Send us your feedback!", onClick = onFeedbackClick)
@@ -1192,7 +1028,7 @@ fun SettingsDetailsScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Group 3: About App
-            SettingsSection(title = "ABOUT VAULT", accentColor = currentAccent) {
+            SettingsSection(title = "About Vault", accentColor = currentAccent) {
                 SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.EventNote, "Changelog", onClick = onChangelogClick)
                 SettingsDivider()
                 SettingsDetailSimpleItem(Icons.Default.Info, "Version", "v2026.04.161")
@@ -1214,37 +1050,12 @@ fun SettingsSection(
     accentColor: Color,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val isDarkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val glassBrush = if (isDarkMode) {
-        Brush.verticalGradient(listOf(Color(0xFF2B2A30), VaultSurfaceElevated))
-    } else {
-        Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.96f), Color(0xFFF1F3F6).copy(alpha = 0.98f))
-        )
-    }
-    val glassBorder = if (isDarkMode) VaultBorder else Color(0xFFD9DDE3)
-
-    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+    Column(Modifier.padding(horizontal = 20.dp)) {
         Text(
-            text = title,
-            style = MaterialTheme.typography.labelSmall,
-            color = accentColor,
-            modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+            title, style = MaterialTheme.typography.titleSmall,
+            color = accentColor, modifier = Modifier.padding(bottom = 10.dp)
         )
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = Color.Transparent,
-            border = BorderStroke(1.dp, glassBorder),
-            shadowElevation = if (isDarkMode) 8.dp else 4.dp
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(glassBrush),
-                content = content
-            )
-        }
+        VaultPanel(content = content)
     }
 }
 
@@ -1276,10 +1087,10 @@ fun SettingsDetailItemInGroup(
         Column(modifier = Modifier.weight(1f)) {
             Text(title, color = textColor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             if (description.isNotEmpty()) {
-                Text(description, color = textColor.copy(alpha = 0.4f), style = MaterialTheme.typography.bodySmall)
+                Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
-        Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, tint = textColor.copy(alpha = 0.3f), modifier = Modifier.size(12.dp))
+        VaultChevron()
     }
 }
 
@@ -1415,7 +1226,7 @@ fun NotificationsSettingsScreen(
                                 Text(
                                     label,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (isSelected) (if (currentAccent.luminance() > 0.5f) Color.Black else Color.White) else textColor.copy(alpha = 0.6f),
+                                    color = if (isSelected) (currentAccent.contrastingText()) else textColor.copy(alpha = 0.6f),
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                 )
                             }
@@ -1629,7 +1440,7 @@ fun PersonalisationScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (accentColor == color) {
-                                    Icon(Icons.Default.Check, contentDescription = null, tint = if (color.luminance() > 0.5f) Color.Black else Color.White)
+                                    Icon(Icons.Default.Check, contentDescription = null, tint = color.contrastingText())
                                 }
                             }
                         }
@@ -1676,55 +1487,52 @@ fun ThemeOptionItem(
 }
 
 @Composable
-fun HomeCircularActionButton(
+private fun CardPosition(index: Int, count: Int) {
+    val current = index.coerceIn(0, count - 1) + 1
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.padding(top = 12.dp).semantics {
+            contentDescription = "Account $current of $count"
+        },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (count <= 9) {
+            repeat(count) { item ->
+                val active = item + 1 == current
+                Spacer(
+                    Modifier.size(if (active) 18.dp else 6.dp, 6.dp)
+                        .background(if (active) colors.primary else colors.onSurface.copy(alpha = 0.25f), CircleShape)
+                )
+            }
+        } else {
+            Text("$current / $count", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.QuickAction(
     icon: ImageVector,
     label: String,
     accentColor: Color,
     onClick: () -> Unit
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.90f else 1.0f,
-        animationSpec = tween(durationMillis = 100),
-        label = "circularBtnScale"
-    )
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(vertical = 4.dp)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.weight(1f),
+        color = accentColor.copy(alpha = 0.11f),
+        contentColor = accentColor,
+        shape = RoundedCornerShape(18.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                }
-                .size(68.dp)
-                .clip(CircleShape)
-                .background(accentColor.copy(alpha = 0.15f))
-                .border(1.dp, accentColor.copy(alpha = 0.35f), CircleShape)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = ripple(bounded = true),
-                    onClick = onClick
-                ),
-            contentAlignment = Alignment.Center
+        Column(
+            Modifier.padding(horizontal = 4.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = accentColor,
-                modifier = Modifier.size(28.dp)
-            )
+            Icon(icon, null, Modifier.size(23.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
     }
 }
 
@@ -1850,55 +1658,18 @@ fun SpendingOverviewCard(
         }
         expense to income
     }
-    val currentAccent = MaterialTheme.colorScheme.primary
+    val currentAccent = accentColor
 
-    GlassCard(
-        modifier = Modifier.fillMaxWidth().clickable { onClick() },
-        isDarkMode = isDarkMode
-    ) {
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SectionHeader(
-                    title = "Overview",
-                    modifier = Modifier.weight(1f)
-                )
-
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50))
-                        .padding(2.dp)
-                ) {
-                    listOf("W", "M", "Y").forEach { time ->
-                        val isSelected = selectedTimeFrame == time
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(if (isSelected) currentAccent else Color.Transparent)
-                                .clickable { selectedTimeFrame = time }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                time,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isSelected) (if (currentAccent.luminance() > 0.5f) Color.Black else Color.White) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
+    VaultPanel {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            SectionHeader("Overview", "See stats", onClick)
+            VaultSegments(listOf("7 days", "Month", "Year"), listOf("W", "M", "Y").indexOf(selectedTimeFrame)) {
+                selectedTimeFrame = listOf("W", "M", "Y")[it]
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
 
             // Line Chart
-            OverviewTrendChart(transactions, isDarkMode, selectedTimeFrame, currentAccent, currencySymbol)
+            OverviewTrendChart(transactions, isDarkMode, selectedTimeFrame, currentAccent, currencySymbol, visible = isBalanceVisible)
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -1906,30 +1677,30 @@ fun SpendingOverviewCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
+                Column(Modifier.weight(1f)) {
                     Text(
-                        "Total Spent",
+                        "Total spent",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                     MoneyText(
                         amount = totalExpense,
                         fontSize = 18.sp,
-                        color = VaultExpense,
+                        color = MaterialTheme.colorScheme.error,
                         isVisible = isBalanceVisible
                     )
                 }
 
-                Column(horizontalAlignment = Alignment.End) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                     Text(
-                        "Total Income",
+                        "Total income",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                     MoneyText(
                         amount = totalIncome,
                         fontSize = 18.sp,
-                        color = VaultIncome,
+                        color = MaterialTheme.colorScheme.incomeColor,
                         isVisible = isBalanceVisible
                     )
                 }

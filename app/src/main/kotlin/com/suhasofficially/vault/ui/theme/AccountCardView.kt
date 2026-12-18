@@ -10,13 +10,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -24,44 +24,30 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Account
-import java.text.NumberFormat
-import java.util.Locale
-import kotlin.math.abs
-
-/** HSV-based adjust so colors stay saturated instead of turning pastel */
-private fun Color.adjust(satMul: Float = 1f, valMul: Float = 1f): Color {
-    val hsv = FloatArray(3)
-    android.graphics.Color.colorToHSV(this.toArgb(), hsv)
-    hsv[1] = (hsv[1] * satMul).coerceIn(0f, 1f)
-    hsv[2] = (hsv[2] * valMul).coerceIn(0f, 1f)
-    return Color(android.graphics.Color.HSVToColor(hsv))
-}
+import com.suhasofficially.vault.ui.formatCurrency
 
 const val CARD_ASPECT_RATIO = 1.586f
 
-private val indianNumberFormat: NumberFormat =
-    NumberFormat.getNumberInstance(Locale("en", "IN")).apply {
-        minimumFractionDigits = 2
-        maximumFractionDigits = 2
-    }
+// Move the gradient away from the foreground color to keep both ends legible.
+private fun cardGradient(base: Color, foreground: Color): Brush {
+    val target = if (foreground == Color.Black) Color.White else Color.Black
+    return Brush.linearGradient(listOf(lerp(base, target, 0.08f), lerp(base, target, 0.28f)))
+}
 
-/** 💳 Glassmorphic Fintech Account Card */
 @Composable
 fun AccountCard(
     account: Account,
@@ -71,8 +57,6 @@ fun AccountCard(
     onClick: () -> Unit = {},
     compact: Boolean = false
 ) {
-    val cardShape = RoundedCornerShape(24.dp)
-
     val baseColor = remember(account.color) {
         try {
             Color(android.graphics.Color.parseColor(account.color))
@@ -81,6 +65,10 @@ fun AccountCard(
         }
     }
 
+    val foreground = baseColor.contrastingText()
+    val balance = formatCurrency(
+        account.balance, currencySymbol, isVisible = isBalanceVisible, decimalColor = foreground
+    )
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -89,13 +77,29 @@ fun AccountCard(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessLow
         ),
-        label = "glassCardScale"
+        label = "accountCardScale"
     )
 
     val isWallet = account.category.equals("Wallet", true) ||
         account.category.equals("Cash", true) || account.type.equals("Wallet", true) ||
         account.type.equals("Cash", true)
 
+    if (!isWallet && !compact) {
+        BankCardLayout(
+            account = account,
+            modifier = modifier,
+            baseColor = baseColor,
+            ink = foreground,
+            scale = scale,
+            interactionSource = interactionSource,
+            balance = balance,
+            showDetails = isBalanceVisible,
+            onClick = onClick
+        )
+        return
+    }
+
+    val cardShape = RoundedCornerShape(24.dp)
     val typeTag = remember(account.type) {
         val t = account.type.lowercase()
         when {
@@ -107,48 +111,8 @@ fun AccountCard(
         }
     }
 
-    if (!isWallet && !compact) {
-        BankCardLayout(
-            account = account,
-            modifier = modifier,
-            baseColor = baseColor,
-            scale = scale,
-            interactionSource = interactionSource,
-            isBalanceVisible = isBalanceVisible,
-            onClick = onClick
-        )
-        return
-    }
-
-    // Auto-shrink: reduce font size until the balance fits on one line
-    var balanceSizeSp by remember(account.balance, isBalanceVisible) { mutableFloatStateOf(30f) }
-
-    val balanceAnnotated = remember(account.balance, isBalanceVisible, currencySymbol, balanceSizeSp) {
-        if (isBalanceVisible) {
-            val formatted = indianNumberFormat.format(abs(account.balance))
-            val dot = formatted.lastIndexOf('.')
-            val intPart = if (dot >= 0) formatted.substring(0, dot) else formatted
-            val decPart = if (dot >= 0) formatted.substring(dot) else ".00"
-            val sign = if (account.balance < 0) "-" else ""
-
-            buildAnnotatedString {
-                append("$sign$currencySymbol$intPart")
-                withStyle(
-                    SpanStyle(
-                        fontSize = (balanceSizeSp / 2f).sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White.copy(alpha = 0.50f)
-                    )
-                ) { append(decPart) }
-            }
-        } else {
-            buildAnnotatedString { append("$currencySymbol ••••••") }
-        }
-    }
-
-    Box(
+    BoxWithConstraints(
         modifier = modifier
-            .aspectRatio(CARD_ASPECT_RATIO)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -167,30 +131,16 @@ fun AccountCard(
                 onClick = onClick
             )
     ) {
-        Spacer(modifier = Modifier.fillMaxSize().drawWithCache {
+        Spacer(modifier = Modifier.matchParentSize().drawWithCache {
             val w = size.width
             val h = size.height
-            val backgroundBrush = Brush.linearGradient(
-                listOf(baseColor.adjust(1.05f, 1.05f), baseColor.adjust(1.10f, 0.72f)),
-                Offset.Zero, Offset(w, h)
-            )
-            val glowRadius = 130.dp.toPx()
-            val glowBrush = Brush.radialGradient(
-                listOf(Color.White.copy(alpha = 0.12f), Color.Transparent), Offset.Zero, glowRadius
-            )
-            val orbRadius = 140.dp.toPx()
-            val orbBrush = Brush.radialGradient(
-                listOf(baseColor.adjust(1f, 1.15f).copy(alpha = 0.45f), Color.Transparent), Offset(w, h), orbRadius
-            )
-            val frostBrush = Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.06f), Color.Transparent), endY = h * 0.6f
-            )
+            val backgroundBrush = cardGradient(baseColor, foreground)
             val sheen = Path().apply {
                 moveTo(w * 0.35f, 0f); lineTo(w, h * 0.65f); lineTo(w, h * 0.40f)
                 lineTo(w * 0.60f, 0f); close()
             }
             val sheenBrush = Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.07f), Color.Transparent),
+                listOf(foreground.copy(alpha = 0.04f), Color.Transparent),
                 Offset(w * 0.35f, 0f), Offset(w, h * 0.65f)
             )
             val strokeW = 1.2.dp.toPx()
@@ -200,9 +150,6 @@ fun AccountCard(
             )
             onDrawBehind {
                 drawRect(backgroundBrush)
-                drawCircle(brush = glowBrush, center = Offset.Zero, radius = glowRadius)
-                drawCircle(brush = orbBrush, center = Offset(w, h), radius = orbRadius)
-                drawRect(frostBrush)
                 drawPath(sheen, sheenBrush)
                 drawRoundRect(
                     brush = edgeBrush,
@@ -216,8 +163,9 @@ fun AccountCard(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(18.dp),
+                .fillMaxWidth()
+                .heightIn(min = maxWidth / CARD_ASPECT_RATIO)
+                .padding(if (compact) 14.dp else 18.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -229,7 +177,7 @@ fun AccountCard(
                     text = account.name,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color.White.copy(alpha = 0.90f),
+                    color = foreground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -239,59 +187,40 @@ fun AccountCard(
 
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(if (compact) 30.dp else 40.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.16f))
-                        .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+                        .background(foreground.copy(alpha = 0.08f))
+                        .border(1.dp, foreground.copy(alpha = 0.35f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     AccountIcon(
                         iconId = account.icon,
-                        size = 22.dp,
+                        size = if (compact) 18.dp else 22.dp,
                         backgroundColor = Color.Transparent,
-                        tint = Color.White
+                        tint = foreground
                     )
                 }
             }
 
             Column {
-                Text(
-                    text = balanceAnnotated,
-                    style = TextStyle(
-                        fontFamily = FontFamily.Default,
-                        fontSize = balanceSizeSp.sp,
-                        lineHeight = balanceSizeSp.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
-                        letterSpacing = (-0.5).sp,
-                        fontFeatureSettings = "tnum",
-                        platformStyle = PlatformTextStyle(includeFontPadding = false)
-                    ),
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Clip,
-                    onTextLayout = { result ->
-                        if (result.hasVisualOverflow && balanceSizeSp > 16f) {
-                            balanceSizeSp -= 2f
-                        }
-                    }
-                )
-
+                Spacer(Modifier.height(8.dp))
+                FittedAmount(balance, if (compact) 22.sp else 30.sp, foreground)
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(Color.White.copy(alpha = 0.14f))
-                        .border(1.dp, Color.White.copy(alpha = 0.40f), RoundedCornerShape(50))
+                        .background(foreground.copy(alpha = 0.08f))
+                        .border(1.dp, foreground.copy(alpha = 0.40f), RoundedCornerShape(50))
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = typeTag,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace,
-                        color = Color.White,
+                        color = foreground,
                         letterSpacing = 1.2.sp
                     )
                 }
@@ -300,56 +229,121 @@ fun AccountCard(
     }
 }
 
+// Older accounts only have the four-digit account field. Never show a partial
+// entry from the editor, or more than the last four digits from a stored card.
+internal fun Account.displayEnding(): String? {
+    fun suffix(source: String?) = source?.filter(Char::isDigit)?.takeLast(4)?.takeIf { it.length == 4 }
+    return suffix(cardNumber) ?: suffix(accountNumber)
+}
+
 @Composable
 private fun BankCardLayout(
     account: Account,
     modifier: Modifier,
     baseColor: Color,
+    ink: Color,
     scale: Float,
     interactionSource: MutableInteractionSource,
-    isBalanceVisible: Boolean,
+    balance: AnnotatedString,
+    showDetails: Boolean,
     onClick: () -> Unit
 ) {
-    val foreground = if (baseColor.luminance() > 0.62f) Color(0xFF101010) else Color.White
-    val muted = foreground.copy(alpha = 0.68f)
-    val digits = account.cardNumber.orEmpty().filter(Char::isDigit).takeLast(4)
-    val masked = "**** **** **** " + digits.ifEmpty { "••••" }
-    val type = account.type.uppercase().let {
-        when {
-            it.contains("CURRENT") -> "CURRENT"
-            it.contains("SAVING") -> "SAVINGS"
-            it.contains("CREDIT") -> "CREDIT"
-            else -> "BANK"
+    val shape = RoundedCornerShape(16.dp)
+    val secondary = ink.copy(alpha = 0.90f)
+    val ending = if (showDetails) account.displayEnding() else null
+    val expiry = account.validThru?.takeIf { showDetails && it.isNotBlank() }
+    val network = account.cardNetwork?.uppercase()?.takeUnless { it.isBlank() || it == "NONE" }
+    val type = when {
+        account.category.equals("Credit Card", true) -> "CREDIT"
+        account.category.equals("Debit Card", true) -> "DEBIT"
+        account.type.contains("current", true) -> "CURRENT"
+        account.type.contains("saving", true) -> "SAVINGS"
+        account.type.contains("credit", true) -> "CREDIT"
+        account.type.contains("debit", true) -> "DEBIT"
+        account.type.equals("bank account", true) -> "BANK"
+        else -> account.type.uppercase().ifBlank { "BANK" }
+    }
+    BoxWithConstraints(
+        modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(shape)
+            .bankCardFinish(baseColor.copy(alpha = 1f), ink)
+            .border(1.dp, Color.White.copy(alpha = 0.20f), shape)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+    ) {
+        // Keep physical card proportions at normal sizes, allowing more room for large text.
+        val narrow = maxWidth < 300.dp
+        val side = if (narrow) 16.dp else 22.dp
+        val largeText = maxWidth < 260.dp * LocalDensity.current.fontScale
+        val detailsWidth = (maxWidth - side * 2) * 0.44f
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = maxWidth / CARD_ASPECT_RATIO)
+                .padding(horizontal = side, vertical = if (narrow) 14.dp else 18.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    account.name, Modifier.weight(1f).padding(end = 10.dp), color = ink,
+                    fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    type, Modifier.widthIn(max = 116.dp), color = secondary, fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+            Box(Modifier.padding(top = 8.dp)) { CardChip(ink) }
+            CardNumberLine(ending, ink, largeText)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f).padding(end = 10.dp)) {
+                    Text("Balance", color = secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.height(2.dp))
+                    FittedAmount(balance, 25.sp, ink)
+                }
+                Column(Modifier.widthIn(max = detailsWidth), horizontalAlignment = Alignment.End) {
+                    if (expiry != null) {
+                        Text(
+                            "Valid thru  $expiry", color = secondary,
+                            fontSize = 11.sp, fontWeight = FontWeight.Medium
+                        )
+                        Spacer(Modifier.height(3.dp))
+                    }
+                    Text(
+                        network ?: "VAULT", color = ink,
+                        fontSize = if (network == "MASTERCARD") 13.sp else 19.sp,
+                        fontStyle = FontStyle.Italic, fontWeight = FontWeight.Black,
+                        letterSpacing = if (network == null) 1.sp else 0.sp
+                    )
+                }
+            }
         }
     }
-    Box(
-        modifier = modifier.aspectRatio(CARD_ASPECT_RATIO)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .shadow(12.dp, RoundedCornerShape(22.dp), clip = false)
-            .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(baseColor.adjust(valMul = 1.08f), baseColor.adjust(valMul = 0.78f))))
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 16.dp)
+}
+
+@Composable
+private fun CardNumberLine(ending: String?, ink: Color, largeText: Boolean) {
+    val groups = if (largeText) 2 else 4
+    Row(
+        Modifier.padding(vertical = 10.dp).widthIn(max = if (largeText) 156.dp else 268.dp)
+            .fillMaxWidth().clearAndSetSemantics {
+                if (ending != null) contentDescription = "Ending in " + ending.toList().joinToString(" ")
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f)) {
-                    Text(account.name, color = foreground, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(5.dp))
-                    Text(type, color = muted, fontSize = 9.sp, letterSpacing = 1.sp)
-                }
-                Text(account.cardNetwork?.takeIf { it != "NONE" }?.uppercase() ?: "▣",
-                    color = foreground, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            }
-            Text(masked, color = foreground, fontSize = 15.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.2.sp)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    Text("Balance", color = muted, fontSize = 10.sp)
-                    MoneyText(account.balance, 22.sp, color = foreground, isVisible = isBalanceVisible)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("Valid Thru", color = muted, fontSize = 9.sp)
-                    Text(account.validThru?.ifBlank { "--/--" } ?: "--/--", color = foreground, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+        repeat(groups) { group ->
+            if (group == groups - 1 && ending != null) {
+                Text(
+                    ending, color = ink, fontSize = 18.sp, letterSpacing = 2.sp,
+                    fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium
+                )
+            } else {
+                Row(
+                    Modifier.height(22.dp), horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    repeat(4) { Spacer(Modifier.size(5.dp).background(ink, CircleShape)) }
                 }
             }
         }

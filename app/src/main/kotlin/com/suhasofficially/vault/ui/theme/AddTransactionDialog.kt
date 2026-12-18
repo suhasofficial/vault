@@ -3,10 +3,8 @@ package com.suhasofficially.vault.ui
 import com.suhasofficially.vault.ui.theme.*
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -19,7 +17,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -53,6 +50,7 @@ import coil.compose.rememberAsyncImagePainter
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.utils.ReceiptImageManager
 import com.suhasofficially.vault.viewmodel.MainViewModel
+import com.suhasofficially.vault.viewmodel.canTransfer
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
@@ -70,8 +68,7 @@ fun AddTransactionDialog(
 ) {
     val context = LocalContext.current
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColor by viewModel.accentColor.collectAsState()
-    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
+    val currentAccent = MaterialTheme.colorScheme.primary
     
     val backgroundColor = if (isDarkMode) VaultBackground else LightSurface
     val inputBgColor = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF9FAFB)
@@ -161,14 +158,12 @@ fun AddTransactionDialog(
     var selectedAccountId by remember { mutableStateOf(transaction?.accountId ?: "") }
     var targetAccountId by remember { mutableStateOf("") }
 
-    LaunchedEffect(accounts) {
-        if (transaction == null) {
-            if (selectedAccountId.isEmpty() && accounts.isNotEmpty()) {
-                selectedAccountId = accounts.first().id
-            }
-            if (targetAccountId.isEmpty() && accounts.isNotEmpty()) {
-                targetAccountId = if (accounts.size > 1) accounts[1].id else accounts[0].id
-            }
+    val destinations = accounts.filter { it.id != selectedAccountId }
+    LaunchedEffect(accounts, selectedAccountId) {
+        if (transaction == null && accounts.none { it.id == selectedAccountId }) {
+            selectedAccountId = accounts.firstOrNull()?.id.orEmpty()
+        } else if (destinations.none { it.id == targetAccountId }) {
+            targetAccountId = destinations.firstOrNull()?.id.orEmpty()
         }
     }
 
@@ -289,35 +284,15 @@ fun AddTransactionDialog(
                                 )
                             }
 
-                            // Type Toggle
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 12.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6))
-                                    .padding(4.dp)
-                            ) {
-                                listOf("expense" to "Expense", "income" to "Income", "transfer" to "Transfer").forEach { (id, label) ->
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(if (type == id) (if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color.White) else Color.Transparent)
-                                            .clickable { type = id }
-                                            .padding(vertical = 10.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            label,
-                                            color = if (type == id) currentAccent else secondaryTextColor,
-                                            fontWeight = if (type == id) FontWeight.Bold else FontWeight.Normal,
-                                            fontSize = 14.sp
-                                        )
-                                    }
+                            val types = listOf("expense", "income", "transfer")
+                            VaultSegments(
+                                listOf("Expense", "Income", "Transfer"), types.indexOf(type),
+                                tint = when (type) {
+                                    "expense" -> MaterialTheme.colorScheme.error
+                                    "income" -> MaterialTheme.colorScheme.incomeColor
+                                    else -> MaterialTheme.colorScheme.transferColor
                                 }
-                            }
-
+                            ) { type = types[it] }
                             Spacer(modifier = Modifier.height(16.dp))
 
                             // Transaction Name (Title)
@@ -335,7 +310,7 @@ fun AddTransactionDialog(
                                     modifier = Modifier.fillMaxWidth(),
                                     accentColor = currentAccent,
                                     placeholder = {
-                                        Text("What is this for?", color = if (isDarkMode) Color.White.copy(alpha = 0.2f) else LightTextTertiary, style = MaterialTheme.typography.titleLarge)
+                                        Text("What is this for?", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleLarge)
                                     }
                                 )
                             }
@@ -368,7 +343,7 @@ fun AddTransactionDialog(
                                             accentColor = currentAccent,
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                             placeholder = {
-                                                Text("0", color = if (isDarkMode) Color.White.copy(alpha = 0.1f) else LightTextTertiary.copy(alpha = 0.5f), style = MaterialTheme.typography.headlineMedium)
+                                                Text("0", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.headlineMedium)
                                             }
                                         )
                                     }
@@ -402,7 +377,7 @@ fun AddTransactionDialog(
                                     modifier = Modifier.fillMaxWidth(),
                                     accentColor = currentAccent,
                                     placeholder = {
-                                        Text("Add a note (optional)", color = if (isDarkMode) Color.White.copy(alpha = 0.2f) else LightTextTertiary, style = MaterialTheme.typography.bodyMedium)
+                                        Text("Add a note (optional)", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                                     }
                                 )
                             }
@@ -447,7 +422,7 @@ fun AddTransactionDialog(
                             Spacer(modifier = Modifier.height(24.dp))
 
                             // Account Selection
-                            SectionHeader("ACCOUNT", isDarkMode)
+                            SectionHeader(if (type == "transfer") "FROM ACCOUNT" else "ACCOUNT", isDarkMode)
                             Row(
                                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -464,16 +439,25 @@ fun AddTransactionDialog(
                             if (type == "transfer") {
                                 Spacer(modifier = Modifier.height(12.dp))
                                 SectionHeader("TO ACCOUNT", isDarkMode)
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    accounts.forEach { acc ->
-                                        AccountChip(
-                                            account = acc,
-                                            isSelected = targetAccountId == acc.id,
-                                            onClick = { targetAccountId = acc.id }
-                                        )
+                                if (destinations.isEmpty()) {
+                                    Text(
+                                        "Add a second wallet in Ledger to transfer money between accounts.",
+                                        Modifier.padding(vertical = 8.dp),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                } else {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        destinations.forEach { acc ->
+                                            AccountChip(
+                                                account = acc,
+                                                isSelected = targetAccountId == acc.id,
+                                                onClick = { targetAccountId = acc.id }
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -757,7 +741,10 @@ fun AddTransactionDialog(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val isSaveEnabled = name.isNotBlank() && amount.isNotBlank() && selectedAccountId.isNotBlank() && (type != "transfer" || targetAccountId.isNotBlank())
+                        val isSaveEnabled = name.isNotBlank() && amount.isNotBlank() &&
+                            accounts.any { it.id == selectedAccountId } &&
+                            (type != "transfer" || (canTransfer(selectedAccountId, targetAccountId) &&
+                                destinations.any { it.id == targetAccountId }))
                         
                         Button(
                             onClick = {
@@ -778,7 +765,7 @@ fun AddTransactionDialog(
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = currentAccent,
-                                contentColor = if (isDarkMode) Color.Black else Color.White,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
                                 disabledContainerColor = if (isDarkMode) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.05f),
                                 disabledContentColor = secondaryTextColor
                             )

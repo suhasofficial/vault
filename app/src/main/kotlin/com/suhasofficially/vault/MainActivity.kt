@@ -41,7 +41,7 @@ class MainActivity : AppCompatActivity() {
         installSplashScreen()
         
         // Fix white flash — set window background to dark before Compose loads
-        window.decorView.setBackgroundColor(android.graphics.Color.rgb(11, 10, 15))
+        window.decorView.setBackgroundColor(android.graphics.Color.BLACK)
         
         super.onCreate(savedInstanceState)
 

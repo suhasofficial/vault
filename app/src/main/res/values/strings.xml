@@ -15,18 +15,18 @@
 
     <!-- Planning Main -->
     <string name="planning_label">Planning</string>
-    <string name="planning_title">Goals, Bills &amp; More</string>
+    <string name="planning_title">Plan</string>
     <string name="planning_card_budget_title">Budget</string>
     <string name="planning_card_budget_subtitle">Track monthly spending</string>
     <string name="planning_card_budget_no_budgets">No budgets set</string>
     <string name="planning_card_budget_used_of">%1$s used of %2$s</string>
-    <string name="planning_card_bills_title">Bills &amp; Reminders</string>
+    <string name="planning_card_bills_title">Bills &amp; reminders</string>
     <string name="planning_card_bills_subtitle">Never miss a due date</string>
-    <string name="planning_card_recurring_title">Recurring Transactions</string>
+    <string name="planning_card_recurring_title">Recurring transactions</string>
     <string name="planning_card_recurring_subtitle">Auto add repeating entries</string>
-    <string name="planning_card_goals_title">Savings Goals</string>
+    <string name="planning_card_goals_title">Savings goals</string>
     <string name="planning_card_goals_subtitle">Track your financial targets</string>
-    <string name="planning_card_debt_title">Debt Tracker</string>
+    <string name="planning_card_debt_title">Debt tracker</string>
     <string name="planning_card_debt_outstanding">%1$s outstanding</string>
     <string name="planning_card_loans_title">Loans</string>
     <string name="planning_card_loans_subtitle">Track your EMI payments</string>

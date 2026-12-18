@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,7 +27,7 @@ fun AccountChip(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val color = remember(account.color) {
+    val rawColor = remember(account.color) {
         try {
             Color(android.graphics.Color.parseColor(account.color))
         } catch (e: Exception) {
@@ -34,8 +35,11 @@ fun AccountChip(
         }
     }
     
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val color = remember(rawColor, dark) { readableAccent(rawColor, dark) }
     Row(
         modifier = Modifier
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(50))
             .background(
                 if (isSelected) 
@@ -76,7 +80,7 @@ fun AccountChip(
         Spacer(Modifier.width(8.dp))
         Text(
             text = account.name,
-            color = if (isSelected) color else MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = 13.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
         )
