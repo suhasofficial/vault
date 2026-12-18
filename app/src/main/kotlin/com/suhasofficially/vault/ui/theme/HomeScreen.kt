@@ -157,7 +157,7 @@ fun HomeScreen(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 Box(Modifier.padding(start = 20.dp, end = 12.dp)) {
-                    VaultPageHeader("Vault") {
+                    VaultPageHeader("vault", showLogo = true, titleColor = currentAccent) {
                         val days = streakSummary.currentStreak
                         TextButton(
                             onClick = { showStreakDetails = true },

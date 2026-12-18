@@ -156,9 +156,9 @@ fun CalendarDayCell(
     val expenseColor = if (isDarkMode) Color(0xFFE57373) else Color(0xFFC62828)
     val incomeColor = if (isDarkMode) Color(0xFF81C784) else Color(0xFF2E7D32)
     
-    // Themed tile styling with low opacity background and subtle border
-    val baseTileColor = accentColor.copy(alpha = if (isDarkMode) 0.06f else 0.03f)
-    val tileBorderColor = accentColor.copy(alpha = if (isDarkMode) 0.12f else 0.08f)
+    // Themed tile styling with visible box background and subtle border
+    val baseTileColor = if (isDarkMode) Color.White.copy(alpha = 0.08f) else accentColor.copy(alpha = 0.04f)
+    val tileBorderColor = if (isDarkMode) Color.White.copy(alpha = 0.10f) else accentColor.copy(alpha = 0.12f)
     
     val cellBg = if (isToday) accentColor.copy(alpha = 0.15f) else baseTileColor
     val borderColor = if (isToday) accentColor.copy(alpha = 0.5f) else tileBorderColor

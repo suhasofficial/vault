@@ -182,7 +182,8 @@ fun MainScreen(
         bottomBar = {
             if (showBottomBar) {
                 Surface(
-                    modifier = Modifier.background(colors.background).navigationBarsPadding()
+                    modifier = Modifier
+                        .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     shape = RoundedCornerShape(28.dp),
                     color = colors.surface,

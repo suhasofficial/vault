@@ -239,8 +239,14 @@ fun AccountsScreen(
 
                                     val tileBg = when {
                                         isSelected -> currentAccent
-                                        isCurrentMonth -> colors.surfaceContainerHigh
+                                        isCurrentMonth -> if (isDarkMode) Color.White.copy(alpha = 0.08f) else colors.surfaceContainerHigh
                                         else -> Color.Transparent
+                                    }
+
+                                    val tileBorder = when {
+                                        isSelected -> BorderStroke(1.dp, currentAccent)
+                                        isCurrentMonth -> BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.10f) else colors.outlineVariant.copy(alpha = 0.3f))
+                                        else -> null
                                     }
 
                                     Box(
@@ -250,6 +256,9 @@ fun AccountsScreen(
                                             .padding(2.5.dp)
                                             .clip(RoundedCornerShape(10.dp))
                                             .background(tileBg)
+                                            .then(
+                                                if (tileBorder != null) Modifier.border(tileBorder, RoundedCornerShape(10.dp)) else Modifier
+                                            )
                                             .semantics {
                                                 selected = isSelected
                                                 contentDescription = dateForCell.format(calendarFormat) +

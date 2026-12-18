@@ -67,8 +67,9 @@ fun CategoriesManagementScreen(
     val accentColor by viewModel.accentColor.collectAsState()
     val textColor = MaterialTheme.colorScheme.onSurface
     val currentAccent = MaterialTheme.colorScheme.primary
+    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
-    var selectedTab by remember { mutableStateOf("Expense") }
+    var selectedTab by remember { mutableStateOf("Income") }
     var showEditor by remember { mutableStateOf(false) }
     var categoryToEdit by remember { mutableStateOf<Category?>(null) }
 
@@ -132,39 +133,49 @@ fun CategoriesManagementScreen(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                 )
 
-                // Filter Tabs
-                Row(
+                // Top Pill Segmented Filter Bar (Income first, then Expense)
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (isDarkTheme) Color(0xFF2A292F) else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, if (isDarkTheme) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .background(textColor.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    val tabs = listOf("Income", "Expense")
-                    tabs.forEach { tab ->
-                        val isSelected = selectedTab == tab
-                        val activeColor = when (tab) {
-                            "Income" -> Color(0xFF4CAF50)
-                            "Expense" -> Color(0xFFF44336)
-                            else -> currentAccent
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (isSelected) activeColor.copy(alpha = 0.25f) else Color.Transparent)
-                                .clickable { selectedTab = tab }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = tab.uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isSelected) activeColor else textColor.copy(alpha = 0.4f)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        listOf("Income", "Expense").forEach { tab ->
+                            val isSelected = selectedTab == tab
+                            val pillColor by animateColorAsState(
+                                targetValue = if (isSelected) currentAccent else Color.Transparent,
+                                label = "catTabPill"
                             )
+                            val labelColor = if (isSelected) {
+                                if (currentAccent.luminance() > 0.5f) Color.Black else Color.White
+                            } else {
+                                textColor.copy(alpha = 0.55f)
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(pillColor)
+                                    .clickable { selectedTab = tab }
+                                    .padding(vertical = 11.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = tab,
+                                    color = labelColor,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
                 }
@@ -201,7 +212,8 @@ fun CategoriesManagementScreen(
                             showEditor = true
                         },
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = textColor.copy(alpha = 0.05f))
+                    colors = CardDefaults.cardColors(containerColor = if (isDarkTheme) Color(0xFF2A292F) else MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, if (isDarkTheme) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Row(
                         modifier = Modifier
@@ -273,17 +285,17 @@ fun CategoriesManagementScreen(
 @Composable
 fun AddEditCategoryScreen(
     category: Category? = null,
-    initialType: String = "expense",
+    initialType: String = "income",
     accentColor: Color,
     onDismiss: () -> Unit,
     onSave: (Category) -> Unit
 ) {
     val bgColor = MaterialTheme.colorScheme.background
-    val cardColor = MaterialTheme.colorScheme.surface
     val textColor = MaterialTheme.colorScheme.onSurface
     val isDarkTheme = bgColor.luminance() < 0.5f
-    val subtleSurface = if (isDarkTheme) textColor.copy(alpha = 0.05f) else Color(0xFFF3F4F6)
-    val cardBorderColor = MaterialTheme.colorScheme.outline
+    val cardColor = if (isDarkTheme) Color(0xFF2A292F) else MaterialTheme.colorScheme.surface
+    val subtleSurface = if (isDarkTheme) Color.White.copy(alpha = 0.06f) else Color(0xFFF3F4F6)
+    val cardBorderColor = if (isDarkTheme) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.outline
 
     val defaultHex = remember(accentColor) {
         val hex = String.format(Locale.US, "#%06X", 0xFFFFFF and accentColor.toArgb())
@@ -317,7 +329,6 @@ fun AddEditCategoryScreen(
         }
     }
 
-    // Ensure labels/icons using the chosen category color stay readable on light backgrounds
     val readableSelectedColor = if (!isDarkTheme && parsedSelectedColor.luminance() > 0.68f) {
         Color(0xFF4B5563)
     } else {
@@ -382,7 +393,7 @@ fun AddEditCategoryScreen(
                 .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Segmented Expense / Income Pill Bar
+            // Segmented Income / Expense Pill Bar (Income first, then Expense)
             Surface(
                 shape = RoundedCornerShape(50),
                 color = cardColor,
@@ -395,7 +406,7 @@ fun AddEditCategoryScreen(
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    listOf("expense" to "Expense", "income" to "Income").forEach { (typeKey, label) ->
+                    listOf("income" to "Income", "expense" to "Expense").forEach { (typeKey, label) ->
                         val isSelected = selectedType == typeKey
                         val pillColor by animateColorAsState(
                             targetValue = if (isSelected) accentColor else Color.Transparent,
@@ -537,7 +548,7 @@ fun AddEditCategoryScreen(
                         }
                     }
 
-                    // COLOR Section (uses the app's original category palette)
+                    // COLOR Section
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),

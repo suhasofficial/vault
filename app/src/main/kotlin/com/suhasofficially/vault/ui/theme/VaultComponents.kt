@@ -1,6 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -16,11 +17,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.suhasofficially.vault.R
 
 internal val ColorScheme.incomeColor: Color
     get() = if (surface.luminance() < 0.5f) Color(0xFF81E9B6) else LightIncome
@@ -29,16 +33,36 @@ internal val ColorScheme.transferColor: Color
     get() = if (surface.luminance() < 0.5f) VaultTransferCyan else LightTransfer
 
 @Composable
-internal fun VaultPageHeader(title: String, actions: @Composable RowScope.() -> Unit = {}) {
+internal fun VaultPageHeader(
+    title: String,
+    showLogo: Boolean = false,
+    titleColor: Color? = null,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 48.dp),
+        Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 44.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            title, Modifier.weight(1f).semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground
-        )
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (showLogo) {
+                Image(
+                    painter = painterResource(id = R.drawable.vault_),
+                    contentDescription = "Vault Logo",
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Text(
+                title,
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = titleColor ?: MaterialTheme.colorScheme.onBackground
+            )
+        }
         actions()
     }
 }
