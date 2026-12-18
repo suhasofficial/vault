@@ -25,16 +25,20 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import com.suhasofficially.vault.ui.formatCurrency
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Account
+import com.suhasofficially.vault.ui.formatCurrency
 
 const val CARD_ASPECT_RATIO = 1.586f
 
@@ -53,8 +57,6 @@ fun AccountCard(
     onClick: () -> Unit = {},
     compact: Boolean = false
 ) {
-    val cardShape = RoundedCornerShape(24.dp)
-
     val baseColor = remember(account.color) {
         try {
             Color(android.graphics.Color.parseColor(account.color))
@@ -75,13 +77,29 @@ fun AccountCard(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessLow
         ),
-        label = "glassCardScale"
+        label = "accountCardScale"
     )
 
     val isWallet = account.category.equals("Wallet", true) ||
         account.category.equals("Cash", true) || account.type.equals("Wallet", true) ||
         account.type.equals("Cash", true)
 
+    if (!isWallet && !compact) {
+        BankCardLayout(
+            account = account,
+            modifier = modifier,
+            baseColor = baseColor,
+            ink = foreground,
+            scale = scale,
+            interactionSource = interactionSource,
+            balance = balance,
+            showDetails = isBalanceVisible,
+            onClick = onClick
+        )
+        return
+    }
+
+    val cardShape = RoundedCornerShape(24.dp)
     val typeTag = remember(account.type) {
         val t = account.type.lowercase()
         when {
@@ -91,19 +109,6 @@ fun AccountCard(
             t.contains("card") -> "CARD"
             else -> account.type.uppercase().ifEmpty { "SAVINGS" }
         }
-    }
-
-    if (!isWallet && !compact) {
-        BankCardLayout(
-            account = account,
-            modifier = modifier,
-            baseColor = baseColor,
-            scale = scale,
-            interactionSource = interactionSource,
-            balance = balance,
-            onClick = onClick
-        )
-        return
     }
 
     BoxWithConstraints(
@@ -224,67 +229,121 @@ fun AccountCard(
     }
 }
 
+// Older accounts only have the four-digit account field. Never show a partial
+// entry from the editor, or more than the last four digits from a stored card.
+internal fun Account.displayEnding(): String? {
+    fun suffix(source: String?) = source?.filter(Char::isDigit)?.takeLast(4)?.takeIf { it.length == 4 }
+    return suffix(cardNumber) ?: suffix(accountNumber)
+}
+
 @Composable
 private fun BankCardLayout(
     account: Account,
     modifier: Modifier,
     baseColor: Color,
+    ink: Color,
     scale: Float,
     interactionSource: MutableInteractionSource,
-    balance: androidx.compose.ui.text.AnnotatedString,
+    balance: AnnotatedString,
+    showDetails: Boolean,
     onClick: () -> Unit
 ) {
-    val foreground = baseColor.contrastingText()
-    val muted = foreground.copy(alpha = 0.90f)
-    val digits = account.cardNumber.orEmpty().filter(Char::isDigit).takeLast(4)
-    val type = account.type.uppercase().let {
-        when {
-            it.contains("CURRENT") -> "CURRENT"
-            it.contains("SAVING") -> "SAVINGS"
-            it.contains("CREDIT") -> "CREDIT"
-            else -> "BANK"
-        }
+    val shape = RoundedCornerShape(16.dp)
+    val secondary = ink.copy(alpha = 0.90f)
+    val ending = if (showDetails) account.displayEnding() else null
+    val expiry = account.validThru?.takeIf { showDetails && it.isNotBlank() }
+    val network = account.cardNetwork?.uppercase()?.takeUnless { it.isBlank() || it == "NONE" }
+    val type = when {
+        account.category.equals("Credit Card", true) -> "CREDIT"
+        account.category.equals("Debit Card", true) -> "DEBIT"
+        account.type.contains("current", true) -> "CURRENT"
+        account.type.contains("saving", true) -> "SAVINGS"
+        account.type.contains("credit", true) -> "CREDIT"
+        account.type.contains("debit", true) -> "DEBIT"
+        account.type.equals("bank account", true) -> "BANK"
+        else -> account.type.uppercase().ifBlank { "BANK" }
     }
     BoxWithConstraints(
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .shadow(12.dp, RoundedCornerShape(22.dp), clip = false)
-            .clip(RoundedCornerShape(22.dp))
-            .background(cardGradient(baseColor, foreground))
+            .clip(shape)
+            .bankCardFinish(baseColor.copy(alpha = 1f), ink)
+            .border(1.dp, Color.White.copy(alpha = 0.20f), shape)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
     ) {
-        // Drop mask groups before truncating the identifying digits at larger font scales.
-        val mask = if (maxWidth < 250.dp * LocalDensity.current.fontScale) "••••  " else "••••  ••••  ••••  "
+        // Keep physical card proportions at normal sizes, allowing more room for large text.
+        val narrow = maxWidth < 300.dp
+        val side = if (narrow) 16.dp else 22.dp
+        val largeText = maxWidth < 260.dp * LocalDensity.current.fontScale
+        val detailsWidth = (maxWidth - side * 2) * 0.44f
         Column(
-            Modifier.fillMaxWidth().heightIn(min = maxOf(176.dp, maxWidth / CARD_ASPECT_RATIO))
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+            Modifier.fillMaxWidth().heightIn(min = maxWidth / CARD_ASPECT_RATIO)
+                .padding(horizontal = side, vertical = if (narrow) 14.dp else 18.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f)) {
-                    Text(account.name, color = foreground, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(5.dp))
-                    Text(type, color = muted, fontSize = 11.sp, letterSpacing = 1.sp)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    account.name, Modifier.weight(1f).padding(end = 10.dp), color = ink,
+                    fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    type, Modifier.widthIn(max = 116.dp), color = secondary, fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+            Box(Modifier.padding(top = 8.dp)) { CardChip(ink) }
+            CardNumberLine(ending, ink, largeText)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f).padding(end = 10.dp)) {
+                    Text("Balance", color = secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.height(2.dp))
+                    FittedAmount(balance, 25.sp, ink)
                 }
-                val network = account.cardNetwork?.takeIf { it.isNotBlank() && it != "NONE" }
-                if (network != null) {
-                    Text(network.uppercase(), color = foreground, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                } else {
-                    AccountIcon(iconId = account.icon, size = 22.dp, backgroundColor = Color.Transparent, tint = foreground)
+                Column(Modifier.widthIn(max = detailsWidth), horizontalAlignment = Alignment.End) {
+                    if (expiry != null) {
+                        Text(
+                            "Valid thru  $expiry", color = secondary,
+                            fontSize = 11.sp, fontWeight = FontWeight.Medium
+                        )
+                        Spacer(Modifier.height(3.dp))
+                    }
+                    Text(
+                        network ?: "VAULT", color = ink,
+                        fontSize = if (network == "MASTERCARD") 13.sp else 19.sp,
+                        fontStyle = FontStyle.Italic, fontWeight = FontWeight.Black,
+                        letterSpacing = if (network == null) 1.sp else 0.sp
+                    )
                 }
             }
-            Text(
-                mask + digits.ifEmpty { "••••" }, Modifier.padding(vertical = 8.dp), color = foreground,
-                fontSize = 14.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    Text("Balance", color = muted, fontSize = 12.sp)
-                    FittedAmount(balance, 24.sp, foreground, Modifier.padding(end = 8.dp))
-                }
-                if (!account.validThru.isNullOrBlank()) Column(horizontalAlignment = Alignment.End) {
-                    Text("Valid thru", color = muted, fontSize = 11.sp)
-                    Text(account.validThru?.ifBlank { "--/--" } ?: "--/--", color = foreground, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+        }
+    }
+}
+
+@Composable
+private fun CardNumberLine(ending: String?, ink: Color, largeText: Boolean) {
+    val groups = if (largeText) 2 else 4
+    Row(
+        Modifier.padding(vertical = 10.dp).widthIn(max = if (largeText) 156.dp else 268.dp)
+            .fillMaxWidth().clearAndSetSemantics {
+                if (ending != null) contentDescription = "Ending in " + ending.toList().joinToString(" ")
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        repeat(groups) { group ->
+            if (group == groups - 1 && ending != null) {
+                Text(
+                    ending, color = ink, fontSize = 18.sp, letterSpacing = 2.sp,
+                    fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium
+                )
+            } else {
+                Row(
+                    Modifier.height(22.dp), horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    repeat(4) { Spacer(Modifier.size(5.dp).background(ink, CircleShape)) }
                 }
             }
         }

@@ -7,22 +7,22 @@ val LimeGreen = Color(0xFFC6FF00)
 val RedBalance = Color(0xFFFF837C)
 
 // Shared VAULT dark palette.
-val VaultBackground = Color(0xFF101216)
-val VaultSurface = Color(0xFF1B1E24)
-val VaultSurfaceElevated = Color(0xFF252931)
-val VaultNavigationSurface = Color(0xFF252931)
+val VaultBackground = Color.Black
+val VaultSurface = Color(0xFF2A292F)
+val VaultSurfaceElevated = VaultSurface
+val VaultNavigationSurface = VaultSurface
 val VaultBorder = Color.White.copy(alpha = 0.10f)
 val VaultExpense = RedBalance
 val VaultIncome = LimeGreen
 val VaultTransferCyan = Color(0xFF68DDDA)
 val VaultWarningAmber = Color(0xFFFFB300)
 
-val Black = Color.Black
+val Black = VaultBackground
 val DarkGrey = VaultBackground
 val CardGrey = VaultSurfaceElevated
 val BorderGrey = Color(0xFF262626)
 val DarkLimeGreen = Color(0xFF496600)
-val TextSecondary = Color(0xFF757575)
+val TextSecondary = Color(0xFFB3BBC8)
 val White = Color(0xFFFFFFFF)
 
 // Light mode tokens retained for existing light-theme screens.

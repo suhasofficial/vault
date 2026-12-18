@@ -35,7 +35,7 @@ fun DateGroupHeader(
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(if (isDarkMode) Color(0xFF1E1E1E) else Color(0xFFE8E8E8))
+                .background(if (isDarkMode) VaultSurface else Color(0xFFE8E8E8))
                 .padding(horizontal = 10.dp, vertical = 4.dp)
         ) {
             Text(

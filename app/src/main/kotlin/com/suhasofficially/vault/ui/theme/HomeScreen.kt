@@ -13,6 +13,8 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -217,9 +219,9 @@ fun HomeScreen(
                     }
                     VaultPanel {
                         Column(
-                            Modifier.fillMaxWidth().background(
-                                Brush.linearGradient(
-                                    listOf(currentAccent.copy(alpha = 0.085f), Color.Transparent)
+                            Modifier.fillMaxWidth().then(
+                                if (isDarkMode) Modifier else Modifier.background(
+                                    Brush.linearGradient(listOf(currentAccent.copy(alpha = 0.085f), Color.Transparent))
                                 )
                             ).padding(horizontal = 18.dp, vertical = 8.dp)
                         ) {
@@ -312,22 +314,28 @@ fun HomeScreen(
                 }
 
                 if (accounts.isNotEmpty()) {
-                    item {
-                        LazyRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                    item(key = "accounts") {
+                        val pager = rememberPagerState { accounts.size }
+                        Column(
+                            Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            items(accounts, key = { it.id }) { account ->
+                            HorizontalPager(
+                                state = pager,
+                                modifier = Modifier.widthIn(max = 412.dp).fillMaxWidth(),
+                                pageSpacing = 16.dp,
+                                key = { accounts[it].id }
+                            ) { page ->
                                 AccountCard(
-                                    account = account,
+                                    account = accounts[page],
                                     isBalanceVisible = isBalanceVisible,
                                     currencySymbol = currencySymbol,
-                                    modifier = Modifier.widthIn(max = 360.dp).fillParentMaxWidth(if (accounts.size > 1) 0.90f else 1f),
+                                    modifier = Modifier.fillMaxWidth(),
                                     onClick = { showWalletsSheet = true }
                                 )
+                            }
+                            if (accounts.size > 1) {
+                                CardPosition(pager.currentPage, accounts.size)
                             }
                         }
                     }
@@ -750,8 +758,6 @@ fun ManageProfileScreen(
                         )
                     }
                     SettingsDivider()
-                    WidgetBalanceSetting(isBiometricEnabled, textColor, currentAccent)
-                    SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Backup, "Backup & Restore", "Import or export your data", onClick = onBackupClick)
                     SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Language, "Currency", "Change currency symbol", onClick = onCurrencyClick)
@@ -1002,9 +1008,6 @@ fun SettingsDetailsScreen(
                         )
                     )
                 }
-                SettingsDivider()
-
-                WidgetBalanceSetting(isBiometricEnabled, textColor, currentAccent)
                 SettingsDivider()
                 SettingsDetailItemInGroup(Icons.Default.Backup, "Backup & Restore", "Import or export your data", onClick = onBackupClick)
                 SettingsDivider()
@@ -1484,6 +1487,31 @@ fun ThemeOptionItem(
 }
 
 @Composable
+private fun CardPosition(index: Int, count: Int) {
+    val current = index.coerceIn(0, count - 1) + 1
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.padding(top = 12.dp).semantics {
+            contentDescription = "Account $current of $count"
+        },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (count <= 9) {
+            repeat(count) { item ->
+                val active = item + 1 == current
+                Spacer(
+                    Modifier.size(if (active) 18.dp else 6.dp, 6.dp)
+                        .background(if (active) colors.primary else colors.onSurface.copy(alpha = 0.25f), CircleShape)
+                )
+            }
+        } else {
+            Text("$current / $count", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+@Composable
 private fun RowScope.QuickAction(
     icon: ImageVector,
     label: String,
@@ -1829,36 +1857,4 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
             .fillMaxWidth()
             .height(220.dp)
     )
-}
-
-@Composable
-private fun WidgetBalanceSetting(locked: Boolean, textColor: Color, accent: Color) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences("vault_prefs", android.content.Context.MODE_PRIVATE) }
-    var enabled by remember { mutableStateOf(prefs.getBoolean("widget_net_worth", false)) }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = textColor.copy(alpha = 0.7f))
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Widget net worth", color = textColor, fontWeight = FontWeight.Medium)
-            Text(
-                if (locked) "Hidden while App Lock is on" else "Show visible balances on your home screen",
-                style = MaterialTheme.typography.bodySmall,
-                color = textColor.copy(alpha = 0.65f)
-            )
-        }
-        Switch(
-            checked = enabled && !locked,
-            enabled = !locked,
-            onCheckedChange = {
-                enabled = it
-                prefs.edit().putBoolean("widget_net_worth", it).apply()
-                com.suhasofficially.vault.widget.StreakWidgetProvider.requestRefresh(context)
-            },
-            colors = SwitchDefaults.colors(checkedTrackColor = accent)
-        )
-    }
 }

@@ -28,7 +28,6 @@
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">#F4F5F7</item>
     </style>
-    <string name="widget_net_worth">Net worth %1$s</string>
     <string name="widget_streak_best">Best %1$d</string>
     <string name="widget_streak_open">Open streaks, %1$d days</string>
     <string name="widget_streak_title">%1$d day streak</string>

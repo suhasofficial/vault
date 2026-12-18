@@ -29,7 +29,7 @@ fun SplashScreen() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0B0A0F))
+            .background(Color.Black)
             .alpha(alpha.value),
         contentAlignment = Alignment.Center
     ) {

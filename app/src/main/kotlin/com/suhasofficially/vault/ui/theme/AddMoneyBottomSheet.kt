@@ -151,7 +151,7 @@ fun AddMoneyBottomSheet(
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isDarkMode) Color(0xFF2A2A2A) else Color(0xFFF0F0F0),
+                        containerColor = if (isDarkMode) VaultSurface else Color(0xFFF0F0F0),
                         contentColor = if (isDarkMode) Color.White else Color.Black
                     )
                 ) {

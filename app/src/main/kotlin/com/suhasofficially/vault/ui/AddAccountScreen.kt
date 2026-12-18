@@ -106,7 +106,8 @@ fun AddAccountScreen(
                         id = "preview", name = name.ifBlank { "Account name" }, type = type,
                         balance = balance.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0,
                         icon = selectedIcon, color = selectedColor, category = category,
-                        cardNumber = cardNumber, validThru = validThru, cardNetwork = cardNetwork
+                        accountNumber = accountNumber, cardNumber = cardNumber,
+                        validThru = validThru, cardNetwork = cardNetwork
                     ),
                     isBalanceVisible = true,
                     currencySymbol = currencySymbol,

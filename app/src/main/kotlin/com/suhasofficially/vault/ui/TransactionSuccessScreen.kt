@@ -41,14 +41,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.VaultTransaction
-import com.suhasofficially.vault.ui.theme.LimeGreen
 import kotlinx.coroutines.delay
 
 @Composable
@@ -81,11 +79,8 @@ fun TransactionSuccessScreen(
     val isIncome = transaction.type.equals("income", true)
     val successGreen = Color(0xFF20C66B)
 
-    Box(
-        Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFF04180C), MaterialTheme.colorScheme.background.copy(alpha = .98f), MaterialTheme.colorScheme.background))
-        )
-    ) {
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize().background(colors.background)) {
         Column(
             Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -103,7 +98,7 @@ fun TransactionSuccessScreen(
             Spacer(Modifier.height(34.dp))
             Text(
                 if (isIncome) "Income saved!" else "Transaction saved!",
-                color = Color.White,
+                color = colors.onBackground,
                 fontSize = 30.sp,
                 lineHeight = 36.sp,
                 fontWeight = FontWeight.Bold,
@@ -112,7 +107,7 @@ fun TransactionSuccessScreen(
             Spacer(Modifier.height(14.dp))
             Text(
                 formatCurrency(transaction.amount, currencySymbol, isVisible = true),
-                color = Color.White,
+                color = colors.onBackground,
                 fontSize = 48.sp,
                 lineHeight = 54.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -121,7 +116,7 @@ fun TransactionSuccessScreen(
             Spacer(Modifier.height(6.dp))
             Text(
                 "${transaction.category} · $accountName",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.onSurfaceVariant,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center
@@ -130,27 +125,27 @@ fun TransactionSuccessScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                color = Color(0xFF10151C),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF222B36))
+                color = colors.surface,
+                border = androidx.compose.foundation.BorderStroke(1.dp, colors.outline)
             ) {
                 Column {
                     Row(Modifier.fillMaxWidth()) {
                         ConfirmationMetric("LEFT TODAY", currencySymbol, amountLeftToday, Modifier.weight(1f))
-                        Box(Modifier.padding(vertical = 0.dp).size(width = 1.dp, height = 112.dp).background(Color(0xFF222B36)))
+                        Box(Modifier.padding(vertical = 0.dp).size(width = 1.dp, height = 112.dp).background(colors.outline))
                         ConfirmationMetric("LEFT THIS MONTH", currencySymbol, amountLeftThisMonth, Modifier.weight(1f))
                     }
-                    HorizontalDivider(color = Color(0xFF222B36))
+                    HorizontalDivider(color = colors.outline)
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(Modifier.size(42.dp).clip(CircleShape).background(LimeGreen.copy(alpha = .16f)), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Check, null, tint = LimeGreen, modifier = Modifier.size(22.dp))
+                        Box(Modifier.size(42.dp).clip(CircleShape).background(colors.primary.copy(alpha = .16f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Check, null, tint = colors.primary, modifier = Modifier.size(22.dp))
                         }
                         Column(Modifier.weight(1f)) {
-                            Text(if (isIncome) "Income recorded" else "Expense recorded", color = Color.White, fontWeight = FontWeight.Bold)
-                            Text("Your balance has been updated", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                            Text(if (isIncome) "Income recorded" else "Expense recorded", color = colors.onSurface, fontWeight = FontWeight.Bold)
+                            Text("Your balance has been updated", color = colors.onSurfaceVariant, fontSize = 13.sp)
                         }
                     }
                 }
@@ -160,7 +155,7 @@ fun TransactionSuccessScreen(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth().height(62.dp),
                 shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(containerColor = LimeGreen, contentColor = Color.Black)
+                colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary)
             ) {
                 Text("Continue", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
@@ -171,8 +166,8 @@ fun TransactionSuccessScreen(
 @Composable
 private fun ConfirmationMetric(label: String, currency: String, amount: Double, modifier: Modifier = Modifier) {
     Column(modifier.padding(horizontal = 20.dp, vertical = 20.dp)) {
-        Text(label, color = Color(0xFF9AA4B4), fontSize = 12.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
-        Text(formatCurrency(amount, currency, isVisible = true), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(formatCurrency(amount, currency, isVisible = true), color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     }
 }
