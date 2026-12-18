@@ -21,7 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.*
-import com.suhasofficially.vault.ui.formatCurrency
 
 @Composable
 fun TransactionListItem(
@@ -38,13 +37,13 @@ fun TransactionListItem(
     onClick: () -> Unit
 ) {
     val amountColor = when (transaction.type.lowercase()) {
-        "income" -> VaultIncome
-        "expense" -> VaultExpense
-        else -> VaultTransferCyan
+        "income" -> MaterialTheme.colorScheme.incomeColor
+        "expense" -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.transferColor
     }
 
-    val cardBg = if (isDarkMode) VaultSurface else Color(0xFFFBFBFB)
-    val borderColor = if (isDarkMode) VaultBorder else Color(0xFFEEEEEE)
+    val cardBg = MaterialTheme.colorScheme.surface
+    val borderColor = MaterialTheme.colorScheme.outlineVariant
     
     Card(
         modifier = Modifier
@@ -141,7 +140,7 @@ fun TransactionListItem(
                     text = accountName,
                     style = MaterialTheme.typography.bodySmall,
                     fontSize = 12.sp,
-                    color = if (isDarkMode) Color.Gray else Color(0xFF757575)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 

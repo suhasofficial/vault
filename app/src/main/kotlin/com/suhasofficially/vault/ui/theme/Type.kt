@@ -42,10 +42,8 @@ val Typography = Typography(
     bodyMedium = vaultText(14.sp, FontWeight.Normal),
     bodySmall = vaultText(12.sp, FontWeight.Normal),
     labelLarge = vaultText(14.sp, FontWeight.SemiBold),
-    labelMedium = vaultText(11.sp, FontWeight.Medium, 1.2.sp)
-        .copy(fontFamily = FontFamily.Monospace, color = Color.White.copy(alpha = 0.60f)),
-    labelSmall = vaultText(11.sp, FontWeight.Medium, 1.2.sp)
-        .copy(fontFamily = FontFamily.Monospace, color = Color.White.copy(alpha = 0.60f))
+    labelMedium = vaultText(12.sp, FontWeight.Medium, 0.2.sp),
+    labelSmall = vaultText(11.sp, FontWeight.Medium, 0.3.sp)
 )
 
 @Preview(showBackground = true, backgroundColor = 0xFF000000)
@@ -54,7 +52,7 @@ private fun TypographyPreview() {
     Column(Modifier.padding(16.dp)) {
         Text("Screen title", style = Typography.headlineMedium, color = Color.White)
         Text("Section title", style = Typography.titleMedium, color = Color.White)
-        Text("SMALL LABEL", style = Typography.labelSmall)
+        Text("Small label", style = Typography.labelSmall, color = VaultIncome)
         Text("Body and caption", style = Typography.bodyMedium, color = Color.White)
     }
 }

@@ -21,16 +21,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.ui.theme.AccountIcon
+import com.suhasofficially.vault.data.model.Account
+import com.suhasofficially.vault.ui.theme.AccountCard
+import com.suhasofficially.vault.ui.theme.contrastingText
 import com.suhasofficially.vault.ui.theme.VaultSurfaceElevated
-import com.suhasofficially.vault.ui.theme.DarkLimeGreen
-import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.Locale
 
@@ -41,11 +41,10 @@ fun AddAccountScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val accentColorState by viewModel.accentColor.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
 
-    val accentColor = if (!isDarkMode && accentColorState == LimeGreen) DarkLimeGreen else accentColorState
+    val accentColor = MaterialTheme.colorScheme.primary
 
     var name by remember { mutableStateOf("") }
     var type by remember { mutableStateOf("Savings") }
@@ -69,10 +68,6 @@ fun AddAccountScreen(
     val accentHex = String.format(Locale.US, "#%06X", (0xFFFFFF and accentColor.toArgb()))
     val baseColors = listOf("#6B7335", "#E91E63", "#9C27B0", "#673AB7", "#3F51B5", "#2196F3", "#00BCD4", "#009688", "#4CAF50", "#FFC107", "#FF9800", "#FF5722")
     val colors = if (baseColors.any { it.equals(accentHex, ignoreCase = true) }) baseColors else listOf(accentHex) + baseColors
-
-    val parsedColor = remember(selectedColor) {
-        try { Color(android.graphics.Color.parseColor(selectedColor)) } catch (e: Exception) { accentColor }
-    }
 
     Scaffold(
         topBar = {
@@ -106,48 +101,17 @@ fun AddAccountScreen(
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 Spacer(modifier = Modifier.height(8.dp))
-                // Card Preview
-                val cardGradient = Brush.verticalGradient(
-                    colors = listOf(parsedColor, parsedColor.copy(alpha = 0.7f))
+                AccountCard(
+                    account = Account(
+                        id = "preview", name = name.ifBlank { "Account name" }, type = type,
+                        balance = balance.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0,
+                        icon = selectedIcon, color = selectedColor, category = category,
+                        cardNumber = cardNumber, validThru = validThru, cardNetwork = cardNetwork
+                    ),
+                    isBalanceVisible = true,
+                    currencySymbol = currencySymbol,
+                    modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth()
                 )
-                
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(180.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize().background(cardGradient)) {
-                            Column(modifier = Modifier.padding(24.dp).fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(category.uppercase(), color = Color.White.copy(0.7f), fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp)
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(Color.White.copy(alpha = 0.2f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        AccountIcon(iconId = selectedIcon, size = 24.dp, backgroundColor = Color.Transparent, tint = Color.White)
-                                    }
-                                }
-                                
-                                Column {
-                                    Text(name.ifEmpty { "Account Name" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        if (balance.isEmpty()) "${currencySymbol}0.00" else "${currencySymbol}${balance}",
-                                        color = Color.White,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 24.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
 
                 // Account Name
                 OutlinedTextField(
@@ -314,22 +278,7 @@ fun AddAccountScreen(
                     )
                 )
 
-                // Current Balance
-                OutlinedTextField(
-                    value = balance,
-                    onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) balance = it },
-                    label = { Text(if (category == "Credit Card") "Outstanding Balance" else "Current Balance") },
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = accentColor,
-                        focusedLabelColor = accentColor,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-
-
+                AccountBalanceField(balance, category == "Credit Card") { balance = it }
 
                 // Select Color
                 Text("Select Color", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
@@ -355,7 +304,7 @@ fun AddAccountScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             if (isSelected) {
-                                Icon(Icons.Default.Check, contentDescription = null, tint = if (color.luminance() > 0.5f) Color.Black else Color.White, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.Check, contentDescription = null, tint = color.contrastingText(), modifier = Modifier.size(20.dp))
                             }
                         }
                     }
@@ -376,37 +325,35 @@ fun AddAccountScreen(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Button(
+                    enabled = name.isNotBlank() && validBalance(balance),
                     onClick = {
-                        if (name.isNotBlank()) {
-                            viewModel.addAccount(
-                                name = name, 
-                                type = type, 
-                                balance = balance.toDoubleOrNull() ?: 0.0,
-                                icon = selectedIcon, 
-                                color = selectedColor, 
-                                category = category,
-                                accountNumber = accountNumber.ifEmpty { null },
-                                creditLimit = creditLimit.toDoubleOrNull(),
-                                billingDate = billingDate.toIntOrNull(),
-                                dueDate = dueDate.toIntOrNull(),
-                                cardNumber = cardNumber.takeIf { category !in listOf("Wallet", "Cash") && it.isNotBlank() },
-                                validThru = validThru.takeIf { category !in listOf("Wallet", "Cash") && it.isNotBlank() },
-                                cardNetwork = cardNetwork.takeIf { category !in listOf("Wallet", "Cash") && it != "NONE" }
-                            )
-                            Toast.makeText(context, "Account added ✓", Toast.LENGTH_SHORT).show()
-                            onBack()
-                        }
+                        viewModel.addAccount(
+                            name = name,
+                            type = type,
+                            balance = balance.toDoubleOrNull() ?: 0.0,
+                            icon = selectedIcon,
+                            color = selectedColor,
+                            category = category,
+                            accountNumber = accountNumber.ifEmpty { null },
+                            creditLimit = creditLimit.toDoubleOrNull(),
+                            billingDate = billingDate.toIntOrNull(),
+                            dueDate = dueDate.toIntOrNull(),
+                            cardNumber = cardNumber.takeIf { category !in listOf("Wallet", "Cash") && it.isNotBlank() },
+                            validThru = validThru.takeIf { category !in listOf("Wallet", "Cash") && it.isNotBlank() },
+                            cardNetwork = cardNetwork.takeIf { category !in listOf("Wallet", "Cash") && it != "NONE" }
+                        )
+                        Toast.makeText(context, "Account added ✓", Toast.LENGTH_SHORT).show()
+                        onBack()
                     },
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = accentColor,
-                        contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
                         "Add Account", 
-                        color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White, 
                         fontWeight = FontWeight.Bold, 
                         fontSize = 16.sp
                     )

@@ -122,6 +122,9 @@ fun deriveStats(
     )
 }
 
+internal fun canTransfer(fromId: String, toId: String): Boolean =
+    fromId.isNotBlank() && toId.isNotBlank() && fromId != toId
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = application.getSharedPreferences("vault_prefs", Context.MODE_PRIVATE)
@@ -510,6 +513,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (parts.size == 2) {
                     val fromId = parts[0]
                     val toId = parts[1]
+                    if (!canTransfer(fromId, toId)) return@launch
                     val fromAcc = db.accountDao().getById(fromId)
                     val toAcc = db.accountDao().getById(toId)
                     if (fromAcc != null && toAcc != null) {
@@ -988,33 +992,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun backupData(uri: Uri, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val json = getBackupData()
-                context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                    ZipOutputStream(outputStream).use { zipOut ->
-                        // 1. Add JSON data
-                        zipOut.putNextEntry(ZipEntry("backup_data.json"))
-                        zipOut.write(json.toByteArray())
-                        zipOut.closeEntry()
-
-                        // 2. Add Receipts/Documents folder
-                        val receiptsDir = File(context.filesDir, "receipts")
-                        if (receiptsDir.exists() && receiptsDir.isDirectory) {
-                            receiptsDir.listFiles()?.forEach { file ->
-                                if (file.isFile) {
-                                    zipOut.putNextEntry(ZipEntry("receipts/${file.name}"))
-                                    file.inputStream().use { input ->
-                                        input.copyTo(zipOut)
-                                    }
-                                    zipOut.closeEntry()
-                                }
-                            }
-                        }
-                    }
-                }
+                val stream = requireNotNull(context.contentResolver.openOutputStream(uri))
+                stream.use { writeZipBackupToStream(it, context) }
                 withContext(Dispatchers.Main) {
                     android.widget.Toast.makeText(context, "Backup saved ✓", android.widget.Toast.LENGTH_SHORT).show()
                 }
-            } catch (e: Exception) { e.printStackTrace() }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(context, "Backup failed. Check the destination and available storage.", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
 
@@ -1173,7 +1160,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun restoreData(uri: Uri, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val inputStream = context.contentResolver.openInputStream(uri) ?: return@launch
+                val inputStream = requireNotNull(context.contentResolver.openInputStream(uri)) { "Could not open this backup" }
                 val zipIn = ZipInputStream(inputStream)
                 var entry = zipIn.getNextEntry()
                 var jsonString: String? = null
@@ -1203,7 +1190,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     jsonString = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                 }
 
-                if (jsonString != null) {
+                if (jsonString == null) error("Missing Vault backup data")
+                run {
                     val json = JSONObject(jsonString)
                     val version = json.optInt("vault_backup_version", 1)
 

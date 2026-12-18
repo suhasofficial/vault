@@ -3,14 +3,13 @@ package com.suhasofficially.vault.ui
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -20,12 +19,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -39,8 +36,7 @@ import kotlinx.coroutines.flow.collectLatest
 
 private data class VaultBottomNavItem(
     val label: String,
-    val icon: ImageVector,
-    val tag: String
+    val icon: ImageVector
 )
 
 @Composable
@@ -52,15 +48,8 @@ fun MainScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var showStreakDetails by remember { mutableStateOf(false) }
     var hasPlayedBudgetStatusAnimation by rememberSaveable { mutableStateOf(false) }
-    val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val baseAccentColor by viewModel.accentColor.collectAsState()
-    
-    // Dynamic Accent Logic: Dark Theme uses limegreen by default, Light Theme uses 0xFF7AB800
-    val accentColor = if (isDarkMode) {
-        if (baseAccentColor == Color(0xFF7AB800)) LimeGreen else baseAccentColor
-    } else {
-        if (baseAccentColor == LimeGreen) Color(0xFF7AB800) else baseAccentColor
-    }
+    val colors = MaterialTheme.colorScheme
+    val accentColor = colors.primary
 
     val userName by viewModel.userName.collectAsState()
     val userPhoto by viewModel.userPhoto.collectAsState()
@@ -130,8 +119,6 @@ fun MainScreen(
         }
     }
 
-    val unselectedIconColor = if (isDarkMode) Color.White else Color(0xFF374151)
-
     var exceededCategory by remember { mutableStateOf<String?>(null) }
 
     // Navigation state for full-screen settings overlays
@@ -179,135 +166,58 @@ fun MainScreen(
     // Determine if bottom bar should be visible (hidden when in settings screens)
     val showBottomBar = currentSettingsScreen == SettingsScreenType.NONE
 
-    val navItems = listOf(
-        VaultBottomNavItem("Home", Icons.Default.Home, "home"),
-        VaultBottomNavItem("Ledger", Icons.Default.AccountBalanceWallet, "ledger"),
-        VaultBottomNavItem("Stats", Icons.Default.PieChart, "stats"),
-        VaultBottomNavItem("Goals", Icons.Default.TrackChanges, "goals")
-    )
-    val navBarShape = RoundedCornerShape(32.dp)
-    val navBarGlassColor = if (isDarkMode) {
-        Color(0xFF18171D).copy(alpha = 0.78f)
-    } else {
-        Color.White.copy(alpha = 0.78f)
+    val navItems = remember {
+        listOf(
+            VaultBottomNavItem("Home", Icons.Default.Home),
+            VaultBottomNavItem("Ledger", Icons.Default.AccountBalanceWallet),
+            VaultBottomNavItem("Stats", Icons.Default.PieChart),
+            VaultBottomNavItem("Plan", Icons.Default.TrackChanges)
+        )
     }
-    val navBarBorderColor = if (isDarkMode) {
-        Color.White.copy(alpha = 0.14f)
-    } else {
-        Color.White.copy(alpha = 0.42f)
-    }
+    var planRootKey by remember { mutableIntStateOf(0) }
+
     Box(Modifier.fillMaxSize()) {
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = colors.background,
         bottomBar = {
             if (showBottomBar) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
-                    contentAlignment = Alignment.Center
+                Surface(
+                    modifier = Modifier.background(colors.background).navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(28.dp),
+                    color = colors.surface,
+                    shadowElevation = 6.dp,
+                    border = BorderStroke(1.dp, colors.outlineVariant)
                 ) {
-                    Surface(
-                        shape = navBarShape,
-                        color = Color.Transparent,
-                        shadowElevation = if (isDarkMode) 8.dp else 4.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(64.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(navBarGlassColor, navBarShape)
-                                .border(1.dp, navBarBorderColor, navBarShape)
-                                .padding(horizontal = 4.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            navItems.forEachIndexed { index, item ->
-                                val isSelected = selectedTab == index
-                                val animatedPillColor by animateColorAsState(
-                                    targetValue = if (isSelected) LimeGreen else Color.Transparent,
-                                    animationSpec = tween(durationMillis = 200),
-                                    label = "pillColor_$index"
-                                )
-                                val animatedIconColor by animateColorAsState(
-                                    targetValue = if (isSelected) {
-                                        Color(0xFF151515)
-                                    } else {
-                                        unselectedIconColor
-                                    },
-                                    animationSpec = tween(durationMillis = 200),
-                                    label = "iconColor_$index"
-                                )
-                                val iconSize by animateDpAsState(
-                                    targetValue = if (isSelected) 23.dp else 20.dp,
-                                    animationSpec = tween(durationMillis = 200),
-                                    label = "iconSize_$index"
-                                )
-
-                                val itemShape = CircleShape
-
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .padding(horizontal = 2.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(itemShape)
-                                            .background(
-                                                Brush.verticalGradient(
-                                                    listOf(
-                                                        animatedPillColor.copy(
-                                                            alpha = (animatedPillColor.alpha + 0.12f).coerceAtMost(1f)
-                                                        ),
-                                                        animatedPillColor,
-                                                        animatedPillColor.copy(alpha = animatedPillColor.alpha * 0.82f)
-                                                    )
-                                                ),
-                                                itemShape
-                                            )
-                                            .clickable(
-                                                interactionSource = remember { MutableInteractionSource() },
-                                                indication = null
-                                            ) {
-                                                selectedTab = index
-                                                if (index != 3) {
-                                                    showBudgetInternal = false
-                                                    planningFeature = PlanningFeature.MAIN
-                                                } else {
-                                                    planningFeature = PlanningFeature.MAIN
-                                                }
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(1.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = item.icon,
-                                                contentDescription = item.label,
-                                                tint = animatedIconColor,
-                                                modifier = Modifier.size(iconSize)
-                                            )
-                                            Text(
-                                                text = item.label,
-                                                color = animatedIconColor,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontSize = 10.sp,
-                                                lineHeight = 12.sp,
-                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                                maxLines = 1
-                                            )
-                                        }
+                    Row(Modifier.fillMaxWidth().selectableGroup().padding(6.dp)) {
+                        navItems.forEachIndexed { index, item ->
+                            val selected = selectedTab == index
+                            val tint by animateColorAsState(
+                                if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                                label = "Navigation content"
+                            )
+                            val fill by animateColorAsState(
+                                if (selected) colors.primary else Color.Transparent,
+                                label = "Navigation background"
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(22.dp))
+                                    .background(fill)
+                                    .selectable(selected, role = Role.Tab) {
+                                        if (selected && index == 3) planRootKey++
+                                        selectedTab = index
+                                        showBudgetInternal = false
+                                        planningFeature = PlanningFeature.MAIN
                                     }
-                                }
+                                    .heightIn(min = 56.dp).padding(vertical = 7.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
+                            ) {
+                                Icon(item.icon, null, Modifier.size(22.dp), tint = tint)
+                                Text(
+                                    item.label, style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold, color = tint, textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
@@ -369,11 +279,16 @@ fun MainScreen(
                             onBack = { showBudgetInternal = false }
                         )
                     } else {
-                        PlanningScreen(
-                            viewModel = viewModel,
-                            onNavigateToBudget = { showBudgetInternal = true },
-                            initialFeature = planningFeature
-                        )
+                        key(planRootKey) {
+                            PlanningScreen(
+                                viewModel = viewModel,
+                                onNavigateToBudget = {
+                                    planningFeature = PlanningFeature.MAIN
+                                    showBudgetInternal = true
+                                },
+                                initialFeature = planningFeature
+                            )
+                        }
                     }
                 }
             }

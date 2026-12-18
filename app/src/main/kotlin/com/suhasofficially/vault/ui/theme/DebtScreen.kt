@@ -10,11 +10,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -27,11 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.R
@@ -43,7 +38,6 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.TimeUnit
-import kotlin.math.pow
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,10 +52,7 @@ fun DebtScreen(
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColorState by viewModel.accentColor.collectAsState()
-    val accentColor = if (isDarkMode) accentColorState else {
-        if (accentColorState == LimeGreen) Color(0xFF7AB800) else accentColorState
-    }
+    val accentColor = MaterialTheme.colorScheme.primary
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0: I Lent, 1: I Borrowed
     var showConfetti by remember { mutableStateOf(false) }
@@ -74,7 +65,7 @@ fun DebtScreen(
     val totalBorrowed = borrowedDebts.sumOf { it.amount }
     val netAmount = totalLent - totalBorrowed
 
-    val backgroundColor = if (isDarkMode) Black else LightBg
+    val backgroundColor = MaterialTheme.colorScheme.background
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
 
     LaunchedEffect(showConfetti) {

@@ -9,7 +9,6 @@ import android.provider.DocumentsContract
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,18 +24,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
-import com.suhasofficially.vault.data.ProManager
 import com.suhasofficially.vault.utils.BackupPreferences
 import com.suhasofficially.vault.utils.ReceiptImageManager
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -49,17 +48,13 @@ fun DataBackupScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColor by viewModel.accentColor.collectAsState()
-    
-    // Choose accent color with proper fallback for light/dark mode
-    val currentAccent = if (isDarkMode) accentColor else (if (accentColor == LimeGreen) Color(0xFF7AB800) else accentColor)
-    
-    // Contrast text color for any container filled with currentAccent
-    val accentTextColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White
-    
+    val currentAccent = MaterialTheme.colorScheme.primary
+    val accentTextColor = MaterialTheme.colorScheme.onPrimary
+    var pendingRestore by remember { mutableStateOf<Uri?>(null) }
+    var pendingImport by remember { mutableStateOf<Uri?>(null) }
+    var writingBackup by remember { mutableStateOf(false) }
+
     val backupPrefs = remember { BackupPreferences(context) }
-    val proManager = remember { ProManager(context) }
     
     var googleAccountEmail by remember { mutableStateOf(backupPrefs.googleAccountEmail) }
     var scheduledEnabled by remember { mutableStateOf(backupPrefs.isScheduledBackupEnabled) }
@@ -75,7 +70,7 @@ fun DataBackupScreen(
         folderUri?.let { Uri.parse(it).path?.split(":")?.lastOrNull() } ?: "Not set"
     }
 
-    val lastBackupTime = backupPrefs.lastBackupTime
+    var lastBackupTime by remember { mutableLongStateOf(backupPrefs.lastBackupTime) }
     val lastBackupSize = backupPrefs.lastBackupSize
     val lastBackupInfo = if (lastBackupTime == 0L) "Never" else {
         val df = SimpleDateFormat("dd/MM/yyyy 'at' HH:mm", Locale.getDefault())
@@ -94,7 +89,7 @@ fun DataBackupScreen(
                 if (!accountName.isNullOrEmpty()) {
                     backupPrefs.googleAccountEmail = accountName
                     googleAccountEmail = accountName
-                    Toast.makeText(context, "Connected Google Account: $accountName ✓", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Selected $accountName", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -117,11 +112,7 @@ fun DataBackupScreen(
         onResult = { result ->
             if (result.resultCode == Activity.RESULT_OK) {
                 val uri = result.data?.data
-                uri?.let {
-                    viewModel.backupData(it, context)
-                    backupPrefs.lastBackupTime = System.currentTimeMillis()
-                    Toast.makeText(context, "Google Drive backup saved ✓", Toast.LENGTH_SHORT).show()
-                }
+                uri?.let { viewModel.backupData(it, context) }
             }
         }
     )
@@ -132,10 +123,7 @@ fun DataBackupScreen(
         onResult = { result ->
             if (result.resultCode == Activity.RESULT_OK) {
                 val uri = result.data?.data
-                uri?.let {
-                    viewModel.restoreData(it, context)
-                    Toast.makeText(context, "Restored data & receipts from Google Drive ✓", Toast.LENGTH_LONG).show()
-                }
+                pendingRestore = uri
             }
         }
     )
@@ -181,12 +169,7 @@ fun DataBackupScreen(
     // Local Restore Launcher (.vault package)
     val restoreLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
-        onResult = { uri -> 
-            uri?.let { 
-                viewModel.restoreData(it, context)
-                Toast.makeText(context, "Data and receipt photos restored successfully ✓", Toast.LENGTH_LONG).show()
-            } 
-        }
+        onResult = { pendingRestore = it }
     )
 
     // Local Folder Launcher
@@ -194,12 +177,15 @@ fun DataBackupScreen(
         contract = ActivityResultContracts.OpenDocumentTree(),
         onResult = { uri ->
             uri?.let {
-                context.contentResolver.takePersistableUriPermission(
-                    it,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-                backupPrefs.backupFolderUri = it.toString()
-                folderUri = it.toString()
+                try {
+                    context.contentResolver.takePersistableUriPermission(
+                        it, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    )
+                    backupPrefs.backupFolderUri = it.toString()
+                    folderUri = it.toString()
+                } catch (_: SecurityException) {
+                    Toast.makeText(context, "Choose a folder that allows read and write access.", Toast.LENGTH_LONG).show()
+                }
             }
         }
     )
@@ -214,14 +200,40 @@ fun DataBackupScreen(
     val csvImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
         onResult = { uri ->
-            uri?.let { viewModel.importFromCsv(it, context) }
+            pendingImport = uri
         }
     )
+
+    pendingRestore?.let { uri ->
+        RestoreConfirmation(
+            onCancel = { pendingRestore = null },
+            onConfirm = {
+                pendingRestore = null
+                viewModel.restoreData(uri, context)
+            }
+        )
+    }
+    pendingImport?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text("Import transactions?") },
+            text = {
+                Text("Import adds entries to your history without changing wallet balances. Importing the same file twice can create duplicates.")
+            },
+            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text("Cancel") } },
+            confirmButton = {
+                Button(onClick = {
+                    pendingImport = null
+                    viewModel.importFromCsv(uri, context)
+                }) { Text("Import") }
+            }
+        )
+    }
 
     if (showClearDataDialog) {
         AlertDialog(
             onDismissRequest = { showClearDataDialog = false },
-            title = { Text("Clear All Data", color = Color.Red, fontWeight = FontWeight.Bold) },
+            title = { Text("Clear all data", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold) },
             text = { Text("Permanently delete all accounts, transactions, categories, and settings. This cannot be undone.", color = MaterialTheme.colorScheme.onSurface) },
             confirmButton = {
                 TextButton(onClick = {
@@ -229,7 +241,7 @@ fun DataBackupScreen(
                     showClearDataDialog = false
                     Toast.makeText(context, "All data cleared", Toast.LENGTH_SHORT).show()
                 }) {
-                    Text("CLEAR ALL", color = Color.Red, fontWeight = FontWeight.Bold)
+                    Text("CLEAR ALL", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -244,7 +256,7 @@ fun DataBackupScreen(
     if (showClearReceiptsDialog) {
         AlertDialog(
             onDismissRequest = { showClearReceiptsDialog = false },
-            title = { Text("Clear All Receipts", color = Color.Red, fontWeight = FontWeight.Bold) },
+            title = { Text("Clear All Receipts", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold) },
             text = { Text("This will delete all saved receipt photos. Transactions will not be deleted.", color = MaterialTheme.colorScheme.onSurface) },
             confirmButton = {
                 TextButton(onClick = {
@@ -253,7 +265,7 @@ fun DataBackupScreen(
                     showClearReceiptsDialog = false
                     Toast.makeText(context, "Receipts cleared", Toast.LENGTH_SHORT).show()
                 }) {
-                    Text("CLEAR ALL", color = Color.Red, fontWeight = FontWeight.Bold)
+                    Text("CLEAR ALL", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -268,7 +280,7 @@ fun DataBackupScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Data & Backup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) },
+                title = { Text("Backup and restore", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface)
@@ -283,150 +295,63 @@ fun DataBackupScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 20.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // --- 1. GOOGLE DRIVE BACKUP & RESTORE ---
             item {
-                BackupSectionHeader("GOOGLE DRIVE BACKUP", currentAccent)
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    Column(modifier = Modifier.padding(20.dp)) {
+                BackupSectionHeader("Google Drive", currentAccent)
+                VaultPanel {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            Modifier.fillMaxWidth().clickable { pickGoogleAccount() }.heightIn(min = 48.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .clip(CircleShape)
-                                        .background(currentAccent.copy(alpha = 0.15f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Default.CloudUpload, contentDescription = null, tint = currentAccent, modifier = Modifier.size(22.dp))
-                                }
-                                Spacer(modifier = Modifier.width(14.dp))
-                                Column {
-                                    Text("Google Drive Account", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                    Text(
-                                        googleAccountEmail ?: "Tap to select account",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (googleAccountEmail != null) currentAccent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontWeight = if (googleAccountEmail != null) FontWeight.SemiBold else FontWeight.Normal
-                                    )
-                                }
+                            VaultIconTile(Icons.Default.Cloud, currentAccent)
+                            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                Text("Google account", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    googleAccountEmail ?: "Choose account",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
                             }
-                            TextButton(onClick = { pickGoogleAccount() }) {
-                                Text(if (googleAccountEmail == null) "Connect" else "Change", color = currentAccent, fontWeight = FontWeight.Bold)
-                            }
+                            VaultChevron()
                         }
-
-                        Spacer(modifier = Modifier.height(18.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Button(
-                                onClick = { launchGoogleDriveBackup() },
-                                modifier = Modifier.weight(1f),
-                                colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = accentTextColor),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Default.Cloud, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("TO DRIVE", fontWeight = FontWeight.Bold)
-                            }
-
-                            OutlinedButton(
-                                onClick = { launchGoogleDriveRestore() },
-                                modifier = Modifier.weight(1f),
-                                border = BorderStroke(1.dp, currentAccent),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Default.CloudDownload, contentDescription = null, tint = currentAccent, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("FROM DRIVE", color = currentAccent, fontWeight = FontWeight.Bold)
-                            }
-                        }
+                        Text(
+                            "In the file picker, choose Google Drive and confirm the account and folder.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        BackupActions({ launchGoogleDriveBackup() }, { launchGoogleDriveRestore() })
                     }
                 }
             }
 
-            // --- 2. LOCAL BACKUP & RESTORE ---
             item {
-                BackupSectionHeader("LOCAL BACKUP & RESTORE", currentAccent)
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(currentAccent.copy(alpha = 0.15f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Default.Backup, contentDescription = null, tint = currentAccent, modifier = Modifier.size(22.dp))
-                            }
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column {
-                                Text("Full Data Backup (.vault)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                Text("Includes transactions, accounts & receipt photos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(18.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Button(
-                                onClick = { 
-                                    val fileName = "vault_backup_${SimpleDateFormat("dd_MM_yyyy_HH_mm", Locale.getDefault()).format(Date())}.vault"
-                                    backupLauncher.launch(fileName) 
-                                },
-                                modifier = Modifier.weight(1f),
-                                colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = accentTextColor),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Default.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("EXPORT", fontWeight = FontWeight.Bold)
-                            }
-
-                            OutlinedButton(
-                                onClick = { restoreLauncher.launch(arrayOf("*/*")) },
-                                modifier = Modifier.weight(1f),
-                                border = BorderStroke(1.dp, currentAccent),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Default.Download, contentDescription = null, tint = currentAccent, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("RESTORE", color = currentAccent, fontWeight = FontWeight.Bold)
-                            }
-                        }
+                BackupSectionHeader("Local backup", currentAccent)
+                VaultPanel {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            "Save accounts, transactions and receipt photos together in a .vault file.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        BackupActions(
+                            onBackup = {
+                                val stamp = SimpleDateFormat("dd_MM_yyyy_HH_mm", Locale.getDefault()).format(Date())
+                                backupLauncher.launch("vault_backup_$stamp.vault")
+                            },
+                            onRestore = { restoreLauncher.launch(arrayOf("*/*")) }
+                        )
                     }
                 }
             }
 
             // --- 3. RECEIPT STORAGE ---
             item {
-                BackupSectionHeader("RECEIPT STORAGE", currentAccent)
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                ) {
+                BackupSectionHeader("Receipt storage", currentAccent)
+                VaultPanel {
                     Row(
                         modifier = Modifier.padding(18.dp).fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -444,7 +369,7 @@ fun DataBackupScreen(
                             }
                             Spacer(modifier = Modifier.width(14.dp))
                             Column {
-                                Text("Receipt Photos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                Text("Receipt photos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                                 Text(
                                     "${receiptUsage.first} receipts • ${formatFileSize(receiptUsage.second)} used",
                                     style = MaterialTheme.typography.bodySmall,
@@ -452,8 +377,10 @@ fun DataBackupScreen(
                                 )
                             }
                         }
-                        TextButton(onClick = { showClearReceiptsDialog = true }) {
-                            Text("Clear All", color = Color.Red, fontWeight = FontWeight.Bold)
+                        if (receiptUsage.first > 0) {
+                            TextButton(onClick = { showClearReceiptsDialog = true }) {
+                                Text("Clear all", color = MaterialTheme.colorScheme.error)
+                            }
                         }
                     }
                 }
@@ -461,12 +388,8 @@ fun DataBackupScreen(
 
             // --- 4. SCHEDULED AUTOMATIC BACKUP ---
             item {
-                BackupSectionHeader("SCHEDULED AUTOMATIC BACKUP", currentAccent)
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                ) {
+                BackupSectionHeader("Automatic backups", currentAccent)
+                VaultPanel {
                     Column(modifier = Modifier.padding(vertical = 8.dp)) {
                         Row(
                             modifier = Modifier.padding(16.dp),
@@ -483,7 +406,7 @@ fun DataBackupScreen(
                             }
                             Spacer(modifier = Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Backup Destination Folder", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                Text("Backup folder", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                                 Text(folderPath, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -493,14 +416,17 @@ fun DataBackupScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             TextButton(onClick = { folderLauncher.launch(null) }) {
-                                Text("Choose Folder", color = currentAccent, fontWeight = FontWeight.Bold)
+                                Text("Choose folder", color = currentAccent, fontWeight = FontWeight.Bold)
                             }
                             if (folderUri != null) {
                                 TextButton(onClick = { 
+                                    if (scheduledEnabled) viewModel.cancelBackup()
+                                    scheduledEnabled = false
+                                    backupPrefs.isScheduledBackupEnabled = false
                                     backupPrefs.clearFolder()
                                     folderUri = null
                                 }) {
-                                    Text("Clear Folder", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("Forget folder", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
@@ -512,12 +438,13 @@ fun DataBackupScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
-                                Text("Enable Scheduled Backup", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                Text("Auto-backs up data & receipts to folder", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Column(Modifier.weight(1f)) {
+                                Text("Scheduled backup", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(if (folderUri == null) "Choose a folder to enable backups" else "Save data and receipts automatically", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Switch(
                                 checked = scheduledEnabled,
+                                enabled = folderUri != null || scheduledEnabled,
                                 onCheckedChange = {
                                     scheduledEnabled = it
                                     backupPrefs.isScheduledBackupEnabled = it
@@ -528,7 +455,7 @@ fun DataBackupScreen(
                                     }
                                 },
                                 colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
+                                    checkedThumbColor = accentTextColor,
                                     checkedTrackColor = currentAccent,
                                     uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     uncheckedTrackColor = MaterialTheme.colorScheme.surface
@@ -634,54 +561,52 @@ fun DataBackupScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Last Backup Status", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                            Text("Last folder backup", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                             Text(lastBackupInfo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
 
                         Button(
                             onClick = {
+                                val target = folderUri ?: return@Button
+                                writingBackup = true
                                 scope.launch {
                                     try {
-                                        val targetUri = folderUri?.let { Uri.parse(it) }
-                                        if (targetUri != null) {
-                                            val directory = DocumentFile.fromTreeUri(context, targetUri)
-                                            if (directory != null) {
-                                                val timeStamp = SimpleDateFormat("dd_MM_yyyy_HH_mm", Locale.getDefault()).format(Date())
-                                                val fileName = "vault_backup_$timeStamp.vault"
-                                                val file = directory.createFile("application/octet-stream", fileName)
-                                                file?.let { docFile ->
-                                                    val uri = docFile.uri
-                                                    context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                                                        val writtenBytes = viewModel.writeZipBackupToStream(outputStream, context)
-                                                        backupPrefs.lastBackupTime = System.currentTimeMillis()
-                                                        backupPrefs.lastBackupSize = formatFileSize(writtenBytes)
-                                                        backupPrefs.lastBackupPath = fileName
-                                                    }
-                                                    
-                                                    val limit = backupPrefs.autoDeleteVersions
-                                                    if (limit > 0) {
-                                                        val backupFiles = directory.listFiles()
-                                                            .filter { it.name?.startsWith("vault_backup_") == true && it.name?.endsWith(".vault") == true }
-                                                            .sortedByDescending { it.lastModified() }
-                                                        if (backupFiles.size > limit) {
-                                                            backupFiles.drop(limit).forEach { it.delete() }
-                                                        }
-                                                    }
-
-                                                    Toast.makeText(context, "Full backup (with receipts) saved to folder ✓", Toast.LENGTH_SHORT).show()
-                                                }
+                                        withContext(Dispatchers.IO) {
+                                            val directory = requireNotNull(DocumentFile.fromTreeUri(context, Uri.parse(target)))
+                                            val stamp = SimpleDateFormat("dd_MM_yyyy_HH_mm_ss", Locale.getDefault()).format(Date())
+                                            val fileName = "vault_backup_$stamp.vault"
+                                            val file = requireNotNull(directory.createFile("application/octet-stream", fileName))
+                                            val bytes = requireNotNull(context.contentResolver.openOutputStream(file.uri)).use {
+                                                viewModel.writeZipBackupToStream(it, context)
                                             }
-                                        } else {
-                                            Toast.makeText(context, "Please choose a backup folder first", Toast.LENGTH_SHORT).show()
+                                            backupPrefs.lastBackupTime = System.currentTimeMillis()
+                                            backupPrefs.lastBackupSize = formatFileSize(file.length().takeIf { it > 0 } ?: bytes)
+                                            backupPrefs.lastBackupPath = file.name ?: fileName
+                                            val limit = backupPrefs.autoDeleteVersions
+                                            if (limit > 0) {
+                                                directory.listFiles().filter {
+                                                    it.uri != file.uri && it.name?.startsWith("vault_backup_") == true &&
+                                                        it.name?.endsWith(".vault") == true
+                                                }.sortedByDescending { it.lastModified() }.drop(limit - 1).forEach { it.delete() }
+                                            }
                                         }
-                                    } catch (e: Exception) { e.printStackTrace() }
+                                        lastBackupTime = backupPrefs.lastBackupTime
+                                        Toast.makeText(context, "Backup saved to folder", Toast.LENGTH_SHORT).show()
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        Toast.makeText(context, "Check your backup folder and available storage.", Toast.LENGTH_LONG).show()
+                                    } finally {
+                                        writingBackup = false
+                                    }
                                 }
                             },
+                            enabled = folderUri != null && !writingBackup,
                             modifier = Modifier.fillMaxWidth().padding(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = accentTextColor),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("RUN BACKUP NOW", fontWeight = FontWeight.Bold)
+                            Text(if (writingBackup) "Backing up…" else "Back up now", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -689,12 +614,12 @@ fun DataBackupScreen(
 
             // --- 5. IMPORT / EXPORT CSV ---
             item {
-                BackupSectionHeader("IMPORT / EXPORT CSV", currentAccent)
+                BackupSectionHeader("CSV files", currentAccent)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     BackupSettingItem(
                         icon = Icons.Default.FileDownload,
-                        title = "Export Transactions to CSV",
-                        subtitle = "Export readable spreadsheet file",
+                        title = "Export transactions",
+                        subtitle = "Save a CSV for your spreadsheet",
                         accentColor = currentAccent,
                         onClick = { 
                             val fileName = "vault_transactions_${System.currentTimeMillis()}.csv"
@@ -703,7 +628,7 @@ fun DataBackupScreen(
                     )
                     BackupSettingItem(
                         icon = Icons.Default.FileUpload,
-                        title = "Import Transactions from CSV",
+                        title = "Import transactions",
                         subtitle = "Import exported Vault CSV files only",
                         accentColor = currentAccent,
                         onClick = { 
@@ -715,11 +640,11 @@ fun DataBackupScreen(
 
             // --- 6. HISTORY & DANGER ZONE ---
             item {
-                BackupSectionHeader("HISTORY & RESET", Color.Red)
+                BackupSectionHeader("Backup history and reset", currentAccent)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     BackupSettingItem(
                         icon = Icons.Default.History,
-                        title = "Backup History",
+                        title = "Backup history",
                         subtitle = "View and restore local backup files",
                         accentColor = currentAccent,
                         onClick = onNavigateToHistory
@@ -728,7 +653,7 @@ fun DataBackupScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth().clickable { showClearDataDialog = true },
                         shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.Red.copy(alpha = 0.08f))
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.08f))
                     ) {
                         Row(
                             modifier = Modifier.padding(18.dp),
@@ -738,15 +663,15 @@ fun DataBackupScreen(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(Color.Red.copy(alpha = 0.15f)),
+                                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.15f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Default.DeleteForever, contentDescription = null, tint = Color.Red, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                             }
                             Spacer(modifier = Modifier.width(14.dp))
                             Column {
-                                Text("Clear All Data", color = Color.Red, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                Text("Permanently delete all app data. Cannot be undone.", style = MaterialTheme.typography.bodySmall, color = Color.Red.copy(alpha = 0.8f))
+                                Text("Clear all data", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                Text("Permanently delete all app data. Cannot be undone.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f))
                             }
                         }
                     }
@@ -758,13 +683,35 @@ fun DataBackupScreen(
 }
 
 @Composable
+internal fun RestoreConfirmation(onCancel: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text("Restore backup?") },
+        text = { Text("Restoring can overwrite current records, preferences and receipts. Save a backup of your current data first.") },
+        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+        confirmButton = { Button(onClick = onConfirm) { Text("Restore") } }
+    )
+}
+
+@Composable
+private fun BackupActions(onBackup: () -> Unit, onRestore: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(onClick = onBackup, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+            Text("Back up")
+        }
+        OutlinedButton(onClick = onRestore, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+            Text("Restore")
+        }
+    }
+}
+
+@Composable
 fun BackupSectionHeader(title: String, color: Color) {
     Text(
         text = title,
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.titleSmall,
         color = color,
         fontWeight = FontWeight.Bold,
-        letterSpacing = 0.8.sp,
         modifier = Modifier.padding(bottom = 6.dp)
     )
 }
@@ -780,7 +727,7 @@ fun BackupSettingItem(
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier.padding(18.dp),

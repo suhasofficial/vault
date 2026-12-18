@@ -60,10 +60,10 @@ fun WalletsBottomSheet(
     val bankTotal = bankAccounts.sumOf { it.balance }
     val cashTotal = cashAccounts.sumOf { it.balance }
 
-    val sheetBg = VaultSurface
-    val cardBg = VaultSurfaceElevated
-    val textColor = Color.White
-    val secondaryText = Color(0xFF8E8E93)
+    val sheetBg = MaterialTheme.colorScheme.background
+    val cardBg = MaterialTheme.colorScheme.surface
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant
 
     ModalBottomSheet(
         sheetState = sheetState,
@@ -77,7 +77,7 @@ fun WalletsBottomSheet(
                     .width(36.dp)
                     .height(4.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.2f))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f))
             )
         }
     ) {
@@ -104,7 +104,7 @@ fun WalletsBottomSheet(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.08f))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                 ) {
                     Icon(
                         Icons.Default.Close,
@@ -130,7 +130,7 @@ fun WalletsBottomSheet(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = cardBg),
                         shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
                             Row(
@@ -149,15 +149,15 @@ fun WalletsBottomSheet(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
-                                        .background(LimeGreen.copy(alpha = 0.15f))
-                                        .border(1.dp, LimeGreen.copy(alpha = 0.3f), RoundedCornerShape(50))
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f), RoundedCornerShape(50))
                                         .padding(horizontal = 10.dp, vertical = 4.dp)
                                 ) {
                                     Text(
                                         text = "${accountList.size} Wallets",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = LimeGreen
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             }
@@ -165,38 +165,10 @@ fun WalletsBottomSheet(
                             Spacer(modifier = Modifier.height(8.dp))
 
                             // Large amount with dimmed decimal
-                            if (isBalanceVisible) {
-                                val symbols = DecimalFormatSymbols.getInstance()
-                                val formatted = String.format(Locale.getDefault(), "%,.2f", totalBalance)
-                                val parts = formatted.split(symbols.decimalSeparator)
-                                val intPart = parts.getOrNull(0) ?: "0"
-                                val decPart = parts.getOrNull(1) ?: "00"
-
-                                Row(verticalAlignment = Alignment.Bottom) {
-                                    Text(
-                                        text = "$currencySymbol$intPart",
-                                        fontSize = 32.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = textColor
-                                    )
-                                    Text(
-                                        text = ".${decPart}",
-                                        fontSize = 20.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = secondaryText
-                                    )
-                                }
-                            } else {
-                                Text(
-                                    text = "$currencySymbol ••••••",
-                                    fontSize = 32.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = textColor
-                                )
-                            }
+                            FittedAmount(
+                                formatCurrency(totalBalance, currencySymbol, isVisible = isBalanceVisible, decimalColor = textColor),
+                                32.sp, textColor
+                            )
 
                             Spacer(modifier = Modifier.height(16.dp))
 
@@ -206,12 +178,12 @@ fun WalletsBottomSheet(
                                     .fillMaxWidth()
                                     .height(6.dp)
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.1f))
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
                             ) {
                                 if (totalBalance > 0) {
                                     accountList.forEachIndexed { idx, acc ->
                                         val weight = (acc.balance / totalBalance).toFloat().coerceIn(0.001f, 1f)
-                                        val palette = listOf(LimeGreen, Color(0xFF3897F0), Color(0xFF18FFFF), Color(0xFFFFB000), Color(0xFFAF52DE))
+                                        val palette = listOf(MaterialTheme.colorScheme.primary, Color(0xFF3897F0), Color(0xFF18FFFF), Color(0xFFFFB000), Color(0xFFAF52DE))
                                         Box(
                                             modifier = Modifier
                                                 .weight(weight)
@@ -353,7 +325,7 @@ fun WalletsBottomSheet(
                         .weight(1f)
                         .height(52.dp),
                     shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f))
                 ) {
                     Text(
                         text = if (reorderMode) "Done" else "Reorder",
@@ -372,11 +344,11 @@ fun WalletsBottomSheet(
                         .weight(1f)
                         .height(52.dp),
                     shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(containerColor = LimeGreen)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text(
                         text = "Manage Wallets",
-                        color = Color.Black,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     )
@@ -396,12 +368,12 @@ private fun WalletRowCard(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit
 ) {
-    Box(Modifier.fillMaxWidth().aspectRatio(CARD_ASPECT_RATIO)) {
+    Box(Modifier.fillMaxWidth()) {
         AccountCard(
             account = account,
             isBalanceVisible = isBalanceVisible,
             currencySymbol = currencySymbol,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth(),
             compact = true
         )
         if (reorderMode) {
@@ -410,16 +382,16 @@ private fun WalletRowCard(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 IconButton(onClick = onMoveUp, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Move up", tint = Color.White)
+                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Move up", tint = MaterialTheme.colorScheme.onSurface)
                 }
                 IconButton(onClick = onMoveDown, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Move down", tint = Color.White)
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Move down", tint = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
-        Surface(
+        if (isBalanceVisible) Surface(
             modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
-            color = Color.Black.copy(alpha = 0.40f),
+            color = Color.Black.copy(alpha = 0.76f),
             shape = RoundedCornerShape(99.dp)
         ) {
             Text(
@@ -448,11 +420,11 @@ fun BudgetOverviewBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    val sheetBg = VaultSurface
-    val cardBg = VaultSurfaceElevated
-    val infoBoxBg = Color(0xFF1A2A1E)
-    val textColor = Color.White
-    val secondaryText = Color(0xFF8E8E93)
+    val sheetBg = MaterialTheme.colorScheme.background
+    val cardBg = MaterialTheme.colorScheme.surface
+    val infoBoxBg = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant
 
     val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
     val rawMonthlyBudget by viewModel.rawMonthlyBudget.collectAsState()
@@ -529,7 +501,7 @@ fun BudgetOverviewBottomSheet(
                     .width(36.dp)
                     .height(4.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.2f))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f))
             )
         }
     ) {
@@ -564,7 +536,7 @@ fun BudgetOverviewBottomSheet(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.08f))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                 ) {
                     Icon(
                         Icons.Default.Close,
@@ -590,7 +562,7 @@ fun BudgetOverviewBottomSheet(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = cardBg),
                         shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
                             Row(
@@ -654,14 +626,14 @@ fun BudgetOverviewBottomSheet(
                                     .fillMaxWidth()
                                     .height(6.dp)
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.1f))
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxHeight()
                                         .fillMaxWidth(progressFraction)
                                         .clip(CircleShape)
-                                        .background(LimeGreen)
+                                        .background(MaterialTheme.colorScheme.primary)
                                 )
                             }
 
@@ -700,13 +672,13 @@ fun BudgetOverviewBottomSheet(
                                         modifier = Modifier
                                             .size(36.dp)
                                             .clip(CircleShape)
-                                            .background(LimeGreen.copy(alpha = 0.2f)),
+                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             Icons.Default.CalendarToday,
                                             contentDescription = null,
-                                            tint = LimeGreen,
+                                            tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -715,7 +687,7 @@ fun BudgetOverviewBottomSheet(
                                             text = "Safe to spend ${formatCurrency(safePerDay, currencySymbol)} per day",
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = LimeGreen
+                                            color = MaterialTheme.colorScheme.primary
                                         )
                                         Text(
                                             text = "Based on remaining budget and $daysLeft days left",
@@ -750,7 +722,7 @@ fun BudgetOverviewBottomSheet(
                             Text("${formatCurrency(todaySpent, currencySymbol)} spent", fontSize = 11.sp, color = secondaryText)
                         }
 
-                        Box(modifier = Modifier.width(1.dp).height(32.dp).background(Color.White.copy(alpha = 0.1f)))
+                        Box(modifier = Modifier.width(1.dp).height(32.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)))
 
                         Column(
                             modifier = Modifier.weight(1f),
@@ -762,7 +734,7 @@ fun BudgetOverviewBottomSheet(
                             Text("of ${formatCurrency(autoWeeklyBudget, currencySymbol)}", fontSize = 11.sp, color = secondaryText)
                         }
 
-                        Box(modifier = Modifier.width(1.dp).height(32.dp).background(Color.White.copy(alpha = 0.1f)))
+                        Box(modifier = Modifier.width(1.dp).height(32.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)))
 
                         Column(
                             modifier = Modifier.weight(1f),
@@ -784,7 +756,7 @@ fun BudgetOverviewBottomSheet(
                             .clickable { onCategoryBudgetsClick() },
                         colors = CardDefaults.cardColors(containerColor = cardBg),
                         shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.04f))
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f))
                     ) {
                         Row(
                             modifier = Modifier
@@ -801,13 +773,13 @@ fun BudgetOverviewBottomSheet(
                                     modifier = Modifier
                                         .size(40.dp)
                                         .clip(CircleShape)
-                                        .background(LimeGreen.copy(alpha = 0.18f)),
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         Icons.Default.PieChart,
                                         contentDescription = null,
-                                        tint = LimeGreen,
+                                        tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -822,7 +794,7 @@ fun BudgetOverviewBottomSheet(
                                     Text(
                                         text = "Set category budgets",
                                         fontSize = 12.sp,
-                                        color = LimeGreen
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             }
@@ -851,7 +823,7 @@ fun BudgetOverviewBottomSheet(
                         .weight(1f)
                         .height(52.dp),
                     shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f))
                 ) {
                     Text("Adjust Limits", color = textColor, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 }
@@ -862,9 +834,9 @@ fun BudgetOverviewBottomSheet(
                         .weight(1f)
                         .height(52.dp),
                     shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(containerColor = LimeGreen)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Text("Done", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Done", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             }
         }
@@ -886,10 +858,10 @@ fun SetBudgetLimitsBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    val sheetBg = VaultSurface
-    val cardBg = VaultSurfaceElevated
-    val textColor = Color.White
-    val secondaryText = Color(0xFF8E8E93)
+    val sheetBg = MaterialTheme.colorScheme.background
+    val cardBg = MaterialTheme.colorScheme.surface
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant
 
     val initialCycleDay by viewModel.budgetCycleStartDay.collectAsState()
     val initialWeeklyCustom by viewModel.isWeeklyBudgetCustom.collectAsState()
@@ -924,7 +896,7 @@ fun SetBudgetLimitsBottomSheet(
                     .width(36.dp)
                     .height(4.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.2f))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f))
             )
         }
     ) {
@@ -958,7 +930,7 @@ fun SetBudgetLimitsBottomSheet(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.08f))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                 ) {
                     Icon(
                         Icons.Default.Close,
@@ -983,7 +955,7 @@ fun SetBudgetLimitsBottomSheet(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = cardBg),
                         shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
                             Text(
@@ -1005,7 +977,7 @@ fun SetBudgetLimitsBottomSheet(
                                     text = currencySymbol,
                                     fontSize = 32.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = LimeGreen
+                                    color = MaterialTheme.colorScheme.primary
                                 )
 
                                 OutlinedTextField(
@@ -1025,7 +997,7 @@ fun SetBudgetLimitsBottomSheet(
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedBorderColor = Color.Transparent,
                                         unfocusedBorderColor = Color.Transparent,
-                                        cursorColor = LimeGreen
+                                        cursorColor = MaterialTheme.colorScheme.primary
                                     ),
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -1049,7 +1021,7 @@ fun SetBudgetLimitsBottomSheet(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = cardBg),
                         shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             // Weekly budget option
@@ -1067,10 +1039,10 @@ fun SetBudgetLimitsBottomSheet(
                                             modifier = Modifier
                                                 .size(38.dp)
                                                 .clip(RoundedCornerShape(10.dp))
-                                                .background(LimeGreen.copy(alpha = 0.15f)),
+                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                         }
                                         Column {
                                             Text("Weekly Budget", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
@@ -1086,8 +1058,8 @@ fun SetBudgetLimitsBottomSheet(
                                         checked = weeklyCustom,
                                         onCheckedChange = { weeklyCustom = it },
                                         colors = SwitchDefaults.colors(
-                                            checkedThumbColor = Color.Black,
-                                            checkedTrackColor = LimeGreen
+                                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                            checkedTrackColor = MaterialTheme.colorScheme.primary
                                         )
                                     )
                                 }
@@ -1100,8 +1072,8 @@ fun SetBudgetLimitsBottomSheet(
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         singleLine = true,
                                         colors = OutlinedTextFieldDefaults.colors(
-                                            focusedBorderColor = LimeGreen,
-                                            unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
+                                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                            unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
                                             focusedTextColor = textColor,
                                             unfocusedTextColor = textColor
                                         ),
@@ -1110,7 +1082,7 @@ fun SetBudgetLimitsBottomSheet(
                                 }
                             }
 
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
 
                             // Daily budget option
                             Column {
@@ -1127,10 +1099,10 @@ fun SetBudgetLimitsBottomSheet(
                                             modifier = Modifier
                                                 .size(38.dp)
                                                 .clip(RoundedCornerShape(10.dp))
-                                                .background(LimeGreen.copy(alpha = 0.15f)),
+                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                         }
                                         Column {
                                             Text("Daily Budget", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
@@ -1146,8 +1118,8 @@ fun SetBudgetLimitsBottomSheet(
                                         checked = dailyCustom,
                                         onCheckedChange = { dailyCustom = it },
                                         colors = SwitchDefaults.colors(
-                                            checkedThumbColor = Color.Black,
-                                            checkedTrackColor = LimeGreen
+                                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                            checkedTrackColor = MaterialTheme.colorScheme.primary
                                         )
                                     )
                                 }
@@ -1160,8 +1132,8 @@ fun SetBudgetLimitsBottomSheet(
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         singleLine = true,
                                         colors = OutlinedTextFieldDefaults.colors(
-                                            focusedBorderColor = LimeGreen,
-                                            unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
+                                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                            unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
                                             focusedTextColor = textColor,
                                             unfocusedTextColor = textColor
                                         ),
@@ -1170,7 +1142,7 @@ fun SetBudgetLimitsBottomSheet(
                                 }
                             }
 
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
 
                             // Budget cycle option
                             Row(
@@ -1188,10 +1160,10 @@ fun SetBudgetLimitsBottomSheet(
                                         modifier = Modifier
                                             .size(38.dp)
                                             .clip(RoundedCornerShape(10.dp))
-                                            .background(LimeGreen.copy(alpha = 0.15f)),
+                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(Icons.Default.CalendarToday, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                     }
                                     Column {
                                         Text("Budget cycle", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
@@ -1203,16 +1175,16 @@ fun SetBudgetLimitsBottomSheet(
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(50))
-                                            .background(LimeGreen.copy(alpha = 0.15f))
+                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
                                             .padding(horizontal = 10.dp, vertical = 4.dp)
                                     ) {
-                                        Text("Day $cycleStartDay", fontSize = 11.sp, color = LimeGreen, fontWeight = FontWeight.Bold)
+                                        Text("Day $cycleStartDay", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                     }
                                     Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, tint = secondaryText, modifier = Modifier.size(12.dp))
                                 }
                             }
 
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
 
                             Row(
                                 modifier = Modifier
@@ -1229,10 +1201,10 @@ fun SetBudgetLimitsBottomSheet(
                                         modifier = Modifier
                                             .size(38.dp)
                                             .clip(RoundedCornerShape(10.dp))
-                                            .background(LimeGreen.copy(alpha = 0.15f)),
+                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(Icons.Default.PieChart, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.PieChart, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                     }
                                     Column {
                                         Text("Category budgets", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
@@ -1244,13 +1216,13 @@ fun SetBudgetLimitsBottomSheet(
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(50))
-                                            .background(if (budgets.isNotEmpty()) LimeGreen.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.08f))
+                                            .background(if (budgets.isNotEmpty()) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                                             .padding(horizontal = 10.dp, vertical = 4.dp)
                                     ) {
                                         Text(
                                             text = if (budgets.isNotEmpty()) "${budgets.size} set" else "Not set",
                                             fontSize = 11.sp,
-                                            color = if (budgets.isNotEmpty()) LimeGreen else secondaryText,
+                                            color = if (budgets.isNotEmpty()) MaterialTheme.colorScheme.primary else secondaryText,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -1277,9 +1249,9 @@ fun SetBudgetLimitsBottomSheet(
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = LimeGreen)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-                Text("Save", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("Save", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }
@@ -1300,13 +1272,13 @@ fun SetBudgetLimitsBottomSheet(
                                     cycleStartDay = day
                                     showCycleDialog = false
                                 },
-                            color = if (cycleStartDay == day) LimeGreen.copy(alpha = 0.2f) else Color.Transparent,
+                            color = if (cycleStartDay == day) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.Transparent,
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
                                 text = "Day $day of each month",
                                 modifier = Modifier.padding(12.dp),
-                                color = if (cycleStartDay == day) LimeGreen else textColor,
+                                color = if (cycleStartDay == day) MaterialTheme.colorScheme.primary else textColor,
                                 fontWeight = if (cycleStartDay == day) FontWeight.Bold else FontWeight.Normal
                             )
                         }
@@ -1315,7 +1287,7 @@ fun SetBudgetLimitsBottomSheet(
             },
             confirmButton = {
                 TextButton(onClick = { showCycleDialog = false }) {
-                    Text("Cancel", color = LimeGreen)
+                    Text("Cancel", color = MaterialTheme.colorScheme.primary)
                 }
             }
         )
@@ -1337,10 +1309,10 @@ fun CategoryBudgetsBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    val sheetBg = VaultSurface
-    val cardBg = VaultSurfaceElevated
-    val textColor = Color.White
-    val secondaryText = Color(0xFF8E8E93)
+    val sheetBg = MaterialTheme.colorScheme.background
+    val cardBg = MaterialTheme.colorScheme.surface
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant
 
     var selectedCategory by remember { mutableStateOf<Category?>(initialCategory) }
 
@@ -1349,9 +1321,7 @@ fun CategoryBudgetsBottomSheet(
     val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
     val cycleInfo = remember(budgetCycleStartDay) { getBudgetCycleInfo(budgetCycleStartDay) }
 
-    val accentColor by viewModel.accentColor.collectAsState()
-    val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val currentAccent = if (!isDarkMode && accentColor == LimeGreen) LightAccent else accentColor
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     ModalBottomSheet(
         sheetState = sheetState,
@@ -1365,7 +1335,7 @@ fun CategoryBudgetsBottomSheet(
                     .width(36.dp)
                     .height(4.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.2f))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f))
             )
         }
     ) {
@@ -1402,7 +1372,7 @@ fun CategoryBudgetsBottomSheet(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.08f))
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                     ) {
                         Icon(
                             Icons.Default.Close,
@@ -1450,7 +1420,7 @@ fun CategoryBudgetsBottomSheet(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = cardBg),
                     shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                 ) {
                     LazyColumn(
                         modifier = Modifier
@@ -1517,7 +1487,7 @@ fun CategoryBudgetsBottomSheet(
                             }
 
                             if (index < expenseCategories.size - 1) {
-                                HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
+                                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                             }
                         }
                     }
@@ -1580,7 +1550,7 @@ fun CategoryBudgetsBottomSheet(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.08f))
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                     ) {
                         Icon(
                             Icons.Default.Close,
@@ -1598,7 +1568,7 @@ fun CategoryBudgetsBottomSheet(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF0F2620)),
                     shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, LimeGreen.copy(alpha = 0.2f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -1614,20 +1584,20 @@ fun CategoryBudgetsBottomSheet(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace,
-                                color = Color(0xFF8E8E93),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 letterSpacing = 1.sp
                             )
 
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(50))
-                                    .background(LimeGreen.copy(alpha = 0.15f))
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 Text(
                                     text = "$plannedPercent% Planned",
                                     fontSize = 11.sp,
-                                    color = LimeGreen,
+                                    color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -1639,8 +1609,8 @@ fun CategoryBudgetsBottomSheet(
                                 .fillMaxWidth()
                                 .height(4.dp)
                                 .clip(CircleShape),
-                            color = LimeGreen,
-                            trackColor = Color.White.copy(alpha = 0.1f)
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
                         )
 
                         Row(
@@ -1651,13 +1621,13 @@ fun CategoryBudgetsBottomSheet(
                             Text(
                                 text = "Spent: ${formatCurrency(categorySpent, currencySymbol)}",
                                 fontSize = 12.sp,
-                                color = Color(0xFF8E8E93),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
                                 text = "Remaining: ${formatCurrency(remaining, currencySymbol)}",
                                 fontSize = 12.sp,
-                                color = Color(0xFF8E8E93),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -1695,7 +1665,7 @@ fun CategoryBudgetsBottomSheet(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(Color.White.copy(alpha = 0.08f))
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                             .padding(horizontal = 16.dp, vertical = 6.dp)
                     ) {
                         Text(
@@ -1726,7 +1696,7 @@ fun CategoryBudgetsBottomSheet(
                             },
                         colors = CardDefaults.cardColors(containerColor = cardBg),
                         shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                     ) {
                         Box(
                             modifier = Modifier
@@ -1753,7 +1723,7 @@ fun CategoryBudgetsBottomSheet(
                             },
                         colors = CardDefaults.cardColors(containerColor = cardBg),
                         shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.05f))
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                     ) {
                         Box(
                             modifier = Modifier
@@ -1796,7 +1766,7 @@ fun CategoryBudgetsBottomSheet(
                                         .weight(1f)
                                         .height(52.dp)
                                         .clip(RoundedCornerShape(26.dp))
-                                        .background(Color.White.copy(alpha = 0.08f))
+                                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                                         .clickable {
                                             when (key) {
                                                 "⌫" -> {
@@ -1860,7 +1830,7 @@ fun CategoryBudgetsBottomSheet(
                             .weight(1f)
                             .height(52.dp),
                         shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.1f))
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
                     ) {
                         Text(
                             text = "Back",
@@ -1888,7 +1858,7 @@ fun CategoryBudgetsBottomSheet(
                     ) {
                         Text(
                             text = "Save",
-                            color = Color.Black,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )

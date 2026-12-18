@@ -4,38 +4,39 @@ import androidx.compose.ui.graphics.Color
 
 // Legacy base and accent tokens retained for existing screens.
 val LimeGreen = Color(0xFFC6FF00)
-val RedBalance = Color(0xFFFF5252)
+val RedBalance = Color(0xFFFF837C)
 
 // Shared VAULT dark palette.
-val VaultBackground = Color(0xFF000000)
-val VaultSurface = Color(0xFF242329)
-val VaultSurfaceElevated = Color(0xFF242329)
-val VaultNavigationSurface = Color(0xFF242329)
+val VaultBackground = Color(0xFF101216)
+val VaultSurface = Color(0xFF1B1E24)
+val VaultSurfaceElevated = Color(0xFF252931)
+val VaultNavigationSurface = Color(0xFF252931)
 val VaultBorder = Color.White.copy(alpha = 0.10f)
 val VaultExpense = RedBalance
 val VaultIncome = LimeGreen
-val VaultTransferCyan = Color(0xFF18FFFF)
+val VaultTransferCyan = Color(0xFF68DDDA)
 val VaultWarningAmber = Color(0xFFFFB300)
 
-val Black = VaultBackground
+val Black = Color.Black
 val DarkGrey = VaultBackground
 val CardGrey = VaultSurfaceElevated
 val BorderGrey = Color(0xFF262626)
-val DarkLimeGreen = Color(0xFF6B9900)
+val DarkLimeGreen = Color(0xFF496600)
 val TextSecondary = Color(0xFF757575)
 val White = Color(0xFFFFFFFF)
 
 // Light mode tokens retained for existing light-theme screens.
-val LightBg = Color(0xFFF5F5F5)
+val LightBg = Color(0xFFF3F5F7)
 val LightSurface = Color(0xFFFFFFFF)
-val LightTextPrimary = Color(0xFF0A0A0A)
-val LightTextSecondary = Color(0xFF6B7280)
-val LightTextTertiary = Color(0xFF9CA3AF)
-val LightAccent = Color(0xFF7AB800)
+val LightSurfaceElevated = Color(0xFFEBEFF3)
+val LightTextPrimary = Color(0xFF171B21)
+val LightTextSecondary = Color(0xFF565F6D)
+val LightTextTertiary = Color(0xFF606878)
+val LightAccent = Color(0xFF496600)
 val LightAccentContainer = Color(0xFFE8F5C8)
-val LightIncome = Color(0xFF16A34A)
-val LightExpense = Color(0xFFDC2626)
-val LightTransfer = Color(0xFF2563EB)
+val LightIncome = Color(0xFF107146)
+val LightExpense = Color(0xFFBD323C)
+val LightTransfer = Color(0xFF006B73)
 val LightBorder = Color(0x14000000)
 val LightDivider = Color(0x0F000000)
 

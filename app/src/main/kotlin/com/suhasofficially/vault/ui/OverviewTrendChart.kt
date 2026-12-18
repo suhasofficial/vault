@@ -26,8 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.VaultTransaction
-import com.suhasofficially.vault.ui.theme.RedBalance
-import com.suhasofficially.vault.ui.theme.LimeGreen
+import com.suhasofficially.vault.ui.theme.incomeColor
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.YearMonth
@@ -43,7 +42,8 @@ fun OverviewTrendChart(
     timeFrame: String,
     accentColor: Color,
     currencySymbol: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    visible: Boolean = true
 ) {
     val today = remember { LocalDate.now() }
     val labels = remember(timeFrame, today) {
@@ -84,10 +84,10 @@ fun OverviewTrendChart(
         }
         income to expense
     }
-    val incomeColor = LimeGreen
-    val expenseColor = RedBalance
+    val incomeColor = MaterialTheme.colorScheme.incomeColor
+    val expenseColor = MaterialTheme.colorScheme.error
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDarkMode) .75f else .9f)
+    val grid = MaterialTheme.colorScheme.outlineVariant
 
     Column(modifier) {
         Row(
@@ -119,7 +119,7 @@ fun OverviewTrendChart(
                 val y = top + (bottom - top) * line / 3f
                 drawLine(grid, Offset(left, y), Offset(right, y), 1.dp.toPx())
                 val value = maximum * (3 - line) / 3
-                val label = compactMoney(value, currencySymbol)
+                val label = if (visible) compactMoney(value, currencySymbol) else "•••"
                 drawContext.canvas.nativeCanvas.drawText(
                     label,
                     0f,

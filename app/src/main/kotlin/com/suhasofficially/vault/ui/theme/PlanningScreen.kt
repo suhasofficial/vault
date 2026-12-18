@@ -3,38 +3,28 @@ package com.suhasofficially.vault.ui
 import com.suhasofficially.vault.ui.theme.*
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.R
-import com.suhasofficially.vault.data.model.Debt
 import com.suhasofficially.vault.data.model.Loan
 import com.suhasofficially.vault.ui.calculateBudgetSummary
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.isBillPaidForCurrentMonth
 import com.suhasofficially.vault.viewmodel.MainViewModel
-import java.util.Calendar
-import java.util.Locale
+import kotlin.math.roundToInt
 
 enum class PlanningFeature { MAIN, BILLS, RECURRING, GOALS, DEBT, DEBT_DETAIL, LOANS, ADD_DEBT, EDIT_DEBT }
 
@@ -53,7 +43,7 @@ fun PlanningScreen(
         currentFeature = initialFeature
     }
 
-    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val visible by viewModel.isBalanceVisible.collectAsState()
     
     val budgets by viewModel.budgets.collectAsState(initial = emptyList())
     val transactions by viewModel.transactions.collectAsState(initial = emptyList())
@@ -62,9 +52,7 @@ fun PlanningScreen(
     val goals by viewModel.savingsGoals.collectAsState(initial = emptyList())
     val debts by viewModel.debts.collectAsState(initial = emptyList())
     val loans by viewModel.loans.collectAsState(initial = emptyList())
-    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
-    val monthlyBudget by viewModel.monthlyBudget.collectAsState()
     val rawMonthlyBudget by viewModel.rawMonthlyBudget.collectAsState()
     val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
 
@@ -75,13 +63,7 @@ fun PlanningScreen(
     val totalBudget = summary.totalBudget
     val totalSpent = summary.totalSpent
 
-    val budgetBadgeText = if (totalBudget <= 0 && budgets.isEmpty()) 
-        stringResource(R.string.planning_card_budget_no_budgets) 
-    else 
-        stringResource(R.string.planning_card_budget_used_of, formatCurrency(totalSpent, currencySymbol), formatCurrency(totalBudget, currencySymbol))
-        
-    val budgetBadgeColor = if (summary.isOver) (if (isDarkMode) Color.Red else LightExpense) else currentAccent
-
+    val budgetTint = if (summary.isOver) MaterialTheme.colorScheme.error else currentAccent
     val upcomingBillsCount = bills.filter { it.isActive && !isBillPaidForCurrentMonth(it, transactions, budgetCycleStartDay) }.size
     val activeRecurringCount = recurring.filter { it.isActive }.size
     val activeGoalsCount = goals.filter { !it.isCompleted }.size
@@ -107,115 +89,87 @@ fun PlanningScreen(
     Box(modifier = Modifier.fillMaxSize().background(backgroundColor)) {
         when (currentFeature) {
             PlanningFeature.MAIN -> {
-                Scaffold(
-                    containerColor = Color.Transparent
-                ) { padding ->
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding)
-                            .padding(horizontal = 20.dp),
-                        contentPadding = PaddingValues(bottom = 120.dp)
-                    ) {
-                        item {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 16.dp, bottom = 20.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+                    contentPadding = PaddingValues(bottom = 120.dp)
+                ) {
+                    item { VaultPageHeader(stringResource(R.string.planning_title)) }
+                    item {
+                        VaultPanel {
+                            Column(
+                                Modifier.fillMaxWidth().clickable(onClick = onNavigateToBudget).padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Text(
-                                    text = stringResource(R.string.planning_title),
-                                    style = MaterialTheme.typography.headlineMedium.copy(
-                                        fontSize = 28.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = if (isDarkMode) Color.White else LightTextPrimary
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    VaultIconTile(Icons.Default.AccountBalanceWallet, budgetTint)
+                                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                        Text("Monthly budget", style = MaterialTheme.typography.titleSmall)
+                                        Text(
+                                            when {
+                                                totalBudget <= 0 -> "Set a spending limit"
+                                                summary.isOver -> "Over budget"
+                                                else -> "${(summary.percentUsed * 100).roundToInt()}% used"
+                                            },
+                                            color = budgetTint,
+                                            style = MaterialTheme.typography.labelLarge
+                                        )
+                                    }
+                                    VaultChevron()
+                                }
+                                if (totalBudget > 0) {
+                                    LinearProgressIndicator(
+                                        progress = { summary.percentUsed.coerceIn(0f, 1f) },
+                                        modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape),
+                                        color = budgetTint,
+                                        trackColor = MaterialTheme.colorScheme.outlineVariant
+                                    )
+                                    Text(
+                                        stringResource(
+                                            R.string.planning_card_budget_used_of,
+                                            formatCurrency(totalSpent, currencySymbol, isVisible = visible).text,
+                                            formatCurrency(totalBudget, currencySymbol, isVisible = visible).text
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
-
-                        item {
-                            PlanningCard(
-                                icon = Icons.Default.AccountBalanceWallet,
-                                title = stringResource(R.string.planning_card_budget_title),
-                                subtitle = stringResource(R.string.planning_card_budget_subtitle),
-                                badgeText = budgetBadgeText,
-                                accentColor = budgetBadgeColor,
-                                isDarkMode = isDarkMode,
-                                onClick = onNavigateToBudget
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
+                    }
+                    item {
+                        PlanSection("Schedule") {
+                            PlanRow(
+                                Icons.Default.NotificationsActive, R.string.planning_card_bills_title,
+                                if (upcomingBillsCount == 0) "No unpaid bills" else "$upcomingBillsCount unpaid"
+                            ) { currentFeature = PlanningFeature.BILLS }
+                            PlanRow(
+                                Icons.Default.Repeat, R.string.planning_card_recurring_title,
+                                stringResource(R.string.planning_active_count, activeRecurringCount)
+                            ) { currentFeature = PlanningFeature.RECURRING }
                         }
-
-                        item {
-                            PlanningCard(
-                                icon = Icons.Default.NotificationsActive,
-                                title = stringResource(R.string.planning_card_bills_title),
-                                subtitle = stringResource(R.string.planning_card_bills_subtitle),
-                                badgeText = stringResource(R.string.planning_active_count, upcomingBillsCount),
-                                accentColor = currentAccent,
-                                isDarkMode = isDarkMode,
-                                onClick = { currentFeature = PlanningFeature.BILLS }
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                        }
-
-                        item {
-                            PlanningCard(
-                                icon = Icons.Default.Autorenew,
-                                title = stringResource(R.string.planning_card_recurring_title),
-                                subtitle = stringResource(R.string.planning_card_recurring_subtitle),
-                                badgeText = stringResource(R.string.planning_active_count, activeRecurringCount),
-                                accentColor = currentAccent,
-                                isDarkMode = isDarkMode,
-                                onClick = { currentFeature = PlanningFeature.RECURRING }
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                        }
-
-                        item {
-                            PlanningCard(
-                                icon = Icons.Default.TrackChanges,
-                                title = stringResource(R.string.planning_card_goals_title),
-                                subtitle = stringResource(R.string.planning_card_goals_subtitle),
-                                badgeText = stringResource(R.string.planning_active_count, activeGoalsCount),
-                                accentColor = currentAccent,
-                                isDarkMode = isDarkMode,
-                                onClick = { currentFeature = PlanningFeature.GOALS }
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                        }
-
-                        item {
-                            val debtSubtitle = if (netDebt >= 0) 
-                                stringResource(R.string.debt_subtitle_they_owe, currencySymbol, String.format(Locale.getDefault(), "%.0f", netDebt))
-                            else 
-                                stringResource(R.string.debt_subtitle_you_owe, currencySymbol, String.format(Locale.getDefault(), "%.0f", -netDebt))
-                                
-                            PlanningCard(
-                                icon = Icons.Default.Handshake,
-                                title = stringResource(R.string.planning_card_debt_title),
-                                subtitle = debtSubtitle,
-                                badgeText = stringResource(R.string.planning_card_debt_outstanding, formatCurrency(totalLent + totalBorrowed, currencySymbol)),
-                                accentColor = currentAccent,
-                                isDarkMode = isDarkMode,
-                                onClick = { currentFeature = PlanningFeature.DEBT }
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                        }
-
-                        item {
-                            PlanningCard(
-                                icon = Icons.Default.AccountBalance,
-                                title = stringResource(R.string.planning_card_loans_title),
-                                subtitle = stringResource(R.string.planning_card_loans_subtitle),
-                                badgeText = stringResource(R.string.planning_active_count, activeLoansCount),
-                                accentColor = currentAccent,
-                                isDarkMode = isDarkMode,
-                                onClick = { currentFeature = PlanningFeature.LOANS }
-                            )
-                            Spacer(modifier = Modifier.height(32.dp))
+                    }
+                    item {
+                        PlanSection("Savings and debt") {
+                            PlanRow(
+                                Icons.Default.Savings, R.string.planning_card_goals_title,
+                                stringResource(R.string.planning_active_count, activeGoalsCount)
+                            ) { currentFeature = PlanningFeature.GOALS }
+                            PlanRow(
+                                Icons.Default.Handshake, R.string.planning_card_debt_title,
+                                when {
+                                    debts.none { !it.isSettled } -> "No open debts"
+                                    !visible -> "Balance hidden"
+                                    netDebt == 0.0 -> "Net balance is zero"
+                                    else -> stringResource(
+                                        if (netDebt > 0) R.string.debt_subtitle_they_owe else R.string.debt_subtitle_you_owe,
+                                        currencySymbol, formatCurrency(kotlin.math.abs(netDebt)).text
+                                    )
+                                }
+                            ) { currentFeature = PlanningFeature.DEBT }
+                            PlanRow(
+                                Icons.Default.AccountBalance, R.string.planning_card_loans_title,
+                                stringResource(R.string.planning_active_count, activeLoansCount)
+                            ) { currentFeature = PlanningFeature.LOANS }
                         }
                     }
                 }
@@ -279,86 +233,25 @@ fun PlanningScreen(
 }
 
 @Composable
-fun PlanningCard(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    badgeText: String,
-    accentColor: Color,
-    isDarkMode: Boolean,
-    onClick: () -> Unit
-) {
-    val cardColor = if (isDarkMode) MaterialTheme.colorScheme.surfaceVariant else accentColor.copy(alpha = 0.05f)
-    val borderColor = if (isDarkMode) accentColor.copy(alpha = 0.3f) else accentColor.copy(alpha = 0.25f)
+private fun PlanSection(title: String, rows: @Composable ColumnScope.() -> Unit) {
+    Text(
+        title, Modifier.padding(top = 22.dp, bottom = 10.dp),
+        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground
+    )
+    VaultPanel(content = rows)
+}
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .border(BorderStroke(1.2.dp, borderColor), RoundedCornerShape(20.dp))
-            .clickable { onClick() },
-        colors = CardDefaults.cardColors(
-            containerColor = cardColor
-        )
+@Composable
+private fun PlanRow(icon: ImageVector, title: Int, detail: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .padding(20.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(accentColor.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = accentColor
-                )
-            }
-            
-            Spacer(modifier = Modifier.width(12.dp))
-            
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                Surface(
-                    color = accentColor.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        badgeText,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = accentColor,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowForwardIos,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-            )
+        VaultIconTile(icon, MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        VaultChevron()
     }
 }
