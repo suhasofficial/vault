@@ -17,11 +17,10 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 
 // Cache the fine engraved curves at the card's actual size. No bitmap or per-frame path work.
-internal fun Modifier.bankCardFinish(base: Color, ink: Color): Modifier = drawWithCache {
+internal fun Modifier.bankCardFinish(base: Color): Modifier = drawWithCache {
     val w = size.width
     val h = size.height
-    val dark = ink == Color.White
-    val shade = if (dark) Color(0xFF080F21) else Color.White
+    val shade = Color(0xFF080F21)
     val face = Brush.linearGradient(
         0f to lerp(base, shade, 0.19f),
         0.36f to base,
@@ -56,9 +55,9 @@ internal fun Modifier.bankCardFinish(base: Color, ink: Color): Modifier = drawWi
         }
     }
     val foil = Brush.horizontalGradient(
-        0.30f to ink.copy(alpha = 0f),
-        0.78f to ink.copy(alpha = if (dark) 0.27f else 0.15f),
-        1f to ink.copy(alpha = 0.06f)
+        0.30f to Color.White.copy(alpha = 0f),
+        0.78f to Color.White.copy(alpha = 0.22f),
+        1f to Color.White.copy(alpha = 0.06f)
     )
     val line = Stroke(width = 0.65.dp.toPx())
     onDrawBehind {

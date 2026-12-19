@@ -24,7 +24,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -42,10 +44,17 @@ import com.suhasofficially.vault.ui.formatCurrency
 
 const val CARD_ASPECT_RATIO = 1.586f
 
-// Move the gradient away from the foreground color to keep both ends legible.
-private fun cardGradient(base: Color, foreground: Color): Brush {
-    val target = if (foreground == Color.Black) Color.White else Color.Black
-    return Brush.linearGradient(listOf(lerp(base, target, 0.08f), lerp(base, target, 0.28f)))
+// Keep the chosen hue while leaving contrast for the white type and foil pattern.
+// Only the rendered card is shaded. The stored account color is unchanged.
+internal fun Color.cardBackground(): Color {
+    val opaque = copy(alpha = 1f)
+    val luminance = opaque.luminance()
+    if (luminance <= 0.15f) return opaque
+    val linear = opaque.convert(ColorSpaces.LinearSrgb)
+    val scale = 0.15f / luminance
+    return linear.copy(
+        red = linear.red * scale, green = linear.green * scale, blue = linear.blue * scale
+    ).convert(ColorSpaces.Srgb)
 }
 
 @Composable
@@ -58,16 +67,14 @@ fun AccountCard(
     compact: Boolean = false
 ) {
     val baseColor = remember(account.color) {
-        try {
-            Color(android.graphics.Color.parseColor(account.color))
-        } catch (e: Exception) {
-            LimeGreen
-        }
+        val chosen = runCatching { Color(android.graphics.Color.parseColor(account.color)) }
+            .getOrDefault(LimeGreen)
+        chosen.cardBackground()
     }
 
-    val foreground = baseColor.contrastingText()
+    val foreground = Color.White
     val balance = formatCurrency(
-        account.balance, currencySymbol, isVisible = isBalanceVisible, decimalColor = foreground
+        account.balance, currencySymbol, isVisible = isBalanceVisible, decimalColor = foreground, decimalAlpha = 1f
     )
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -134,7 +141,9 @@ fun AccountCard(
         Spacer(modifier = Modifier.matchParentSize().drawWithCache {
             val w = size.width
             val h = size.height
-            val backgroundBrush = cardGradient(baseColor, foreground)
+            val backgroundBrush = Brush.linearGradient(
+                listOf(lerp(baseColor, Color.Black, 0.08f), lerp(baseColor, Color.Black, 0.28f))
+            )
             val sheen = Path().apply {
                 moveTo(w * 0.35f, 0f); lineTo(w, h * 0.65f); lineTo(w, h * 0.40f)
                 lineTo(w * 0.60f, 0f); close()
@@ -249,7 +258,6 @@ private fun BankCardLayout(
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(16.dp)
-    val secondary = ink.copy(alpha = 0.90f)
     val ending = if (showDetails) account.displayEnding() else null
     val expiry = account.validThru?.takeIf { showDetails && it.isNotBlank() }
     val network = account.cardNetwork?.uppercase()?.takeUnless { it.isBlank() || it == "NONE" }
@@ -267,7 +275,7 @@ private fun BankCardLayout(
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
-            .bankCardFinish(baseColor.copy(alpha = 1f), ink)
+            .bankCardFinish(baseColor)
             .border(1.dp, Color.White.copy(alpha = 0.20f), shape)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
     ) {
@@ -288,7 +296,7 @@ private fun BankCardLayout(
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    type, Modifier.widthIn(max = 116.dp), color = secondary, fontSize = 11.sp,
+                    type, Modifier.widthIn(max = 116.dp), color = ink, fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
@@ -297,14 +305,14 @@ private fun BankCardLayout(
             CardNumberLine(ending, ink, largeText)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f).padding(end = 10.dp)) {
-                    Text("Balance", color = secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text("Balance", color = ink, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(2.dp))
                     FittedAmount(balance, 25.sp, ink)
                 }
                 Column(Modifier.widthIn(max = detailsWidth), horizontalAlignment = Alignment.End) {
                     if (expiry != null) {
                         Text(
-                            "Valid thru  $expiry", color = secondary,
+                            "Valid thru  $expiry", color = ink,
                             fontSize = 11.sp, fontWeight = FontWeight.Medium
                         )
                         Spacer(Modifier.height(3.dp))

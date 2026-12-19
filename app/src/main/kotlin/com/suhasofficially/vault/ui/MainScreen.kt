@@ -10,7 +10,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -184,17 +184,18 @@ fun MainScreen(
                 Surface(
                     modifier = Modifier
                         .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(28.dp),
-                    color = colors.surface,
-                    shadowElevation = 6.dp,
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    shape = CircleShape,
+                    color = if (colors.background == VaultBackground) {
+                        Color(0xFF18171D).copy(alpha = 0.82f)
+                    } else colors.surface.copy(alpha = 0.90f),
                     border = BorderStroke(1.dp, colors.outlineVariant)
                 ) {
-                    Row(Modifier.fillMaxWidth().selectableGroup().padding(6.dp)) {
+                    Row(Modifier.fillMaxWidth().selectableGroup().padding(4.dp)) {
                         navItems.forEachIndexed { index, item ->
                             val selected = selectedTab == index
                             val tint by animateColorAsState(
-                                if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                                if (selected) colors.onPrimary else colors.onSurface,
                                 label = "Navigation content"
                             )
                             val fill by animateColorAsState(
@@ -202,7 +203,7 @@ fun MainScreen(
                                 label = "Navigation background"
                             )
                             Column(
-                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(22.dp))
+                                modifier = Modifier.weight(1f).clip(CircleShape)
                                     .background(fill)
                                     .selectable(selected, role = Role.Tab) {
                                         if (selected && index == 3) planRootKey++

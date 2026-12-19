@@ -17,6 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -78,6 +81,9 @@ fun AccountsScreen(
         }
     }
 
+    val unpaidBills = remember(upcomingBills, transactions, budgetCycleStartDay) {
+        upcomingBills.filter { it.isActive && !isBillPaidForCurrentMonth(it, transactions, budgetCycleStartDay) }
+    }
     val totalBalance = accounts.sumOf { it.balance }
 
     // Transactions for the clicked calendar date
@@ -136,36 +142,23 @@ fun AccountsScreen(
                 IconButton(onClick = { showArchiveScreen = true }) {
                     Icon(Icons.Default.Search, "Search transactions", tint = textColor)
                 }
-                TextButton(onClick = {
-                    currentMonth = YearMonth.now()
-                    selectedDate = LocalDate.now()
-                }) {
-                    Text("Today")
-                }
             }
 
             VaultPanel {
-                Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 14.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = {
-                            currentMonth = currentMonth.minusMonths(1)
-                            selectedDate = currentMonth.atDay(selectedDate.dayOfMonth.coerceAtMost(currentMonth.lengthOfMonth()))
-                        }) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous month", tint = textColor)
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    LedgerMonthHeader(
+                        month = currentMonth,
+                        unpaidCount = unpaidBills.size,
+                        onMonthChange = { month ->
+                            currentMonth = month
+                            selectedDate = month.atDay(selectedDate.dayOfMonth.coerceAtMost(month.lengthOfMonth()))
+                        },
+                        onToday = {
+                            selectedDate = LocalDate.now()
+                            currentMonth = YearMonth.from(selectedDate)
                         }
-                        Text(
-                            currentMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())),
-                            Modifier.weight(1f), textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.titleMedium, color = textColor
-                        )
-                        IconButton(onClick = {
-                            currentMonth = currentMonth.plusMonths(1)
-                            selectedDate = currentMonth.atDay(selectedDate.dayOfMonth.coerceAtMost(currentMonth.lengthOfMonth()))
-                        }) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next month", tint = textColor)
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
+                    )
+                    Spacer(Modifier.height(12.dp))
 
                     // Weekday Headers (Mon Tue Wed Thu Fri Sat Sun)
                     val weekdays = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -188,13 +181,10 @@ fun AccountsScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     // Calendar Grid
-                    val daysInMonth = currentMonth.lengthOfMonth()
-                    val firstDayOfWeek = (currentMonth.atDay(1).dayOfWeek.value - 1) % 7 // Monday = 0
-                    val prevMonth = currentMonth.minusMonths(1)
-                    val prevMonthDays = prevMonth.lengthOfMonth()
-
-                    val totalCells = ((firstDayOfWeek + daysInMonth + 6) / 7) * 7
-                    val numRows = totalCells / 7
+                    val firstDay = currentMonth.atDay(1)
+                    val offset = firstDay.dayOfWeek.value - 1
+                    val gridStart = firstDay.minusDays(offset.toLong())
+                    val numRows = (offset + currentMonth.lengthOfMonth() + 6) / 7
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -207,58 +197,31 @@ fun AccountsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 for (col in 0 until 7) {
-                                    val cellIndex = row * 7 + col
-                                    val dayNumber: Int
-                                    val isCurrentMonth: Boolean
-                                    val dateForCell: LocalDate
-
-                                    if (cellIndex < firstDayOfWeek) {
-                                        dayNumber = prevMonthDays - (firstDayOfWeek - cellIndex - 1)
-                                        isCurrentMonth = false
-                                        dateForCell = prevMonth.atDay(dayNumber)
-                                    } else if (cellIndex < firstDayOfWeek + daysInMonth) {
-                                        dayNumber = cellIndex - firstDayOfWeek + 1
-                                        isCurrentMonth = true
-                                        dateForCell = currentMonth.atDay(dayNumber)
-                                    } else {
-                                        dayNumber = cellIndex - (firstDayOfWeek + daysInMonth) + 1
-                                        isCurrentMonth = false
-                                        dateForCell = currentMonth.plusMonths(1).atDay(dayNumber)
-                                    }
-
-                                    val isSelected = isCurrentMonth && dateForCell == selectedDate
+                                    val dateForCell = gridStart.plusDays((row * 7 + col).toLong())
+                                    val isCurrentMonth = YearMonth.from(dateForCell) == currentMonth
+                                    val isSelected = dateForCell == selectedDate
                                     val dateTransactions = transactionsByDay[dateForCell].orEmpty()
-                                    val billDue = YearMonth.from(dateForCell) == currentMonth &&
-                                        upcomingBills.any { it.isActive && !isBillPaidForCurrentMonth(it, transactions, budgetCycleStartDay) && it.dayOfMonth == dateForCell.dayOfMonth }
+                                    val billDue = isCurrentMonth && unpaidBills.any { it.dayOfMonth == dateForCell.dayOfMonth }
                                     val markerColor = when {
                                         billDue -> if (isDarkMode) VaultWarningAmber else Color(0xFF935000)
                                         dateTransactions.any { it.type.equals("expense", true) } -> colors.error
-                                        dateTransactions.any { it.type.equals("income", true) } -> colors.incomeColor
+                                        dateTransactions.any { it.type.equals("income", true) } -> if (isDarkMode) currentAccent else colors.incomeColor
                                         else -> Color.Transparent
                                     }
 
                                     val tileBg = when {
                                         isSelected -> currentAccent
-                                        isCurrentMonth -> if (isDarkMode) Color.White.copy(alpha = 0.08f) else colors.surfaceContainerHigh
+                                        isCurrentMonth -> if (isDarkMode) Color(0xFF1C1C20) else colors.surfaceContainerHigh
                                         else -> Color.Transparent
-                                    }
-
-                                    val tileBorder = when {
-                                        isSelected -> BorderStroke(1.dp, currentAccent)
-                                        isCurrentMonth -> BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.10f) else colors.outlineVariant.copy(alpha = 0.3f))
-                                        else -> null
                                     }
 
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .heightIn(min = 44.dp)
-                                            .padding(2.5.dp)
+                                            .aspectRatio(1f)
+                                            .padding(2.dp)
                                             .clip(RoundedCornerShape(10.dp))
                                             .background(tileBg)
-                                            .then(
-                                                if (tileBorder != null) Modifier.border(tileBorder, RoundedCornerShape(10.dp)) else Modifier
-                                            )
                                             .semantics {
                                                 selected = isSelected
                                                 contentDescription = dateForCell.format(calendarFormat) +
@@ -274,25 +237,22 @@ fun AccountsScreen(
                                             },
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
-                                        ) {
-                                            Text(
-                                                text = dayNumber.toString(),
-                                                fontSize = 13.sp,
-                                                fontWeight = if (isSelected) FontWeight.ExtraBold else if (isCurrentMonth) FontWeight.SemiBold else FontWeight.Normal,
-                                                color = if (isSelected) colors.onPrimary else if (isCurrentMonth) textColor else textSecondary.copy(alpha = 0.72f)
-                                            )
-                                            if (markerColor != Color.Transparent) {
-                                                Spacer(modifier = Modifier.height(2.dp))
-                                                Box(
-                                                    Modifier
-                                                        .size(4.dp)
-                                                        .clip(CircleShape)
-                                                        .background(if (isSelected) colors.onPrimary else markerColor)
-                                                )
+                                        Text(
+                                            text = dateForCell.dayOfMonth.toString(),
+                                            fontSize = 13.sp,
+                                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                            color = when {
+                                                isSelected -> colors.onPrimary
+                                                isCurrentMonth -> textColor
+                                                else -> textSecondary.copy(alpha = 0.65f)
                                             }
+                                        )
+                                        if (markerColor != Color.Transparent) {
+                                            Box(
+                                                Modifier.align(Alignment.BottomCenter)
+                                                    .padding(bottom = 5.dp).size(4.dp)
+                                                    .background(if (isSelected) colors.onPrimary else markerColor, CircleShape)
+                                            )
                                         }
                                     }
                                 }
@@ -712,5 +672,63 @@ fun AccountsScreen(
                 transactionToEdit = null
             }
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LedgerMonthHeader(
+    month: YearMonth,
+    unpaidCount: Int,
+    onMonthChange: (YearMonth) -> Unit,
+    onToday: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    // Wrap the controls below the date on narrow screens or at large font sizes.
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        maxItemsInEachRow = 2
+    ) {
+        Column(Modifier.align(Alignment.CenterVertically).padding(end = 6.dp)) {
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = colors.primary)) {
+                        append(month.format(DateTimeFormatter.ofPattern("MMMM", Locale.getDefault())))
+                    }
+                    append(" ${month.year}")
+                },
+                color = colors.onSurface, style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            if (month == YearMonth.now()) {
+                Text(
+                    when (unpaidCount) {
+                        0 -> "No upcoming bills"
+                        1 -> "1 upcoming bill"
+                        else -> "$unpaidCount upcoming bills"
+                    },
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant
+                )
+            }
+        }
+        Box(Modifier.align(Alignment.CenterVertically), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.matchParentSize().padding(vertical = 7.dp)
+                    .background(colors.onSurface.copy(alpha = 0.06f), CircleShape)
+                    .border(1.dp, colors.outlineVariant, CircleShape)
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { onMonthChange(month.minusMonths(1)) }) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous month", Modifier.size(19.dp))
+                }
+                TextButton(onClick = onToday, contentPadding = PaddingValues(0.dp)) {
+                    Text("Today", color = colors.onSurface, style = MaterialTheme.typography.labelMedium)
+                }
+                IconButton(onClick = { onMonthChange(month.plusMonths(1)) }) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next month", Modifier.size(19.dp))
+                }
+            }
+        }
     }
 }

@@ -404,7 +404,7 @@ fun HomeScreen(
                 item {
                     SpendingOverviewCard(transactions, currencySymbol, isBalanceVisible, isDarkMode, currentAccent, onClick = onNavigateToStats)
                     Spacer(modifier = Modifier.height(24.dp))
-                }git merge --no-ff feat/vault-widgets
+                }
 
                 // New Sections: Bills, Recurring, Budget
                 if (unpaidUpcomingBills.isNotEmpty()) {
