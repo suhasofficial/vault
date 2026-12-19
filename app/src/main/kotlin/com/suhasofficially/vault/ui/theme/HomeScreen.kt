@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.suhasofficially.vault.R
+import com.suhasofficially.vault.BuildConfig
 import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
@@ -78,7 +79,7 @@ import android.graphics.drawable.GradientDrawable
 import androidx.compose.ui.graphics.toArgb
 import java.time.LocalDate
 
-enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY, NOTIFICATIONS, PRIVACY_POLICY, CHANGELOG }
+enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY, NOTIFICATIONS }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -670,8 +671,6 @@ fun ManageProfileScreen(
     onNotificationsClick: () -> Unit,
     onBackupClick: () -> Unit,
     onCurrencyClick: () -> Unit,
-    onPrivacyPolicyClick: () -> Unit,
-    onChangelogClick: () -> Unit,
     onFeedbackClick: () -> Unit,
     onShareClick: () -> Unit
 ) {
@@ -751,6 +750,8 @@ fun ManageProfileScreen(
                 }
                 Spacer(modifier = Modifier.height(32.dp))
 
+                BeginnerGuideLink()
+                Spacer(Modifier.height(16.dp))
                 SettingsSection(title = "Preferences and tools", accentColor = currentAccent) {
                     SettingsDetailItemInGroup(Icons.Default.Category, "Categories", "Manage income and expense categories", onClick = onCategoriesClick)
                     SettingsDivider()
@@ -788,7 +789,7 @@ fun ManageProfileScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 SettingsSection(title = "Support and sharing", accentColor = currentAccent) {
-                    SettingsDetailItemInGroup(Icons.Default.Shield, "Privacy & Policy", "App information and version", onClick = onPrivacyPolicyClick)
+                    DocumentLink(VaultDocument.PRIVACY, Icons.Default.Shield, "How Vault handles your data")
                     SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Feedback, "Feedback & Beta", "Send us your feedback", onClick = onFeedbackClick)
                     SettingsDivider()
@@ -797,19 +798,33 @@ fun ManageProfileScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                SettingsSection(title = "About Vault", accentColor = currentAccent) {
-                    SettingsDetailItemInGroup(Icons.AutoMirrored.Filled.EventNote, "Changelog", "", onClick = onChangelogClick)
-                    SettingsDivider()
-                    SettingsDetailSimpleItem(Icons.Default.Info, "Version", "v2026.04.161")
-                    SettingsDivider()
-                    SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, "Build Number", "202604161")
-                }
+                AboutVault(currentAccent)
 
                 Spacer(modifier = Modifier.height(32.dp))
                 DeveloperInfo(currentAccent)
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun BeginnerGuideLink() {
+    Box(Modifier.padding(horizontal = 20.dp)) {
+        VaultPanel {
+            DocumentLink(VaultDocument.GUIDE, Icons.Default.MenuBook, "Step-by-step help · Offline PDF")
+        }
+    }
+}
+
+@Composable
+private fun AboutVault(accentColor: Color) {
+    SettingsSection(title = "About Vault", accentColor = accentColor) {
+        DocumentLink(VaultDocument.CHANGELOG, Icons.AutoMirrored.Filled.EventNote, "What’s new in Vault")
+        SettingsDivider()
+        SettingsDetailSimpleItem(Icons.Default.Info, "Version", BuildConfig.VERSION_NAME)
+        SettingsDivider()
+        SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, "Build number", BuildConfig.VERSION_CODE.toString())
     }
 }
 
@@ -970,8 +985,6 @@ fun SettingsDetailsScreen(
     onCurrencyClick: () -> Unit,
     onFeedbackClick: () -> Unit,
     onNotificationsClick: () -> Unit = {},
-    onPrivacyPolicyClick: () -> Unit = {},
-    onChangelogClick: () -> Unit = {}
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
     val currentAccent = MaterialTheme.colorScheme.primary
@@ -997,6 +1010,8 @@ fun SettingsDetailsScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             // Group 1: Preferences & Tools
+            BeginnerGuideLink()
+            Spacer(Modifier.height(16.dp))
             SettingsSection(title = "Preferences and tools", accentColor = currentAccent) {
                 SettingsDetailItemInGroup(Icons.Default.Palette, "Personalisation", "Themes and colors", onClick = onPersonalisationClick)
                 SettingsDivider()
@@ -1040,7 +1055,7 @@ fun SettingsDetailsScreen(
 
             // Group 2: Support & Sharing
             SettingsSection(title = "Support and sharing", accentColor = currentAccent) {
-                SettingsDetailItemInGroup(Icons.Default.Shield, "Privacy & Policy", "App information and version", onClick = onPrivacyPolicyClick)
+                DocumentLink(VaultDocument.PRIVACY, Icons.Default.Shield, "How Vault handles your data")
                 SettingsDivider()
                 SettingsDetailItemInGroup(Icons.Default.Feedback, "Feedback & Beta", "Send us your feedback!", onClick = onFeedbackClick)
                 SettingsDivider()
@@ -1050,13 +1065,7 @@ fun SettingsDetailsScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Group 3: About App
-            SettingsSection(title = "About Vault", accentColor = currentAccent) {
-                SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.EventNote, "Changelog", onClick = onChangelogClick)
-                SettingsDivider()
-                SettingsDetailSimpleItem(Icons.Default.Info, "Version", "v2026.04.161")
-                SettingsDivider()
-                SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, "Build Number", "202604161")
-            }
+            AboutVault(currentAccent)
 
             Spacer(modifier = Modifier.height(32.dp))
 
@@ -1343,7 +1352,7 @@ fun SettingsDetailSimpleItem(
             Text(title, color = textColor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
         }
         if (value.isNotEmpty()) {
-            Text(value, color = textColor.copy(alpha = 0.4f), style = MaterialTheme.typography.bodyMedium)
+            Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

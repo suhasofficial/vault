@@ -1,7 +1,7 @@
 # 💰 VAULT — Personal Finance Tracker
 
 <p align="center">
-  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" alt="Vault Logo" width="100"/>
+  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" alt="Vault Logo" width="100"/>
 </p>
 
 <p align="center">
@@ -14,15 +14,20 @@
   <img src="https://img.shields.io/badge/Language-Kotlin-blue?style=flat-square&logo=kotlin"/>
   <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-orange?style=flat-square"/>
   <img src="https://img.shields.io/badge/Database-Room-yellow?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Version-v2026.03.161-purple?style=flat-square"/>
   <img src="https://img.shields.io/badge/License-MIT-red?style=flat-square"/>
 </p>
 
 ---
 
+## New to Vault?
+
+Tap the profile icon on Home, then choose **Beginner’s guide**. Read offline, switch to text or save a PDF copy. The first example walks through recording a ₹250 lunch and checking the result in Ledger and Stats. Read the privacy policy offline during setup or under **Manage profile**.
+
+[Illustrated guide](app/src/main/assets/Vault-Beginners-Guide.pdf) · [Text edition](app/src/main/assets/Vault-Beginners-Guide.md) · [Changelog](app/src/main/assets/Vault-Changelog.md)
+
 ## 📱 Screenshots
 
-> Home • Accounts • Search • Budget • Planning
+> Home • Ledger • Stats • Plan
 
 <!-- Add your screenshots here -->
 <!-- <img src="screenshots/home.png" width="200"/> -->
@@ -191,9 +196,9 @@ com.suhasofficially.vault/
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Android Studio Hedgehog or later
-- Android SDK 26+
-- Kotlin 1.9+
+
+- Android Studio with Android SDK 35.
+- Use the Gradle wrapper and plugin versions in this repository.
 
 ### Installation
 
@@ -213,21 +218,29 @@ File → Open → Select the vault folder
 Click Run ▶ or press Shift + F10
 ```
 
-### Minimum Requirements
-- Android 8.0 (API 26) or higher
-- 50MB storage space
+### Minimum requirements
+
+Android 13 (API 33) or higher.
+
+### Preparing a release
+
+Set `versionName` and `versionCode` in [the app build file](app/build.gradle.kts). Use major.minor.patch for the version name. Increment the build code for each new distribution and check that it exceeds all previously distributed codes. Both profile screens read these values from the generated BuildConfig.
+
+Add a dated section to the top of the changelog using the same version and build. The app displays these Markdown files offline. Keep a blank line between paragraphs and start each section with `## `. For the guide, keep one section per PDF page in the same order. Update the privacy policy when data handling changes.
+
+Run `./gradlew :app:testDebugUnitTest :app:assembleDebug` and use `./gradlew :app:connectedDebugAndroidTest` with a connected device for the PDF and receipt checks.
 
 ---
 
 ## 🗺️ Roadmap
 
-- [ ] Google Drive backup
-- [ ] CSV import / export
+- [x] Google Drive backup
+- [x] CSV import / export
 - [ ] Pro membership with billing
-- [ ] Receipt photo attachments
+- [x] Receipt photo attachments
 - [ ] Multi-currency support
-- [ ] Widget for home screen
-- [ ] Reports & analytics screen
+- [x] Widget for home screen
+- [x] Reports & analytics screen
 - [ ] Dark / Light theme toggle
 - [ ] Google Play Store release
 

@@ -114,8 +114,8 @@ fun MainScreen(
     var exceededCategory by remember { mutableStateOf<String?>(null) }
 
     // Navigation state for full-screen settings overlays
-    var currentSettingsScreen by remember { mutableStateOf(SettingsScreenType.NONE) }
-    var accountIdToEdit by remember { mutableStateOf<String?>(null) }
+    var currentSettingsScreen by rememberSaveable { mutableStateOf(SettingsScreenType.NONE) }
+    var accountIdToEdit by rememberSaveable { mutableStateOf<String?>(null) }
     
     // Navigation state for inner screens
     var showBudgetInternal by remember { mutableStateOf(false) }
@@ -140,8 +140,6 @@ fun MainScreen(
                 SettingsScreenType.BACKUP -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.BACKUP_HISTORY -> SettingsScreenType.BACKUP
                 SettingsScreenType.CURRENCY -> SettingsScreenType.MANAGE_ACCOUNTS
-                SettingsScreenType.PRIVACY_POLICY -> SettingsScreenType.MANAGE_ACCOUNTS
-                SettingsScreenType.CHANGELOG -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.CATEGORIES -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.MANAGE_ACCOUNTS -> SettingsScreenType.NONE
                 SettingsScreenType.ADD_ACCOUNT -> SettingsScreenType.NONE
@@ -306,8 +304,6 @@ fun MainScreen(
                             onNotificationsClick = { currentSettingsScreen = SettingsScreenType.NOTIFICATIONS },
                             onBackupClick = { currentSettingsScreen = SettingsScreenType.BACKUP },
                             onCurrencyClick = { currentSettingsScreen = SettingsScreenType.CURRENCY },
-                            onPrivacyPolicyClick = { currentSettingsScreen = SettingsScreenType.PRIVACY_POLICY },
-                            onChangelogClick = { currentSettingsScreen = SettingsScreenType.CHANGELOG },
                             onFeedbackClick = {
                                 val intent = Intent(Intent.ACTION_SENDTO).apply {
                                     data = "mailto:suhaskuthnikar0p@gmail.com".toUri()
@@ -331,8 +327,6 @@ fun MainScreen(
                             onNotificationsClick = { currentSettingsScreen = SettingsScreenType.NOTIFICATIONS },
                             onBackupClick = { currentSettingsScreen = SettingsScreenType.BACKUP },
                             onCurrencyClick = { currentSettingsScreen = SettingsScreenType.CURRENCY },
-                            onPrivacyPolicyClick = { currentSettingsScreen = SettingsScreenType.PRIVACY_POLICY },
-                            onChangelogClick = { currentSettingsScreen = SettingsScreenType.CHANGELOG },
                             onFeedbackClick = {
                                 val intent = Intent(Intent.ACTION_SENDTO).apply {
                                     data = "mailto:suhaskuthnikar0p@gmail.com".toUri()
@@ -369,14 +363,6 @@ fun MainScreen(
                             onBack = { currentSettingsScreen = SettingsScreenType.BACKUP }
                         )
                         SettingsScreenType.CURRENCY -> CurrencyPickerScreen(
-                            viewModel = viewModel,
-                            onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS }
-                        )
-                        SettingsScreenType.PRIVACY_POLICY -> PrivacyPolicyScreen(
-                            viewModel = viewModel,
-                            onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS }
-                        )
-                        SettingsScreenType.CHANGELOG -> ChangelogScreen(
                             viewModel = viewModel,
                             onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS }
                         )

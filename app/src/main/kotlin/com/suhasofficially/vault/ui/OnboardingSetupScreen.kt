@@ -372,16 +372,17 @@ fun SetupStepPrivacy(
             )
             
             Text(
-                text = "Vault stores everything locally on your device",
+                text = "Vault saves records on your device. Android backup and files you share may create other copies.",
                 color = secondaryTextColor,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(top = 8.dp)
             )
 
-            Spacer(modifier = Modifier.height(48.dp))
+            DocumentLink(VaultDocument.PRIVACY)
+            Spacer(Modifier.height(12.dp))
 
             val statements = listOf(
-                "I understand my financial data is stored only on this device",
+                "I understand that backup files can contain unencrypted records and receipts",
                 "I'm responsible for making regular backups to protect my information",
                 "I understand the developers aren't responsible for any data loss"
             )

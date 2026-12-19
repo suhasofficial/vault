@@ -1,0 +1,35 @@
+# Vault changelog
+
+Release notes for Vault on Android
+
+## 1.3.0 (build 4) · 19 December 2026
+
+Open the beginner’s guide from Manage profile. Follow illustrated examples offline, switch to larger system text or save a PDF copy.
+
+The privacy policy now explains receipt scanning, diagnostics, backups, sharing and how to remove stored data. Setup uses the same language.
+
+Manage profile and Settings show the installed version and build number. The older date-based labels below identify past notes.
+
+## 1.2 (build 3) · December 2026
+
+Share a payment receipt with Vault and review an editable transaction before saving. Selected categories and accounts now use matching pill styles.
+
+Find entries in the Ledger calendar, compare categories in Stats and track activity with streaks and home screen widgets. Account cards display negative balances.
+
+Large histories should scroll more smoothly. Vault reuses database results and prepares Ledger and Stats summaries in the background.
+
+## 2026.05.11 · May 2026
+
+Receipt previews now identify PDFs and documents. Vault remembers the last list or calendar view. Planning and background reminders received fixes.
+
+## 2026.04.161 · April 2026
+
+Planning added bills, recurring transactions, savings goals, debts and loans. Transaction details gained editing and deletion. Other additions included PDF reports, scheduled backups, App Lock and custom category colours.
+
+## 2026.03.161 · March 2026
+
+The first release included accounts, expenses, income, transfers, budgets, transaction search, custom categories, local backups and CSV exports.
+
+## 2026.03.001 · March 2026
+
+The internal beta introduced accounts and local transaction tracking.

@@ -60,7 +60,7 @@ val onboardingSlides = listOf(
         icon = Icons.Default.Lock,
         iconBackgroundColor = Color(0xFF1A1A1A),
         title = "Your Data is Private",
-        subtitle = "All data stays on YOUR device. We never collect, share or sell your financial information.",
+        subtitle = "Your ledger lives on your device. Android backups and files you share can create copies elsewhere.",
         highlightWord = "Private"
     ),
     OnboardingSlide(

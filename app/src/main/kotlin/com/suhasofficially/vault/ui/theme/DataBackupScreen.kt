@@ -234,12 +234,12 @@ fun DataBackupScreen(
         AlertDialog(
             onDismissRequest = { showClearDataDialog = false },
             title = { Text("Clear all data", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold) },
-            text = { Text("Permanently delete all accounts, transactions, categories, and settings. This cannot be undone.", color = MaterialTheme.colorScheme.onSurface) },
+            text = { Text("This permanently deletes Vault records and resets main preferences. Receipt files, backup settings and exported copies can remain.", color = MaterialTheme.colorScheme.onSurface) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.clearAllData()
                     showClearDataDialog = false
-                    Toast.makeText(context, "All data cleared", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Vault reset requested", Toast.LENGTH_SHORT).show()
                 }) {
                     Text("CLEAR ALL", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                 }
@@ -257,7 +257,7 @@ fun DataBackupScreen(
         AlertDialog(
             onDismissRequest = { showClearReceiptsDialog = false },
             title = { Text("Clear All Receipts", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold) },
-            text = { Text("This will delete all saved receipt photos. Transactions will not be deleted.", color = MaterialTheme.colorScheme.onSurface) },
+            text = { Text("This deletes saved receipt files, including PDFs. Your transaction records and existing backup copies will remain.", color = MaterialTheme.colorScheme.onSurface) },
             confirmButton = {
                 TextButton(onClick = {
                     ReceiptImageManager.clearAllReceipts(context)
@@ -671,7 +671,7 @@ fun DataBackupScreen(
                             Spacer(modifier = Modifier.width(14.dp))
                             Column {
                                 Text("Clear all data", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                Text("Permanently delete all app data. Cannot be undone.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f))
+                                Text("Delete records and reset main preferences. Receipt files and backups are separate.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f))
                             }
                         }
                     }
