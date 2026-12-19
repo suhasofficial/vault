@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -30,7 +31,9 @@ import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.theme.*
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.io.File
-import java.text.SimpleDateFormat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,12 +45,12 @@ fun TransactionArchiveScreen(
     val context = LocalContext.current
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
-    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
-    val categories by viewModel.categories.collectAsState(initial = emptyList())
-    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
-    val debts by viewModel.debts.collectAsState(initial = emptyList())
-    val loans by viewModel.loans.collectAsState(initial = emptyList())
-    val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
+    val ledger by viewModel.ledger.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val debts by viewModel.debts.collectAsStateWithLifecycle()
+    val loans by viewModel.loans.collectAsStateWithLifecycle()
+    val savingsGoals by viewModel.savingsGoals.collectAsStateWithLifecycle()
     val accentColor by viewModel.accentColor.collectAsState()
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
 
@@ -69,53 +72,40 @@ fun TransactionArchiveScreen(
 
     val currentAccent = if (isDarkMode) accentColor else Color(0xFF7AB800)
 
-    // Month options extracted from transactions
-    val availableMonths = remember(transactions) {
-        val sdf = SimpleDateFormat("MMM yyyy", Locale.getDefault())
-        val months = transactions.mapNotNull { tx ->
-            tx.date.toLongOrNull()?.let { sdf.format(Date(it)) }
-        }.distinct().toMutableList()
-        if (!months.contains("All time")) months.add(0, "All time")
-        months
+    val locale = Locale.getDefault()
+    val index by key(ledger, locale) {
+        produceState<ArchiveIndex?>(null) {
+            value = withContext(Dispatchers.Default) { ArchiveIndex(ledger, locale) }
+        }
     }
-
-    // Filter transactions
-    val filteredTransactions = remember(transactions, searchQuery, selectedMonthFilter, typeFilter, categoryFilter, accountFilter) {
-        val sdfMonth = SimpleDateFormat("MMM yyyy", Locale.getDefault())
-        transactions.filter { tx ->
-            val matchesQuery = searchQuery.isEmpty() ||
-                    tx.name.contains(searchQuery, ignoreCase = true) ||
-                    tx.description.contains(searchQuery, ignoreCase = true) ||
-                    tx.category.contains(searchQuery, ignoreCase = true)
-
-            val matchesMonth = selectedMonthFilter == "All time" ||
-                    (tx.date.toLongOrNull()?.let { sdfMonth.format(Date(it)) } == selectedMonthFilter)
-
-            val matchesType = typeFilter == "All" ||
-                    (typeFilter.lowercase() == tx.type.lowercase())
-
-            val matchesCategory = categoryFilter == "Show all" ||
-                    tx.category.equals(categoryFilter, ignoreCase = true)
-
-            val matchesAccount = accountFilter == "All accounts" ||
-                    accounts.find { it.id == tx.accountId }?.name.equals(accountFilter, ignoreCase = true)
-
-            matchesQuery && matchesMonth && matchesType && matchesCategory && matchesAccount
-        }.sortedByDescending { it.date.toLongOrNull() ?: 0L }
+    val availableMonths = index?.months ?: listOf("All time")
+    val matchingAccounts = remember(accounts, accountFilter) {
+        if (accountFilter == "All accounts") null
+        else accounts.filter { it.name.equals(accountFilter, true) }.mapTo(mutableSetOf()) { it.id }
     }
+    val filter = ArchiveFilter(searchQuery, selectedMonthFilter, typeFilter, categoryFilter, matchingAccounts)
+    val results by key(index) {
+        val source = index
+        produceState<ArchiveResults?>(null, filter) {
+            value = withContext(Dispatchers.Default) { source?.search(filter) }
+        }
+    }
+    val ready = results?.filter == filter
+    val filteredTransactions = results?.transactions.orEmpty()
+    val groupedTransactions = results?.groups.orEmpty()
+    val exportScope = rememberCoroutineScope()
+    var exporting by remember { mutableStateOf(false) }
 
-    val groupedTransactions = remember(filteredTransactions) {
-        filteredTransactions.groupBy { tx ->
-            val date = tx.date.toLongOrNull()?.let { millis ->
-                runCatching {
-                    java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-                }.getOrNull()
-            }
-            when (date) {
-                java.time.LocalDate.now() -> "Today"
-                java.time.LocalDate.now().minusDays(1) -> "Yesterday"
-                null -> "Unknown Date"
-                else -> date.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
+    fun export(create: () -> File?, error: String, onReady: (File) -> Unit) {
+        showExportSheet = false
+        exporting = true
+        exportScope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) { create() }
+                if (file != null) onReady(file)
+                else Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+            } finally {
+                exporting = false
             }
         }
     }
@@ -325,7 +315,7 @@ fun TransactionArchiveScreen(
                         border = BorderStroke(1.dp, borderColor),
                         modifier = Modifier
                             .size(38.dp)
-                            .clickable { showExportSheet = true }
+                            .clickable(enabled = ready && !exporting) { showExportSheet = true }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -342,7 +332,10 @@ fun TransactionArchiveScreen(
             Spacer(modifier = Modifier.height(18.dp))
 
             // Transactions Grouped by Date List
-            if (filteredTransactions.isEmpty()) {
+            if (exporting) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (!ready && filteredTransactions.isEmpty()) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else if (filteredTransactions.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -369,123 +362,123 @@ fun TransactionArchiveScreen(
                     contentPadding = PaddingValues(bottom = 120.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    groupedTransactions.forEach { (dateHeader, txList) ->
-                        val dayIncome = txList.filter { it.type == "income" }.sumOf { it.amount }
-                        val dayExpense = txList.filter { it.type == "expense" }.sumOf { it.amount }
-                        val dayNet = dayIncome - dayExpense
+                    items(groupedTransactions, key = { it.first }) { (dateHeader, txList) ->
+                        val dayNet = remember(txList) {
+                            val income = txList.sumOf { if (it.type == "income") it.amount else 0.0 }
+                            val expense = txList.sumOf { if (it.type == "expense") it.amount else 0.0 }
+                            income - expense
+                        }
                         val dayTotalDisplay = formatCurrency(
                             dayNet,
                             currencySymbol,
                             prefix = if (dayNet > 0) "+" else ""
                         )
+                        Column {
+                            // Date Header
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = dateHeader,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp
+                                    ),
+                                    color = textColor
+                                )
+                                Text(
+                                    text = dayTotalDisplay,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    ),
+                                    color = if (dayNet >= 0) (if (isDarkMode) LimeGreen else LightIncome) else textSecondary
+                                )
+                            }
 
-                        item {
-                            Column {
-                                // Date Header
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 4.dp, vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = dateHeader,
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 14.sp
-                                        ),
-                                        color = textColor
-                                    )
-                                    Text(
-                                        text = dayTotalDisplay,
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 13.sp
-                                        ),
-                                        color = if (dayNet >= 0) (if (isDarkMode) LimeGreen else LightIncome) else textSecondary
-                                    )
-                                }
+                            Spacer(modifier = Modifier.height(6.dp))
 
-                                Spacer(modifier = Modifier.height(6.dp))
+                            // Card Group
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = surfaceColor,
+                                border = BorderStroke(1.dp, borderColor),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                    txList.forEachIndexed { index, tx ->
+                                        val category = categories.find { it.name == tx.category }
+                                        val account = accounts.find { it.id == tx.accountId }
 
-                                // Card Group
-                                Surface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = surfaceColor,
-                                    border = BorderStroke(1.dp, borderColor),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                                        txList.forEachIndexed { index, tx ->
-                                            val category = categories.find { it.name == tx.category }
-                                            val account = accounts.find { it.id == tx.accountId }
-                                            
-                                            val txColor = when (tx.type.lowercase()) {
-                                                "income" -> if (isDarkMode) VaultIncome else LightIncome
-                                                "transfer" -> if (isDarkMode) VaultTransferCyan else LightTransfer
-                                                else -> if (isDarkMode) VaultExpense else LightExpense
-                                            }
-                                            val signedAmount = when (tx.type.lowercase()) {
-                                                "expense" -> -tx.amount
-                                                "income" -> tx.amount
-                                                else -> tx.amount
-                                            }
+                                        val txColor = when (tx.type.lowercase()) {
+                                            "income" -> if (isDarkMode) VaultIncome else LightIncome
+                                            "transfer" -> if (isDarkMode) VaultTransferCyan else LightTransfer
+                                            else -> if (isDarkMode) VaultExpense else LightExpense
+                                        }
+                                        val signedAmount = when (tx.type.lowercase()) {
+                                            "expense" -> -tx.amount
+                                            "income" -> tx.amount
+                                            else -> tx.amount
+                                        }
 
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clickable { selectedTransaction = tx }
-                                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                // Icon with color matching transaction type
-                                                CategoryIcon(
-                                                    iconId = category?.icon ?: "receipt",
-                                                    size = 38.dp,
-                                                    backgroundColors = txColor.copy(alpha = 0.15f),
-                                                    tint = txColor
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable { selectedTransaction = tx }
+                                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            // Icon with color matching transaction type
+                                            CategoryIcon(
+                                                iconId = category?.icon ?: "receipt",
+                                                size = 38.dp,
+                                                backgroundColors = txColor.copy(alpha = 0.15f),
+                                                tint = txColor
+                                            )
+
+                                            Spacer(modifier = Modifier.width(14.dp))
+
+                                            // Info
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = tx.name.ifEmpty { tx.category },
+                                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        fontSize = 15.sp
+                                                    ),
+                                                    color = textColor
                                                 )
-
-                                                Spacer(modifier = Modifier.width(14.dp))
-
-                                                // Info
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(
-                                                        text = tx.name.ifEmpty { tx.category },
-                                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                                            fontWeight = FontWeight.SemiBold,
-                                                            fontSize = 15.sp
-                                                        ),
-                                                        color = textColor
-                                                    )
-                                                    Spacer(modifier = Modifier.height(2.dp))
-                                                    Text(
-                                                        text = "${account?.name ?: "SBI"} • ${tx.category}",
-                                                        style = MaterialTheme.typography.bodySmall.copy(
-                                                            fontSize = 12.sp
-                                                        ),
-                                                        color = textSecondary
-                                                    )
-                                                }
-
-                                                // Amount colored based on transaction type (Green for income, Red for expense, Cyan for transfer)
-                                                MoneyText(
-                                                    amount = signedAmount,
-                                                    fontSize = 15.sp,
-                                                    color = txColor,
-                                                    showSign = tx.type.equals("expense", true) || tx.type.equals("income", true),
-                                                    isVisible = isBalanceVisible
+                                                Spacer(modifier = Modifier.height(2.dp))
+                                                Text(
+                                                    text = "${account?.name ?: "SBI"} • ${tx.category}",
+                                                    style = MaterialTheme.typography.bodySmall.copy(
+                                                        fontSize = 12.sp
+                                                    ),
+                                                    color = textSecondary
                                                 )
                                             }
 
-                                            if (index < txList.size - 1) {
-                                                HorizontalDivider(
-                                                    color = borderColor,
-                                                    thickness = 0.6.dp,
-                                                    modifier = Modifier.padding(horizontal = 16.dp)
-                                                )
-                                            }
+                                            // Amount colored based on transaction type (Green for income, Red for expense, Cyan for transfer)
+                                            MoneyText(
+                                                currencySymbol = currencySymbol,
+                                                amount = signedAmount,
+                                                fontSize = 15.sp,
+                                                color = txColor,
+                                                showSign = tx.type.equals("expense", true) || tx.type.equals("income", true),
+                                                isVisible = isBalanceVisible
+                                            )
+                                        }
+
+                                        if (index < txList.size - 1) {
+                                            HorizontalDivider(
+                                                color = borderColor,
+                                                thickness = 0.6.dp,
+                                                modifier = Modifier.padding(horizontal = 16.dp)
+                                            )
                                         }
                                     }
                                 }
@@ -501,7 +494,7 @@ fun TransactionArchiveScreen(
     }
 
     // EXPORT BOTTOM SHEET (Matching Reference Screenshot 4)
-    if (showExportSheet) {
+    if (showExportSheet && ready) {
         ModalBottomSheet(
             onDismissRequest = { showExportSheet = false },
             containerColor = surfaceColor,
@@ -563,16 +556,11 @@ fun TransactionArchiveScreen(
                     subtitle = "Formatted statement report",
                     isPro = true,
                     onClick = {
-                        showExportSheet = false
-                        val pdfFile = PdfExporter.exportTransactions(
-                            context = context,
-                            transactions = filteredTransactions,
-                            currencySymbol = currencySymbol
-                        )
-                        if (pdfFile != null) {
-                            pdfPreviewFile = pdfFile
-                        } else {
-                            Toast.makeText(context, "Failed to generate PDF", Toast.LENGTH_SHORT).show()
+                        export(
+                            create = { PdfExporter.exportTransactions(context, filteredTransactions, currencySymbol) },
+                            error = "Failed to generate PDF"
+                        ) {
+                            pdfPreviewFile = it
                         }
                     }
                 )
@@ -588,21 +576,11 @@ fun TransactionArchiveScreen(
                     subtitle = "Spreadsheet table format",
                     isPro = true,
                     onClick = {
-                        showExportSheet = false
-                        val xlsFile = TransactionExporter.exportExcel(
-                            context = context,
-                            transactions = filteredTransactions,
-                            currencySymbol = currencySymbol
-                        )
-                        if (xlsFile != null) {
-                            TransactionExporter.shareFile(
-                                context = context,
-                                file = xlsFile,
-                                mimeType = "application/vnd.ms-excel",
-                                chooserTitle = "Share Spreadsheet"
-                            )
-                        } else {
-                            Toast.makeText(context, "Failed to export Excel", Toast.LENGTH_SHORT).show()
+                        export(
+                            create = { TransactionExporter.exportExcel(context, filteredTransactions, currencySymbol) },
+                            error = "Failed to export Excel"
+                        ) {
+                            TransactionExporter.shareFile(context, it, "application/vnd.ms-excel", "Share Spreadsheet")
                         }
                     }
                 )
@@ -618,21 +596,11 @@ fun TransactionArchiveScreen(
                     subtitle = "Raw comma-separated data",
                     isPro = false,
                     onClick = {
-                        showExportSheet = false
-                        val csvFile = TransactionExporter.exportCsv(
-                            context = context,
-                            transactions = filteredTransactions,
-                            currencySymbol = currencySymbol
-                        )
-                        if (csvFile != null) {
-                            TransactionExporter.shareFile(
-                                context = context,
-                                file = csvFile,
-                                mimeType = "text/csv",
-                                chooserTitle = "Share CSV"
-                            )
-                        } else {
-                            Toast.makeText(context, "Failed to export CSV", Toast.LENGTH_SHORT).show()
+                        export(
+                            create = { TransactionExporter.exportCsv(context, filteredTransactions, currencySymbol) },
+                            error = "Failed to export CSV"
+                        ) {
+                            TransactionExporter.shareFile(context, it, "text/csv", "Share CSV")
                         }
                     }
                 )

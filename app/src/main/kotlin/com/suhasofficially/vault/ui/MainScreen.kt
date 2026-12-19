@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
@@ -32,7 +33,12 @@ import com.suhasofficially.vault.ui.theme.*
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import com.suhasofficially.vault.widget.StreakWidgetProvider
 import com.suhasofficially.vault.widget.WidgetLaunchRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
+import java.time.Duration
+import java.time.Instant
 
 private data class VaultBottomNavItem(
     val label: String,
@@ -53,28 +59,23 @@ fun MainScreen(
 
     val userName by viewModel.userName.collectAsState()
     val userPhoto by viewModel.userPhoto.collectAsState()
-    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
-    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
+    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val ledger by viewModel.ledger.collectAsStateWithLifecycle()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val monthlyBudget by viewModel.monthlyBudget.collectAsState()
     var completedTransaction by remember { mutableStateOf<com.suhasofficially.vault.data.model.VaultTransaction?>(null) }
     val latestAccounts = rememberUpdatedState(accounts)
-    val latestTransactions = rememberUpdatedState(transactions)
+    val latestLedger = rememberUpdatedState(ledger)
     val latestCurrency = rememberUpdatedState(currencySymbol)
     val latestMonthlyBudget = rememberUpdatedState(monthlyBudget)
     val context = LocalContext.current
     var noSpendDates by remember(context) { mutableStateOf(NoSpendDayStore.read(context)) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    val balancesVisible by viewModel.isBalanceVisible.collectAsState()
-    val lockEnabled by viewModel.isBiometricEnabled.collectAsState()
-    LaunchedEffect(accounts, currencySymbol, balancesVisible, lockEnabled) {
-        StreakWidgetProvider.requestQuickRefresh(context)
-    }
-
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshLedgerDate()
                 noSpendDates = NoSpendDayStore.read(context)
             }
         }
@@ -82,13 +83,14 @@ fun MainScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(transactions) {
-        val expenseDates = transactions
-            .filter { it.type == "expense" }
-            .mapNotNull(::transactionLocalDate)
-            .toSet()
-        noSpendDates = NoSpendDayStore.clearDates(context, expenseDates)
-        StreakWidgetProvider.requestRefresh(context)
+    LaunchedEffect(ledger.date) {
+        val midnight = ledger.today.plusDays(1).atStartOfDay(ledger.date.zone).toInstant()
+        delay(Duration.between(Instant.now(), midnight).toMillis().coerceAtLeast(1L) + 1L)
+        viewModel.refreshLedgerDate()
+    }
+    LaunchedEffect(ledger) {
+        noSpendDates = NoSpendDayStore.clearDates(context, ledger.expenseDates)
+        withContext(Dispatchers.IO) { StreakWidgetProvider.requestRefresh(context) }
     }
     LaunchedEffect(widgetLaunchRequest) {
         val request = widgetLaunchRequest ?: return@LaunchedEffect
@@ -102,17 +104,7 @@ fun MainScreen(
     LaunchedEffect(viewModel) {
         viewModel.transactionSavedEvent.collectLatest { transaction ->
             completedTransaction = transaction
-            val now = java.time.LocalDate.now()
-            val monthStart = now.withDayOfMonth(1)
-            val monthExpenses = latestTransactions.value.filterNot { it.id == transaction.id }.filter { tx ->
-                tx.type == "expense" && tx.date.toLongOrNull()?.let { millis ->
-                    val date = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-                    date >= monthStart && date <= now
-                } == true
-            }.sumOf { it.amount } + if (transaction.type == "expense" && transaction.date.toLongOrNull()?.let { millis ->
-                val date = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-                date >= monthStart && date <= now
-            } == true) transaction.amount else 0.0
+            val monthExpenses = latestLedger.value.spendingWith(transaction).month
             val leftThisMonth = (latestMonthlyBudget.value - monthExpenses).coerceAtLeast(0.0)
             val accountName = latestAccounts.value.firstOrNull { it.id == transaction.accountId }?.name ?: "Vault"
             postTransactionNotification(context, transaction, accountName, latestCurrency.value, leftThisMonth)
@@ -413,7 +405,7 @@ fun MainScreen(
     }
     if (showStreakDetails) {
         StreakDetailsDialog(
-            transactions = transactions,
+            transactions = ledger.transactions,
             onDismiss = { showStreakDetails = false },
             userName = userName,
             userPhoto = userPhoto,
@@ -426,21 +418,8 @@ fun MainScreen(
         )
     }
     completedTransaction?.let { transaction ->
-        val now = java.time.LocalDate.now()
-        val monthStart = now.withDayOfMonth(1)
-        val completionTransactions = transactions.filterNot { it.id == transaction.id } + transaction
-        val todaySpent = completionTransactions.filter { tx ->
-            tx.type == "expense" && tx.date.toLongOrNull()?.let { millis ->
-                java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == now
-            } == true
-        }.sumOf { it.amount }
-        val monthSpent = completionTransactions.filter { tx ->
-            tx.type == "expense" && tx.date.toLongOrNull()?.let { millis ->
-                val date = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-                date >= monthStart && date <= now
-            } == true
-        }.sumOf { it.amount }
-        val dailyLimit = if (monthlyBudget > 0) monthlyBudget / now.lengthOfMonth() else 0.0
+        val (todaySpent, monthSpent) = remember(ledger, transaction) { ledger.spendingWith(transaction) }
+        val dailyLimit = if (monthlyBudget > 0) monthlyBudget / ledger.today.lengthOfMonth() else 0.0
         TransactionSuccessScreen(
             transaction = transaction,
             accountName = accounts.firstOrNull { it.id == transaction.accountId }?.name ?: "Vault",

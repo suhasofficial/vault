@@ -73,12 +73,12 @@ fun AccountCard(
     }
 
     val foreground = Color.White
-    val balance = formatCurrency(
-        account.balance, currencySymbol, isVisible = isBalanceVisible, decimalColor = foreground, decimalAlpha = 1f
-    )
+    val balance = remember(account.balance, currencySymbol, isBalanceVisible) {
+        formatCurrency(account.balance, currencySymbol, isVisible = isBalanceVisible, decimalColor = foreground, decimalAlpha = 1f)
+    }
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
+    val scale = animateFloatAsState(
         targetValue = if (isPressed) 0.97f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -121,8 +121,8 @@ fun AccountCard(
     BoxWithConstraints(
         modifier = modifier
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+                scaleX = scale.value
+                scaleY = scale.value
             }
             .shadow(
                 elevation = 16.dp,
@@ -251,7 +251,7 @@ private fun BankCardLayout(
     modifier: Modifier,
     baseColor: Color,
     ink: Color,
-    scale: Float,
+    scale: State<Float>,
     interactionSource: MutableInteractionSource,
     balance: AnnotatedString,
     showDetails: Boolean,
@@ -273,7 +273,7 @@ private fun BankCardLayout(
     }
     BoxWithConstraints(
         modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .clip(shape)
             .bankCardFinish(baseColor)
             .border(1.dp, Color.White.copy(alpha = 0.20f), shape)

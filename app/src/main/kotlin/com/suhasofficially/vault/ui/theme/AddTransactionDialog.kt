@@ -91,17 +91,17 @@ fun AddTransactionDialog(
     var showTimePicker by remember { mutableStateOf(false) }
     var showCalculator by remember { mutableStateOf(false) }
 
-    val categories by viewModel.categories.collectAsState(initial = emptyList())
+    val categories by viewModel.categories.collectAsState()
     val filteredCategories = categories.filter { it.type == type && !it.name.trim().equals("Debt", ignoreCase = true) && !it.name.trim().equals("Loan", ignoreCase = true) }
     var selectedCategory by remember { mutableStateOf<Category?>(null) }
     
-    val debts by viewModel.debts.collectAsState(initial = emptyList())
+    val debts by viewModel.debts.collectAsState()
     val activeDebts = debts.filter { !it.isSettled }
     var selectedDebt by remember { mutableStateOf<Debt?>(null) }
     var debtExpanded by remember { mutableStateOf(false) }
     var debtTab by remember { mutableIntStateOf(0) } // 0 for I Lent, 1 for I Borrowed
 
-    val loans by viewModel.loans.collectAsState(initial = emptyList())
+    val loans by viewModel.loans.collectAsState()
     val activeLoans = loans.filter { it.isActive }
     var selectedLoan by remember { mutableStateOf<Loan?>(null) }
     var loanExpanded by remember { mutableStateOf(false) }

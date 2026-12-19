@@ -139,7 +139,19 @@ fun calculateStreakSummary(
     today: LocalDate = LocalDate.now(),
     noSpendDates: Set<LocalDate> = emptySet()
 ): StreakSummary {
-    val activity = transactions.mapNotNull(::transactionLocalDate).groupingBy { it }.eachCount()
+    return streakSummaryFromDates(transactions.asSequence().map { it.date }, transactions.size, today, noSpendDates)
+}
+
+internal fun streakSummaryFromDates(
+    dates: Sequence<String>,
+    transactionCount: Int,
+    today: LocalDate,
+    noSpendDates: Set<LocalDate>
+): StreakSummary {
+    val zone = ZoneId.systemDefault()
+    val activity = dates.mapNotNull { value ->
+        value.toLongOrNull()?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+    }.groupingBy { it }.eachCount()
     val activeDates = activity.keys + noSpendDates
     var cursor = when {
         today in activeDates -> today
@@ -165,7 +177,7 @@ fun calculateStreakSummary(
         longestStreak = longest,
         totalLoggedDays = activity.size,
         totalActiveDays = activeDates.size,
-        totalTransactions = transactions.size,
+        totalTransactions = transactionCount,
         activityByDate = activity,
         noSpendDays = noSpendDates,
         gridStart = gridStart

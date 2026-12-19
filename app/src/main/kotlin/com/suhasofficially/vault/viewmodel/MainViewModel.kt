@@ -11,6 +11,10 @@ import com.suhasofficially.vault.VaultApplication
 import com.suhasofficially.vault.data.AppDatabase
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.data.model.Currency
+import com.suhasofficially.vault.ui.BudgetSnapshot
+import com.suhasofficially.vault.ui.LedgerDate
+import com.suhasofficially.vault.ui.LedgerIndex
+import com.suhasofficially.vault.ui.transactionLocalDate
 import com.suhasofficially.vault.ui.theme.*
 import com.suhasofficially.vault.worker.DailyReminderWorker
 import com.suhasofficially.vault.worker.ScheduledBackupWorker
@@ -25,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -70,15 +75,16 @@ fun deriveStats(
     monthTransactions: List<VaultTransaction> = periodTransactions,
     periodStart: java.time.LocalDate,
     periodEnd: java.time.LocalDate,
-    remainingDays: Int
+    remainingDays: Int,
+    dateOf: (VaultTransaction) -> java.time.LocalDate? = ::transactionLocalDate
 ): StatsDerivedData {
     val refundsTotal = periodTransactions.filter { it.refundOfTransactionId != null }.sumOf { it.amount }
     val outflow = (periodTransactions.filter { it.type.equals("expense", true) && !it.isPassThrough }.sumOf { it.amount } - refundsTotal).coerceAtLeast(0.0)
     val inflow = periodTransactions.filter { it.type.equals("income", true) && it.refundOfTransactionId == null && !it.isPassThrough }.sumOf { it.amount }
     val visibleTotal = visibleTransactions.sumOf { it.amount }
     val expensesByDay = periodTransactions.filter { it.type.equals("expense", true) }
-        .groupBy { tx -> tx.date.toLongOrNull()?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() } }
-    val visibleByDay = visibleTransactions.groupBy { tx -> tx.date.toLongOrNull()?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() } }
+        .groupBy(dateOf)
+    val visibleByDay = visibleTransactions.groupBy(dateOf)
     val dailyValues = visibleByDay.values.map { txs -> txs.sumOf { it.amount } }
     val weekdays = visibleByDay.filterKeys { it?.dayOfWeek?.value in 1..5 }.values.flatten()
     val weekends = visibleByDay.filterKeys { it?.dayOfWeek?.value in 6..7 }.values.flatten()
@@ -95,7 +101,7 @@ fun deriveStats(
     val top = categoryTotals.maxByOrNull { it.value }
     val phases = MutableList(3) { 0.0 }
     visibleTransactions.forEach { tx ->
-        val day = tx.date.toLongOrNull()?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).dayOfMonth } ?: return@forEach
+        val day = dateOf(tx)?.dayOfMonth ?: return@forEach
         val index = when { day <= 10 -> 0; day <= 20 -> 1; else -> 2 }
         phases[index] += tx.amount
     }
@@ -130,21 +136,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("vault_prefs", Context.MODE_PRIVATE)
     private val db = (application as VaultApplication).database
 
+    // Share one Room observer across tabs. Writes, exports and initialization
+    // read the DAO directly so they can never consume a cached or initial value.
+    private val dataScope = viewModelScope + Dispatchers.Default
+    private val whileVisible = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000)
+    private fun <T> Flow<List<T>>.uiState() = stateIn(dataScope, whileVisible, emptyList())
+
     // 💼 ROOM DATA
-    val accounts = db.accountDao().getAll()
-    val transactions = db.transactionDao().getAll()
-    val categories = db.categoryDao().getAll()
-    val budgets = db.budgetDao().getAll()
+    val accounts = db.accountDao().getAll().uiState()
+    val transactions = db.transactionDao().getAll().uiState()
+    val categories = db.categoryDao().getAll().uiState()
+    val budgets = db.budgetDao().getAll().uiState()
     
     // NEW PLANNING DATA
-    val bills = db.billDao().getAllBills()
-    val recurringTransactions = db.recurringTransactionDao().getAll()
-    val savingsGoals = db.savingsGoalDao().getAll()
-    val debts = db.debtDao().getAllDebts()
-    val loans = db.loanDao().getAll()
+    val bills = db.billDao().getAllBills().uiState()
+    val recurringTransactions = db.recurringTransactionDao().getAll().uiState()
+    val savingsGoals = db.savingsGoalDao().getAll().uiState()
+    val debts = db.debtDao().getAllDebts().uiState()
+    val loans = db.loanDao().getAll().uiState()
 
-    val upcomingBills = db.billDao().getActiveBillsSorted()
-    val upcomingRecurring = db.recurringTransactionDao().getActiveRecurringSorted()
+    val upcomingBills = db.billDao().getActiveBillsSorted().uiState()
+    val upcomingRecurring = db.recurringTransactionDao().getActiveRecurringSorted().uiState()
 
     // 👤 USER PROFILE
     private val _userName = MutableStateFlow(prefs.getString("user_name", "User") ?: "User")
@@ -280,6 +292,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _budgetCycleStartDay = MutableStateFlow(prefs.getInt("budget_cycle_start_day", 1))
     val budgetCycleStartDay = _budgetCycleStartDay.asStateFlow()
 
+    private val ledgerDate = MutableStateFlow(LedgerDate())
+
+    fun refreshLedgerDate() {
+        ledgerDate.value = LedgerDate()
+    }
+
+    internal val ledger = combine(transactions, ledgerDate, ::LedgerIndex)
+        .stateIn(dataScope, whileVisible, LedgerIndex(emptyList(), ledgerDate.value))
+
+    internal val budgetSnapshot = combine(
+        ledger, budgets, rawMonthlyBudget, budgetCycleStartDay, upcomingBills
+    ) { history, limits, monthly, startDay, activeBills ->
+        BudgetSnapshot(history.transactions, limits, monthly, startDay, activeBills)
+    }.stateIn(
+        dataScope, whileVisible,
+        BudgetSnapshot(emptyList(), emptyList(), rawMonthlyBudget.value, budgetCycleStartDay.value, emptyList())
+    )
+
     private val _isWeeklyBudgetCustom = MutableStateFlow(prefs.getBoolean("is_weekly_budget_custom", false))
     val isWeeklyBudgetCustom = _isWeeklyBudgetCustom.asStateFlow()
 
@@ -414,7 +444,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            val list = categories.first()
+            val list = db.categoryDao().getAll().first()
             if (list.isEmpty()) {
                 db.categoryDao().insert(Category("1", "Food", "fastfood", "expense", "#FF5722"))
                 db.categoryDao().insert(Category("2", "Travel", "car", "expense", "#2196F3"))
@@ -800,7 +830,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleBillPaidStatus(bill: Bill) {
         viewModelScope.launch(Dispatchers.IO) {
             val nowStr = System.currentTimeMillis().toString()
-            val currentTxs = transactions.first()
+            val currentTxs = db.transactionDao().getAll().first()
             val isCurrentlyPaid = bill.isPaid || com.suhasofficially.vault.ui.isBillPaidForCurrentMonth(bill, currentTxs, _budgetCycleStartDay.value)
             val updatedBill = if (isCurrentlyPaid) {
                 bill.copy(isPaid = false, lastPaidDate = "")
@@ -1007,15 +1037,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun getBackupData(): String {
         return withContext(Dispatchers.IO) {
-            val accList = accounts.first()
-            val txList = transactions.first()
-            val catList = categories.first()
-            val budList = budgets.first()
-            val billList = bills.first()
-            val rtList = recurringTransactions.first()
-            val goalList = savingsGoals.first()
-            val debtList = debts.first()
-            val loanList = loans.first()
+            val accList = db.accountDao().getAll().first()
+            val txList = db.transactionDao().getAll().first()
+            val catList = db.categoryDao().getAll().first()
+            val budList = db.budgetDao().getAll().first()
+            val billList = db.billDao().getAllBills().first()
+            val rtList = db.recurringTransactionDao().getAll().first()
+            val goalList = db.savingsGoalDao().getAll().first()
+            val debtList = db.debtDao().getAllDebts().first()
+            val loanList = db.loanDao().getAll().first()
 
             val backupJson = JSONObject().apply {
                 put("vault_backup_version", 3) // Version 3 adds billImagePath
@@ -1412,8 +1442,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun exportToCsv(uri: Uri, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val txList = transactions.first()
-                val accList = accounts.first()
+                val txList = db.transactionDao().getAll().first()
+                val accList = db.accountDao().getAll().first()
                 val csvContent = StringBuilder()
                 csvContent.append("# VAULT_APP_TRANSACTIONS_CSV_V1\n")
                 csvContent.append("Date,Title,Description,Amount,Type,Category,Account\n")
@@ -1476,7 +1506,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
 
-                val accList = accounts.first()
+                val accList = db.accountDao().getAll().first()
                 val defaultAccount = accList.firstOrNull()
                 if (defaultAccount == null) {
                     withContext(Dispatchers.Main) {

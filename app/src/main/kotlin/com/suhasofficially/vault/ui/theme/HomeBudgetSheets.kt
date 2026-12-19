@@ -16,6 +16,9 @@ import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -428,14 +431,16 @@ fun BudgetOverviewBottomSheet(
 
     val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
     val rawMonthlyBudget by viewModel.rawMonthlyBudget.collectAsState()
-    val budgets by viewModel.budgets.collectAsState(initial = emptyList())
+    val budgets by viewModel.budgets.collectAsStateWithLifecycle()
     val isWeeklyBudgetCustom by viewModel.isWeeklyBudgetCustom.collectAsState()
     val customWeeklyBudget by viewModel.customWeeklyBudget.collectAsState()
     val isDailyBudgetCustom by viewModel.isDailyBudgetCustom.collectAsState()
     val customDailyBudget by viewModel.customDailyBudget.collectAsState()
 
-    val summary = calculateBudgetSummary(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay)
-    val cycleInfo = getBudgetCycleInfo(budgetCycleStartDay)
+    val cycleInfo = remember(budgetCycleStartDay, java.time.LocalDate.now()) { getBudgetCycleInfo(budgetCycleStartDay) }
+    val summary = remember(rawMonthlyBudget, budgets, transactions, cycleInfo) {
+        calculateBudgetSummary(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay)
+    }
     val daysLeft = summary.daysRemaining
 
     val spentThisMonth = summary.totalSpent
@@ -466,10 +471,9 @@ fun BudgetOverviewBottomSheet(
         set(Calendar.SECOND, 0)
         set(Calendar.MILLISECOND, 0)
     }.timeInMillis
-    val todaySpent = transactions.filter {
-        val t = it.date.toLongOrNull() ?: 0L
-        it.type == "expense" && t >= todayStart
-    }.sumOf { it.amount }
+    val todaySpent = remember(transactions, todayStart) {
+        transactions.sumOf { if (it.type == "expense" && (it.date.toLongOrNull() ?: 0L) >= todayStart) it.amount else 0.0 }
+    }
 
     val autoDailyBudget = if (isDailyBudgetCustom && customDailyBudget > 0) customDailyBudget else (if (effectiveMonthlyBudget > 0) effectiveMonthlyBudget / cycleInfo.daysInCycle else 0.0)
     val autoWeeklyBudget = if (isWeeklyBudgetCustom && customWeeklyBudget > 0) customWeeklyBudget else (if (effectiveMonthlyBudget > 0) (effectiveMonthlyBudget * 7.0) / cycleInfo.daysInCycle else 0.0)
@@ -482,10 +486,9 @@ fun BudgetOverviewBottomSheet(
         set(Calendar.SECOND, 0)
         set(Calendar.MILLISECOND, 0)
     }.timeInMillis
-    val weekSpent = transactions.filter {
-        val t = it.date.toLongOrNull() ?: 0L
-        it.type == "expense" && t >= weekStart
-    }.sumOf { it.amount }
+    val weekSpent = remember(transactions, weekStart) {
+        transactions.sumOf { if (it.type == "expense" && (it.date.toLongOrNull() ?: 0L) >= weekStart) it.amount else 0.0 }
+    }
 
     val monthName = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date())
 
@@ -1316,10 +1319,19 @@ fun CategoryBudgetsBottomSheet(
 
     var selectedCategory by remember { mutableStateOf<Category?>(initialCategory) }
 
-    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
+    val ledger by viewModel.ledger.collectAsStateWithLifecycle()
+    val snapshot by viewModel.budgetSnapshot.collectAsStateWithLifecycle()
     val monthlyBudget by viewModel.monthlyBudget.collectAsState()
-    val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
-    val cycleInfo = remember(budgetCycleStartDay) { getBudgetCycleInfo(budgetCycleStartDay) }
+    val cycleInfo = snapshot.cycle
+    val averages by produceState<Map<String, Double>>(emptyMap(), ledger) {
+        value = withContext(Dispatchers.Default) {
+            val start = Calendar.getInstance().apply { add(Calendar.MONTH, -3) }.timeInMillis
+            ledger.transactions.asSequence()
+                .filter { it.type == "expense" && (it.date.toLongOrNull() ?: 0L) >= start }
+                .groupingBy { it.category.lowercase() }.fold(0.0) { sum, tx -> sum + tx.amount }
+                .mapValues { it.value / 3.0 }
+        }
+    }
 
     val currentAccent = MaterialTheme.colorScheme.primary
 
@@ -1431,15 +1443,7 @@ fun CategoryBudgetsBottomSheet(
                             val itemCat = expenseCategories[index]
                             val catBudget = budgets.find { it.category.equals(itemCat.name, ignoreCase = true) }
 
-                            val threeMonthsAgo = remember {
-                                Calendar.getInstance().apply { add(Calendar.MONTH, -3) }.timeInMillis
-                            }
-                            val catTxs = transactions.filter {
-                                it.category.equals(itemCat.name, ignoreCase = true) &&
-                                it.type == "expense" &&
-                                (it.date.toLongOrNull() ?: 0L) >= threeMonthsAgo
-                            }
-                            val avg3Month = if (catTxs.isNotEmpty()) catTxs.sumOf { it.amount } / 3.0 else 0.0
+                            val avg3Month = averages[itemCat.name.lowercase()] ?: 0.0
                             val displayAmount = if (catBudget != null && catBudget.limit > 0) catBudget.limit else avg3Month
 
                             Row(
@@ -1504,13 +1508,10 @@ fun CategoryBudgetsBottomSheet(
                 val numericAmount = amountInput.toDoubleOrNull() ?: 0.0
                 val plannedPercent = if (monthlyBudget > 0) ((numericAmount / monthlyBudget) * 100).roundToInt() else 0
 
-                val categorySpent = remember(transactions, cat.name, cycleInfo) {
-                    transactions.filter {
-                        val txDate = it.date.toLongOrNull() ?: 0L
-                        it.type == "expense" &&
-                        it.category.equals(cat.name, ignoreCase = true) &&
-                        txDate in cycleInfo.startMillis..cycleInfo.endMillis
-                    }.sumOf { it.amount }
+                val categorySpent = remember(snapshot, cat.name) {
+                    snapshot.categoryLimitsSpent.entries.sumOf { (name, amount) ->
+                        if (name.equals(cat.name, ignoreCase = true)) amount else 0.0
+                    }
                 }
                 val remaining = (numericAmount - categorySpent).coerceAtLeast(0.0)
                 val progress = if (numericAmount > 0) (categorySpent / numericAmount).toFloat().coerceIn(0f, 1f) else 0f

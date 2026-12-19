@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhasofficially.vault.ui.theme.*
 
 import android.app.TimePickerDialog
@@ -53,9 +54,7 @@ import coil.compose.AsyncImage
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
-import com.suhasofficially.vault.ui.calculateBudgetSummary
 import com.suhasofficially.vault.ui.formatCurrency
-import com.suhasofficially.vault.ui.isBillPaidForCurrentMonth
 import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
 import com.suhasofficially.vault.ui.EditTransactionBottomSheet
 import com.suhasofficially.vault.ui.VaultDateUtils
@@ -99,15 +98,16 @@ fun HomeScreen(
     onMarkNoSpendToday: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
-    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
-    val categories by viewModel.categories.collectAsState(initial = emptyList())
-    val budgets by viewModel.budgets.collectAsState(initial = emptyList())
-    val upcomingBills by viewModel.upcomingBills.collectAsState(initial = emptyList())
-    val upcomingRecurring by viewModel.upcomingRecurring.collectAsState(initial = emptyList())
-    val debts by viewModel.debts.collectAsState(initial = emptyList())
-    val loans by viewModel.loans.collectAsState(initial = emptyList())
-    val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
+    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val ledger by viewModel.ledger.collectAsStateWithLifecycle()
+    val transactions = ledger.transactions
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val budgets by viewModel.budgets.collectAsStateWithLifecycle()
+    val budget by viewModel.budgetSnapshot.collectAsStateWithLifecycle()
+    val upcomingRecurring by viewModel.upcomingRecurring.collectAsStateWithLifecycle()
+    val debts by viewModel.debts.collectAsStateWithLifecycle()
+    val loans by viewModel.loans.collectAsStateWithLifecycle()
+    val savingsGoals by viewModel.savingsGoals.collectAsStateWithLifecycle()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val userPhoto by viewModel.userPhoto.collectAsState()
     val userName by viewModel.userName.collectAsState()
@@ -121,8 +121,6 @@ fun HomeScreen(
     }
 
     val monthlyBudget by viewModel.monthlyBudget.collectAsState()
-    val rawMonthlyBudget by viewModel.rawMonthlyBudget.collectAsState()
-    val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
 
     var showWalletsSheet by remember { mutableStateOf(false) }
     var showBudgetOverviewSheet by remember { mutableStateOf(false) }
@@ -132,8 +130,8 @@ fun HomeScreen(
     var showTxDialog by remember { mutableStateOf(false) }
     var showStreakDetails by remember { mutableStateOf(false) }
     var txTypeForDialog by remember { mutableStateOf("expense") }
-    val streakSummary = remember(transactions, noSpendDates) {
-        calculateStreakSummary(transactions, noSpendDates = noSpendDates)
+    val streakDays = remember(ledger, noSpendDates) {
+        ledger.currentStreak(noSpendDates)
     }
     LaunchedEffect(widgetTransactionType) {
         widgetTransactionType?.let { type ->
@@ -155,14 +153,10 @@ fun HomeScreen(
     val textColor = MaterialTheme.colorScheme.onSurface
     val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant
 
-    val budgetSummary = remember(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay) {
-        calculateBudgetSummary(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay)
-    }
+    val budgetSummary = budget.summary
     val budgetLeftPct = if (budgetSummary.totalBudget > 0) (((budgetSummary.totalBudget - budgetSummary.totalSpent) / budgetSummary.totalBudget) * 100).roundToInt().coerceIn(0, 100) else 100
 
-    val unpaidUpcomingBills = remember(upcomingBills, transactions, budgetCycleStartDay) {
-        upcomingBills.filter { it.isActive && !isBillPaidForCurrentMonth(it, transactions, budgetCycleStartDay) }
-    }
+    val unpaidUpcomingBills = budget.unpaidBills
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -170,7 +164,7 @@ fun HomeScreen(
             topBar = {
                 Box(Modifier.padding(horizontal = 16.dp)) {
                     VaultPageHeader("", showLogo = true) {
-                        val days = streakSummary.currentStreak
+                        val days = streakDays
                         Box(
                             Modifier.heightIn(min = 48.dp).clip(CircleShape)
                                 .clickable(role = Role.Button) { showStreakDetails = true }
@@ -376,11 +370,8 @@ fun HomeScreen(
                 }
 
                 item {
-                    val today = LocalDate.now()
-                    val isMarkedNoSpend = today in noSpendDates
-                    val hasExpenseToday = remember(transactions, today) {
-                        transactions.any { it.type == "expense" && transactionLocalDate(it) == today }
-                    }
+                    val isMarkedNoSpend = ledger.today in noSpendDates
+                    val hasExpenseToday = ledger.today in ledger.expenseDates
                     val noSpendAccent = if (isDarkMode) VaultWarningAmber else Color(0xFF935000)
                     Surface(
                         modifier = Modifier
@@ -436,7 +427,7 @@ fun HomeScreen(
 
                 // Spending Overview
                 item {
-                    SpendingOverviewCard(transactions, currencySymbol, isBalanceVisible, isDarkMode, currentAccent, onClick = onNavigateToStats)
+                    SpendingOverviewCard(ledger, currencySymbol, isBalanceVisible, isDarkMode, currentAccent, onClick = onNavigateToStats)
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
@@ -471,17 +462,14 @@ fun HomeScreen(
                 item {
                     BudgetStatusCard(
                         budgets = budgets,
-                        transactions = transactions,
+                        budget = budget,
                         categories = categories,
                         currencySymbol = currencySymbol,
                         isDarkMode = isDarkMode,
                         accentColor = currentAccent,
                         onSeeAllClick = onNavigateToBudget,
                         hasPlayedAnimation = hasPlayedBudgetStatusAnimation,
-                        onAnimationPlayed = onBudgetStatusAnimationPlayed,
-                        monthlyBudget = monthlyBudget,
-                        rawMonthlyBudget = rawMonthlyBudget,
-                        budgetCycleStartDay = budgetCycleStartDay
+                        onAnimationPlayed = onBudgetStatusAnimationPlayed
                     )
                     Spacer(modifier = Modifier.height(100.dp))
                 }
@@ -1706,8 +1694,8 @@ fun QuickActionItem(
 }
 
 @Composable
-fun SpendingOverviewCard(
-    transactions: List<VaultTransaction>,
+internal fun SpendingOverviewCard(
+    ledger: LedgerIndex,
     currencySymbol: String,
     isBalanceVisible: Boolean,
     isDarkMode: Boolean,
@@ -1716,32 +1704,9 @@ fun SpendingOverviewCard(
 ) {
     var selectedTimeFrame by rememberSaveable { mutableStateOf("W") }
 
-    val filteredTransactions = remember(transactions, selectedTimeFrame) {
-        val today = java.time.LocalDate.now()
-        transactions.filter { tx ->
-            val date = tx.date.toLongOrNull()?.let {
-                runCatching { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }.getOrNull()
-            } ?: return@filter false
-            when (selectedTimeFrame) {
-                "W" -> date >= today.minusDays(6) && date <= today
-                "M" -> java.time.YearMonth.from(date) == java.time.YearMonth.from(today)
-                "Y" -> date.year == today.year
-                else -> false
-            }
-        }
-    }
-
-    val (totalExpense, totalIncome) = remember(filteredTransactions) {
-        var expense = 0.0
-        var income = 0.0
-        filteredTransactions.forEach { transaction ->
-            when (transaction.type) {
-                "expense" -> expense += transaction.amount
-                "income" -> income += transaction.amount
-            }
-        }
-        expense to income
-    }
+    val series = ledger.overview(selectedTimeFrame)
+    val totalExpense = series.totalExpense
+    val totalIncome = series.totalIncome
     val currentAccent = accentColor
 
     VaultPanel {
@@ -1750,7 +1715,7 @@ fun SpendingOverviewCard(
             Spacer(Modifier.height(8.dp))
 
             // Line Chart
-            OverviewTrendChart(transactions, isDarkMode, selectedTimeFrame, currentAccent, currencySymbol, visible = isBalanceVisible)
+            OverviewTrendChart(series, ledger.today, isDarkMode, selectedTimeFrame, currentAccent, currencySymbol, visible = isBalanceVisible)
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -1765,6 +1730,7 @@ fun SpendingOverviewCard(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                     MoneyText(
+                        currencySymbol = currencySymbol,
                         amount = totalExpense,
                         fontSize = 18.sp,
                         color = MaterialTheme.colorScheme.error,
@@ -1779,6 +1745,7 @@ fun SpendingOverviewCard(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                     MoneyText(
+                        currencySymbol = currencySymbol,
                         amount = totalIncome,
                         fontSize = 18.sp,
                         color = MaterialTheme.colorScheme.incomeColor,

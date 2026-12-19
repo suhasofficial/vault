@@ -10,6 +10,9 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions")
     fun getAll(): Flow<List<VaultTransaction>>
 
+    @Query("SELECT date FROM transactions")
+    suspend fun getTransactionDates(): List<String>
+
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun getById(id: String): VaultTransaction?
 

@@ -151,6 +151,7 @@ fun TransactionListItem(
                 else -> transaction.amount
             }
             MoneyText(
+                currencySymbol = currencySymbol,
                 amount = signedAmount,
                 fontSize = 15.sp,
                 color = amountColor,

@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhasofficially.vault.ui.theme.*
 
 import androidx.activity.compose.BackHandler
@@ -20,9 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Loan
-import com.suhasofficially.vault.ui.calculateBudgetSummary
 import com.suhasofficially.vault.ui.formatCurrency
-import com.suhasofficially.vault.ui.isBillPaidForCurrentMonth
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlin.math.roundToInt
 
@@ -45,26 +44,22 @@ fun PlanningScreen(
 
     val visible by viewModel.isBalanceVisible.collectAsState()
     
-    val budgets by viewModel.budgets.collectAsState(initial = emptyList())
-    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
-    val bills by viewModel.bills.collectAsState(initial = emptyList())
-    val recurring by viewModel.recurringTransactions.collectAsState(initial = emptyList())
-    val goals by viewModel.savingsGoals.collectAsState(initial = emptyList())
-    val debts by viewModel.debts.collectAsState(initial = emptyList())
-    val loans by viewModel.loans.collectAsState(initial = emptyList())
+    val budget by viewModel.budgetSnapshot.collectAsStateWithLifecycle()
+    val recurring by viewModel.recurringTransactions.collectAsStateWithLifecycle()
+    val goals by viewModel.savingsGoals.collectAsStateWithLifecycle()
+    val debts by viewModel.debts.collectAsStateWithLifecycle()
+    val loans by viewModel.loans.collectAsStateWithLifecycle()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
-    val rawMonthlyBudget by viewModel.rawMonthlyBudget.collectAsState()
-    val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
 
     val currentAccent = MaterialTheme.colorScheme.primary
     val backgroundColor = MaterialTheme.colorScheme.background
 
-    val summary = calculateBudgetSummary(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay)
+    val summary = budget.summary
     val totalBudget = summary.totalBudget
     val totalSpent = summary.totalSpent
 
     val budgetTint = if (summary.isOver) MaterialTheme.colorScheme.error else currentAccent
-    val upcomingBillsCount = bills.filter { it.isActive && !isBillPaidForCurrentMonth(it, transactions, budgetCycleStartDay) }.size
+    val upcomingBillsCount = budget.unpaidBills.size
     val activeRecurringCount = recurring.filter { it.isActive }.size
     val activeGoalsCount = goals.filter { !it.isCompleted }.size
     val activeLoansCount = loans.filter { it.isActive }.size

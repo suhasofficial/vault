@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Bill
 import com.suhasofficially.vault.ui.formatCurrency
-import com.suhasofficially.vault.ui.isBillPaidForCurrentMonth
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.Calendar
 
@@ -35,9 +35,8 @@ fun BillsScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit
 ) {
-    val bills by viewModel.bills.collectAsState(initial = emptyList())
-    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
-    val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
+    val bills by viewModel.bills.collectAsStateWithLifecycle()
+    val snapshot by viewModel.budgetSnapshot.collectAsStateWithLifecycle()
 
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val currentAccent = MaterialTheme.colorScheme.primary
@@ -124,11 +123,10 @@ fun BillsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 120.dp)
                 ) {
-                    items(bills) { bill ->
+                    items(bills, key = { it.id }) { bill ->
                         BillItem(
                             bill = bill,
-                            transactions = transactions,
-                            budgetCycleStartDay = budgetCycleStartDay,
+                            isPaid = bill.id in snapshot.paidBillIds,
                             currencySymbol = currencySymbol,
                             isDarkMode = isDarkMode,
                             accentColor = currentAccent,
@@ -195,8 +193,7 @@ fun BillsScreen(
 @Composable
 fun BillItem(
     bill: Bill,
-    transactions: List<com.suhasofficially.vault.data.model.VaultTransaction>,
-    budgetCycleStartDay: Int,
+    isPaid: Boolean,
     currencySymbol: String,
     isDarkMode: Boolean,
     accentColor: Color,
@@ -205,7 +202,6 @@ fun BillItem(
     onPay: () -> Unit,
     onTogglePaid: () -> Unit
 ) {
-    val isPaid = isBillPaidForCurrentMonth(bill, transactions, budgetCycleStartDay)
     val today = Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
     
     val statusText = when {
@@ -350,7 +346,7 @@ fun PayBillDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
-    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     var selectedAccountId by remember { mutableStateOf("") }
     val isDarkModeState by viewModel.isDarkMode.collectAsState()
     val currentAccent = MaterialTheme.colorScheme.primary

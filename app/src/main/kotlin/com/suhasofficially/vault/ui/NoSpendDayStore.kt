@@ -22,10 +22,11 @@ object NoSpendDayStore {
     @Synchronized
     fun clearDates(context: Context, datesToClear: Set<LocalDate>): Set<LocalDate> {
         if (datesToClear.isEmpty()) return read(context)
-        val dates = storedDates(context).toMutableSet()
-        dates.removeAll(datesToClear.map { it.toString() }.toSet())
-        save(context, dates)
-        return dates.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
+        val dates = read(context)
+        if (dates.none { it in datesToClear }) return dates
+        val remaining = dates.filterNotTo(mutableSetOf()) { it in datesToClear }
+        save(context, remaining.mapTo(mutableSetOf()) { it.toString() })
+        return remaining
     }
 
     private fun storedDates(context: Context): Set<String> =

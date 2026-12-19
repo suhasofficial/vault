@@ -13,6 +13,10 @@ import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
+// DecimalFormat is mutable, so keep a separate formatter per calling thread.
+private val amountSymbols = DecimalFormatSymbols.getInstance(Locale("en", "IN"))
+private val amountFormat = ThreadLocal.withInitial { DecimalFormat("#,##,##0.00", amountSymbols) }
+
 fun formatCurrency(
     amount: Double,
     currencySymbol: String = "",
@@ -30,9 +34,8 @@ fun formatCurrency(
         }
     }
 
-    val symbols = DecimalFormatSymbols.getInstance(Locale("en", "IN"))
-    val decimalSeparator = symbols.decimalSeparator
-    val formatted = DecimalFormat("#,##,##0.00", symbols).format(kotlin.math.abs(amount))
+    val decimalSeparator = amountSymbols.decimalSeparator
+    val formatted = amountFormat.get()!!.format(kotlin.math.abs(amount))
     val parts = formatted.split(decimalSeparator)
     
     return buildAnnotatedString {
@@ -69,9 +72,8 @@ fun formatAmountAnnotated(
         }
     }
 
-    val symbols = DecimalFormatSymbols.getInstance(Locale("en", "IN"))
-    val formatted = DecimalFormat("#,##,##0.00", symbols).format(kotlin.math.abs(amount))
-    val parts = formatted.split(symbols.decimalSeparator)
+    val formatted = amountFormat.get()!!.format(kotlin.math.abs(amount))
+    val parts = formatted.split(amountSymbols.decimalSeparator)
     val intPart = parts.getOrNull(0) ?: "0"
     val decPart = parts.getOrNull(1) ?: "00"
 

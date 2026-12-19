@@ -1,8 +1,11 @@
 package com.suhasofficially.vault.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -42,17 +45,16 @@ fun AccountsScreen(
     onNavigateToAddAccount: () -> Unit = {},
     onNavigateToEditAccount: (String) -> Unit = {}
 ) {
-    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
-    val transactions by viewModel.transactions.collectAsState(initial = emptyList())
-    val categories by viewModel.categories.collectAsState(initial = emptyList())
-    val debts by viewModel.debts.collectAsState(initial = emptyList())
-    val loans by viewModel.loans.collectAsState(initial = emptyList())
-    val savingsGoals by viewModel.savingsGoals.collectAsState(initial = emptyList())
-    val upcomingBills by viewModel.upcomingBills.collectAsState(initial = emptyList())
-    val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
+    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val ledger by viewModel.ledger.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val debts by viewModel.debts.collectAsStateWithLifecycle()
+    val loans by viewModel.loans.collectAsStateWithLifecycle()
+    val savingsGoals by viewModel.savingsGoals.collectAsStateWithLifecycle()
+    val budget by viewModel.budgetSnapshot.collectAsStateWithLifecycle()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
-    val currencySymbol by viewModel.currencySymbol.collectAsState(initial = "₹")
+    val currencySymbol by viewModel.currencySymbol.collectAsState()
 
     var showArchiveScreen by remember { mutableStateOf(false) }
 
@@ -74,20 +76,14 @@ fun AccountsScreen(
     val textColor = colors.onSurface
     val textSecondary = colors.onSurfaceVariant
     val borderColor = colors.outlineVariant
-    val calendarFormat = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())
-    val transactionsByDay = remember(transactions) {
-        transactions.groupBy { tx ->
-            transactionLocalDate(tx) ?: runCatching { LocalDate.parse(tx.date) }.getOrNull()
-        }
-    }
-
-    val unpaidBills = remember(upcomingBills, transactions, budgetCycleStartDay) {
-        upcomingBills.filter { it.isActive && !isBillPaidForCurrentMonth(it, transactions, budgetCycleStartDay) }
-    }
+    val calendarFormat = remember(Locale.getDefault()) { DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault()) }
+    val transactionsByDay = ledger.byDay
+    val unpaidBills = budget.unpaidBills
+    val dueDays = remember(budget) { unpaidBills.mapTo(mutableSetOf()) { it.dayOfMonth } }
     val totalBalance = accounts.sumOf { it.balance }
 
     // Transactions for the clicked calendar date
-    val dayTransactions = remember(transactionsByDay, selectedDate) {
+    val dayTransactions = remember(ledger, selectedDate) {
         transactionsByDay[selectedDate].orEmpty().sortedByDescending { it.date.toLongOrNull() ?: 0L }
     }
 
@@ -130,129 +126,127 @@ fun AccountsScreen(
     Scaffold(
         containerColor = backgroundColor
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 120.dp)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp),
+            contentPadding = PaddingValues(bottom = 120.dp)
         ) {
-            VaultPageHeader("Ledger") {
-                IconButton(onClick = { showArchiveScreen = true }) {
-                    Icon(Icons.Default.Search, "Search transactions", tint = textColor)
-                }
-            }
-
-            VaultPanel {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-                    LedgerMonthHeader(
-                        month = currentMonth,
-                        unpaidCount = unpaidBills.size,
-                        onMonthChange = { month ->
-                            currentMonth = month
-                            selectedDate = month.atDay(selectedDate.dayOfMonth.coerceAtMost(month.lengthOfMonth()))
-                        },
-                        onToday = {
-                            selectedDate = LocalDate.now()
-                            currentMonth = YearMonth.from(selectedDate)
-                        }
-                    )
-                    Spacer(Modifier.height(12.dp))
-
-                    // Weekday Headers (Mon Tue Wed Thu Fri Sat Sun)
-                    val weekdays = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        weekdays.forEach { day ->
-                            Text(
-                                text = day,
-                                modifier = Modifier.weight(1f),
-                                textAlign = TextAlign.Center,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = textSecondary
-                            )
-                        }
+            item(key = "calendar") {
+                VaultPageHeader("Ledger") {
+                    IconButton(onClick = { showArchiveScreen = true }) {
+                        Icon(Icons.Default.Search, "Search transactions", tint = textColor)
                     }
+                }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                VaultPanel {
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                        LedgerMonthHeader(
+                            month = currentMonth,
+                            unpaidCount = unpaidBills.size,
+                            onMonthChange = { month ->
+                                currentMonth = month
+                                selectedDate = month.atDay(selectedDate.dayOfMonth.coerceAtMost(month.lengthOfMonth()))
+                            },
+                            onToday = {
+                                selectedDate = LocalDate.now()
+                                currentMonth = YearMonth.from(selectedDate)
+                            }
+                        )
+                        Spacer(Modifier.height(12.dp))
 
-                    // Calendar Grid
-                    val firstDay = currentMonth.atDay(1)
-                    val offset = firstDay.dayOfWeek.value - 1
-                    val gridStart = firstDay.minusDays(offset.toLong())
-                    val numRows = (offset + currentMonth.lengthOfMonth() + 6) / 7
+                        // Weekday Headers (Mon Tue Wed Thu Fri Sat Sun)
+                        val weekdays = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            weekdays.forEach { day ->
+                                Text(
+                                    text = day,
+                                    modifier = Modifier.weight(1f),
+                                    textAlign = TextAlign.Center,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = textSecondary
+                                )
+                            }
+                        }
 
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        for (row in 0 until numRows) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                for (col in 0 until 7) {
-                                    val dateForCell = gridStart.plusDays((row * 7 + col).toLong())
-                                    val isCurrentMonth = YearMonth.from(dateForCell) == currentMonth
-                                    val isSelected = dateForCell == selectedDate
-                                    val dateTransactions = transactionsByDay[dateForCell].orEmpty()
-                                    val billDue = isCurrentMonth && unpaidBills.any { it.dayOfMonth == dateForCell.dayOfMonth }
-                                    val markerColor = when {
-                                        billDue -> if (isDarkMode) VaultWarningAmber else Color(0xFF935000)
-                                        dateTransactions.any { it.type.equals("expense", true) } -> colors.error
-                                        dateTransactions.any { it.type.equals("income", true) } -> if (isDarkMode) currentAccent else colors.incomeColor
-                                        else -> Color.Transparent
-                                    }
+                        Spacer(modifier = Modifier.height(12.dp))
 
-                                    val tileBg = when {
-                                        isSelected -> currentAccent
-                                        isCurrentMonth -> if (isDarkMode) Color(0xFF1C1C20) else colors.surfaceContainerHigh
-                                        else -> Color.Transparent
-                                    }
+                        // Calendar Grid
+                        val firstDay = currentMonth.atDay(1)
+                        val offset = firstDay.dayOfWeek.value - 1
+                        val gridStart = firstDay.minusDays(offset.toLong())
+                        val numRows = (offset + currentMonth.lengthOfMonth() + 6) / 7
 
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .aspectRatio(1f)
-                                            .padding(2.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(tileBg)
-                                            .semantics {
-                                                selected = isSelected
-                                                contentDescription = dateForCell.format(calendarFormat) +
-                                                    ", ${dateTransactions.size} transactions" + if (billDue) ", bill due" else ""
-                                            }
-                                            .clickable {
-                                                selectedDate = dateForCell
-                                                clickedDateForSheet = dateForCell
-                                                showDateTransactionsSheet = true
-                                                if (!isCurrentMonth) {
-                                                    currentMonth = YearMonth.from(dateForCell)
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            for (row in 0 until numRows) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    for (col in 0 until 7) {
+                                        val dateForCell = gridStart.plusDays((row * 7 + col).toLong())
+                                        val isCurrentMonth = YearMonth.from(dateForCell) == currentMonth
+                                        val isSelected = dateForCell == selectedDate
+                                        val dateTransactions = transactionsByDay[dateForCell].orEmpty()
+                                        val billDue = isCurrentMonth && dateForCell.dayOfMonth in dueDays
+                                        val markerColor = when {
+                                            billDue -> if (isDarkMode) VaultWarningAmber else Color(0xFF935000)
+                                            dateTransactions.any { it.type.equals("expense", true) } -> colors.error
+                                            dateTransactions.any { it.type.equals("income", true) } -> if (isDarkMode) currentAccent else colors.incomeColor
+                                            else -> Color.Transparent
+                                        }
+
+                                        val tileBg = when {
+                                            isSelected -> currentAccent
+                                            isCurrentMonth -> if (isDarkMode) Color(0xFF1C1C20) else colors.surfaceContainerHigh
+                                            else -> Color.Transparent
+                                        }
+
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .aspectRatio(1f)
+                                                .padding(2.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(tileBg)
+                                                .semantics {
+                                                    selected = isSelected
+                                                    contentDescription = dateForCell.format(calendarFormat) +
+                                                        ", ${dateTransactions.size} transactions" + if (billDue) ", bill due" else ""
                                                 }
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = dateForCell.dayOfMonth.toString(),
-                                            fontSize = 13.sp,
-                                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-                                            color = when {
-                                                isSelected -> colors.onPrimary
-                                                isCurrentMonth -> textColor
-                                                else -> textSecondary.copy(alpha = 0.65f)
-                                            }
-                                        )
-                                        if (markerColor != Color.Transparent) {
-                                            Box(
-                                                Modifier.align(Alignment.BottomCenter)
-                                                    .padding(bottom = 5.dp).size(4.dp)
-                                                    .background(if (isSelected) colors.onPrimary else markerColor, CircleShape)
+                                                .clickable {
+                                                    selectedDate = dateForCell
+                                                    clickedDateForSheet = dateForCell
+                                                    showDateTransactionsSheet = true
+                                                    if (!isCurrentMonth) {
+                                                        currentMonth = YearMonth.from(dateForCell)
+                                                    }
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = dateForCell.dayOfMonth.toString(),
+                                                fontSize = 13.sp,
+                                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                                color = when {
+                                                    isSelected -> colors.onPrimary
+                                                    isCurrentMonth -> textColor
+                                                    else -> textSecondary.copy(alpha = 0.65f)
+                                                }
                                             )
+                                            if (markerColor != Color.Transparent) {
+                                                Box(
+                                                    Modifier.align(Alignment.BottomCenter)
+                                                        .padding(bottom = 5.dp).size(4.dp)
+                                                        .background(if (isSelected) colors.onPrimary else markerColor, CircleShape)
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -260,35 +254,37 @@ fun AccountsScreen(
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                SectionHeader(
+                    title = "Transactions",
+                    actionText = "See all",
+                    onAction = { showArchiveScreen = true }
+                )
+                Text(
+                    text = when (selectedDate) {
+                        LocalDate.now() -> "Today"
+                        LocalDate.now().minusDays(1) -> "Yesterday"
+                        else -> selectedDate.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = textSecondary
+                )
             }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            SectionHeader(
-                title = "Transactions",
-                actionText = "See all",
-                onAction = { showArchiveScreen = true }
-            )
-            Text(
-                text = when (selectedDate) {
-                    LocalDate.now() -> "Today"
-                    LocalDate.now().minusDays(1) -> "Yesterday"
-                    else -> selectedDate.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = textSecondary
-            )
             if (dayTransactions.isEmpty()) {
-                Column(
-                    Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = currentAccent, modifier = Modifier.size(48.dp))
-                    Text("No transactions on this date", style = MaterialTheme.typography.titleSmall, color = textColor)
-                    Text("Choose another day or add a transaction.", style = MaterialTheme.typography.bodySmall, color = textSecondary)
+                item(key = "empty") {
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = currentAccent, modifier = Modifier.size(48.dp))
+                        Text("No transactions on this date", style = MaterialTheme.typography.titleSmall, color = textColor)
+                        Text("Choose another day or add a transaction.", style = MaterialTheme.typography.bodySmall, color = textSecondary)
+                    }
                 }
             } else {
-                dayTransactions.forEach { transaction ->
+                items(dayTransactions, key = { "tx-" + it.id }) { transaction ->
                     TransactionListItem(
                         transaction = transaction,
                         category = categories.firstOrNull { it.name == transaction.category },
@@ -302,120 +298,122 @@ fun AccountsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            item(key = "wallets") {
+                Spacer(modifier = Modifier.height(24.dp))
 
-            SectionHeader("Wallets", "Add wallet", onNavigateToAddAccount)
-            Row(
-                Modifier.fillMaxWidth().clickable { viewModel.toggleBalanceVisibility() }.heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Total", style = MaterialTheme.typography.bodyMedium, color = textSecondary)
-                Spacer(Modifier.width(8.dp))
-                FittedAmount(
-                    formatCurrency(totalBalance, currencySymbol, isVisible = isBalanceVisible, decimalColor = textColor),
-                    18.sp, textColor, Modifier.weight(1f)
-                )
-                Icon(
-                    if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                    if (isBalanceVisible) "Hide balances" else "Show balances",
-                    tint = textSecondary, modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(Modifier.height(10.dp))
+                SectionHeader("Wallets", "Add wallet", onNavigateToAddAccount)
+                Row(
+                    Modifier.fillMaxWidth().clickable { viewModel.toggleBalanceVisibility() }.heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Total", style = MaterialTheme.typography.bodyMedium, color = textSecondary)
+                    Spacer(Modifier.width(8.dp))
+                    FittedAmount(
+                        formatCurrency(totalBalance, currencySymbol, isVisible = isBalanceVisible, decimalColor = textColor),
+                        18.sp, textColor, Modifier.weight(1f)
+                    )
+                    Icon(
+                        if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                        if (isBalanceVisible) "Hide balances" else "Show balances",
+                        tint = textSecondary, modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
 
-            // Wallets Horizontal Scroll
-            if (accounts.isEmpty()) {
+                // Wallets Horizontal Scroll
+                if (accounts.isEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = surfaceColor,
+                        border = BorderStroke(1.dp, borderColor),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(95.dp)
+                            .clickable { onNavigateToAddAccount() }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("+ Add your first wallet or bank account", color = textSecondary, fontSize = 14.sp)
+                        }
+                    }
+                } else {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(accounts, key = { it.id }) { account ->
+                            AccountCard(
+                                account = account,
+                                isBalanceVisible = isBalanceVisible,
+                                currencySymbol = currencySymbol,
+                                modifier = Modifier.width(200.dp),
+                                compact = true,
+                                onClick = { onNavigateToEditAccount(account.id) }
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                // VIEW TRANSACTION ARCHIVE CARD
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = surfaceColor,
                     border = BorderStroke(1.dp, borderColor),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(95.dp)
-                        .clickable { onNavigateToAddAccount() }
+                        .clickable { showArchiveScreen = true }
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("+ Add your first wallet or bank account", color = textSecondary, fontSize = 14.sp)
-                    }
-                }
-            } else {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(accounts, key = { it.id }) { account ->
-                        AccountCard(
-                            account = account,
-                            isBalanceVisible = isBalanceVisible,
-                            currencySymbol = currencySymbol,
-                            modifier = Modifier.width(200.dp),
-                            compact = true,
-                            onClick = { onNavigateToEditAccount(account.id) }
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // VIEW TRANSACTION ARCHIVE CARD
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = surfaceColor,
-                border = BorderStroke(1.dp, borderColor),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showArchiveScreen = true }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(currentAccent.copy(alpha = 0.18f)), // LimeGreen accent instead of blue
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(currentAccent.copy(alpha = 0.18f)), // LimeGreen accent instead of blue
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = "Archive",
+                                tint = currentAccent, // LimeGreen accent instead of blue
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "View Transaction Archive",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp
+                                ),
+                                color = textColor
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "See all your past transactions and logs",
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                color = textSecondary
+                            )
+                        }
+
                         Icon(
-                            imageVector = Icons.Default.Schedule,
-                            contentDescription = "Archive",
-                            tint = currentAccent, // LimeGreen accent instead of blue
-                            modifier = Modifier.size(22.dp)
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "Navigate",
+                            tint = textSecondary,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "View Transaction Archive",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            ),
-                            color = textColor
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "See all your past transactions and logs",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = textSecondary
-                        )
-                    }
-
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = "Navigate",
-                        tint = textSecondary,
-                        modifier = Modifier.size(20.dp)
-                    )
                 }
-            }
 
-            Spacer(modifier = Modifier.height(90.dp)) // padding for bottom bar
+                Spacer(modifier = Modifier.height(90.dp)) // padding for bottom bar
+            }
         }
     }
 
@@ -517,8 +515,8 @@ fun AccountsScreen(
                         border = BorderStroke(1.dp, borderColor),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                            dayTransactions.forEachIndexed { index, tx ->
+                        LazyColumn(modifier = Modifier.heightIn(max = 400.dp).padding(vertical = 4.dp)) {
+                            itemsIndexed(dayTransactions, key = { _, tx -> tx.id }) { index, tx ->
                                 val category = categories.find { it.name == tx.category }
                                 val account = accounts.find { it.id == tx.accountId }
 
@@ -630,7 +628,7 @@ fun AccountsScreen(
     }
 
     if (transactionToDuplicate != null) {
-        val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+        val accounts by viewModel.accounts.collectAsStateWithLifecycle()
         AddTransactionDialog(
             viewModel = viewModel,
             accounts = accounts,

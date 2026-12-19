@@ -32,8 +32,7 @@ import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Budget
 import com.suhasofficially.vault.ui.formatCurrency
-import com.suhasofficially.vault.ui.calculateBudgetSummary
-import com.suhasofficially.vault.ui.getBudgetCycleInfo
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.*
 import kotlin.math.roundToInt
@@ -41,12 +40,10 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
-    val budgets by viewModel.budgets.collectAsState(initial = emptyList())
-    val transactions by viewModel.transactions.collectAsState(initial = emptyAsList())
-    val categories by viewModel.categories.collectAsState(initial = emptyList())
+    val budgets by viewModel.budgets.collectAsStateWithLifecycle()
+    val snapshot by viewModel.budgetSnapshot.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
     val monthlyBudget by viewModel.monthlyBudget.collectAsState()
-    val rawMonthlyBudget by viewModel.rawMonthlyBudget.collectAsState()
-    val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsState()
 
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
@@ -61,18 +58,12 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val errorColor = MaterialTheme.colorScheme.error
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
 
-    val summary = calculateBudgetSummary(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay)
+    val summary = snapshot.summary
     val totalBudget = summary.totalBudget
     val totalSpent = summary.totalSpent
     val totalPercent = summary.percentUsed
     val isTotalOver = summary.isOver
     val daysLeft = summary.daysRemaining
-
-    val cycleInfo = getBudgetCycleInfo(budgetCycleStartDay)
-    val currentMonthTransactions = transactions.filter {
-        val txDate = it.date.toLongOrNull() ?: 0L
-        it.type == "expense" && txDate in cycleInfo.startMillis..cycleInfo.endMillis
-    }
 
     Scaffold(
         containerColor = backgroundColor,
@@ -214,11 +205,8 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = 120.dp)
             ) {
-                items(budgets) { budget ->
-                    val categorySpent = currentMonthTransactions
-                        .filter { it.category == budget.category }
-                        .sumOf { it.amount }
-                    
+                items(budgets, key = { it.id }) { budget ->
+                    val categorySpent = snapshot.categoryLimitsSpent[budget.category] ?: 0.0
                     val percent = if (budget.limit > 0) (categorySpent / budget.limit).toFloat() else 0f
                     val isOver = budget.limit > 0 && categorySpent >= budget.limit
                     
@@ -375,5 +363,3 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
         )
     }
 }
-
-private fun <T> emptyAsList(): List<T> = emptyList()

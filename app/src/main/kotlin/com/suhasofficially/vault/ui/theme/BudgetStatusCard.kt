@@ -27,27 +27,22 @@ import androidx.core.graphics.toColorInt
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Budget
 import com.suhasofficially.vault.data.model.Category
-import com.suhasofficially.vault.data.model.VaultTransaction
-import com.suhasofficially.vault.ui.calculateBudgetSummary
+import com.suhasofficially.vault.ui.BudgetSnapshot
 import com.suhasofficially.vault.ui.formatCurrency
-import com.suhasofficially.vault.ui.getBudgetCycleInfo
 import java.util.*
 import kotlin.math.roundToInt
 
 @Composable
-fun BudgetStatusCard(
+internal fun BudgetStatusCard(
     budgets: List<Budget>,
-    transactions: List<VaultTransaction>,
+    budget: BudgetSnapshot,
     categories: List<Category>,
     currencySymbol: String,
     isDarkMode: Boolean,
     accentColor: Color,
     onSeeAllClick: () -> Unit,
     hasPlayedAnimation: Boolean = false,
-    onAnimationPlayed: () -> Unit = {},
-    monthlyBudget: Double = 0.0,
-    rawMonthlyBudget: Double = 0.0,
-    budgetCycleStartDay: Int = 1
+    onAnimationPlayed: () -> Unit = {}
 ) {
     val cardBackground = MaterialTheme.colorScheme.surface
     val borderColor = if (isDarkMode) VaultBorder else Color.Black.copy(alpha = 0.05f)
@@ -56,18 +51,12 @@ fun BudgetStatusCard(
     val textSecondary = if (isDarkMode) Color(0xFF9E9E9E) else LightTextSecondary
     val labelAccent = if (isDarkMode) accentColor else (if (accentColor == LimeGreen) LightAccent else accentColor)
 
-    val summary = calculateBudgetSummary(rawMonthlyBudget, budgets, transactions, budgetCycleStartDay)
+    val summary = budget.summary
     val totalBudget = summary.totalBudget
     val totalSpent = summary.totalSpent
     val totalPercent = summary.percentUsed
     val isTotalOver = summary.isOver
     val daysLeft = summary.daysRemaining
-
-    val cycleInfo = getBudgetCycleInfo(budgetCycleStartDay)
-    val currentMonthExpenses = transactions.filter {
-        val txDate = it.date.toLongOrNull() ?: 0L
-        it.type.equals("expense", ignoreCase = true) && txDate in cycleInfo.startMillis..cycleInfo.endMillis
-    }
 
     val animateOnThisVisit = remember { !hasPlayedAnimation }
     var animationPlayed by remember { mutableStateOf(hasPlayedAnimation) }
@@ -181,11 +170,13 @@ fun BudgetStatusCard(
                     HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    val budgetData = budgets.map { budget ->
-                        val spent = currentMonthExpenses.filter { it.category == budget.category }.sumOf { it.amount }
-                        val percent = if (budget.limit > 0) (spent / budget.limit).toFloat() else 0f
-                        BudgetInfo(budget, spent, percent)
-                    }.sortedByDescending { it.percent }
+                    val budgetData = remember(budgets, budget) {
+                        budgets.map { limit ->
+                            val spent = budget.spentByCategory[limit.category] ?: 0.0
+                            val percent = if (limit.limit > 0) (spent / limit.limit).toFloat() else 0f
+                            BudgetInfo(limit, spent, percent)
+                        }.sortedByDescending { it.percent }
+                    }
 
                     budgetData.take(3).forEachIndexed { index, info ->
                         CategoryBudgetRow(

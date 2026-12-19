@@ -17,10 +17,9 @@ import com.suhasofficially.vault.R
 import com.suhasofficially.vault.VaultApplication
 import com.suhasofficially.vault.ui.NoSpendDayStore
 import com.suhasofficially.vault.ui.StreakSummary
-import com.suhasofficially.vault.ui.calculateStreakSummary
+import com.suhasofficially.vault.ui.streakSummaryFromDates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -41,8 +40,8 @@ private fun streakIntent(context: Context, widgetId: Int): PendingIntent {
 
 private suspend fun loadStreak(context: Context): StreakSummary {
     val app = context.applicationContext as VaultApplication
-    val transactions = app.database.transactionDao().getAll().first()
-    return calculateStreakSummary(transactions, noSpendDates = NoSpendDayStore.read(context))
+    val dates = app.database.transactionDao().getTransactionDates()
+    return streakSummaryFromDates(dates.asSequence(), dates.size, LocalDate.now(), NoSpendDayStore.read(context))
 }
 
 class QuickTransactionWidgetProvider : AppWidgetProvider() {

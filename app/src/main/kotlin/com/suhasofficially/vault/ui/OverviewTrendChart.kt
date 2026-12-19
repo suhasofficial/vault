@@ -20,24 +20,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.theme.incomeColor
 import java.text.NumberFormat
 import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.max
 
 @Composable
-fun OverviewTrendChart(
-    transactions: List<VaultTransaction>,
+internal fun OverviewTrendChart(
+    series: OverviewSeries,
+    today: LocalDate,
     isDarkMode: Boolean,
     timeFrame: String,
     accentColor: Color,
@@ -45,44 +45,12 @@ fun OverviewTrendChart(
     modifier: Modifier = Modifier,
     visible: Boolean = true
 ) {
-    val today = remember { LocalDate.now() }
     val labels = remember(timeFrame, today) {
         when (timeFrame) {
             "W" -> (6 downTo 0).map { today.minusDays(it.toLong()).format(DateTimeFormatter.ofPattern("EE", Locale.getDefault())) }
             "M" -> listOf("W1", "W2", "W3", "W4")
             else -> (1..12).map { java.time.Month.of(it).getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()) }
         }
-    }
-    val totals = remember(transactions, timeFrame, today) {
-        val count = when (timeFrame) { "W" -> 7; "M" -> 4; else -> 12 }
-        val income = MutableList(count) { 0.0 }
-        val expense = MutableList(count) { 0.0 }
-        val monthLength = YearMonth.from(today).lengthOfMonth()
-        transactions.forEach { tx ->
-            val date = tx.date.toLongOrNull()?.let {
-                runCatching { java.time.Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }.getOrNull()
-            } ?: return@forEach
-            val index = when (timeFrame) {
-                "W" -> {
-                    if (date < today.minusDays(6) || date > today) return@forEach
-                    java.time.temporal.ChronoUnit.DAYS.between(today.minusDays(6), date).toInt()
-                }
-                "M" -> {
-                    if (YearMonth.from(date) != YearMonth.from(today)) return@forEach
-                    (date.dayOfMonth - 1) * 4 / monthLength
-                }
-                else -> {
-                    if (date.year != today.year) return@forEach
-                    date.monthValue - 1
-                }
-            }
-            if (index !in 0 until count) return@forEach
-            when (tx.type.lowercase()) {
-                "income" -> income[index] += tx.amount
-                "expense" -> expense[index] += tx.amount
-            }
-        }
-        income to expense
     }
     val incomeColor = MaterialTheme.colorScheme.incomeColor
     val expenseColor = MaterialTheme.colorScheme.error
@@ -99,9 +67,9 @@ fun OverviewTrendChart(
             Spacer(Modifier.width(14.dp))
             ChartLegend(expenseColor, "Expense")
         }
-        Canvas(Modifier.fillMaxWidth().height(164.dp)) {
-            val income = totals.first
-            val expense = totals.second
+        Spacer(Modifier.fillMaxWidth().height(164.dp).drawWithCache {
+            val income = series.income
+            val expense = series.expense
             val observedMaximum = max(income.maxOrNull() ?: 0.0, expense.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
             val tickSize = kotlin.math.ceil(observedMaximum / 3.0 / 50.0) * 50.0
             val maximum = tickSize * 3.0
@@ -115,21 +83,13 @@ fun OverviewTrendChart(
                 val y = bottom - (bottom - top) * (value / maximum).toFloat().coerceIn(0f, 1f)
                 return Offset(x, y)
             }
-            for (line in 0..3) {
-                val y = top + (bottom - top) * line / 3f
-                drawLine(grid, Offset(left, y), Offset(right, y), 1.dp.toPx())
-                val value = maximum * (3 - line) / 3
-                val label = if (visible) compactMoney(value, currencySymbol) else "•••"
-                drawContext.canvas.nativeCanvas.drawText(
-                    label,
-                    0f,
-                    y - 3.dp.toPx(),
-                    android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                        color = muted.toArgb()
-                        textSize = 10.sp.toPx()
-                        typeface = android.graphics.Typeface.DEFAULT
-                    }
-                )
+            val ticks = (0..3).map { line ->
+                if (visible) compactMoney(maximum * (3 - line) / 3, currencySymbol) else "•••"
+            }
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = muted.toArgb()
+                textSize = 10.sp.toPx()
+                typeface = android.graphics.Typeface.DEFAULT
             }
             fun smooth(points: List<Offset>) = Path().apply {
                 if (points.isEmpty()) return@apply
@@ -139,7 +99,7 @@ fun OverviewTrendChart(
                     cubicTo(midpoint, a.y, midpoint, b.y, b.x, b.y)
                 }
             }
-            fun drawSeries(values: List<Double>, color: Color, fillAlpha: Float) {
+            fun prepareSeries(values: List<Double>, color: Color, fillAlpha: Float): DrawScope.() -> Unit {
                 val points = values.mapIndexed { i, value -> point(i, value) }
                 val path = smooth(points)
                 val fill = Path().apply {
@@ -148,14 +108,28 @@ fun OverviewTrendChart(
                     lineTo(left, bottom)
                     close()
                 }
-                drawPath(fill, Brush.verticalGradient(listOf(color.copy(alpha = fillAlpha), color.copy(alpha = 0f)), top, bottom))
-                drawPath(path, color.copy(alpha = .18f), style = Stroke(8.dp.toPx(), cap = StrokeCap.Round))
-                drawPath(path, color, style = Stroke(2.8.dp.toPx(), cap = StrokeCap.Round))
-                points.forEach { drawCircle(color, 3.dp.toPx(), it) }
+                val brush = Brush.verticalGradient(listOf(color.copy(alpha = fillAlpha), color.copy(alpha = 0f)), top, bottom)
+                val glow = Stroke(8.dp.toPx(), cap = StrokeCap.Round)
+                val line = Stroke(2.8.dp.toPx(), cap = StrokeCap.Round)
+                return {
+                    drawPath(fill, brush)
+                    drawPath(path, color.copy(alpha = .18f), style = glow)
+                    drawPath(path, color, style = line)
+                    points.forEach { drawCircle(color, 3.dp.toPx(), it) }
+                }
             }
-            drawSeries(income, incomeColor, if (isDarkMode) .2f else .13f)
-            drawSeries(expense, expenseColor, if (isDarkMode) .12f else .08f)
-        }
+            val drawIncome = prepareSeries(income, incomeColor, if (isDarkMode) .2f else .13f)
+            val drawExpense = prepareSeries(expense, expenseColor, if (isDarkMode) .12f else .08f)
+            onDrawBehind {
+                ticks.forEachIndexed { line, label ->
+                    val y = top + (bottom - top) * line / 3f
+                    drawLine(grid, Offset(left, y), Offset(right, y), 1.dp.toPx())
+                    drawContext.canvas.nativeCanvas.drawText(label, 0f, y - 3.dp.toPx(), paint)
+                }
+                drawIncome()
+                drawExpense()
+            }
+        })
         Row(Modifier.fillMaxWidth()) {
             labels.forEach { label ->
                 Text(
