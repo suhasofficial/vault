@@ -1,0 +1,114 @@
+package com.suhasofficially.vault.ui
+
+import androidx.compose.ui.graphics.Color
+import com.suhasofficially.vault.data.model.Bill
+import com.suhasofficially.vault.data.model.Budget
+import com.suhasofficially.vault.data.model.VaultTransaction
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
+
+class LedgerIndexTest {
+    private val zone = ZoneId.of("Asia/Kolkata")
+    private val today = LocalDate.of(2026, 1, 3)
+    private val date = LedgerDate(zone, today)
+
+    private fun tx(id: String, amount: Double, day: LocalDate = today, type: String = "expense") =
+        VaultTransaction(
+            id, id, amount = amount, type = type, category = "Food", accountId = "sbi",
+            date = day.atStartOfDay(zone).toInstant().toEpochMilli().toString()
+        )
+
+    @Test fun overviewHasLocalWeekMonthAndYearBoundaries() {
+        val ledger = LedgerIndex(listOf(
+            tx("old", 30.0, today.minusDays(7)), tx("first", 5.0, today.minusDays(6)),
+            tx("new", 10.0), tx("future", 9.0, today.plusDays(1)),
+            tx("salary", 40.0, today.withDayOfMonth(31), "income"),
+            tx("later", 2.0, today.plusMonths(11)), tx("transfer", 99.0, type = "transfer")
+        ), date)
+        assertEquals(listOf(5.0, 0.0, 0.0, 0.0, 0.0, 0.0, 10.0), ledger.overview("W").expense)
+        assertEquals(19.0, ledger.overview("M").totalExpense, 0.0)
+        assertEquals(listOf(0.0, 0.0, 0.0, 40.0), ledger.overview("M").income)
+        assertEquals(21.0, ledger.overview("Y").totalExpense, 0.0)
+        assertEquals(2.0, ledger.overview("Y").expense.last(), 0.0)
+    }
+
+    @Test fun legacyDatesAppearOnlyInTheCalendarAndBadDatesAreIgnored() {
+        val legacy = tx("iso", 1.0).copy(date = today.toString())
+        val invalid = tx("bad", 5.0).copy(date = "unknown")
+        val ledger = LedgerIndex(listOf(legacy, invalid), date)
+        assertEquals(listOf(legacy), ledger.byDay[today])
+        assertNull(ledger.dateOf(legacy))
+        assertEquals(emptySet<LocalDate>(), ledger.expenseDates)
+        assertEquals(0.0, ledger.overview("Y").totalExpense, 0.0)
+        assertEquals(0, ledger.currentStreak(emptySet()))
+    }
+
+    @Test fun streakBridgesNoSpendDaysAndCanEndYesterday() {
+        val ledger = LedgerIndex(listOf(tx("income", 4.0, today.minusDays(1), "income"),
+            tx("expense", 5.0, today.minusDays(3))), date)
+        assertEquals(setOf(today.minusDays(3)), ledger.expenseDates)
+        assertEquals(1, ledger.currentStreak(emptySet()))
+        assertEquals(3, ledger.currentStreak(setOf(today.minusDays(2))))
+        assertEquals(4, ledger.currentStreak(setOf(today.minusDays(2), today)))
+    }
+
+    @Test fun confirmationCountsSavedExpenseExactlyOnceAcrossRoomEmissions() {
+        val saved = tx("save", 10.0)
+        val other = listOf(tx("yesterday", 5.0, today.minusDays(1)),
+            tx("previous", 90.0, today.minusMonths(1)), tx("future", 60.0, today.plusDays(1)))
+        for (history in listOf(other, other + saved, other + saved.copy(amount = 80.0))) {
+            assertEquals(Spending(10.0, 15.0), LedgerIndex(history, date).spendingWith(saved))
+        }
+        assertEquals(Spending(0.0, 5.0), LedgerIndex(other, date).spendingWith(saved.copy(type = "income")))
+    }
+
+    @Test fun archiveMatchesNotesAndFiltersByAccountMonthAndTypeInTimeOrder() {
+        val note = tx("earlier", 10.0, today.minusDays(1)).copy(description = "coffee")
+        val recent = tx("Coffee", 20.0)
+        val index = ArchiveIndex(LedgerIndex(listOf(
+            note, recent, tx("coffee2", 1.0, type = "income"),
+            recent.copy(id = "other", accountId = "cash"), tx("coffee3", 1.0, today.minusMonths(1))
+        ), date), Locale.ENGLISH)
+        val result = index.search(ArchiveFilter("COFFEE", "Jan 2026", "Expense", "food", setOf("sbi")))
+        assertEquals(listOf(recent, note), result.transactions)
+        assertEquals(listOf("Today", "Yesterday"), result.groups.map { it.first })
+        assertEquals(5, index.search(ArchiveFilter("", "All time", "All", "Show all", null)).transactions.size)
+    }
+
+    @Test fun yearlyStatsKeepPreviousYearWalletRefundsAndPassThroughRules() {
+        val ledger = LedgerIndex(listOf(
+            tx("other", 400.0).copy(accountId = "cash"), tx("lunch", 10.0),
+            tx("refund", 4.0, type = "income").copy(refundOfTransactionId = "lunch"),
+            tx("pass", 20.0).copy(isPassThrough = true), tx("previous", 3.0, today.minusDays(3))
+        ), date)
+        val report = StatsRequest(ledger, StatsPeriod.YEAR, today.withDayOfYear(1),
+            today.withMonth(12).withDayOfMonth(31), StatsKind.EXPENSE, "sbi",
+            emptyList(), 100.0, emptyList(), Color.Gray).calculate()
+        assertEquals(6.0, report.summary.outflow, 0.0)
+        assertEquals(0.0, report.summary.inflow, 0.0)
+        assertEquals(30.0, report.trend.first(), 0.0)
+        assertEquals(3.0, report.prior.last(), 0.0)
+        assertEquals(30.0, report.rows.single().amount, 0.0)
+    }
+
+    @Test fun budgetAndUnpaidBillsRespectTheChosenCycle() {
+        val cycle = getBudgetCycleInfo(15)
+        val expenses = listOf(
+            tx("Food", 11.0).copy(date = cycle.startMillis.toString()),
+            tx("other", 5.0).copy(category = "Other", date = cycle.endMillis.toString()),
+            tx("previous", 12.0).copy(date = (cycle.startMillis - 1).toString())
+        )
+        val limits = listOf(Budget("food", "Food", 80.0))
+        val paid = Bill("paid", "Food", "", 11.0, "Food", 20, "", true, true, "")
+        val pending = paid.copy(id = "due", name = "Rent", amount = 100.0, category = "Home")
+        val snapshot = BudgetSnapshot(expenses, limits, 0.0, 15, listOf(paid, pending))
+        assertEquals(11.0, snapshot.summary.totalSpent, 0.0)
+        assertEquals(mapOf("Food" to 11.0, "Other" to 5.0), snapshot.spentByCategory)
+        assertEquals(listOf(pending), snapshot.unpaidBills)
+        assertEquals(16.0, BudgetSnapshot(expenses, limits, 100.0, 15, emptyList()).summary.totalSpent, 0.0)
+    }
+}
