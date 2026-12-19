@@ -14,10 +14,12 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +27,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,15 +58,17 @@ import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +80,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -86,7 +94,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -243,7 +250,7 @@ private fun buildAchievements(
         Achievement("Frugal Five", "5 no-spend days", Icons.Default.Savings, teal, noSpendCount, 5),
         Achievement("Penny Pincher", "20 no-spend days", Icons.Default.Paid, gold, noSpendCount, 20),
 
-        // Reddit-style fun trophies
+        // Fun trophies
         Achievement("Well-Rounded", "Use 5 different categories", Icons.Default.Category, blue, categoryCount, 5),
         Achievement("Category Collector", "Use 10 different categories", Icons.Default.Category, purple, categoryCount, 10),
         Achievement("Money In", "Log your first income", Icons.Default.Paid, lime, incomeCount, 1),
@@ -281,22 +288,12 @@ fun StreakDetailsDialog(
     val hasExpenseToday = remember(transactions, today) {
         transactions.any { it.type == "expense" && transactionLocalDate(it) == today }
     }
-    val monthTransactions = remember(transactions, today) {
-        transactions.filter { transactionLocalDate(it)?.let { date -> date.year == today.year && date.month == today.month } == true }
-    }
-    val monthlySpent = remember(monthTransactions) {
-        monthTransactions.filter { it.type == "expense" }.sumOf { it.amount }
-    }
-    val topCategory = remember(monthTransactions) {
-        monthTransactions.filter { it.type == "expense" }
-            .groupBy { it.category.ifBlank { "Other" } }
-            .maxByOrNull { (_, entries) -> entries.sumOf { it.amount } }?.key ?: "No spending yet"
-    }
     val levelName = streakLevelName(summary.longestStreak)
     val achievements = remember(transactions, summary, noSpendDates) {
         buildAchievements(transactions, summary, noSpendDates, today).sortedByDescending { it.unlocked }
     }
     val unlockedCount = achievements.count { it.unlocked }
+    var selectedAchievement by remember { mutableStateOf<Achievement?>(null) }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -304,26 +301,27 @@ fun StreakDetailsDialog(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                // Top Profile Header
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close streaks", tint = text)
                     }
                     if (userPhoto.isNotBlank()) {
-                        AsyncImage(userPhoto, "Profile photo", Modifier.size(40.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                        AsyncImage(userPhoto, "Profile photo", Modifier.size(42.dp).clip(CircleShape), contentScale = ContentScale.Crop)
                     } else {
-                        Box(Modifier.size(40.dp).clip(CircleShape).background(accent.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-                            Text(userName.take(1).ifBlank { "V" }, color = accent)
+                        Box(Modifier.size(42.dp).clip(CircleShape).background(accent.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
+                            Text(userName.take(1).ifBlank { "V" }, color = accent, fontWeight = FontWeight.Bold)
                         }
                     }
-                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                        Text("Activity streak", style = MaterialTheme.typography.titleLarge, color = text)
-                        Text(userName.ifBlank { "VAULT member" }, style = MaterialTheme.typography.bodySmall, color = muted)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(userName.ifBlank { "Profile" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = text)
+                        Text("Title: $levelName", style = MaterialTheme.typography.bodySmall, color = muted, fontWeight = FontWeight.Medium)
                     }
                     IconButton(onClick = {
                         scope.launch {
                             runCatching {
                                 withContext(Dispatchers.IO) {
-                                    createStreakShareImage(context, summary, userName, userPhoto, currencySymbol, topCategory, monthlySpent, levelName)
+                                    createStreakShareImage(context, summary, userName, userPhoto, levelName)
                                 }
                             }.onSuccess { uri ->
                                 val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -342,20 +340,37 @@ fun StreakDetailsDialog(
                     }
                 }
 
-                Spacer(Modifier.height(18.dp))
-                Icon(Icons.Default.LocalFireDepartment, null, tint = NoSpendOrange, modifier = Modifier.size(58.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(summary.currentStreak.toString(), color = text, style = MaterialTheme.typography.displayLarge)
-                    Text(" day streak", color = muted, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp, bottom = 8.dp))
+                Spacer(Modifier.height(20.dp))
+
+                // Hero Flame Streak Display
+                Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.size(80.dp).clip(CircleShape)
+                            .background(NoSpendOrange.copy(alpha = 0.18f))
+                    )
+                    Icon(Icons.Default.LocalFireDepartment, null, tint = NoSpendOrange, modifier = Modifier.size(56.dp))
                 }
-                Text("$levelName  •  Longest " + summary.longestStreak + " days", color = muted)
+
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(summary.currentStreak.toString(), color = text, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                    Text(" day", color = muted, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+                }
+
                 Text(
-                    summary.totalActiveDays.toString() + " active days  •  " + summary.totalTransactions + " transactions registered",
+                    "Longest ${summary.longestStreak}d  •  Total logs ${summary.totalTransactions}",
                     color = muted,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium
                 )
 
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(22.dp))
+
+                // --- EVOLUTION MILESTONES (1d, 11d, 21d, 50d, 100d) ---
+                EvolutionSection(currentStreak = summary.currentStreak)
+
+                Spacer(Modifier.height(22.dp))
+
                 if (today !in noSpendDates && !hasExpenseToday) {
                     Surface(
                         onClick = onMarkNoSpendToday,
@@ -363,69 +378,287 @@ fun StreakDetailsDialog(
                         color = NoSpendOrange.copy(alpha = 0.13f),
                         border = androidx.compose.foundation.BorderStroke(1.dp, NoSpendOrange.copy(alpha = 0.55f))
                     ) {
-                        Row(Modifier.padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Savings, null, tint = NoSpendOrange, modifier = Modifier.size(18.dp))
-                            Text("  Mark no-spend today", color = text, style = MaterialTheme.typography.labelLarge)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Mark no-spend today", color = text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                         }
                     }
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(22.dp))
                 }
 
+                // --- YEAR MAP HEATMAP ---
                 Card(
                     Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Column(Modifier.padding(16.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("Activity", color = text, style = MaterialTheme.typography.titleMedium)
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Year Map", color = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text("Last 26 weeks", color = muted, style = MaterialTheme.typography.bodySmall)
                         }
                         Spacer(Modifier.height(14.dp))
                         ActivityGrid(summary)
                         Spacer(Modifier.height(14.dp))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
-                        Spacer(Modifier.height(10.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(9.dp).background(MissedDayColor, RoundedCornerShape(2.dp)))
-                                Text(" Missed", color = muted, fontSize = 10.sp)
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-                                (1..4).forEach { level ->
-                                    Box(Modifier.size(9.dp).background(loggedLevelColor(level), RoundedCornerShape(2.dp)))
-                                }
-                                Text("Logged levels", color = muted, fontSize = 10.sp)
+                                Box(Modifier.size(10.dp).background(loggedLevelColor(2), RoundedCornerShape(3.dp)))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Logged", color = muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(9.dp).background(NoSpendOrange, RoundedCornerShape(2.dp)))
-                                Text(" No spend", color = muted, fontSize = 10.sp)
+                                Box(Modifier.size(10.dp).background(NoSpendOrange, RoundedCornerShape(3.dp)))
+                                Spacer(Modifier.width(6.dp))
+                                Text("No-spend", color = muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(10.dp).background(MissedDayColor, RoundedCornerShape(3.dp)))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Missed", color = muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Text("Level intensity reflects transactions logged that day.", color = muted, fontSize = 11.sp)
                     }
                 }
 
                 Spacer(Modifier.height(22.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Trophy case", color = text, style = MaterialTheme.typography.titleLarge)
-                    Text("$unlockedCount of ${achievements.size} unlocked", color = muted, style = MaterialTheme.typography.bodySmall)
+
+                // --- TROPHY SHELF (Scrollable Horizontal Row - Borderless & Spacious) ---
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Trophy Shelf", color = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("$unlockedCount of ${achievements.size}", color = muted, style = MaterialTheme.typography.bodySmall)
                 }
                 Spacer(Modifier.height(12.dp))
 
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    achievements.chunked(2).forEach { rowItems ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            rowItems.forEach { item ->
-                                AchievementCard(item, Modifier.weight(1f))
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    items(achievements) { item ->
+                        val isSelected = selectedAchievement == item
+                        TrophyTile(
+                            item = item,
+                            isSelected = isSelected,
+                            onClick = { selectedAchievement = if (isSelected) null else item }
+                        )
+                    }
+                }
+
+                selectedAchievement?.let { item ->
+                    Spacer(Modifier.height(14.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        Column(
+                            Modifier.padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                item.title,
+                                color = text,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                item.description,
+                                color = muted,
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            if (item.unlocked) {
+                                Text(
+                                    "✓ Unlocked",
+                                    color = item.color,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(
+                                        Modifier.weight(1f).height(6.dp)
+                                            .clip(RoundedCornerShape(3.dp))
+                                            .background(text.copy(alpha = 0.12f))
+                                    ) {
+                                        Box(
+                                            Modifier.fillMaxWidth(item.progress).height(6.dp)
+                                                .clip(RoundedCornerShape(3.dp))
+                                                .background(item.color)
+                                        )
+                                    }
+                                    Text(
+                                        "${item.current.coerceAtMost(item.target)} / ${item.target}",
+                                        color = muted,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
                             }
-                            if (rowItems.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                 }
-                Spacer(Modifier.height(24.dp))
+
+                Spacer(Modifier.height(28.dp))
             }
+        }
+    }
+}
+
+@Composable
+private fun EvolutionSection(currentStreak: Int) {
+    val text = MaterialTheme.colorScheme.onSurface
+    val muted = text.copy(alpha = 0.62f)
+    val milestones = remember { listOf(1 to "1d", 11 to "11d", 21 to "21d", 50 to "50d", 100 to "100d") }
+    val nextMilestone = milestones.firstOrNull { currentStreak < it.first }
+    val remainingDays = nextMilestone?.let { it.first - currentStreak } ?: 0
+
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Evolution", color = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (nextMilestone != null) {
+                Text("${remainingDays}d to ${nextMilestone.second}", color = NoSpendOrange, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+            } else {
+                Text("Max Level Unlocked! 🔥", color = NoSpendOrange, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 16.dp)) {
+                // Connecting progress line behind icons
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .align(Alignment.Center)
+                        .padding(horizontal = 20.dp)
+                        .background(text.copy(alpha = 0.12f))
+                )
+
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    milestones.forEach { (targetDays, label) ->
+                        val unlocked = currentStreak >= targetDays
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(if (unlocked) NoSpendOrange.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surface),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.LocalFireDepartment,
+                                    contentDescription = label,
+                                    tint = if (unlocked) NoSpendOrange else text.copy(alpha = 0.28f),
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                label,
+                                fontSize = 11.sp,
+                                fontWeight = if (unlocked) FontWeight.Bold else FontWeight.Medium,
+                                color = if (unlocked) NoSpendOrange else muted
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrophyTile(
+    item: Achievement,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val text = MaterialTheme.colorScheme.onSurface
+    val unlocked = item.unlocked
+
+    Card(
+        modifier = Modifier
+            .width(112.dp)
+            .height(130.dp)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) item.color.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant
+        ),
+        border = if (isSelected) androidx.compose.foundation.BorderStroke(2.dp, item.color) else null
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                Modifier.size(50.dp).clip(CircleShape)
+                    .background(item.color.copy(alpha = if (unlocked) 0.25f else 0.08f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    item.icon,
+                    contentDescription = item.title,
+                    tint = if (unlocked) item.color else text.copy(alpha = 0.3f),
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                item.title,
+                color = if (unlocked) text else text.copy(alpha = 0.55f),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                if (unlocked) "Unlocked" else "${item.current}/${item.target}",
+                color = if (unlocked) item.color else text.copy(alpha = 0.45f),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
         }
     }
 }
@@ -475,72 +708,6 @@ private fun ActivityGrid(summary: StreakSummary) {
     }
 }
 
-@Composable
-private fun AchievementCard(item: Achievement, modifier: Modifier = Modifier) {
-    val text = MaterialTheme.colorScheme.onSurface
-    val unlocked = item.unlocked
-    Card(
-        modifier.height(150.dp),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (unlocked) item.color.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
-        )
-    ) {
-        Column(
-            Modifier.fillMaxSize().padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(
-                Modifier.size(40.dp).clip(CircleShape)
-                    .background(item.color.copy(alpha = if (unlocked) 0.2f else 0.07f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(item.icon, null, tint = if (unlocked) item.color else text.copy(alpha = 0.35f))
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                item.title,
-                color = if (unlocked) text else text.copy(alpha = 0.55f),
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                if (unlocked) "Unlocked" else item.description,
-                color = if (unlocked) item.color else text.copy(alpha = 0.45f),
-                fontSize = 10.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
-            if (!unlocked) {
-                Spacer(Modifier.height(8.dp))
-                Box(
-                    Modifier.fillMaxWidth().height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(text.copy(alpha = 0.12f))
-                ) {
-                    Box(
-                        Modifier.fillMaxWidth(item.progress).height(4.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(item.color.copy(alpha = 0.8f))
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "${item.current.coerceAtMost(item.target)}/${item.target}",
-                    color = text.copy(alpha = 0.45f),
-                    fontSize = 10.sp
-                )
-            }
-        }
-    }
-}
-
 private val NoSpendOrange = Color(0xFFFF9D32)
 private val MissedDayColor = Color(0xFF3E3E46)
 
@@ -565,9 +732,6 @@ private fun createStreakShareImage(
     summary: StreakSummary,
     userName: String,
     userPhoto: String,
-    currencySymbol: String,
-    topCategory: String,
-    monthlySpent: Double,
     levelName: String
 ): Uri {
     val width = 1080
@@ -621,10 +785,10 @@ private fun createStreakShareImage(
     text(levelName.uppercase(Locale.getDefault()), 92f, 558f, 26f, green, true)
     labelValue("Longest streak", summary.longestStreak.toString() + " days", 92f, 634f)
     labelValue("Active days", summary.totalActiveDays.toString(), 570f, 634f)
-    labelValue("Transactions registered", summary.totalTransactions.toString(), 92f, 744f)
-    labelValue("Spent this month", currencySymbol + formatShareAmount(monthlySpent), 570f, 744f)
-    text("TOP SPENDING CATEGORY", 92f, 866f, 22f, muted, true)
-    text(topCategory.take(36), 92f, 910f, 36f, white, true)
+    labelValue("Total logs", summary.totalTransactions.toString(), 92f, 744f)
+    labelValue("No-spend days", summary.noSpendDays.size.toString() + " days", 570f, 744f)
+    text("HABIT TRACKER", 92f, 866f, 22f, muted, true)
+    text("One day at a time", 92f, 910f, 36f, white, true)
     text("ACTIVITY · LAST 26 WEEKS", 92f, 986f, 22f, muted, true)
 
     val cell = 22f
@@ -672,9 +836,3 @@ private fun decodeProfilePhoto(context: Context, photo: String): Bitmap? {
         context.contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream)
     }.getOrNull()
 }
-
-private fun formatShareAmount(amount: Double): String =
-    NumberFormat.getNumberInstance(Locale.getDefault()).apply {
-        minimumFractionDigits = 2
-        maximumFractionDigits = 2
-    }.format(amount)
