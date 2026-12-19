@@ -65,6 +65,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation(libs.androidx.work.runtime.ktx)
     implementation("androidx.documentfile:documentfile:1.1.0")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 
     // Room
     implementation(libs.androidx.room.runtime)

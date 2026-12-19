@@ -26,8 +26,19 @@ fun AccountChip(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
     val color = remember(account.color) { account.color.savedColorOr(LimeGreen) }
+    SelectionChip(account.name, account.icon, color, isSelected, onClick)
+}
+
+@Composable
+internal fun SelectionChip(
+    label: String,
+    icon: String,
+    color: Color,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
     val onColor = color.contrastingText()
     Row(
         modifier = Modifier
@@ -48,7 +59,7 @@ fun AccountChip(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = IconMapper.getIconById(account.icon),
+                imageVector = IconMapper.getIconById(icon),
                 contentDescription = null,
                 tint = onColor,
                 modifier = Modifier.size(16.dp)
@@ -56,7 +67,7 @@ fun AccountChip(
         }
         Spacer(Modifier.width(8.dp))
         Text(
-            text = account.name,
+            text = label,
             color = if (isSelected) onColor else colors.onSurface,
             fontSize = 13.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal

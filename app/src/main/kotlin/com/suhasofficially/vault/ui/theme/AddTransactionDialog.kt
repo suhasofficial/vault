@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +50,7 @@ import androidx.core.content.FileProvider
 import coil.compose.rememberAsyncImagePainter
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.utils.ReceiptImageManager
+import com.suhasofficially.vault.receipt.ReceiptDraft
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import com.suhasofficially.vault.viewmodel.canTransfer
 import java.io.File
@@ -57,12 +59,14 @@ import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun AddTransactionDialog(
+internal fun AddTransactionDialog(
     viewModel: MainViewModel,
     accounts: List<Account>,
     initialType: String = "expense",
     transaction: VaultTransaction? = null,
     initialDateMillis: Long? = null,
+    receiptDraft: ReceiptDraft? = null,
+    saving: Boolean = false,
     onDismiss: () -> Unit,
     onAdd: (String, String, String, Double, String, String, String, String, String?, String?, String?, String?) -> Unit
 ) {
@@ -77,23 +81,30 @@ fun AddTransactionDialog(
     val dividerColor = if (isDarkMode) Color.White.copy(alpha = 0.05f) else LightDivider
 
     // Generate/Use stable ID for transaction
-    val transactionId = remember { transaction?.id ?: UUID.randomUUID().toString() }
+    val transactionId = rememberSaveable { transaction?.id ?: receiptDraft?.id ?: UUID.randomUUID().toString() }
+    val imported = receiptDraft?.fields
 
-    var name by remember { mutableStateOf(transaction?.name ?: "") }
-    var description by remember { mutableStateOf(transaction?.description ?: "") }
-    var amount by remember { mutableStateOf(transaction?.amount?.toString() ?: "") }
-    var type by remember { mutableStateOf(transaction?.type ?: initialType) }
+    var name by rememberSaveable { mutableStateOf(transaction?.name ?: imported?.name.orEmpty()) }
+    var description by rememberSaveable { mutableStateOf(transaction?.description ?: imported?.note.orEmpty()) }
+    var amount by rememberSaveable {
+        val suggestedAmount = imported?.amount.orEmpty().let { value ->
+            if ('.' in value) value.substringBefore('.') + "." + value.substringAfter('.').padEnd(2, '0') else value
+        }
+        mutableStateOf(transaction?.amount?.toString() ?: suggestedAmount)
+    }
+    var type by rememberSaveable { mutableStateOf(transaction?.type ?: initialType) }
     
     val dateTimeSdf = SimpleDateFormat("dd / MM / yyyy", Locale.getDefault())
     val timeSdf = SimpleDateFormat("HH:mm", Locale.getDefault())
-    var dateMillis by remember { mutableStateOf(transaction?.date?.toLongOrNull() ?: initialDateMillis ?: System.currentTimeMillis()) }
+    var dateMillis by rememberSaveable { mutableStateOf(transaction?.date?.toLongOrNull() ?: initialDateMillis ?: System.currentTimeMillis()) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showCalculator by remember { mutableStateOf(false) }
 
     val categories by viewModel.categories.collectAsState()
     val filteredCategories = categories.filter { it.type == type && !it.name.trim().equals("Debt", ignoreCase = true) && !it.name.trim().equals("Loan", ignoreCase = true) }
-    var selectedCategory by remember { mutableStateOf<Category?>(null) }
+    var selectedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedCategory = filteredCategories.firstOrNull { it.id == selectedCategoryId }
     
     val debts by viewModel.debts.collectAsState()
     val activeDebts = debts.filter { !it.isSettled }
@@ -107,12 +118,12 @@ fun AddTransactionDialog(
     var loanExpanded by remember { mutableStateOf(false) }
 
     // Receipt logic
-    var receiptImagePath by remember { mutableStateOf(transaction?.receiptImagePath) }
+    var receiptImagePath by rememberSaveable { mutableStateOf(transaction?.receiptImagePath ?: receiptDraft?.attachment?.absolutePath) }
     var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
 
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         if (success && tempCameraUri != null) {
-            val path = ReceiptImageManager.saveImageFromUri(context, tempCameraUri!!, transactionId)
+            val path = ReceiptImageManager.saveImageFromUri(context, tempCameraUri!!, transactionId, receiptDraft?.folder)
             if (path != null) receiptImagePath = path
         }
     }
@@ -130,39 +141,43 @@ fun AddTransactionDialog(
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let {
-            val path = ReceiptImageManager.saveFileFromUri(context, it, transactionId)
+            val path = ReceiptImageManager.saveFileFromUri(context, it, transactionId, receiptDraft?.folder)
             if (path != null) receiptImagePath = path
         }
     }
 
     val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let {
-            val path = ReceiptImageManager.saveFileFromUri(context, it, transactionId)
+            val path = ReceiptImageManager.saveFileFromUri(context, it, transactionId, receiptDraft?.folder)
             if (path != null) receiptImagePath = path
         }
     }
 
-    LaunchedEffect(filteredCategories, transaction) {
-        if (transaction != null && selectedCategory == null) {
-            selectedCategory = categories.find { it.name == transaction.category }
+    LaunchedEffect(filteredCategories, transaction, type) {
+        if (selectedCategory == null) {
+            selectedCategoryId = when {
+                imported != null -> filteredCategories.singleOrNull()?.id
+                    ?: filteredCategories.firstOrNull { it.name.equals("Other", true) }?.id
+                else -> filteredCategories.firstOrNull { it.name == transaction?.category }?.id
+                    ?: filteredCategories.firstOrNull()?.id
+            }
         }
-        if (selectedCategory == null || selectedCategory?.type != type || selectedCategory?.name?.trim()?.equals("Debt", ignoreCase = true) == true) {
-            selectedCategory = filteredCategories.firstOrNull()
-        }
-        
+
         if (transaction != null && selectedDebt == null) {
             selectedDebt = debts.find { it.id == transaction.debtId }
         }
     }
 
-    var selectedAccountId by remember { mutableStateOf(transaction?.accountId ?: "") }
-    var targetAccountId by remember { mutableStateOf("") }
+    var selectedAccountId by rememberSaveable { mutableStateOf(transaction?.accountId ?: "") }
+    var targetAccountId by rememberSaveable { mutableStateOf("") }
 
     val destinations = accounts.filter { it.id != selectedAccountId }
     LaunchedEffect(accounts, selectedAccountId) {
         if (transaction == null && accounts.none { it.id == selectedAccountId }) {
-            selectedAccountId = accounts.firstOrNull()?.id.orEmpty()
-        } else if (destinations.none { it.id == targetAccountId }) {
+            selectedAccountId = if (imported != null) imported.matchingAccount(accounts).orEmpty()
+                else accounts.firstOrNull()?.id.orEmpty()
+        }
+        if (destinations.none { it.id == targetAccountId }) {
             targetAccountId = destinations.firstOrNull()?.id.orEmpty()
         }
     }
@@ -295,6 +310,26 @@ fun AddTransactionDialog(
                             ) { type = types[it] }
                             Spacer(modifier = Modifier.height(16.dp))
 
+                            if (receiptDraft != null) {
+                                val message = when {
+                                    receiptDraft.fields.unconfirmed -> "Payment may be incomplete. Check its status before adding it."
+                                    receiptDraft.attachmentFailed -> "Couldn't attach this receipt. Check the details or choose another file."
+                                    receiptDraft.fields.amount.isBlank() -> "Check the receipt and enter the amount before saving."
+                                    else -> "Review the details before saving."
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Receipt, null, tint = currentAccent, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(message, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                                    receiptImagePath?.let { path ->
+                                        TextButton(onClick = { ReceiptImageManager.openFile(context, path) }) {
+                                            Text("View receipt")
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.height(12.dp))
+                            }
+
                             // Transaction Name (Title)
                             Box(
                                 modifier = Modifier
@@ -422,7 +457,11 @@ fun AddTransactionDialog(
                             Spacer(modifier = Modifier.height(24.dp))
 
                             // Account Selection
-                            SectionHeader(if (type == "transfer") "FROM ACCOUNT" else "ACCOUNT", isDarkMode)
+                            SectionHeader(when {
+                                type == "transfer" -> "FROM ACCOUNT"
+                                imported != null && selectedAccountId.isBlank() -> "CHOOSE AN ACCOUNT"
+                                else -> "ACCOUNT"
+                            }, isDarkMode)
                             Row(
                                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -466,7 +505,7 @@ fun AddTransactionDialog(
 
                             // Category Selection
                             if (type != "transfer") {
-                                SectionHeader("CATEGORY", isDarkMode)
+                                SectionHeader(if (imported != null && selectedCategory == null && filteredCategories.isNotEmpty()) "CHOOSE A CATEGORY" else "CATEGORY", isDarkMode)
                                 Row(
                                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -475,7 +514,7 @@ fun AddTransactionDialog(
                                         CategoryChip(
                                             category = category,
                                             isSelected = selectedCategory?.id == category.id,
-                                            onClick = { selectedCategory = category }
+                                            onClick = { selectedCategoryId = category.id }
                                         )
                                     }
                                 }
@@ -741,15 +780,17 @@ fun AddTransactionDialog(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val isSaveEnabled = name.isNotBlank() && amount.isNotBlank() &&
-                            accounts.any { it.id == selectedAccountId } &&
+                        val amountVal = amount.replace(",", ".").toDoubleOrNull() ?: 0.0
+                        val hasCategory = imported == null || type == "transfer" || filteredCategories.isEmpty() ||
+                            selectedCategory != null || selectedDebt != null || selectedLoan != null
+                        val isSaveEnabled = !saving && name.isNotBlank() && amountVal.isFinite() && amountVal > 0 &&
+                            hasCategory && accounts.any { it.id == selectedAccountId } &&
                             (type != "transfer" || (canTransfer(selectedAccountId, targetAccountId) &&
                                 destinations.any { it.id == targetAccountId }))
                         
                         Button(
                             onClick = {
                                 if (isSaveEnabled) {
-                                    val amountVal = amount.replace(",", ".").toDoubleOrNull() ?: 0.0
                                     if (type == "transfer") {
                                         onAdd(transactionId, name.ifEmpty { "Transfer" }, description, amountVal, "transfer", "Transfer", "$selectedAccountId->$targetAccountId", dateMillis.toString(), null, null, null, receiptImagePath)
                                     } else {
@@ -784,7 +825,7 @@ fun AddTransactionDialog(
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
                         ) {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
+                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = if (imported != null) "Discard receipt" else "Minimize", tint = textColor)
                         }
                     }
                 }
@@ -825,7 +866,7 @@ fun SectionHeader(text: String, isDarkMode: Boolean, color: Color? = null) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
-        color = color ?: (if (isDarkMode) Color.White.copy(alpha = 0.4f) else LightTextSecondary),
+        color = color ?: (if (isDarkMode) MaterialTheme.colorScheme.onSurfaceVariant else LightTextSecondary),
         letterSpacing = 1.sp,
         modifier = Modifier.padding(bottom = 8.dp)
     )

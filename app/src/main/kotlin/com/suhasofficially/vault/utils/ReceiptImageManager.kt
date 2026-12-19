@@ -17,16 +17,16 @@ object ReceiptImageManager {
     private const val COMPRESSION_QUALITY = 80
     private const val MAX_DIMENSION = 2000
 
-    fun saveFileFromUri(context: Context, uri: Uri, transactionId: String): String? {
+    fun saveFileFromUri(context: Context, uri: Uri, transactionId: String, directory: File? = null): String? {
         val contentResolver = context.contentResolver
         val mimeType = contentResolver.getType(uri) ?: getMimeType(uri)
         
         return if (mimeType?.startsWith("image/") == true) {
-            saveImageFromUri(context, uri, transactionId)
+            saveImageFromUri(context, uri, transactionId, directory)
         } else if (mimeType == "application/pdf") {
-            savePdfFromUri(context, uri, transactionId)
+            saveGeneralFileFromUri(context, uri, transactionId, ".pdf", directory)
         } else {
-            saveGeneralFileFromUri(context, uri, transactionId)
+            saveGeneralFileFromUri(context, uri, transactionId, directory = directory)
         }
     }
 
@@ -35,13 +35,9 @@ object ReceiptImageManager {
         return MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase())
     }
 
-    private fun savePdfFromUri(context: Context, uri: Uri, transactionId: String): String? {
-        return saveGeneralFileFromUri(context, uri, transactionId, ".pdf")
-    }
-
-    private fun saveGeneralFileFromUri(context: Context, uri: Uri, transactionId: String, extension: String? = null): String? {
+    private fun saveGeneralFileFromUri(context: Context, uri: Uri, transactionId: String, extension: String? = null, directory: File? = null): String? {
         return try {
-            val receiptsDir = File(context.filesDir, RECEIPTS_DIR)
+            val receiptsDir = directory ?: File(context.filesDir, RECEIPTS_DIR)
             if (!receiptsDir.exists()) receiptsDir.mkdirs()
 
             val actualExtension = extension ?: getExtensionFromUri(context, uri) ?: ""
@@ -65,7 +61,7 @@ object ReceiptImageManager {
         return MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)?.let { ".$it" }
     }
 
-    fun saveImageFromUri(context: Context, uri: Uri, transactionId: String): String? {
+    fun saveImageFromUri(context: Context, uri: Uri, transactionId: String, directory: File? = null): String? {
         return try {
             val inputStream = context.contentResolver.openInputStream(uri)
             val options = BitmapFactory.Options().apply {
@@ -89,7 +85,7 @@ object ReceiptImageManager {
             inputStream?.close()
             
             if (bitmap != null) {
-                saveBitmap(context, bitmap, transactionId)
+                saveBitmap(context, bitmap, transactionId, directory)
             } else {
                 null
             }
@@ -99,8 +95,8 @@ object ReceiptImageManager {
         }
     }
 
-    fun saveBitmap(context: Context, bitmap: Bitmap, transactionId: String): String? {
-        val receiptsDir = File(context.filesDir, RECEIPTS_DIR)
+    fun saveBitmap(context: Context, bitmap: Bitmap, transactionId: String, directory: File? = null): String? {
+        val receiptsDir = directory ?: File(context.filesDir, RECEIPTS_DIR)
         if (!receiptsDir.exists()) {
             receiptsDir.mkdirs()
         }

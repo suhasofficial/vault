@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.*
@@ -20,6 +21,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.suhasofficially.vault.ui.*
+import com.suhasofficially.vault.receipt.ReceiptInbox
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.VaultTheme
 import com.suhasofficially.vault.utils.BiometricHelper
@@ -29,6 +31,7 @@ import com.suhasofficially.vault.viewmodel.ThemeMode
 import com.suhasofficially.vault.widget.WidgetLaunchRequest
 
 class MainActivity : AppCompatActivity() {
+    private val receiptInbox by viewModels<ReceiptInbox>()
     private var widgetLaunchRequest by mutableStateOf<WidgetLaunchRequest?>(null)
 
     companion object {
@@ -44,6 +47,7 @@ class MainActivity : AppCompatActivity() {
         window.decorView.setBackgroundColor(android.graphics.Color.BLACK)
         
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) receiptInbox.receive(intent)
 
         // Read initial theme values synchronously to prevent white flash
         val prefs = getSharedPreferences("vault_prefs", Context.MODE_PRIVATE)
@@ -151,6 +155,7 @@ class MainActivity : AppCompatActivity() {
                             widgetLaunchRequest = widgetLaunchRequest,
                             onWidgetRequestHandled = { widgetLaunchRequest = null }
                         )
+                        ReceiptReview(receiptInbox, vm)
                     }
                 }
             }
@@ -160,10 +165,12 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        receiptInbox.receive(intent)
         widgetLaunchRequest = requestFromIntent(intent)
     }
 
     private fun requestFromIntent(intent: Intent): WidgetLaunchRequest? {
+        if (intent.action == Intent.ACTION_SEND) return null
         val transactionType = intent.getStringExtra(EXTRA_WIDGET_TRANSACTION_TYPE)
         val showStreaks = intent.getBooleanExtra(EXTRA_WIDGET_SHOW_STREAKS, false)
         return if (transactionType != null || showStreaks) {
