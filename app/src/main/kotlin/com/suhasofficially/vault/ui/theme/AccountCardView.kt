@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui.theme
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -57,6 +58,7 @@ internal fun Color.cardBackground(): Color {
     ).convert(ColorSpaces.Srgb)
 }
 
+@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun AccountCard(
     account: Account,
@@ -106,7 +108,7 @@ fun AccountCard(
         return
     }
 
-    val cardShape = RoundedCornerShape(24.dp)
+    val cardShape = RoundedCornerShape(22.dp)
     val typeTag = remember(account.type) {
         val t = account.type.lowercase()
         when {
@@ -152,9 +154,9 @@ fun AccountCard(
                 listOf(foreground.copy(alpha = 0.04f), Color.Transparent),
                 Offset(w * 0.35f, 0f), Offset(w, h * 0.65f)
             )
-            val strokeW = 1.2.dp.toPx()
+            val strokeW = 1.dp.toPx()
             val edgeBrush = Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.05f)),
+                listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.05f)),
                 Offset.Zero, Offset(w, h)
             )
             onDrawBehind {
@@ -164,7 +166,7 @@ fun AccountCard(
                     brush = edgeBrush,
                     topLeft = Offset(strokeW / 2f, strokeW / 2f),
                     size = Size(w - strokeW, h - strokeW),
-                    cornerRadius = CornerRadius(28.dp.toPx() - strokeW / 2f),
+                    cornerRadius = CornerRadius(22.dp.toPx() - strokeW / 2f),
                     style = Stroke(width = strokeW)
                 )
             }
@@ -245,6 +247,7 @@ internal fun Account.displayEnding(): String? {
     return suffix(cardNumber) ?: suffix(accountNumber)
 }
 
+@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 private fun BankCardLayout(
     account: Account,
@@ -257,7 +260,7 @@ private fun BankCardLayout(
     showDetails: Boolean,
     onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(22.dp)
     val ending = if (showDetails) account.displayEnding() else null
     val expiry = account.validThru?.takeIf { showDetails && it.isNotBlank() }
     val network = account.cardNetwork?.uppercase()?.takeUnless { it.isBlank() || it == "NONE" }
