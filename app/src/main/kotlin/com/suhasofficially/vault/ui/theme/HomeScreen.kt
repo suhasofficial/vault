@@ -13,24 +13,29 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.CallMade
+import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,6 +43,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -106,7 +114,11 @@ fun HomeScreen(
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
     val listState = rememberLazyListState()
-    val showAddButton by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
+    val showAddButton by remember(listState, accounts.isNotEmpty()) {
+        // Only float the shortcut once the inline actions have scrolled out of view.
+        val actionIndex = if (accounts.isEmpty()) 1 else 2
+        derivedStateOf { listState.firstVisibleItemIndex > actionIndex }
+    }
 
     val monthlyBudget by viewModel.monthlyBudget.collectAsState()
     val rawMonthlyBudget by viewModel.rawMonthlyBudget.collectAsState()
@@ -156,20 +168,30 @@ fun HomeScreen(
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                Box(Modifier.padding(start = 20.dp, end = 12.dp)) {
-                    VaultPageHeader("vault", showLogo = true, titleColor = currentAccent) {
+                Box(Modifier.padding(horizontal = 16.dp)) {
+                    VaultPageHeader("", showLogo = true) {
                         val days = streakSummary.currentStreak
-                        TextButton(
-                            onClick = { showStreakDetails = true },
-                            modifier = Modifier.semantics { contentDescription = "View streak, $days days" }
+                        Box(
+                            Modifier.heightIn(min = 48.dp).clip(CircleShape)
+                                .clickable(role = Role.Button) { showStreakDetails = true }
+                                .semantics { contentDescription = "View streak, $days days" },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                Icons.Default.LocalFireDepartment, null,
-                                tint = if (isDarkMode) VaultWarningAmber else Color(0xFF935000)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(days.toString(), color = textColor)
+                            Row(
+                                Modifier.background(MaterialTheme.colorScheme.surface, CircleShape)
+                                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Default.LocalFireDepartment, null, Modifier.size(17.dp),
+                                    tint = if (isDarkMode) VaultWarningAmber else Color(0xFF935000)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(days.toString(), color = textColor, style = MaterialTheme.typography.labelMedium)
+                            }
                         }
+                        Spacer(Modifier.width(4.dp))
                         IconButton(onClick = { onSettingsScreenChange(SettingsScreenType.MANAGE_ACCOUNTS) }) {
                             Box(
                                 Modifier.size(36.dp).clip(CircleShape).background(currentAccent),
@@ -212,105 +234,78 @@ fun HomeScreen(
                 contentPadding = PaddingValues(bottom = 120.dp)
             ) {
                 item(key = "balance") {
-                    val budgetLabel = when {
-                        budgetSummary.totalBudget <= 0 -> "Set budget"
-                        budgetSummary.isOver -> "Over budget"
-                        else -> "$budgetLeftPct% budget left"
-                    }
-                    VaultPanel {
-                        Column(
-                            Modifier.fillMaxWidth().then(
-                                if (isDarkMode) Modifier else Modifier.background(
-                                    Brush.linearGradient(listOf(currentAccent.copy(alpha = 0.085f), Color.Transparent))
-                                )
-                            ).padding(horizontal = 18.dp, vertical = 8.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Net worth", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = secondaryText)
-                                IconButton(onClick = { viewModel.toggleBalanceVisibility() }) {
-                                    Icon(
-                                        if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                        if (isBalanceVisible) "Hide balances" else "Show balances",
-                                        tint = secondaryText, modifier = Modifier.size(21.dp)
-                                    )
-                                }
-                            }
-                            FittedAmount(
-                                formatCurrency(
-                                    totalBalance, currencySymbol,
-                                    isVisible = isBalanceVisible, decimalColor = textColor
-                                ),
-                                42.sp, textColor
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "NET WORTH", Modifier.weight(1f), color = secondaryText,
+                            style = MaterialTheme.typography.labelMedium, letterSpacing = 1.2.sp
+                        )
+                        IconButton(
+                            onClick = { viewModel.toggleBalanceVisibility() },
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = textColor.copy(alpha = 0.06f),
+                                contentColor = secondaryText
                             )
-                            Spacer(Modifier.height(16.dp))
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(
-                                    onClick = { showWalletsSheet = true },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(0.dp)
-                                ) {
-                                    Icon(Icons.Default.AccountBalanceWallet, null, Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(if (accounts.size == 1) "1 wallet" else "${accounts.size} wallets")
-                                }
-                                VerticalDivider(Modifier.height(20.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                                TextButton(
-                                    onClick = {
-                                        if (budgetSummary.totalBudget > 0) showBudgetOverviewSheet = true
-                                        else showSetBudgetLimitsSheet = true
-                                    },
-                                    modifier = Modifier.weight(1.2f),
-                                    contentPadding = PaddingValues(0.dp)
-                                ) {
-                                    Text(
-                                        budgetLabel, textAlign = TextAlign.Center,
-                                        color = if (budgetSummary.isOver) MaterialTheme.colorScheme.error else currentAccent
-                                    )
-                                }
-                            }
+                        ) {
+                            Icon(
+                                if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                if (isBalanceVisible) "Hide balances" else "Show balances",
+                                modifier = Modifier.size(21.dp)
+                            )
                         }
                     }
-                    Spacer(Modifier.height(14.dp))
-                }
-
-                item(key = "actions") {
+                    FittedAmount(
+                        formatCurrency(
+                            totalBalance, currencySymbol, isVisible = isBalanceVisible,
+                            decimalColor = textColor, decimalAlpha = 0.65f
+                        ),
+                        44.sp, textColor
+                    )
+                    val highlight = SpanStyle(color = currentAccent, fontWeight = FontWeight.Bold)
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        QuickAction(
-                            icon = Icons.Default.CallMade,
-                            label = stringResource(R.string.home_action_expense),
-                            accentColor = MaterialTheme.colorScheme.error,
-                            onClick = {
-                                txTypeForDialog = "expense"
-                                showTxDialog = true
+                        Row(
+                            Modifier.heightIn(min = 48.dp)
+                                .clickable(role = Role.Button) { showWalletsSheet = true },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                buildAnnotatedString {
+                                    withStyle(highlight) { append(accounts.size.toString()) }
+                                    append(if (accounts.size == 1) " Wallet" else " Wallets")
+                                },
+                                style = MaterialTheme.typography.bodyMedium, color = textColor
+                            )
+                            VaultChevron()
+                        }
+                        Text("·", color = secondaryText)
+                        Row(
+                            Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) {
+                                if (budgetSummary.totalBudget > 0) showBudgetOverviewSheet = true
+                                else showSetBudgetLimitsSheet = true
+                            },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val budgetLabel = buildAnnotatedString {
+                                when {
+                                    budgetSummary.totalBudget <= 0 -> withStyle(highlight) { append("Set budget") }
+                                    budgetSummary.isOver -> append("Over budget")
+                                    else -> {
+                                        withStyle(highlight) { append("$budgetLeftPct%") }
+                                        append(" budget left")
+                                    }
+                                }
                             }
-                        )
-
-                        QuickAction(
-                            icon = Icons.Default.CallReceived,
-                            label = stringResource(R.string.home_action_income),
-                            accentColor = MaterialTheme.colorScheme.incomeColor,
-                            onClick = {
-                                txTypeForDialog = "income"
-                                showTxDialog = true
-                            }
-                        )
-
-                        QuickAction(
-                            icon = Icons.Default.SwapHoriz,
-                            label = stringResource(R.string.home_action_transfer),
-                            accentColor = MaterialTheme.colorScheme.transferColor,
-                            onClick = {
-                                txTypeForDialog = "transfer"
-                                showTxDialog = true
-                            }
-                        )
+                            Text(
+                                budgetLabel, Modifier.weight(1f, fill = false),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (budgetSummary.isOver) MaterialTheme.colorScheme.error else textColor
+                            )
+                            VaultChevron()
+                        }
                     }
-                    Spacer(modifier = Modifier.height(20.dp))
                 }
 
                 if (accounts.isNotEmpty()) {
@@ -339,6 +334,45 @@ fun HomeScreen(
                             }
                         }
                     }
+                }
+
+                item(key = "actions") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        QuickAction(
+                            icon = Icons.AutoMirrored.Filled.CallMade,
+                            label = stringResource(R.string.home_action_expense),
+                            accentColor = MaterialTheme.colorScheme.error,
+                            onClick = {
+                                txTypeForDialog = "expense"
+                                showTxDialog = true
+                            }
+                        )
+
+                        QuickAction(
+                            icon = Icons.AutoMirrored.Filled.CallReceived,
+                            label = stringResource(R.string.home_action_income),
+                            accentColor = if (isDarkMode) currentAccent else LightIncome,
+                            onClick = {
+                                txTypeForDialog = "income"
+                                showTxDialog = true
+                            }
+                        )
+
+                        QuickAction(
+                            icon = Icons.Default.SwapHoriz,
+                            label = stringResource(R.string.home_action_transfer),
+                            accentColor = MaterialTheme.colorScheme.transferColor,
+                            onClick = {
+                                txTypeForDialog = "transfer"
+                                showTxDialog = true
+                            }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(20.dp))
                 }
 
                 item {
@@ -1491,7 +1525,7 @@ private fun CardPosition(index: Int, count: Int) {
     val current = index.coerceIn(0, count - 1) + 1
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.padding(top = 12.dp).semantics {
+        Modifier.padding(top = 10.dp).semantics {
             contentDescription = "Account $current of $count"
         },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1518,20 +1552,70 @@ private fun RowScope.QuickAction(
     accentColor: Color,
     onClick: () -> Unit
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.weight(1f),
-        color = accentColor.copy(alpha = 0.11f),
-        contentColor = accentColor,
-        shape = RoundedCornerShape(18.dp)
+    Column(
+        Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
+            .clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
-            Modifier.padding(horizontal = 4.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+        Box(
+            Modifier.size(64.dp)
+                .background(accentColor.copy(alpha = 0.13f), CircleShape)
+                .border(1.dp, accentColor.copy(alpha = 0.36f), CircleShape),
+            contentAlignment = Alignment.Center
         ) {
-            Icon(icon, null, Modifier.size(23.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+            Icon(icon, null, Modifier.size(28.dp), tint = accentColor)
+        }
+        Text(
+            label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+    }
+}
+
+@Composable
+private fun OverviewHeader(period: String, onPeriodChange: (String) -> Unit, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).heightIn(min = 48.dp)
+                .clickable(onClickLabel = "See stats", role = Role.Button, onClick = onClick),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "OVERVIEW", Modifier.weight(1f, fill = false), color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium, letterSpacing = 1.sp
+            )
+            VaultChevron()
+        }
+        // The visible pill is small, but each tab keeps a 48 dp touch target.
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.matchParentSize().padding(vertical = 8.dp)
+                    .background(colors.background.copy(alpha = 0.35f), CircleShape)
+                    .border(1.dp, colors.outlineVariant, CircleShape)
+            )
+            Row(Modifier.selectableGroup()) {
+                listOf("W" to "7 days", "M" to "Month", "Y" to "Year").forEach { (key, label) ->
+                    val active = period == key
+                    Box(
+                        Modifier.size(48.dp).selectable(active, role = Role.Tab) { onPeriodChange(key) }
+                            .semantics { contentDescription = label },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            Modifier.width(44.dp).heightIn(min = 28.dp)
+                                .background(if (active) colors.primary else Color.Transparent, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                key, color = if (active) colors.onPrimary else colors.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -1630,7 +1714,7 @@ fun SpendingOverviewCard(
     accentColor: Color,
     onClick: () -> Unit = {}
 ) {
-    var selectedTimeFrame by remember { mutableStateOf("W") }
+    var selectedTimeFrame by rememberSaveable { mutableStateOf("W") }
 
     val filteredTransactions = remember(transactions, selectedTimeFrame) {
         val today = java.time.LocalDate.now()
@@ -1662,11 +1746,8 @@ fun SpendingOverviewCard(
 
     VaultPanel {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            SectionHeader("Overview", "See stats", onClick)
-            VaultSegments(listOf("7 days", "Month", "Year"), listOf("W", "M", "Y").indexOf(selectedTimeFrame)) {
-                selectedTimeFrame = listOf("W", "M", "Y")[it]
-            }
-            Spacer(Modifier.height(16.dp))
+            OverviewHeader(selectedTimeFrame, { selectedTimeFrame = it }, onClick)
+            Spacer(Modifier.height(8.dp))
 
             // Line Chart
             OverviewTrendChart(transactions, isDarkMode, selectedTimeFrame, currentAccent, currencySymbol, visible = isBalanceVisible)

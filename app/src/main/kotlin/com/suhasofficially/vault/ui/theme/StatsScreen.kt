@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -41,7 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.suhasofficially.vault.data.model.Budget
+import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.theme.*
 import androidx.compose.ui.graphics.luminance
@@ -222,14 +223,21 @@ fun StatsScreen(
         StatsPeriod.MONTH -> listOf("W1", "W2", "W3", "W4")
         StatsPeriod.YEAR -> listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
     }
-    val categoryPalette = listOf(StatsExpense, StatsIncome, StatsAmber, StatsBlue)
-    val categoryRows = remember(selectedTransactions, categories, budgets, categoryPalette) {
+    val missingCategoryColor = StatsMuted
+    val categoryRows = remember(selectedTransactions, categories, budgets, kind, missingCategoryColor) {
         val total = selectedTransactions.sumOf { it.amount }
-        selectedTransactions.groupBy { it.category }.entries.mapIndexed { index, (name, txs) ->
-            val category = categories.firstOrNull { it.name == name }
+        selectedTransactions.groupBy { it.category }.map { (name, txs) ->
+            val category = categories.categoryForStats(name, txs.first().type)
             val amount = txs.sumOf { it.amount }
-            StatsCategoryRow(name, category?.icon ?: "miscellaneous", categoryPalette[index % categoryPalette.size], amount,
-                if (total > 0) amount / total else 0.0, txs.size, budgets.firstOrNull { it.category == name }?.limit)
+            StatsCategoryRow(
+                name = name,
+                icon = category?.icon ?: "miscellaneous",
+                color = category?.color.savedColorOr(missingCategoryColor),
+                amount = amount,
+                share = if (total > 0) amount / total else 0.0,
+                count = txs.size,
+                limit = if (kind == StatsKind.EXPENSE) budgets.firstOrNull { it.category == name }?.limit else null
+            )
         }.sortedByDescending { it.amount }
     }
     val chartSelectionLabel = chartIndex.takeIf { balanceVisible && it in xLabels.indices }?.let { index ->
@@ -404,7 +412,7 @@ fun StatsScreen(
         if (categoryRows.isNotEmpty()) item(key = "categories") {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(StatsCard).padding(16.dp)) {
                 Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-                    CategoryDonut(categoryRows, currency, balanceVisible, modifier = Modifier.size(200.dp), selected = expandedCategory,
+                    CategoryDonut(categoryRows, modifier = Modifier.size(200.dp), selected = expandedCategory,
                         onSelect = { expandedCategory = if (expandedCategory == it) null else it })
                     val selected = categoryRows.firstOrNull { it.name == expandedCategory }
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 120.dp)) {
@@ -425,10 +433,11 @@ fun StatsScreen(
                                 .padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            CategoryIcon(row.icon, categoryColor = row.color.toHex(), backgroundColors = row.color.copy(alpha = .17f), size = 44.dp)
+                            CategoryIcon(row.icon, categoryColor = row.color.toHex(), size = 44.dp)
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(row.name, color = StatsText, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${(row.share * 100).formatOne()}% · ${row.count} transactions", color = StatsMuted, fontSize = 12.sp)
+                                val count = if (row.count == 1) "1 transaction" else "${row.count} transactions"
+                                Text("${(row.share * 100).formatOne()}% · $count", color = StatsMuted, fontSize = 12.sp)
                                 if (balanceVisible && row.limit != null && row.limit > 0) {
                                     Text("$currency${formatIndian(row.amount)} of $currency${formatIndian(row.limit)} budget",
                                         color = if (row.amount > row.limit) StatsExpense else StatsMuted, fontSize = 11.sp)
@@ -438,7 +447,7 @@ fun StatsScreen(
                         }
                         Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(StatsLine)) {
                             Box(Modifier.fillMaxWidth((row.limit?.takeIf { it > 0 }?.let { (row.amount / it).toFloat() } ?: row.share.toFloat()).coerceIn(0f, 1f))
-                                .fillMaxHeight().clip(CircleShape).background(if (row.limit != null && row.amount > row.limit) StatsExpense else row.color))
+                                .fillMaxHeight().clip(CircleShape).background(row.color))
                         }
                         if (expandedCategory == row.name) {
                             selectedTransactions.filter { it.category == row.name }.forEach { tx ->
@@ -653,49 +662,60 @@ private fun SummaryCard(
     }
 }
 
+// Transactions store the category name. The same name can exist in income and expenses.
+internal fun List<Category>.categoryForStats(name: String, type: String): Category? {
+    return firstOrNull { it.type.equals(type, ignoreCase = true) && it.name == name }
+        ?: singleOrNull { it.type.equals(type, ignoreCase = true) && it.name.trim().equals(name.trim(), ignoreCase = true) }
+}
+
 private data class StatsCategoryRow(val name: String, val icon: String, val color: Color, val amount: Double, val share: Double, val count: Int, val limit: Double?)
 
 @Composable
-private fun CategoryDonut(rows: List<StatsCategoryRow>, currency: String, visible: Boolean, modifier: Modifier, selected: String?, onSelect: (String) -> Unit) {
-    val muted = StatsMuted
-    val kept = remember(rows, muted) {
-        val total = rows.sumOf { it.amount }
-        val visibleRows = rows.filter { total == 0.0 || it.amount / total >= .03 }
-        val tiny = rows.filter { total > 0 && it.amount / total < .03 }
-        visibleRows + listOfNotNull(tiny.takeIf { it.isNotEmpty() }?.let { group ->
-            StatsCategoryRow("Others", "more_horiz", muted, group.sumOf { it.amount }, group.sumOf { it.share }, group.sumOf { it.count }, null)
-        })
-    }
+private fun CategoryDonut(
+    rows: List<StatsCategoryRow>,
+    modifier: Modifier,
+    selected: String?,
+    onSelect: (String) -> Unit
+) {
     var drawDonut by remember(rows) { mutableStateOf(false) }
     LaunchedEffect(rows) { drawDonut = true }
     val sweep by animateFloatAsState(if (drawDonut && rows.isNotEmpty()) 1f else 0f, animationSpec = tween(850), label = "donutSweep")
-    val total = kept.sumOf { it.amount }
-    Canvas(modifier.pointerInput(kept) {
+    Canvas(modifier.pointerInput(rows) {
         detectTapGestures { position ->
-            val center = Offset(size.width.toFloat() / 2f, size.height.toFloat() / 2f)
-            val dx = position.x - center.x
-            val dy = position.y - center.y
+            val dx = position.x - size.width / 2f
+            val dy = position.y - size.height / 2f
             val radius = kotlin.math.sqrt(dx * dx + dy * dy)
-            val diameter = minOf(size.width, size.height).toFloat()
-            if (radius in (diameter * .29f)..(diameter * .49f)) {
-                var angle = (Math.toDegrees(kotlin.math.atan2(dy, dx).toDouble()).toFloat() + 90f + 360f) % 360f
-                var cursor = 0f
-                kept.forEach { row ->
-                    val arc = if (total > 0) (row.amount / total * 360f).toFloat() else 0f
-                    if (angle in cursor..(cursor + arc)) onSelect(row.name)
-                    cursor += arc
+            val outer = minOf(size.width, size.height) / 2f
+            if (radius in (outer - 30.dp.toPx())..outer) {
+                val angle = (Math.toDegrees(kotlin.math.atan2(dy, dx).toDouble()) + 450.0) % 360.0
+                var end = 0.0
+                for (row in rows) {
+                    end += row.share * 360.0
+                    if (angle < end) {
+                        onSelect(row.name)
+                        break
+                    }
                 }
             }
         }
     }) {
         var start = -90f
-        val stroke = 22.dp.toPx()
-        kept.forEach { row ->
-            val valueSweep = if (total > 0) (row.amount / total * 360f).toFloat() * sweep else 0f
-            val gap = if (valueSweep > 4f) 1.6f else 0f
-            drawArc(row.color.copy(alpha = if (selected == null || selected == row.name) 1f else .35f), start + gap / 2, (valueSweep - gap).coerceAtLeast(0f), false,
-                style = Stroke(stroke, cap = StrokeCap.Round))
-            start += if (total > 0) (row.amount / total * 360f).toFloat() else 0f
+        val inset = 14.dp.toPx()
+        val bounds = Size(size.width - inset * 2, size.height - inset * 2)
+        // Retain even small slices in their own color. A wider stroke marks selection.
+        rows.forEach { row ->
+            val arc = (row.share * 360).toFloat()
+            val gap = if (rows.size == 1) 0f else minOf(1.6f, arc * 0.1f)
+            drawArc(
+                color = row.color,
+                startAngle = start + gap / 2,
+                sweepAngle = (arc - gap) * sweep,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = bounds,
+                style = Stroke(if (selected == row.name) 28.dp.toPx() else 22.dp.toPx())
+            )
+            start += arc
         }
     }
 }

@@ -1,6 +1,17 @@
 package com.suhasofficially.vault.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.core.graphics.toColorInt
+
+// Keep user-selected colors independent of the app's light/dark accent adjustments.
+internal fun String?.savedColorOr(fallback: Color): Color {
+    val value = this?.trim()?.takeIf { it.isNotEmpty() } ?: return fallback
+    return try {
+        Color(value.toColorInt())
+    } catch (_: IllegalArgumentException) {
+        fallback
+    }
+}
 
 // Legacy base and accent tokens retained for existing screens.
 val LimeGreen = Color(0xFFC6FF00)
