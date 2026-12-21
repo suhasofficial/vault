@@ -1,0 +1,6 @@
+<resources>
+    <!-- English originals are bundled in assets. Additional languages offer an optional reading preview. -->
+    <string name="reading_guide" formatted="false"></string>
+    <string name="reading_changes" formatted="false"></string>
+    <string name="reading_privacy" formatted="false"></string>
+</resources>

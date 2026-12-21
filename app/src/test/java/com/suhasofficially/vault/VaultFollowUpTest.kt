@@ -1,0 +1,306 @@
+package com.suhasofficially.vault
+
+import android.app.LocaleManager
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowInsetsCompat
+import com.suhasofficially.vault.ui.theme.RecurringEditor
+import android.content.res.Configuration
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.suhasofficially.vault.data.model.*
+import com.suhasofficially.vault.ui.*
+import com.suhasofficially.vault.ui.theme.VaultTheme
+import com.suhasofficially.vault.utils.BackupPreferences
+import com.suhasofficially.vault.viewmodel.MainViewModel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.*
+import java.util.Locale
+
+class BillingTest {
+    private val day = LocalDate.parse("2024-01-31")
+    private val bill = Bill("gas","Gas","",30.0,"Bills",31,"09:00",true,true,"",
+        firstDue = day.toString(), cycle = "monthly", reminderDaysBefore = 3)
+
+    @Test fun missedBillStaysDueAndFebruaryDoesNotShiftMarch() {
+        assertEquals(day,bill.nextDue(day.plusMonths(3)))
+        val next = bill.markCovered(day,1L)
+        assertEquals(day.plusMonths(1),next.nextDue(day))
+        assertTrue(next.covered(day))
+        assertFalse(next.covered(LocalDate.parse("2024-02-26")))
+        assertEquals(day.plusMonths(2),next.markCovered(day.plusMonths(1),2L).nextDue(day))
+        assertEquals(day,next.reopen().nextDue(day))
+    }
+
+    @Test fun alertsAreNotRepeatedOrLostAcrossYearBoundary() {
+        val due = LocalDate.parse("2027-01-01")
+        val once = bill.copy(firstDue=due.toString(),isRecurring=false)
+        assertFalse(once.shouldNotify(due.minusDays(4)))
+        assertTrue(once.shouldNotify(due.minusDays(3)))
+        val sent = once.copy(lastNotified=due.minusDays(3).toString())
+        assertFalse(sent.shouldNotify(due.minusDays(2)))
+        assertTrue(sent.shouldNotify(due))
+        assertFalse(sent.copy(lastNotified=due.toString()).shouldNotify(due))
+        assertTrue(sent.copy(lastNotified="snooze:$due").shouldNotify(due.plusDays(1)))
+        assertNull(once.markCovered(due,2L).nextDue(due))
+        assertFalse(once.copy(isActive=false).shouldNotify(due))
+    }
+
+    @Test fun intervalsAndEndDateDriveTheLedgerCalendar() {
+        val month = YearMonth.of(2024,2)
+        val weeks = bill.copy(cycle="weekly",untilDate="2024-02-21")
+        assertEquals(listOf(7,14,21),weeks.calendarDates(month,day).map { it.dayOfMonth })
+        assertEquals(listOf(14,28), bill.copy(cycle="biweekly").calendarDates(month,day).map { it.dayOfMonth })
+        assertEquals(listOf(10,20),bill.copy(cycle="custom",every=10,unit="days")
+            .calendarDates(month,day).map { it.dayOfMonth })
+        assertEquals(day.plusMonths(3),bill.copy(cycle="quarterly").markCovered(day,1).nextDue(day))
+        assertEquals(day.plusYears(1),bill.copy(cycle="yearly").markCovered(day,1).nextDue(day))
+    }
+
+    @Test fun releaseVersionComparisonIsNumeric() {
+        assertTrue(newerTag("v1.10.0","1.9.5"))
+        assertFalse(newerTag("v1.4.0","1.4.0"))
+        assertFalse(newerTag("1.1.0","1.4.0"))
+        assertTrue(runCatching { newerTag("beta","1.0.0") }.isFailure)
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk=[35], application=VaultApplication::class, qualifiers="w360dp-h740dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class VaultFollowUpTest {
+    @get:Rule val rule = createComposeRule()
+    private val app get() = RuntimeEnvironment.getApplication() as VaultApplication
+
+    @Test fun onlyAcceptAnUnambiguousGitHubAssetWithDigest() {
+        val asset = JSONObject().put("name","Vault.apk").put("size",123)
+            .put("digest","sha256:"+"a".repeat(64))
+            .put("browser_download_url","https://github.com/suhasofficial/vault/releases/download/v2.0.0/Vault.apk")
+        val remote = JSONObject().put("tag_name","v2.0.0").put("assets",JSONArray().put(asset))
+        assertEquals(123L,releaseFor(remote,"1.4.0")!!.size)
+        assertNull(releaseFor(remote.put("prerelease",true),"1.0.0"))
+        remote.put("prerelease",false)
+        assertTrue(runCatching { releaseFor(remote.put("assets",JSONArray().put(asset).put(asset)),"1.0.0") }.isFailure)
+        remote.put("assets",JSONArray().put(asset))
+        asset.put("digest","sha256:00")
+        assertTrue(runCatching { releaseFor(remote,"1.0.0") }.isFailure)
+        asset.put("digest","sha256:"+"a".repeat(64)).put("browser_download_url","https://example.com/Vault.apk")
+        assertTrue(runCatching { releaseFor(remote,"1.0.0") }.isFailure)
+    }
+
+    @Test fun selectedEmailAloneDoesNotEnableCloudTransfers() {
+        val prefs = BackupPreferences(app)
+        prefs.backupFolderUri = "content://test/local"
+        prefs.googleAccountEmail = "a@example.org"
+        assertNull(prefs.driveAccount)
+        assertFalse(prefs.useDrive)
+        prefs.driveAccount = prefs.googleAccountEmail
+        prefs.useDrive = true
+        val saved = BackupPreferences(app)
+        assertTrue(saved.useDrive)
+        assertEquals("a@example.org", saved.driveAccount)
+        assertEquals("content://test/local", saved.backupFolderUri)
+    }
+
+    @Test fun allPacksLoadWithoutChangingTemplateArguments() {
+        val tags = listOf("kn","ta","te","ml","hi","mr","gu","pa","bn","es","fr","de","pt","ru","zh","ja","ar")
+        for (tag in tags) {
+            val conf = Configuration(app.resources.configuration)
+            conf.setLocale(Locale.forLanguageTag(tag))
+            val context = app.createConfigurationContext(conf)
+            assertNotEquals(tag,"App language",context.getString(R.string.app_language))
+            assertTrue(tag,context.getString(R.string.language_switch,"TEST").contains("TEST"))
+            assertEquals(tag,7,context.resources.getStringArray(R.array.rule_cycles).distinct().size)
+            for ((doc, text) in listOf(VaultDocument.GUIDE to R.string.reading_guide,
+                VaultDocument.PRIVACY to R.string.reading_privacy, VaultDocument.CHANGELOG to R.string.reading_changes)) {
+                val original = app.assets.open(doc.asset + ".md").bufferedReader().use { it.readText() }
+                val localized = readSections(context.getString(text))
+                assertEquals("$tag $doc",readSections(original).size,localized.size)
+                assertTrue(localized.all { it.body.isNotBlank() && it.title.isNotBlank() })
+            }
+            assertEquals(tag,3,context.resources.getStringArray(R.array.rule_types).size)
+            assertTrue(context.getString(R.string.bill_date_cycle,"A","B").contains("B"))
+        }
+    }
+
+    @Test fun languageChangeRequiresConfirmationAndCanBeReverted() {
+        val manager = app.getSystemService(LocaleManager::class.java)!!
+        rule.setContent { VaultTheme { LanguagePreference() } }
+        rule.onNodeWithText("App language").performClick()
+        rule.onNodeWithText(Locale.forLanguageTag("kn").getDisplayName(Locale.forLanguageTag("kn"))).performClick()
+        assertEquals("en",manager.applicationLocales.toLanguageTags())
+        rule.onNodeWithText("Change language").performClick()
+        rule.waitForIdle()
+        assertEquals("kn",manager.applicationLocales.toLanguageTags())
+        assertEquals("en",app.getSharedPreferences("language_change",0).getString("previous",null))
+    }
+
+    @Test fun revertUsesThePreviousLocaleIncludingSystemDefault() {
+        val manager = app.getSystemService(LocaleManager::class.java)!!
+        app.getSharedPreferences("language_change",0).edit().putString("selected","en")
+            .putString("previous","").putString("revert","Go back").commit()
+        rule.setContent { VaultTheme { LanguageRevertDialog() } }
+        rule.onNodeWithText("Go back").performClick()
+        rule.waitForIdle()
+        assertTrue(manager.applicationLocales.isEmpty)
+        assertFalse(app.getSharedPreferences("language_change",0).contains("previous"))
+    }
+
+    @Test fun billEditorSavesCycleInsteadOfOnlyDayNumber() {
+        val vm = MainViewModel(app)
+        rule.setContent { VaultTheme { AddBillBottomSheet(vm,null) {} } }
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("Membership")
+        rule.onAllNodes(hasSetTextAction())[1].performTextInput("100")
+        rule.onNodeWithText("Yearly").performScrollTo().performClick()
+        rule.onNodeWithText(app.getString(R.string.rule_yearly)).assertExists()
+        rule.onNodeWithText("Save Reminder").assertIsEnabled().performClick()
+        rule.waitUntil(5000) { runBlocking {
+            app.database.billDao().getAllBills().first().any { it.cycle=="yearly" && it.firstDue != null }
+        } }
+    }
+
+    @Test fun debtSaveRemainsAccessibleWithoutTheFloatingBar() {
+        val vm = MainViewModel(app)
+        rule.setContent { VaultTheme { MainScreen(vm) } }
+        rule.onNodeWithText("Plan").performClick()
+        rule.onNodeWithText("Debt tracker").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Add debt").performClick()
+        rule.onNodeWithText("Ledger").assertDoesNotExist()
+        rule.onNodeWithText("Save Debt").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun checkSaveGap() {
+        rule.onNodeWithTag("entrySave").assertIsDisplayed()
+        val viewport = rule.onNodeWithTag("entryViewport").getUnclippedBoundsInRoot()
+        val save = rule.onNodeWithTag("entrySave").getUnclippedBoundsInRoot()
+        assertTrue("Save needs bottom space. Viewport $viewport, save $save", viewport.bottom - save.bottom >= 23.dp)
+    }
+
+    @Test fun recurringSaveClearsNavigationBarAndKeyboard() {
+        val vm = MainViewModel(app)
+        rule.setContent { VaultTheme { RecurringEditor(vm,null) {} } }
+        rule.waitForIdle()
+        checkSaveGap()
+        val before = rule.onNodeWithTag("entrySave").getUnclippedBoundsInRoot()
+        val decor = rule.runOnIdle { android.view.inspector.WindowInspector.getGlobalWindowViews().last() }
+        for ((type, pixels) in listOf(WindowInsetsCompat.Type.navigationBars() to 96, WindowInsetsCompat.Type.ime() to 520)) {
+            rule.runOnIdle {
+                val inset = androidx.core.graphics.Insets.of(0,0,0,pixels)
+                val builder = WindowInsetsCompat.Builder().setInsets(type,inset).setVisible(type,true)
+                if (type != WindowInsetsCompat.Type.ime()) builder.setInsetsIgnoringVisibility(type,inset)
+                androidx.core.view.ViewCompat.dispatchApplyWindowInsets(decor,builder.build())
+            }
+            rule.waitForIdle()
+            checkSaveGap()
+            val after = rule.onNodeWithTag("entrySave").getUnclippedBoundsInRoot()
+            assertTrue("Save should move up: $before $after", before.bottom - after.bottom >= (pixels / 2 - 5).dp)
+        }
+        rule.onNodeWithText("Yearly").performScrollTo().performClick()
+        checkSaveGap()
+    }
+
+    @Test fun transactionEditorUsesSelectableTabsAndKeepsSaveInView() {
+        val vm = MainViewModel(app)
+        rule.setContent {
+            VaultTheme {
+                AddTransactionDialog(vm, emptyList(), onDismiss = {}, onAdd = { _,_,_,_,_,_,_,_,_,_,_,_,_ -> })
+            }
+        }
+        rule.onNodeWithText("Expense").assertIsSelected()
+        rule.onNodeWithText("Transfer").performClick().assertIsSelected()
+        rule.onNodeWithText("Expense").assertIsNotSelected()
+        checkSaveGap()
+    }
+
+    @Test fun oneTimeBillHidesCycleFieldsAndCanSwitchBack() {
+        val vm = MainViewModel(app)
+        rule.setContent { VaultTheme { AddBillBottomSheet(vm,null) {} } }
+        rule.onNodeWithText("One time").performClick().assertIsSelected()
+        rule.onNodeWithText("Yearly").assertDoesNotExist()
+        rule.onNodeWithText("Repeat").performClick().assertIsSelected()
+        rule.onNodeWithText("Yearly").assertExists()
+        checkSaveGap()
+    }
+
+    @Test fun onlyStagedDownloadsCanBeDiscarded() {
+        val local = java.io.File(app.cacheDir, "keep.vault").apply { writeText("local") }
+        val download = java.io.File.createTempFile("drive-", ".vault", app.cacheDir)
+        listOf(local,download).forEach {
+            com.suhasofficially.vault.utils.discardDriveDownload(app,android.net.Uri.fromFile(it))
+        }
+        assertTrue(local.exists())
+        assertFalse(download.exists())
+    }
+
+    @Test fun updateRequiresMatchingPackageVersionAndExactSigningSet() {
+        val key = android.content.pm.Signature(byteArrayOf(1,2,3))
+        val other = android.content.pm.Signature(byteArrayOf(1,2,4))
+        fun allowed(id: String = app.packageName, code: Long = 6, name: String = "1.4.1",
+                    signedBy: Set<android.content.pm.Signature> = setOf(key)) =
+            compatibleUpdate(app.packageName,5,setOf(key),id,code,name,signedBy,"v1.4.1")
+        assertTrue(allowed())
+        assertFalse(allowed(id = "com.example.other"))
+        assertFalse(allowed(name = "1.5.0"))
+        assertFalse(allowed(code = 4))
+        assertFalse(allowed(code = 5))
+        assertFalse(allowed(signedBy = emptySet()))
+        assertFalse(allowed(signedBy = setOf(other)))
+        assertFalse(allowed(signedBy = setOf(key,other)))
+    }
+
+    @Test fun oneTimeBillPaymentIsVisibleAndDoubleTapCannotChargeTwice() {
+        val db = app.database
+        val date = LocalDate.now()
+        val bill = Bill("internet","Internet","",100.0,"Bills",date.dayOfMonth,"09:00",
+            false,true,"",firstDue = date.toString())
+        runBlocking {
+            db.accountDao().insert(Account("bank","Everyday","Savings",700.0,"bank","#493985"))
+            db.billDao().insertBill(bill)
+        }
+        val vm = MainViewModel(app)
+        rule.setContent { VaultTheme { BillsScreen(vm) {} } }
+        rule.onNodeWithText("Paid").performClick()
+        repeat(2) { vm.markBillAsPaid(bill,"bank") }
+        rule.waitUntil(6000) { rule.onAllNodesWithText("Internet").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Mark unpaid").assertExists()
+        rule.onNodeWithText("Unpaid").performClick()
+        rule.onNodeWithText("Internet").assertDoesNotExist()
+        runBlocking {
+            assertEquals(600.0,db.accountDao().getById("bank")!!.balance,0.0)
+            assertEquals(1,db.transactionDao().getAll().first().size)
+            val paid = db.billDao().byId("internet")!!
+            assertTrue(paid.isPaid)
+            assertFalse(paid.isActive)
+            assertFalse(paid.shouldNotify(date))
+        }
+    }
+
+    @Test fun pausedRecurringEntriesCanBeFoundWithTheMatchingTabs() {
+        val db = app.database
+        val ruleEntry = RecurringTransaction("on","Electricity",30.0,"expense","Bills","a","monthly",
+            12,1,LocalDate.now().plusMonths(1).toString(),"",true)
+        runBlocking {
+            db.recurringTransactionDao().insert(ruleEntry)
+            db.recurringTransactionDao().insert(ruleEntry.copy(id="off",name="Gym",isActive=false))
+        }
+        val vm = MainViewModel(app)
+        rule.setContent { VaultTheme { RecurringScreen(vm) {} } }
+        rule.waitUntil(5000) { rule.onAllNodesWithText("Gym").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(hasText("Paused") and isSelectable()).performClick().assertIsSelected()
+        rule.onNodeWithText("Gym").assertExists()
+        rule.onNodeWithText("Electricity").assertDoesNotExist()
+        rule.onNodeWithText("Active").performClick()
+        rule.onNodeWithText("Gym").assertDoesNotExist()
+        rule.onNodeWithText("Electricity").assertExists()
+    }
+}
