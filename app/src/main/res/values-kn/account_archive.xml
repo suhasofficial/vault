@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">ಆರ್ಕೈವ್ ಮಾಡಿ</string>
+    <string name="wallet_restore_action">ಮರುಸ್ಥಾಪಿಸಿ</string>
+    <string name="wallet_manage">ಖಾತೆಗಳ ನಿರ್ವಹಣೆ</string>
+    <string name="wallet_manage_hint">ವ್ಯಾಲೆಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ಆರ್ಕೈವ್ ಮಾಡಿ ಅಥವಾ ಮರುಸ್ಥಾಪಿಸಿ</string>
+    <string name="wallet_empty">ಆರಂಭಿಸಲು ಲೆಡ್ಜರ್‌ನಲ್ಲಿ ವ್ಯಾಲೆಟ್ ಸೇರಿಸಿ.</string>
+    <string name="wallet_live">ಸಕ್ರಿಯ</string>
+    <string name="wallet_archived">ಆರ್ಕೈವ್ ಮಾಡಿದವು</string>
+    <string name="wallet_retire">ಖಾತೆಯನ್ನು ಆರ್ಕೈವ್ ಮಾಡಿ</string>
+    <string name="wallet_restore">ಖಾತೆಯನ್ನು ಮರುಸ್ಥಾಪಿಸಿ</string>
+    <string name="wallet_retired">ಖಾತೆಯನ್ನು ಆರ್ಕೈವ್ ಮಾಡಲಾಗಿದೆ</string>
+    <string name="wallet_restored">ಖಾತೆಯನ್ನು ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ</string>
+    <string name="wallet_deleted">ಖಾತೆಯನ್ನು ಅಳಿಸಲಾಗಿದೆ</string>
+    <string name="wallet_restore_first">ವಹಿವಾಟುಗಳನ್ನು ಬದಲಿಸಲು ಅಥವಾ ವೇಳಾಪಟ್ಟಿಗಳನ್ನು ಪುನರಾರಂಭಿಸಲು ಮೊದಲು ಖಾತೆಗಳ ನಿರ್ವಹಣೆಯಲ್ಲಿ ಈ ಖಾತೆಯನ್ನು ಮರುಸ್ಥಾಪಿಸಿ.</string>
+    <string name="wallet_history">ಇತಿಹಾಸ ಮತ್ತು ಶಿಲ್ಕು Vault‌ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ. ಹೊಸ ದಾಖಲಾತಿಗಳು ಮತ್ತು ತ್ವರಿತ ಕ್ರಿಯೆಗಳಲ್ಲಿ ಈ ಖಾತೆ ಕಾಣಿಸುವುದಿಲ್ಲ.</string>
+    <string name="wallet_resume">ಈ ಖಾತೆಯಲ್ಲಿ ಮತ್ತೆ ಹೊಸ ವಹಿವಾಟುಗಳನ್ನು ದಾಖಲಿಸಬಹುದು. ಯೋಜನೆ ವಿಭಾಗದಲ್ಲಿ ನೀವು ಪುನರಾರಂಭಿಸುವವರೆಗೆ ಮರುಕಳಿಸುವ ದಾಖಲಾತಿಗಳು ಸ್ಥಗಿತವಾಗಿರುತ್ತವೆ.</string>
+    <string name="wallet_keep">ಈ ಶಿಲ್ಕನ್ನು ನಿವ್ವಳ ಆಸ್ತಿ ಮೌಲ್ಯದಲ್ಲಿ ಸೇರಿಸಿ. ಮೊದಲು ಹಣವನ್ನು ವರ್ಗಾಯಿಸಲು ಹಿಂದಕ್ಕೆ ಹೋಗಿ ವರ್ಗಾವಣೆ ಮಾಡಿ.</string>
+    <string name="wallet_pause">ಈ ಖಾತೆಗೆ ಬರುವ ವರ್ಗಾವಣೆಗಳೂ ಸೇರಿದಂತೆ ಇದನ್ನು ಬಳಸುವ ಎಲ್ಲ ಸಕ್ರಿಯ ಮರುಕಳಿಸುವ ದಾಖಲಾತಿಗಳನ್ನು ತಾತ್ಕಾಲಿಕವಾಗಿ ನಿಲ್ಲಿಸಿ.</string>
+    <string name="wallet_links">ಸಂಬಂಧಿತ ಚಟುವಟಿಕೆ</string>
+    <string name="wallet_transfers">ವರ್ಗಾವಣೆಗಳು</string>
+    <string name="wallet_loans">ಸಾಲಗಳು</string>
+    <string name="wallet_debts">ಕೊಡುಕೊಳ್ಳುವ ಸಾಲಗಳು</string>
+    <string name="wallet_goals">ಉಳಿತಾಯದ ಗುರಿಗಳು</string>
+    <string name="wallet_rules">ಮರುಕಳಿಸುವ ದಾಖಲಾತಿಗಳು</string>
+    <string name="wallet_running">ಸಕ್ರಿಯ ವೇಳಾಪಟ್ಟಿಗಳು</string>
+    <string name="wallet_templates">ಮಾದರಿಗಳು</string>
+    <plurals name="wallet_pending">
+        <item quantity="other">Vault‌ನಲ್ಲಿ ಬಾಕಿ ಇರುವ ಬಿಲ್‌ಗಳು (%1$d). ಪಾವತಿಸುವಾಗ ಸಕ್ರಿಯ ವ್ಯಾಲೆಟ್ ಆಯ್ಕೆಮಾಡಿ.</item>
+    </plurals>
+    <string name="wallet_blocked">ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲು ಶಿಲ್ಕು ಶೂನ್ಯವಾಗಿರಬೇಕು. ಇತಿಹಾಸ, ವರ್ಗಾವಣೆಗಳು, ಯೋಜನೆಗಳು ಅಥವಾ ಮಾದರಿಗಳು ಖಾತೆಗೆ ಸಂಪರ್ಕಗೊಂಡಿರಬಾರದು.</string>
+    <string name="wallet_remove">ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ</string>
+    <string name="wallet_safety">ಈ ಖಾಲಿ ಖಾತೆಯನ್ನು ಅಳಿಸುವ ಮೊದಲು ಮರುಸ್ಥಾಪನೆಗಾಗಿ ಖಾಸಗಿ ಸ್ಥಳದಲ್ಲಿ ಬ್ಯಾಕಪ್ ಉಳಿಸಿ. ಇದರಲ್ಲಿ ಎಲ್ಲ ಹಣಕಾಸು ದಾಖಲೆಗಳು ಮತ್ತು ರಸೀದಿಗಳಿರುತ್ತವೆ. Vault ಈ ಫೈಲ್ ಅನ್ನು ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡುವುದಿಲ್ಲ.</string>
+    <string name="wallet_save_recovery">ಬ್ಯಾಕಪ್ ಉಳಿಸಿ</string>
+    <string name="wallet_verified">ಬ್ಯಾಕಪ್ ಪರಿಶೀಲಿಸಲಾಗಿದೆ. %1$s ಖಾತೆಯನ್ನು ಅಳಿಸಿದರೆ ಅದು Vault‌ನಿಂದ ತೆಗೆದುಹಾಕಲ್ಪಡುತ್ತದೆ. ಬ್ಯಾಕಪ್ ಮೂಲಕ ಖಾತೆಯನ್ನು ಮರಳಿ ಪಡೆಯಬಹುದು.</string>
+    <string name="wallet_backup_failed">ಬ್ಯಾಕಪ್ ಉಳಿಸಲು ಅಥವಾ ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ. ಏನನ್ನೂ ಅಳಿಸಿಲ್ಲ. ಓದಲು ಮತ್ತು ಬರೆಯಲು ಅನುಮತಿ ಹಾಗೂ ಸಾಕಷ್ಟು ಸ್ಥಳವಿರುವ ಬೇರೆ ಫೋಲ್ಡರ್ ಆಯ್ಕೆಮಾಡಿ.</string>
+    <string name="wallet_changed">ಖಾತೆ ಅಥವಾ ಅದರ ಸಂಪರ್ಕಗಳು ಬದಲಾಗಿವೆ. ಏನನ್ನೂ ತೆಗೆದುಹಾಕಿಲ್ಲ. ಇತ್ತೀಚಿನ ವಿವರಗಳನ್ನು ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="wallet_failed">ಬದಲಾವಣೆ ಪೂರ್ಣಗೊಳಿಸಲು ಆಗಲಿಲ್ಲ. ಖಾತೆ ಸುರಕ್ಷಿತವಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="wallet_loading_failed">ಖಾತೆಯ ವಿವರಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಈ ಪರದೆಯನ್ನು ಮುಚ್ಚಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="wallet_finish_edit">ಆರ್ಕೈವ್ ಮಾಡುವ ಮೊದಲು ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿ ಅಥವಾ ತಿರಸ್ಕರಿಸಿ.</string>
+    <string name="wallet_csv_archived">ಯಾವುದೇ ಸಾಲುಗಳನ್ನು ಆಮದು ಮಾಡಿಲ್ಲ. ಒಂದು ವ್ಯಾಲೆಟ್ ಆರ್ಕೈವ್ ಆಗಿದೆ ಅಥವಾ ಲಭ್ಯವಿಲ್ಲ. ಖಾತೆಗಳ ನಿರ್ವಹಣೆಯಲ್ಲಿ ಅದನ್ನು ಮರುಸ್ಥಾಪಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+</resources>

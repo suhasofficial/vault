@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">ആർക്കൈവ് ചെയ്യുക</string>
+    <string name="wallet_restore_action">പുനഃസ്ഥാപിക്കുക</string>
+    <string name="wallet_manage">അക്കൗണ്ട് നിയന്ത്രണം</string>
+    <string name="wallet_manage_hint">വാലറ്റുകൾ പരിശോധിക്കാം, ആർക്കൈവ് ചെയ്യാം, പുനഃസ്ഥാപിക്കാം</string>
+    <string name="wallet_empty">തുടങ്ങാൻ ലെഡ്ജറിൽ വാലറ്റ് ചേർക്കുക.</string>
+    <string name="wallet_live">സജീവം</string>
+    <string name="wallet_archived">ആർക്കൈവ് ചെയ്തവ</string>
+    <string name="wallet_retire">അക്കൗണ്ട് ആർക്കൈവ് ചെയ്യുക</string>
+    <string name="wallet_restore">അക്കൗണ്ട് പുനഃസ്ഥാപിക്കുക</string>
+    <string name="wallet_retired">അക്കൗണ്ട് ആർക്കൈവ് ചെയ്തു</string>
+    <string name="wallet_restored">അക്കൗണ്ട് പുനഃസ്ഥാപിച്ചു</string>
+    <string name="wallet_deleted">അക്കൗണ്ട് നീക്കി</string>
+    <string name="wallet_restore_first">ഇടപാടുകൾ മാറ്റാനോ ഷെഡ്യൂളുകൾ പുനരാരംഭിക്കാനോ ആദ്യം അക്കൗണ്ട് നിയന്ത്രണത്തിൽ ഈ അക്കൗണ്ട് പുനഃസ്ഥാപിക്കുക.</string>
+    <string name="wallet_history">ചരിത്രവും ബാലൻസും Vault ൽ തുടരും. പുതിയ ഇടപാടുകൾക്കും ദ്രുത പ്രവർത്തനങ്ങൾക്കും ഈ അക്കൗണ്ട് കാണില്ല.</string>
+    <string name="wallet_resume">ഇനി ഈ അക്കൗണ്ടിൽ പുതിയ ഇടപാടുകൾ ചേർക്കാം. പദ്ധതി വിഭാഗത്തിൽ വീണ്ടും തുടങ്ങുന്നതുവരെ ആവർത്തന രേഖകൾ നിർത്തിവച്ചിരിക്കും.</string>
+    <string name="wallet_keep">ഈ ബാലൻസ് മൊത്തം അറ്റ ആസ്തിയിൽ ഉൾപ്പെടുത്തുക. ആദ്യം പണം മാറ്റണമെങ്കിൽ തിരികെ പോയി തുക കൈമാറുക.</string>
+    <string name="wallet_pause">ഈ അക്കൗണ്ടിലേക്കുള്ള കൈമാറ്റങ്ങൾ ഉൾപ്പെടെ ഇതുമായി ബന്ധപ്പെട്ട എല്ലാ സജീവ ആവർത്തന രേഖകളും നിർത്തിവയ്ക്കുക.</string>
+    <string name="wallet_links">ബന്ധപ്പെട്ട പ്രവർത്തനങ്ങൾ</string>
+    <string name="wallet_transfers">പണം കൈമാറ്റം</string>
+    <string name="wallet_loans">വായ്പകൾ</string>
+    <string name="wallet_debts">കടങ്ങൾ</string>
+    <string name="wallet_goals">സമ്പാദ്യ ലക്ഷ്യങ്ങൾ</string>
+    <string name="wallet_rules">ആവർത്തന രേഖകൾ</string>
+    <string name="wallet_running">സജീവ ഷെഡ്യൂളുകൾ</string>
+    <string name="wallet_templates">മാതൃകകൾ</string>
+    <plurals name="wallet_pending">
+        <item quantity="other">Vault ൽ അടയ്ക്കാനുള്ള ബില്ലുകൾ (%1$d). അടയ്ക്കുമ്പോൾ സജീവ വാലറ്റ് തിരഞ്ഞെടുക്കുക.</item>
+    </plurals>
+    <string name="wallet_blocked">സ്ഥിരമായി നീക്കാൻ ബാലൻസ് പൂജ്യമായിരിക്കണം. ചരിത്രം, കൈമാറ്റങ്ങൾ, പദ്ധതികൾ, മാതൃകകൾ എന്നിവയുമായി ബന്ധമുണ്ടാകരുത്.</string>
+    <string name="wallet_remove">സ്ഥിരമായി നീക്കുക</string>
+    <string name="wallet_safety">ഒഴിഞ്ഞ അക്കൗണ്ട് നീക്കും മുമ്പ് സ്വകാര്യ ഇടത്ത് വീണ്ടെടുക്കാനുള്ള ബാക്കപ്പ് സൂക്ഷിക്കുക. എല്ലാ സാമ്പത്തിക രേഖകളും രസീതുകളും ഇതിലുണ്ട്. Vault ഫയൽ എൻക്രിപ്റ്റ് ചെയ്യുന്നില്ല.</string>
+    <string name="wallet_save_recovery">ബാക്കപ്പ് സൂക്ഷിക്കുക</string>
+    <string name="wallet_verified">ബാക്കപ്പ് പരിശോധിച്ചു. നീക്കിയാൽ %1$s എന്ന അക്കൗണ്ട് Vault ൽ നിന്ന് ഒഴിവാകും. ബാക്കപ്പിൽ നിന്ന് വീണ്ടെടുക്കാം.</string>
+    <string name="wallet_backup_failed">ബാക്കപ്പ് സൂക്ഷിക്കാനോ പരിശോധിക്കാനോ കഴിഞ്ഞില്ല. ഒന്നും നീക്കിയില്ല. വായിക്കാനും എഴുതാനും അനുമതിയും മതിയായ ഇടവുമുള്ള മറ്റൊരു ഫോൾഡർ തിരഞ്ഞെടുക്കുക.</string>
+    <string name="wallet_changed">അക്കൗണ്ടോ ബന്ധങ്ങളോ മാറി. ഒന്നും നീക്കിയില്ല. വിവരങ്ങൾ നോക്കി വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="wallet_failed">മാറ്റം പൂർത്തിയായില്ല. അക്കൗണ്ട് നിലനിൽക്കുന്നു. വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="wallet_loading_failed">വിവരങ്ങൾ ലഭിച്ചില്ല. ഈ സ്ക്രീൻ അടച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="wallet_finish_edit">ആർക്കൈവ് ചെയ്യും മുമ്പ് മാറ്റങ്ങൾ സൂക്ഷിക്കുകയോ ഉപേക്ഷിക്കുകയോ ചെയ്യുക.</string>
+    <string name="wallet_csv_archived">വരികളൊന്നും ഇറക്കുമതി ചെയ്തില്ല. വാലറ്റ് ആർക്കൈവിലാണ് അല്ലെങ്കിൽ ലഭ്യമല്ല. അക്കൗണ്ട് നിയന്ത്രണത്തിൽ പുനഃസ്ഥാപിച്ച ശേഷം വീണ്ടും ശ്രമിക്കുക.</string>
+</resources>

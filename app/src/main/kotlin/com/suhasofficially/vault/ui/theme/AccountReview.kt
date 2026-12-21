@@ -3,6 +3,7 @@ package com.suhasofficially.vault.ui.theme
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -45,7 +47,7 @@ private fun WalletScreen(title: Int, busy: Boolean, back: () -> Unit, body: @Com
         usePlatformDefaultWidth = false, decorFitsSystemWindows = false
     )) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Column(Modifier.fillMaxSize().formViewport()) {
                 Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = back, enabled = !busy) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
@@ -88,7 +90,7 @@ internal fun ManageWallets(vm: MainViewModel, onBack: () -> Unit) {
                                 Text(formatCurrency(wallet.balance, symbol, isVisible = show),
                                     style = MaterialTheme.typography.bodyMedium)
                             }
-                            Text(stringResource(if (archived) R.string.ui_restore else R.string.ui_archive),
+                            Text(stringResource(if (archived) R.string.wallet_restore_action else R.string.wallet_archive_action),
                                 modifier = Modifier.widthIn(max = 112.dp), color = MaterialTheme.colorScheme.primary)
                         }
                     }
@@ -111,7 +113,8 @@ private fun Decision(tag: String, text: Int, checked: Boolean, change: (Boolean)
 @Composable
 private fun LinkedActivity(review: AccountImpact) {
     val links = review.links
-    val numbers = NumberFormat.getIntegerInstance()
+    val locale = LocalConfiguration.current.locales[0]
+    val numbers = remember(locale) { NumberFormat.getIntegerInstance(locale) }
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.wallet_links), fontWeight = FontWeight.Bold)
@@ -207,10 +210,12 @@ internal fun AccountReview(vm: MainViewModel, id: String, dismiss: () -> Unit, c
         val action = when {
             deleting && proof == null -> R.string.wallet_save_recovery
             deleting -> R.string.wallet_remove
-            archived -> R.string.ui_restore
-            else -> R.string.ui_archive
+            archived -> R.string.wallet_restore_action
+            else -> R.string.wallet_archive_action
         }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+        val canSubmit = !busy && (if (deleting) snapshot.canDelete else archived || accepted)
+        val scroll = rememberScrollState()
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)
             .padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 AccountIcon(account.icon, size = 52.dp, tint = MaterialTheme.colorScheme.primary,
@@ -237,9 +242,12 @@ internal fun AccountReview(vm: MainViewModel, id: String, dismiss: () -> Unit, c
                 } else Text(stringResource(R.string.wallet_blocked), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (error != 0) {
+                Text(stringResource(error), Modifier.testTag("walletFailure"), color = MaterialTheme.colorScheme.error)
+                LaunchedEffect(error) { scroll.scrollTo(scroll.maxValue) }
+            }
         }
-        if (error != 0) Text(stringResource(error), Modifier.padding(horizontal = 18.dp, vertical = 6.dp)
-            .testTag("walletFailure"), color = MaterialTheme.colorScheme.error)
+        // Keep the action outside the scrollable review and above the safe window edge.
         Button(
             onClick = {
                 when {
@@ -251,10 +259,11 @@ internal fun AccountReview(vm: MainViewModel, id: String, dismiss: () -> Unit, c
                     else -> submit(R.string.wallet_retired) { vm.archiveAccount(snapshot, keep, pause) }
                 }
             },
-            enabled = !busy && (if (deleting) snapshot.canDelete else archived || accepted),
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp).fillMaxWidth()
+            enabled = canSubmit,
+            modifier = Modifier.padding(horizontal = 18.dp).padding(top = 8.dp, bottom = 16.dp).fillMaxWidth()
                 .heightIn(min = 56.dp).testTag("walletConfirm"),
             shape = RoundedCornerShape(18.dp),
+            border = if (canSubmit) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             colors = if (deleting && proof != null) ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError
             ) else ButtonDefaults.buttonColors(disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,

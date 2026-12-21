@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -357,14 +359,14 @@ internal fun AddTransactionDialog(
                 label = { Text(vaultText(VaultRes.string.ui_add_a_note_optional)) }
             )
             
-            // Side-by-side Date and Time cards
+            val pickerFocus = LocalFocusManager.current
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Date Field Card
                 Surface(
-                    onClick = { showDatePicker = true },
+                    onClick = { pickerFocus.clearFocus(); showDatePicker = true },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
                     color = if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6),
@@ -400,7 +402,7 @@ internal fun AddTransactionDialog(
 
                 // Time Field Card
                 Surface(
-                    onClick = { showTimePicker = true },
+                    onClick = { pickerFocus.clearFocus(); showTimePicker = true },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
                     color = if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6),
@@ -446,41 +448,10 @@ internal fun AddTransactionDialog(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(currentAccent.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.AccountBalanceWallet,
-                            contentDescription = null,
-                            tint = currentAccent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = vaultText(if (type == "transfer") VaultRes.string.rule_from else VaultRes.string.recurring_account_label),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp
-                            ),
-                            color = textColor
-                        )
-                        Text(
-                            text = vaultText(VaultRes.string.ui_select_account),
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = if (isDarkMode) Color.White.copy(alpha = 0.6f) else LightTextSecondary
-                        )
-                    }
-                }
+                TransactionSectionHeading(
+                    Icons.Default.AccountBalanceWallet,
+                    vaultText(if (type == "transfer") VaultRes.string.rule_from else VaultRes.string.recurring_account_label)
+                )
 
                 if (selectableAccounts.isEmpty()) {
                     Text(vaultText(VaultRes.string.rule_need_wallet), color = textColor, fontSize = 13.sp)
@@ -509,41 +480,10 @@ internal fun AddTransactionDialog(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(currentAccent.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.SwapHoriz,
-                                contentDescription = null,
-                                tint = currentAccent,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = vaultText(VaultRes.string.ui_to_account),
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
-                                ),
-                                color = textColor
-                            )
-                            Text(
-                                text = vaultText(VaultRes.string.ui_select_account),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = if (isDarkMode) Color.White.copy(alpha = 0.6f) else LightTextSecondary
-                            )
-                        }
-                    }
+                    TransactionSectionHeading(
+                        Icons.Default.SwapHoriz,
+                        vaultText(VaultRes.string.rule_to)
+                    )
 
                     if (destinations.isEmpty()) {
                         Text(vaultText(VaultRes.string.draft_add_destination), color = textColor, fontSize = 13.sp)
@@ -569,41 +509,10 @@ internal fun AddTransactionDialog(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(currentAccent.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.Category,
-                                contentDescription = null,
-                                tint = currentAccent,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = vaultText(VaultRes.string.screen_category),
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
-                                ),
-                                color = textColor
-                            )
-                            Text(
-                                text = vaultText(VaultRes.string.ui_select_category),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = if (isDarkMode) Color.White.copy(alpha = 0.6f) else LightTextSecondary
-                            )
-                        }
-                    }
+                    TransactionSectionHeading(
+                        Icons.Default.Category,
+                        vaultText(VaultRes.string.screen_category)
+                    )
 
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -897,6 +806,75 @@ internal fun AddTransactionDialog(
     }
 }
 
+@Composable
+private fun TransactionSectionHeading(icon: ImageVector, title: String) {
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            Modifier.size(32.dp).background(accent.copy(alpha = 0.15f), RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+        }
+        Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
+            fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+// A picker should measure its content, unlike a full-screen entry form. On short
+// screens only the picker scrolls, leaving both actions reachable.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TransactionPickerSheet(
+    isDarkMode: Boolean,
+    title: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    ModalBottomSheet(
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        onDismissRequest = onDismiss,
+        containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = maxHeight * 0.84f)
+                    .testTag("transactionPicker").padding(bottom = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(title, Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    content()
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)
+                        .heightIn(min = 48.dp).testTag("pickerCancel")) {
+                        Text(vaultText(VaultRes.string.ui_cancel), color = MaterialTheme.colorScheme.onSurface)
+                    }
+                    Button(onClick = { onConfirm(); onDismiss() }, modifier = Modifier.weight(1f)
+                        .heightIn(min = 48.dp).testTag("pickerDone")) {
+                        Text(vaultText(VaultRes.string.ui_done), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransactionDatePickerBottomSheet(
@@ -911,90 +889,29 @@ fun TransactionDatePickerBottomSheet(
     val initialUtcMillis = initialLocalDate.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
     val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialUtcMillis)
 
-    val selectedDateText = remember(datePickerState.selectedDateMillis) {
-        val millis = datePickerState.selectedDateMillis ?: initialUtcMillis
-        val localDate = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneOffset.UTC).toLocalDate()
-        localDate.format(java.time.format.DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
-    }
-
-    ModalBottomSheet(
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        onDismissRequest = onDismiss,
-        containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    ) {
-        FloatingForm(horizontal = 20.dp, alignment = Alignment.CenterHorizontally, action = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                    border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.LightGray)
-                ) {
-                    Text(
-                        vaultText(VaultRes.string.ui_cancel),
-                        color = if (isDarkMode) Color.White else Color.Black,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                FloatingAction(
-                    onClick = {
-                        val pickedUtcMillis = datePickerState.selectedDateMillis ?: initialUtcMillis
-                        val pickedLocalDate = java.time.Instant.ofEpochMilli(pickedUtcMillis).atZone(java.time.ZoneOffset.UTC).toLocalDate()
-                        val originalTime = java.time.Instant.ofEpochMilli(initialDateMillis).atZone(zone).toLocalTime()
-                        val finalMillis = pickedLocalDate.atTime(originalTime).atZone(zone).toInstant().toEpochMilli()
-                        onDateConfirm(finalMillis)
-                        onDismiss()
-                    },
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                ) {
-                    Text(
-                        vaultText(VaultRes.string.ui_done),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }) {
-            Text(
-                text = vaultText(VaultRes.string.screen_date),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
-                ),
-                color = if (isDarkMode) Color.White else LightTextPrimary
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = selectedDateText,
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 24.sp
-                    ),
-                    color = if (isDarkMode) Color.White else LightTextPrimary,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-
-            DatePicker(
-                state = datePickerState,
-                title = null, headline = null, showModeToggle = false,
-                colors = DatePickerDefaults.colors(
-                    containerColor = Color.Transparent,
-                    selectedDayContainerColor = if (isDarkMode) Color.White else Color.Black,
-                    selectedDayContentColor = if (isDarkMode) Color.Black else Color.White,
-                    todayDateBorderColor = accentColor,
-                    todayContentColor = accentColor
-                )
-            )
+    val pickedUtcMillis = datePickerState.selectedDateMillis ?: initialUtcMillis
+    val pickedDate = java.time.Instant.ofEpochMilli(pickedUtcMillis).atZone(java.time.ZoneOffset.UTC).toLocalDate()
+    val dateLabel = pickedDate.format(java.time.format.DateTimeFormatter.ofLocalizedDate(
+        java.time.format.FormatStyle.MEDIUM
+    ).withLocale(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]))
+    TransactionPickerSheet(
+        isDarkMode, vaultText(VaultRes.string.screen_date) + " · " + dateLabel, onDismiss,
+        onConfirm = {
+            val time = java.time.Instant.ofEpochMilli(initialDateMillis).atZone(zone).toLocalTime()
+            onDateConfirm(pickedDate.atTime(time).atZone(zone).toInstant().toEpochMilli())
         }
+    ) {
+        DatePicker(
+            state = datePickerState,
+            title = null, headline = null, showModeToggle = false,
+            colors = DatePickerDefaults.colors(
+                containerColor = Color.Transparent,
+                selectedDayContainerColor = accentColor,
+                selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
+                todayDateBorderColor = accentColor,
+                todayContentColor = accentColor
+            )
+        )
     }
 }
 
@@ -1014,72 +931,27 @@ fun TransactionTimePickerBottomSheet(
         is24Hour = true
     )
 
-    ModalBottomSheet(
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        onDismissRequest = onDismiss,
-        containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    TransactionPickerSheet(
+        isDarkMode, vaultText(VaultRes.string.draft_time), onDismiss,
+        onConfirm = { onTimeConfirm(timePickerState.hour, timePickerState.minute) }
     ) {
-        FloatingForm(horizontal = 20.dp, alignment = Alignment.CenterHorizontally, action = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                    border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.LightGray)
-                ) {
-                    Text(
-                        vaultText(VaultRes.string.ui_cancel),
-                        color = if (isDarkMode) Color.White else Color.Black,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                FloatingAction(
-                    onClick = {
-                        onTimeConfirm(timePickerState.hour, timePickerState.minute)
-                        onDismiss()
-                    },
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                ) {
-                    Text(
-                        vaultText(VaultRes.string.ui_done),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }) {
-            Text(
-                text = vaultText(VaultRes.string.draft_time),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
-                ),
-                color = if (isDarkMode) Color.White else LightTextPrimary,
-                modifier = Modifier.align(Alignment.Start)
+        TimePicker(
+            state = timePickerState,
+            colors = TimePickerDefaults.colors(
+                clockDialColor = if (isDarkMode) Color(0xFF26262B) else Color(0xFFF3F4F6),
+                clockDialSelectedContentColor = if (isDarkMode) Color.Black else Color.White,
+                clockDialUnselectedContentColor = if (isDarkMode) Color.White else Color.Black,
+                selectorColor = if (isDarkMode) Color.White else Color.Black,
+                containerColor = if (isDarkMode) Color(0xFF1E1E22) else Color(0xFFF9FAFB),
+                periodSelectorBorderColor = accentColor,
+                periodSelectorSelectedContainerColor = accentColor.copy(alpha = 0.2f),
+                periodSelectorSelectedContentColor = accentColor,
+                timeSelectorSelectedContainerColor = if (isDarkMode) Color.White.copy(alpha = 0.15f) else Color(0xFFE5E7EB),
+                timeSelectorSelectedContentColor = if (isDarkMode) Color.White else Color.Black,
+                timeSelectorUnselectedContainerColor = if (isDarkMode) Color(0xFF26262B) else Color(0xFFF3F4F6),
+                timeSelectorUnselectedContentColor = if (isDarkMode) Color.White.copy(alpha = 0.7f) else Color.DarkGray
             )
-            Spacer(modifier = Modifier.height(20.dp))
-
-            TimePicker(
-                state = timePickerState,
-                colors = TimePickerDefaults.colors(
-                    clockDialColor = if (isDarkMode) Color(0xFF26262B) else Color(0xFFF3F4F6),
-                    clockDialSelectedContentColor = if (isDarkMode) Color.Black else Color.White,
-                    clockDialUnselectedContentColor = if (isDarkMode) Color.White else Color.Black,
-                    selectorColor = if (isDarkMode) Color.White else Color.Black,
-                    containerColor = if (isDarkMode) Color(0xFF1E1E22) else Color(0xFFF9FAFB),
-                    periodSelectorBorderColor = accentColor,
-                    periodSelectorSelectedContainerColor = accentColor.copy(alpha = 0.2f),
-                    periodSelectorSelectedContentColor = accentColor,
-                    timeSelectorSelectedContainerColor = if (isDarkMode) Color.White.copy(alpha = 0.15f) else Color(0xFFE5E7EB),
-                    timeSelectorSelectedContentColor = if (isDarkMode) Color.White else Color.Black,
-                    timeSelectorUnselectedContainerColor = if (isDarkMode) Color(0xFF26262B) else Color(0xFFF3F4F6),
-                    timeSelectorUnselectedContentColor = if (isDarkMode) Color.White.copy(alpha = 0.7f) else Color.DarkGray
-                )
-            )
-        }
+        )
     }
 }
 

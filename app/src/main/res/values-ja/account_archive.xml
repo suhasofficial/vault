@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">アーカイブ</string>
+    <string name="wallet_restore_action">復元</string>
+    <string name="wallet_manage">口座の管理</string>
+    <string name="wallet_manage_hint">ウォレットの確認、アーカイブ、復元</string>
+    <string name="wallet_empty">まず台帳でウォレットを追加してください。</string>
+    <string name="wallet_live">使用中</string>
+    <string name="wallet_archived">アーカイブ済み</string>
+    <string name="wallet_retire">口座をアーカイブ</string>
+    <string name="wallet_restore">口座を復元</string>
+    <string name="wallet_retired">口座をアーカイブしました</string>
+    <string name="wallet_restored">口座を復元しました</string>
+    <string name="wallet_deleted">口座を削除しました</string>
+    <string name="wallet_restore_first">取引の変更やスケジュールの再開には、先に「口座の管理」でこの口座を復元してください。</string>
+    <string name="wallet_history">履歴と残高は Vault に残ります。新規入力やクイック操作の選択肢にこの口座は表示されなくなります。</string>
+    <string name="wallet_resume">この口座で再び取引を記録できます。定期記録は「プラン」で再開するまで一時停止したままです。</string>
+    <string name="wallet_keep">この残高を引き続き純資産に含めます。先に資金を移すには、前の画面に戻って振替を行ってください。</string>
+    <string name="wallet_pause">この口座への振替を含め、口座に関連するすべての有効な定期記録を一時停止します。</string>
+    <string name="wallet_links">関連する項目</string>
+    <string name="wallet_transfers">振替</string>
+    <string name="wallet_loans">ローン</string>
+    <string name="wallet_debts">個人間の貸し借り</string>
+    <string name="wallet_goals">貯蓄目標</string>
+    <string name="wallet_rules">定期記録</string>
+    <string name="wallet_running">有効なスケジュール</string>
+    <string name="wallet_templates">テンプレート</string>
+    <plurals name="wallet_pending">
+        <item quantity="other">Vault 全体で未払いの請求が %1$d 件あります。支払う際は使用中のウォレットを選択してください。</item>
+    </plurals>
+    <string name="wallet_blocked">完全に削除するには、残高がゼロで、履歴、振替、プラン、テンプレートのいずれとも関連付けられていない必要があります。</string>
+    <string name="wallet_remove">完全に削除</string>
+    <string name="wallet_safety">この空の口座を削除する前に、復元用のバックアップを非公開の場所に保存してください。すべての取引記録と領収書が含まれます。Vault はこのファイルを暗号化しません。</string>
+    <string name="wallet_save_recovery">復元用バックアップを保存</string>
+    <string name="wallet_verified">バックアップを確認しました。削除すると口座「%1$s」は Vault から消えます。バックアップから復元できます。</string>
+    <string name="wallet_backup_failed">バックアップを保存または確認できませんでした。何も削除されていません。読み書きでき、空き容量が十分にある別の場所を選んでください。</string>
+    <string name="wallet_changed">口座または関連項目が変更されました。何も削除されていません。最新の内容を確認して再試行してください。</string>
+    <string name="wallet_failed">変更できませんでした。口座は保持されています。もう一度お試しください。</string>
+    <string name="wallet_loading_failed">口座の詳細を読み込めませんでした。この画面を閉じて再試行してください。</string>
+    <string name="wallet_finish_edit">アーカイブする前に変更を保存するか破棄してください。</string>
+    <string name="wallet_csv_archived">インポートされた行はありません。ウォレットがアーカイブ済みか使用できません。「口座の管理」で復元して再試行してください。</string>
+</resources>

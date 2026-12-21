@@ -88,9 +88,6 @@ fun AccountsScreen(
             .flatMap { it.calendarDates(currentMonth, java.time.LocalDate.now()) }.toSet()
     }
     val currentWallets = remember(accounts) { accounts.filterNot { it.isArchived } }
-    var managing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    if (managing) ManageWallets(viewModel) { managing = false }
-    val totalBalance = accounts.sumOf { it.balance }
 
     // Transactions for the clicked calendar date
     val dayTransactions = remember(ledger, selectedDate) {
@@ -287,27 +284,7 @@ fun AccountsScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 SectionHeader(vaultText(VaultRes.string.ui_wallets), vaultText(VaultRes.string.extra_add_wallet), onNavigateToAddAccount)
-                Row(
-                    Modifier.fillMaxWidth().clickable { viewModel.toggleBalanceVisibility() }.heightIn(min = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(vaultText(VaultRes.string.ui_total), style = MaterialTheme.typography.bodyMedium, color = textSecondary)
-                    Spacer(Modifier.width(8.dp))
-                    FittedAmount(
-                        formatCurrency(totalBalance, currencySymbol, isVisible = isBalanceVisible, decimalColor = textColor),
-                        18.sp, textColor, Modifier.weight(1f)
-                    )
-                    Icon(
-                        if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                        if (isBalanceVisible) vaultText(VaultRes.string.extra_hide_balances) else vaultText(VaultRes.string.extra_show_balances),
-                        tint = textSecondary, modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-
-                TextButton(onClick = { managing = true }) {
-                    Text(vaultText(VaultRes.string.wallet_manage))
-                }
+                Spacer(Modifier.height(8.dp))
 
                 // Wallets Horizontal Scroll
                 if (currentWallets.isEmpty()) {

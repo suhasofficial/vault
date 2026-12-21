@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">归档</string>
+    <string name="wallet_restore_action">恢复</string>
+    <string name="wallet_manage">管理账户</string>
+    <string name="wallet_manage_hint">查看、归档或恢复钱包</string>
+    <string name="wallet_empty">请先在账本中添加钱包。</string>
+    <string name="wallet_live">使用中</string>
+    <string name="wallet_archived">已归档</string>
+    <string name="wallet_retire">归档账户</string>
+    <string name="wallet_restore">恢复账户</string>
+    <string name="wallet_retired">账户已归档</string>
+    <string name="wallet_restored">账户已恢复</string>
+    <string name="wallet_deleted">账户已删除</string>
+    <string name="wallet_restore_first">如需修改交易或重新启用定期计划，请先在“管理账户”中恢复此账户。</string>
+    <string name="wallet_history">Vault 会保留历史记录和余额。新增记录和使用快捷操作时，此账户将不再显示。</string>
+    <string name="wallet_resume">恢复后可再次使用此账户记账。定期记账仍会暂停，直到你在“计划”中重新启用。</string>
+    <string name="wallet_keep">将此余额继续计入净资产。如需先转出资金，请返回并进行转账。</string>
+    <string name="wallet_pause">暂停使用此账户的所有定期记账计划，包括定期转入。</string>
+    <string name="wallet_links">关联记录</string>
+    <string name="wallet_transfers">转账</string>
+    <string name="wallet_loans">贷款</string>
+    <string name="wallet_debts">个人借贷</string>
+    <string name="wallet_goals">储蓄目标</string>
+    <string name="wallet_rules">定期记账</string>
+    <string name="wallet_running">启用中的计划</string>
+    <string name="wallet_templates">模板</string>
+    <plurals name="wallet_pending">
+        <item quantity="other">Vault 中有 %1$d 笔待付账单。付款时请选择使用中的钱包。</item>
+    </plurals>
+    <string name="wallet_blocked">永久删除前，余额必须为零，且不能有关联的历史记录、转账、计划或模板。</string>
+    <string name="wallet_remove">永久删除</string>
+    <string name="wallet_safety">删除此空账户前，请将恢复备份保存到私密位置。文件包含所有财务记录和收据。Vault 不会对其加密。</string>
+    <string name="wallet_save_recovery">保存恢复备份</string>
+    <string name="wallet_verified">备份已验证。删除后，账户 %1$s 将从 Vault 中移除。你可以通过还原备份来恢复此账户。</string>
+    <string name="wallet_backup_failed">无法保存或验证备份。未删除任何内容。请选择其他可读写且空间充足的位置。</string>
+    <string name="wallet_changed">账户或关联记录已更改。未删除任何内容。请查看最新信息后重试。</string>
+    <string name="wallet_failed">操作未完成。账户已保留。请重试。</string>
+    <string name="wallet_loading_failed">无法加载账户详情。请关闭此页面后重试。</string>
+    <string name="wallet_finish_edit">归档前请先保存或放弃更改。</string>
+    <string name="wallet_csv_archived">未导入任何行。某个钱包已归档或不可用。请在“管理账户”中恢复后重试。</string>
+</resources>

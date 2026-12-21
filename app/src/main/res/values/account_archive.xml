@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="wallet_archive_action">@string/ui_archive</string>
+    <string name="wallet_restore_action">@string/ui_restore</string>
     <string name="wallet_manage">Manage accounts</string>
     <string name="wallet_manage_hint">Review, archive or restore wallets</string>
     <string name="wallet_empty">Add a wallet in Ledger to get started.</string>

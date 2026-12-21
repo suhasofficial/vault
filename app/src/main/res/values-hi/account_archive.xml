@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">आर्काइव करें</string>
+    <string name="wallet_restore_action">बहाल करें</string>
+    <string name="wallet_manage">खाते प्रबंधित करें</string>
+    <string name="wallet_manage_hint">वॉलेट देखें, आर्काइव करें या बहाल करें</string>
+    <string name="wallet_empty">शुरू करने के लिए लेजर में वॉलेट जोड़ें।</string>
+    <string name="wallet_live">सक्रिय</string>
+    <string name="wallet_archived">आर्काइव किए गए</string>
+    <string name="wallet_retire">खाता आर्काइव करें</string>
+    <string name="wallet_restore">खाता बहाल करें</string>
+    <string name="wallet_retired">खाता आर्काइव हो गया</string>
+    <string name="wallet_restored">खाता बहाल हो गया</string>
+    <string name="wallet_deleted">खाता हटा दिया गया</string>
+    <string name="wallet_restore_first">लेनदेन बदलने या शेड्यूल फिर शुरू करने से पहले ‘खाते प्रबंधित करें’ में जाकर यह खाता बहाल करें।</string>
+    <string name="wallet_history">आपका रिकॉर्ड और शेष राशि Vault में रहेंगे। नई प्रविष्टियों और त्वरित कार्रवाइयों में यह खाता नहीं दिखेगा।</string>
+    <string name="wallet_resume">इस खाते में फिर से नई प्रविष्टियाँ कर सकते हैं। योजना में दोबारा शुरू किए जाने तक आवर्ती प्रविष्टियाँ रुकी रहेंगी।</string>
+    <string name="wallet_keep">इस शेष राशि को कुल शुद्ध संपत्ति में शामिल रखें। पहले पैसे भेजने के लिए वापस जाकर ट्रांसफ़र करें।</string>
+    <string name="wallet_pause">इस खाते की सभी सक्रिय आवर्ती प्रविष्टियाँ रोकें। इनमें इस खाते में आने वाले ट्रांसफ़र भी शामिल हैं।</string>
+    <string name="wallet_links">जुड़ी गतिविधि</string>
+    <string name="wallet_transfers">ट्रांसफ़र</string>
+    <string name="wallet_loans">लोन</string>
+    <string name="wallet_debts">उधार</string>
+    <string name="wallet_goals">बचत के लक्ष्य</string>
+    <string name="wallet_rules">आवर्ती प्रविष्टियाँ</string>
+    <string name="wallet_running">सक्रिय शेड्यूल</string>
+    <string name="wallet_templates">टेम्पलेट</string>
+    <plurals name="wallet_pending">
+        <item quantity="one">Vault में %1$d बिल बकाया है। भुगतान के लिए सक्रिय वॉलेट चुनें।</item>
+        <item quantity="other">Vault में %1$d बिल बकाया हैं। भुगतान के लिए सक्रिय वॉलेट चुनें।</item>
+    </plurals>
+    <string name="wallet_blocked">हमेशा के लिए हटाने के लिए शेष राशि शून्य होनी चाहिए और कोई रिकॉर्ड, ट्रांसफ़र, योजना या टेम्पलेट जुड़ा नहीं होना चाहिए।</string>
+    <string name="wallet_remove">हमेशा के लिए हटाएँ</string>
+    <string name="wallet_safety">यह खाली खाता हटाने से पहले रिकवरी बैकअप किसी निजी जगह पर सहेजें। फ़ाइल में सभी वित्तीय रिकॉर्ड और रसीदें हैं। Vault इसे एन्क्रिप्ट नहीं करता।</string>
+    <string name="wallet_save_recovery">रिकवरी बैकअप सहेजें</string>
+    <string name="wallet_verified">बैकअप की जाँच हो गई। हटाने पर %1$s खाता Vault से निकल जाएगा। बैकअप बहाल करके आप इसे वापस पा सकते हैं।</string>
+    <string name="wallet_backup_failed">बैकअप सहेजा या जाँचा नहीं जा सका। कुछ भी नहीं हटाया गया। पर्याप्त जगह और पढ़ने व लिखने की अनुमति वाला दूसरा फ़ोल्डर चुनें।</string>
+    <string name="wallet_changed">खाता या उससे जुड़े रिकॉर्ड बदल गए हैं। कुछ भी नहीं हटाया गया। ताज़ा विवरण देखकर फिर कोशिश करें।</string>
+    <string name="wallet_failed">बदलाव पूरा नहीं हुआ। खाता बरकरार है। फिर कोशिश करें।</string>
+    <string name="wallet_loading_failed">खाते की जानकारी लोड नहीं हुई। यह स्क्रीन बंद करके फिर कोशिश करें।</string>
+    <string name="wallet_finish_edit">आर्काइव करने से पहले बदलाव सहेजें या रद्द करें।</string>
+    <string name="wallet_csv_archived">कोई पंक्ति आयात नहीं हुई। एक वॉलेट आर्काइव है या उपलब्ध नहीं है। ‘खाते प्रबंधित करें’ में उसे बहाल करके फिर कोशिश करें।</string>
+</resources>

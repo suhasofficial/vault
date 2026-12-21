@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">ఆర్కైవ్ చేయండి</string>
+    <string name="wallet_restore_action">పునరుద్ధరించండి</string>
+    <string name="wallet_manage">ఖాతాల నిర్వహణ</string>
+    <string name="wallet_manage_hint">వాలెట్‌లను చూడండి, ఆర్కైవ్ చేయండి లేదా పునరుద్ధరించండి</string>
+    <string name="wallet_empty">ప్రారంభించడానికి లెడ్జర్‌లో వాలెట్ జోడించండి.</string>
+    <string name="wallet_live">సక్రియం</string>
+    <string name="wallet_archived">ఆర్కైవ్ చేసినవి</string>
+    <string name="wallet_retire">ఖాతాను ఆర్కైవ్ చేయండి</string>
+    <string name="wallet_restore">ఖాతాను పునరుద్ధరించండి</string>
+    <string name="wallet_retired">ఖాతా ఆర్కైవ్ అయింది</string>
+    <string name="wallet_restored">ఖాతా పునరుద్ధరించబడింది</string>
+    <string name="wallet_deleted">ఖాతా తొలగించబడింది</string>
+    <string name="wallet_restore_first">లావాదేవీలు మార్చడానికి లేదా షెడ్యూల్‌లను తిరిగి ప్రారంభించడానికి ముందు ఖాతాల నిర్వహణలో ఈ ఖాతాను పునరుద్ధరించండి.</string>
+    <string name="wallet_history">చరిత్ర, నిల్వ Vaultలో ఉంటాయి. కొత్త నమోదులు, త్వరిత చర్యల్లో ఈ ఖాతా కనిపించదు.</string>
+    <string name="wallet_resume">ఈ ఖాతాలో మళ్లీ కొత్త నమోదులు చేయవచ్చు. ప్రణాళికలో మీరు తిరిగి ప్రారంభించే వరకు పునరావృత నమోదులు ఆగి ఉంటాయి.</string>
+    <string name="wallet_keep">ఈ నిల్వను నికర ఆస్తి విలువలో ఉంచండి. ముందుగా డబ్బు మార్చాలంటే వెనక్కి వెళ్లి బదిలీ చేయండి.</string>
+    <string name="wallet_pause">ఈ ఖాతాకు వచ్చే బదిలీలతో సహా ఈ ఖాతాను ఉపయోగించే సక్రియ పునరావృత నమోదులన్నీ తాత్కాలికంగా ఆపండి.</string>
+    <string name="wallet_links">అనుసంధానించిన వివరాలు</string>
+    <string name="wallet_transfers">బదిలీలు</string>
+    <string name="wallet_loans">రుణాలు</string>
+    <string name="wallet_debts">వ్యక్తిగత అప్పులు</string>
+    <string name="wallet_goals">పొదుపు లక్ష్యాలు</string>
+    <string name="wallet_rules">పునరావృత నమోదులు</string>
+    <string name="wallet_running">సక్రియ షెడ్యూల్‌లు</string>
+    <string name="wallet_templates">నమూనాలు</string>
+    <plurals name="wallet_pending">
+        <item quantity="other">Vaultలో పెండింగ్ బిల్లులు (%1$d). చెల్లించేటప్పుడు సక్రియ వాలెట్ ఎంచుకోండి.</item>
+    </plurals>
+    <string name="wallet_blocked">శాశ్వతంగా తొలగించాలంటే నిల్వ సున్నా కావాలి. చరిత్ర, బదిలీలు, ప్రణాళికలు లేదా నమూనాలు అనుసంధానమై ఉండకూడదు.</string>
+    <string name="wallet_remove">శాశ్వతంగా తొలగించండి</string>
+    <string name="wallet_safety">ఈ ఖాళీ ఖాతాను తొలగించే ముందు రికవరీ బ్యాకప్‌ను ప్రైవేట్ చోట సేవ్ చేయండి. ఫైల్‌లో అన్ని ఆర్థిక రికార్డులు, రసీదులు ఉంటాయి. Vault ఈ ఫైల్‌ను ఎన్‌క్రిప్ట్ చేయదు.</string>
+    <string name="wallet_save_recovery">రికవరీ బ్యాకప్ సేవ్ చేయండి</string>
+    <string name="wallet_verified">బ్యాకప్ ధృవీకరించబడింది. తొలగిస్తే %1$s ఖాతా Vault నుంచి పోతుంది. బ్యాకప్ ద్వారా తిరిగి పొందవచ్చు.</string>
+    <string name="wallet_backup_failed">బ్యాకప్ సేవ్ చేయడం లేదా తనిఖీ చేయడం సాధ్యపడలేదు. ఏదీ తొలగించలేదు. తగిన స్థలం, చదవడానికి, రాయడానికి అనుమతి ఉన్న మరో చోటు ఎంచుకోండి.</string>
+    <string name="wallet_changed">ఖాతా లేదా దాని లింకులు మారాయి. ఏదీ తొలగించలేదు. వివరాలు చూసి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="wallet_failed">మార్పు పూర్తి కాలేదు. ఖాతా అలాగే ఉంది. మళ్లీ ప్రయత్నించండి.</string>
+    <string name="wallet_loading_failed">ఖాతా వివరాలు లోడ్ కాలేదు. ఈ స్క్రీన్ మూసి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="wallet_finish_edit">ఆర్కైవ్ చేసే ముందు మార్పులను సేవ్ చేయండి లేదా రద్దు చేయండి.</string>
+    <string name="wallet_csv_archived">వరుసలేవీ దిగుమతి కాలేదు. ఒక వాలెట్ ఆర్కైవ్ అయింది లేదా అందుబాటులో లేదు. ఖాతాల నిర్వహణలో పునరుద్ధరించి మళ్లీ ప్రయత్నించండి.</string>
+</resources>

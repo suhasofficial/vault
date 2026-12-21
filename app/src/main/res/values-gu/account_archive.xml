@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">આર્કાઇવ કરો</string>
+    <string name="wallet_restore_action">પાછું લાવો</string>
+    <string name="wallet_manage">ખાતાં સંભાળો</string>
+    <string name="wallet_manage_hint">વૉલેટ જુઓ, આર્કાઇવ કરો અથવા પાછાં લાવો</string>
+    <string name="wallet_empty">શરૂ કરવા લેજરમાં વૉલેટ ઉમેરો.</string>
+    <string name="wallet_live">સક્રિય</string>
+    <string name="wallet_archived">આર્કાઇવ કરેલાં</string>
+    <string name="wallet_retire">ખાતું આર્કાઇવ કરો</string>
+    <string name="wallet_restore">ખાતું પાછું લાવો</string>
+    <string name="wallet_retired">ખાતું આર્કાઇવ થયું</string>
+    <string name="wallet_restored">ખાતું પાછું આવ્યું</string>
+    <string name="wallet_deleted">ખાતું કાઢી નાખ્યું</string>
+    <string name="wallet_restore_first">વ્યવહારો બદલવા કે સમયપત્રક ફરી શરૂ કરવા પહેલાં ‘ખાતાં સંભાળો’માં આ ખાતું પાછું લાવો.</string>
+    <string name="wallet_history">ઇતિહાસ અને બેલેન્સ Vaultમાં રહેશે. નવી નોંધો અને ઝડપી ક્રિયાઓમાં આ ખાતું દેખાશે નહીં.</string>
+    <string name="wallet_resume">આ ખાતામાં ફરી નોંધો ઉમેરી શકશો. આયોજનમાં ફરી શરૂ ન કરો ત્યાં સુધી પુનરાવર્તિત નોંધો અટકેલી રહેશે.</string>
+    <string name="wallet_keep">આ બેલેન્સ ચોખ્ખી સંપત્તિમાં રાખો. પહેલાં પૈસા ખસેડવા હોય તો પાછા જઈ ટ્રાન્સફર કરો.</string>
+    <string name="wallet_pause">આ ખાતામાં આવતા ટ્રાન્સફર સહિત ખાતાની બધી સક્રિય પુનરાવર્તિત નોંધો થોભાવો.</string>
+    <string name="wallet_links">જોડાયેલી પ્રવૃત્તિ</string>
+    <string name="wallet_transfers">ટ્રાન્સફર</string>
+    <string name="wallet_loans">લોન</string>
+    <string name="wallet_debts">ઉધાર</string>
+    <string name="wallet_goals">બચતનાં લક્ષ્યો</string>
+    <string name="wallet_rules">પુનરાવર્તિત નોંધો</string>
+    <string name="wallet_running">સક્રિય સમયપત્રકો</string>
+    <string name="wallet_templates">નમૂના</string>
+    <plurals name="wallet_pending">
+        <item quantity="other">Vaultમાં બાકી બિલ (%1$d). ચૂકવતી વખતે સક્રિય વૉલેટ પસંદ કરો.</item>
+    </plurals>
+    <string name="wallet_blocked">કાયમ માટે કાઢી નાખવા બેલેન્સ શૂન્ય હોવું જોઈએ. ઇતિહાસ, ટ્રાન્સફર, યોજના કે નમૂના જોડાયેલા ન હોવા જોઈએ.</string>
+    <string name="wallet_remove">કાયમ માટે કાઢી નાખો</string>
+    <string name="wallet_safety">આ ખાલી ખાતું કાઢતાં પહેલાં પુનઃપ્રાપ્તિ માટે ખાનગી જગ્યાએ બૅકઅપ સાચવો. ફાઇલમાં બધા નાણાકીય રેકોર્ડ અને રસીદો છે. Vault તેને એન્ક્રિપ્ટ કરતું નથી.</string>
+    <string name="wallet_save_recovery">બૅકઅપ સાચવો</string>
+    <string name="wallet_verified">બૅકઅપ ચકાસ્યો. કાઢી નાખતાં %1$s ખાતું Vaultમાંથી દૂર થશે. બૅકઅપમાંથી તે પાછું મેળવી શકાશે.</string>
+    <string name="wallet_backup_failed">બૅકઅપ સાચવી કે ચકાસી શકાયો નહીં. કંઈ કાઢ્યું નથી. પૂરતી જગ્યા અને વાંચવા તથા લખવાની પરવાનગી હોય તેવું બીજું સ્થાન પસંદ કરો.</string>
+    <string name="wallet_changed">ખાતું કે તેની લિંક્સ બદલાઈ છે. કંઈ કાઢ્યું નથી. વિગતો જોઈને ફરી પ્રયાસ કરો.</string>
+    <string name="wallet_failed">ફેરફાર થયો નહીં. ખાતું અકબંધ છે. ફરી પ્રયાસ કરો.</string>
+    <string name="wallet_loading_failed">વિગતો મળી નહીં. સ્ક્રીન બંધ કરી ફરી પ્રયાસ કરો.</string>
+    <string name="wallet_finish_edit">આર્કાઇવ કરતાં પહેલાં ફેરફારો સાચવો અથવા રદ કરો.</string>
+    <string name="wallet_csv_archived">કોઈ પંક્તિ આયાત થઈ નથી. વૉલેટ આર્કાઇવમાં છે અથવા ઉપલબ્ધ નથી. ‘ખાતાં સંભાળો’માં તેને પાછું લાવી ફરી પ્રયાસ કરો.</string>
+</resources>

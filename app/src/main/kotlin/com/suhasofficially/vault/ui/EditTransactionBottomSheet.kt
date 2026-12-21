@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -260,13 +261,14 @@ fun EditTransactionBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Date & Time Cards
+            val pickerFocus = LocalFocusManager.current
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Date Field Card
                 Surface(
-                    onClick = { showDatePicker = true },
+                    onClick = { pickerFocus.clearFocus(); showDatePicker = true },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
                     color = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6),
@@ -282,7 +284,7 @@ fun EditTransactionBottomSheet(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Date",
+                                text = vaultText(VaultRes.string.screen_date),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isDarkMode) Color.White.copy(alpha = 0.6f) else Color.DarkGray,
                                 fontSize = 11.sp
@@ -302,7 +304,7 @@ fun EditTransactionBottomSheet(
 
                 // Time Field Card
                 Surface(
-                    onClick = { showTimePicker = true },
+                    onClick = { pickerFocus.clearFocus(); showTimePicker = true },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
                     color = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6),
@@ -318,7 +320,7 @@ fun EditTransactionBottomSheet(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Time",
+                                text = vaultText(VaultRes.string.draft_time),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isDarkMode) Color.White.copy(alpha = 0.6f) else Color.DarkGray,
                                 fontSize = 11.sp

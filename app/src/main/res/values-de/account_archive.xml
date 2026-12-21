@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">Archivieren</string>
+    <string name="wallet_restore_action">Wiederherstellen</string>
+    <string name="wallet_manage">Konten verwalten</string>
+    <string name="wallet_manage_hint">Geldbörsen prüfen, archivieren oder wiederherstellen</string>
+    <string name="wallet_empty">Füge zuerst im Kassenbuch eine Geldbörse hinzu.</string>
+    <string name="wallet_live">Aktiv</string>
+    <string name="wallet_archived">Archiviert</string>
+    <string name="wallet_retire">Konto archivieren</string>
+    <string name="wallet_restore">Konto wiederherstellen</string>
+    <string name="wallet_retired">Konto archiviert</string>
+    <string name="wallet_restored">Konto wiederhergestellt</string>
+    <string name="wallet_deleted">Konto gelöscht</string>
+    <string name="wallet_restore_first">Stelle dieses Konto zuerst unter „Konten verwalten“ wieder her, um Buchungen zu ändern oder Zeitpläne fortzusetzen.</string>
+    <string name="wallet_history">Verlauf und Kontostand bleiben in Vault. Das Konto erscheint nicht mehr bei neuen Buchungen und Schnellaktionen.</string>
+    <string name="wallet_resume">Du kannst wieder Buchungen für dieses Konto erfassen. Wiederkehrende Buchungen bleiben pausiert, bis du sie unter „Planung“ fortsetzt.</string>
+    <string name="wallet_keep">Diesen Kontostand im Nettovermögen berücksichtigen. Wenn du das Geld vorher umbuchen möchtest, gehe zurück und erfasse eine Umbuchung.</string>
+    <string name="wallet_pause">Alle aktiven wiederkehrenden Buchungen für dieses Konto pausieren, einschließlich eingehender Überweisungen.</string>
+    <string name="wallet_links">Verknüpfte Vorgänge</string>
+    <string name="wallet_transfers">Überweisungen</string>
+    <string name="wallet_loans">Darlehen</string>
+    <string name="wallet_debts">Schulden</string>
+    <string name="wallet_goals">Sparziele</string>
+    <string name="wallet_rules">Wiederkehrende Buchungen</string>
+    <string name="wallet_running">Aktive Zeitpläne</string>
+    <string name="wallet_templates">Vorlagen</string>
+    <plurals name="wallet_pending">
+        <item quantity="one">In Vault ist %1$d Rechnung offen. Wähle beim Bezahlen eine aktive Geldbörse.</item>
+        <item quantity="other">In Vault sind %1$d Rechnungen offen. Wähle für jede Zahlung eine aktive Geldbörse.</item>
+    </plurals>
+    <string name="wallet_blocked">Endgültiges Löschen ist nur bei einem Saldo von null und ohne verknüpften Verlauf, Überweisungen, Pläne oder Vorlagen möglich.</string>
+    <string name="wallet_remove">Endgültig löschen</string>
+    <string name="wallet_safety">Speichere vor dem Löschen dieses leeren Kontos eine Sicherung an einem privaten Ort. Sie enthält alle Finanzdaten und Belege. Vault verschlüsselt die Datei nicht.</string>
+    <string name="wallet_save_recovery">Sicherung speichern</string>
+    <string name="wallet_verified">Sicherung geprüft. Beim Löschen wird das Konto %1$s aus Vault entfernt. Du kannst es mit der Sicherung wiederherstellen.</string>
+    <string name="wallet_backup_failed">Sicherung konnte nicht gespeichert oder geprüft werden. Nichts wurde gelöscht. Wähle einen anderen Speicherort mit Lese- und Schreibzugriff und genügend Platz.</string>
+    <string name="wallet_changed">Konto oder Verknüpfungen geändert. Nichts wurde gelöscht. Prüfe die aktuellen Daten und versuche es erneut.</string>
+    <string name="wallet_failed">Änderung fehlgeschlagen. Das Konto bleibt erhalten. Versuche es erneut.</string>
+    <string name="wallet_loading_failed">Kontodaten konnten nicht geladen werden. Schließe diese Ansicht und versuche es erneut.</string>
+    <string name="wallet_finish_edit">Speichere oder verwirf deine Änderungen vor dem Archivieren.</string>
+    <string name="wallet_csv_archived">Keine Zeilen importiert. Eine Geldbörse ist archiviert oder nicht verfügbar. Stelle sie unter „Konten verwalten“ wieder her und versuche es erneut.</string>
+</resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">أرشفة</string>
+    <string name="wallet_restore_action">استعادة</string>
+    <string name="wallet_manage">إدارة الحسابات</string>
+    <string name="wallet_manage_hint">راجع المحافظ أو أرشفها أو استعدها</string>
+    <string name="wallet_empty">أضف محفظة في السجل للبدء.</string>
+    <string name="wallet_live">نشطة</string>
+    <string name="wallet_archived">مؤرشفة</string>
+    <string name="wallet_retire">أرشفة الحساب</string>
+    <string name="wallet_restore">استعادة الحساب</string>
+    <string name="wallet_retired">تمت أرشفة الحساب</string>
+    <string name="wallet_restored">تمت استعادة الحساب</string>
+    <string name="wallet_deleted">تم حذف الحساب</string>
+    <string name="wallet_restore_first">استعد هذا الحساب من «إدارة الحسابات» قبل تعديل معاملاته أو استئناف جداوله.</string>
+    <string name="wallet_history">يحتفظ Vault بالسجل والرصيد. لن يظهر الحساب عند إضافة قيود جديدة أو استخدام الإجراءات السريعة.</string>
+    <string name="wallet_resume">يمكنك إضافة قيود جديدة إلى هذا الحساب مجددًا. تظل القيود المتكررة متوقفة حتى تستأنفها من قسم التخطيط.</string>
+    <string name="wallet_keep">احتساب هذا الرصيد ضمن صافي الثروة. لنقل المال أولًا، ارجع وسجّل تحويلًا.</string>
+    <string name="wallet_pause">إيقاف جميع القيود المتكررة النشطة لهذا الحساب مؤقتًا، بما فيها التحويلات الواردة.</string>
+    <string name="wallet_links">النشاط المرتبط</string>
+    <string name="wallet_transfers">التحويلات</string>
+    <string name="wallet_loans">القروض</string>
+    <string name="wallet_debts">الديون</string>
+    <string name="wallet_goals">أهداف الادخار</string>
+    <string name="wallet_rules">القيود المتكررة</string>
+    <string name="wallet_running">الجداول النشطة</string>
+    <string name="wallet_templates">القوالب</string>
+    <plurals name="wallet_pending">
+        <item quantity="other">إجمالي الفواتير المستحقة في Vault (%1$d). اختر محفظة نشطة عند دفع كل فاتورة.</item>
+    </plurals>
+    <string name="wallet_blocked">يتطلب الحذف النهائي رصيدًا صفريًا وألا يرتبط الحساب بأي سجل أو تحويلات أو خطط أو قوالب.</string>
+    <string name="wallet_remove">حذف نهائي</string>
+    <string name="wallet_safety">قبل حذف هذا الحساب الفارغ، احفظ نسخة للاسترداد في مكان خاص. يتضمن الملف كل السجلات المالية والإيصالات ولا يشفّره Vault.</string>
+    <string name="wallet_save_recovery">حفظ نسخة للاسترداد</string>
+    <string name="wallet_verified">تم التحقق من النسخة. سيُحذف الحساب «%1$s» من Vault. يمكنك استعادته من النسخة الاحتياطية.</string>
+    <string name="wallet_backup_failed">تعذّر حفظ النسخة أو التحقق منها. لم يُحذف شيء. اختر موقعًا آخر يسمح بالقراءة والكتابة وفيه مساحة كافية.</string>
+    <string name="wallet_changed">تغيّر الحساب أو ما يرتبط به. لم يُحذف شيء. راجع التفاصيل الحالية وحاول مجددًا.</string>
+    <string name="wallet_failed">تعذّر إتمام التغيير. بقي الحساب كما هو. حاول مجددًا.</string>
+    <string name="wallet_loading_failed">تعذّر تحميل تفاصيل الحساب. أغلق هذه الشاشة وحاول مجددًا.</string>
+    <string name="wallet_finish_edit">احفظ تغييراتك أو ألغها قبل الأرشفة.</string>
+    <string name="wallet_csv_archived">لم يُستورد أي صف. إحدى المحافظ مؤرشفة أو غير متاحة. استعدها من «إدارة الحسابات» وحاول مجددًا.</string>
+</resources>

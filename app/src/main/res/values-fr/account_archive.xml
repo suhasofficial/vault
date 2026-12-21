@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">Archiver</string>
+    <string name="wallet_restore_action">Restaurer</string>
+    <string name="wallet_manage">Gérer les comptes</string>
+    <string name="wallet_manage_hint">Consulter, archiver ou restaurer des portefeuilles</string>
+    <string name="wallet_empty">Ajoutez un portefeuille dans le journal pour commencer.</string>
+    <string name="wallet_live">Actifs</string>
+    <string name="wallet_archived">Archivés</string>
+    <string name="wallet_retire">Archiver le compte</string>
+    <string name="wallet_restore">Restaurer le compte</string>
+    <string name="wallet_retired">Compte archivé</string>
+    <string name="wallet_restored">Compte restauré</string>
+    <string name="wallet_deleted">Compte supprimé</string>
+    <string name="wallet_restore_first">Restaurez ce compte dans « Gérer les comptes » avant de modifier ses opérations ou de réactiver ses échéanciers.</string>
+    <string name="wallet_history">Vault conserve le solde et l’historique. Le compte ne sera plus proposé pour les nouvelles opérations et les actions rapides.</string>
+    <string name="wallet_resume">Vous pourrez de nouveau saisir des opérations sur ce compte. Les opérations récurrentes resteront suspendues jusqu’à leur reprise dans la rubrique de planification.</string>
+    <string name="wallet_keep">Inclure ce solde dans mon patrimoine net. Pour déplacer les fonds avant l’archivage, revenez en arrière et faites un virement.</string>
+    <string name="wallet_pause">Suspendre toutes les opérations récurrentes actives de ce compte, y compris les virements entrants.</string>
+    <string name="wallet_links">Activité liée</string>
+    <string name="wallet_transfers">Virements</string>
+    <string name="wallet_loans">Prêts</string>
+    <string name="wallet_debts">Dettes</string>
+    <string name="wallet_goals">Objectifs d’épargne</string>
+    <string name="wallet_rules">Opérations récurrentes</string>
+    <string name="wallet_running">Échéanciers actifs</string>
+    <string name="wallet_templates">Modèles</string>
+    <plurals name="wallet_pending">
+        <item quantity="one">%1$d facture à régler dans Vault. Choisissez un portefeuille actif pour le paiement.</item>
+        <item quantity="other">%1$d factures à régler dans Vault. Choisissez un portefeuille actif à chaque paiement.</item>
+    </plurals>
+    <string name="wallet_blocked">La suppression définitive exige un solde nul et aucun lien avec un historique, des virements, des plans ou des modèles.</string>
+    <string name="wallet_remove">Supprimer définitivement</string>
+    <string name="wallet_safety">Avant de supprimer ce compte vide, enregistrez une sauvegarde de secours dans un emplacement privé. Elle contient toutes les données financières et tous les reçus. Vault ne chiffre pas ce fichier.</string>
+    <string name="wallet_save_recovery">Enregistrer la sauvegarde</string>
+    <string name="wallet_verified">Sauvegarde vérifiée. La suppression retirera le compte %1$s de Vault. Vous pourrez le récupérer en restaurant la sauvegarde.</string>
+    <string name="wallet_backup_failed">Impossible d’enregistrer ou de vérifier la sauvegarde. Rien n’a été supprimé. Choisissez un autre dossier accessible en lecture et en écriture avec assez d’espace.</string>
+    <string name="wallet_changed">Le compte ou ses liens ont changé. Rien n’a été supprimé. Vérifiez les données et réessayez.</string>
+    <string name="wallet_failed">Échec de la modification. Le compte a été conservé. Réessayez.</string>
+    <string name="wallet_loading_failed">Impossible de charger le compte. Fermez cet écran et réessayez.</string>
+    <string name="wallet_finish_edit">Enregistrez ou annulez vos modifications avant d’archiver le compte.</string>
+    <string name="wallet_csv_archived">Aucune ligne importée. Un portefeuille est archivé ou indisponible. Restaurez-le dans « Gérer les comptes » et réessayez.</string>
+</resources>

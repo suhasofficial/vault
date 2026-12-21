@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">ਆਰਕਾਈਵ ਕਰੋ</string>
+    <string name="wallet_restore_action">ਬਹਾਲ ਕਰੋ</string>
+    <string name="wallet_manage">ਖਾਤੇ ਸੰਭਾਲੋ</string>
+    <string name="wallet_manage_hint">ਵਾਲਿਟ ਵੇਖੋ, ਆਰਕਾਈਵ ਕਰੋ ਜਾਂ ਬਹਾਲ ਕਰੋ</string>
+    <string name="wallet_empty">ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਲੈਜਰ ਵਿੱਚ ਵਾਲਿਟ ਜੋੜੋ।</string>
+    <string name="wallet_live">ਸਰਗਰਮ</string>
+    <string name="wallet_archived">ਆਰਕਾਈਵ ਕੀਤੇ</string>
+    <string name="wallet_retire">ਖਾਤਾ ਆਰਕਾਈਵ ਕਰੋ</string>
+    <string name="wallet_restore">ਖਾਤਾ ਬਹਾਲ ਕਰੋ</string>
+    <string name="wallet_retired">ਖਾਤਾ ਆਰਕਾਈਵ ਹੋ ਗਿਆ</string>
+    <string name="wallet_restored">ਖਾਤਾ ਬਹਾਲ ਹੋ ਗਿਆ</string>
+    <string name="wallet_deleted">ਖਾਤਾ ਮਿਟਾ ਦਿੱਤਾ</string>
+    <string name="wallet_restore_first">ਲੈਣ-ਦੇਣ ਬਦਲਣ ਜਾਂ ਸਮਾਂ-ਸਾਰਣੀਆਂ ਮੁੜ ਚਲਾਉਣ ਤੋਂ ਪਹਿਲਾਂ ‘ਖਾਤੇ ਸੰਭਾਲੋ’ ਵਿੱਚ ਇਹ ਖਾਤਾ ਬਹਾਲ ਕਰੋ।</string>
+    <string name="wallet_history">ਇਤਿਹਾਸ ਅਤੇ ਬਕਾਇਆ Vault ਵਿੱਚ ਰਹਿਣਗੇ। ਨਵੀਆਂ ਐਂਟਰੀਆਂ ਅਤੇ ਤੁਰੰਤ ਕਾਰਵਾਈਆਂ ਲਈ ਇਹ ਖਾਤਾ ਨਹੀਂ ਦਿਸੇਗਾ।</string>
+    <string name="wallet_resume">ਇਸ ਖਾਤੇ ਵਿੱਚ ਮੁੜ ਐਂਟਰੀਆਂ ਕਰ ਸਕਦੇ ਹੋ। ਯੋਜਨਾ ਵਿੱਚ ਮੁੜ ਚਾਲੂ ਕਰਨ ਤੱਕ ਦੁਹਰਾਈਆਂ ਜਾਣ ਵਾਲੀਆਂ ਐਂਟਰੀਆਂ ਰੁਕੀਆਂ ਰਹਿਣਗੀਆਂ।</string>
+    <string name="wallet_keep">ਇਹ ਬਕਾਇਆ ਸ਼ੁੱਧ ਸੰਪਤੀ ਵਿੱਚ ਰੱਖੋ। ਪਹਿਲਾਂ ਪੈਸੇ ਭੇਜਣ ਲਈ ਪਿੱਛੇ ਜਾ ਕੇ ਟ੍ਰਾਂਸਫ਼ਰ ਕਰੋ।</string>
+    <string name="wallet_pause">ਇਸ ਖਾਤੇ ਵਿੱਚ ਆਉਣ ਵਾਲੇ ਟ੍ਰਾਂਸਫ਼ਰਾਂ ਸਮੇਤ ਇਸ ਦੀਆਂ ਸਾਰੀਆਂ ਸਰਗਰਮ ਦੁਹਰਾਈਆਂ ਜਾਣ ਵਾਲੀਆਂ ਐਂਟਰੀਆਂ ਰੋਕੋ।</string>
+    <string name="wallet_links">ਜੁੜੀਆਂ ਸਰਗਰਮੀਆਂ</string>
+    <string name="wallet_transfers">ਟ੍ਰਾਂਸਫ਼ਰ</string>
+    <string name="wallet_loans">ਲੋਨ</string>
+    <string name="wallet_debts">ਉਧਾਰ</string>
+    <string name="wallet_goals">ਬੱਚਤ ਦੇ ਟੀਚੇ</string>
+    <string name="wallet_rules">ਦੁਹਰਾਈਆਂ ਜਾਣ ਵਾਲੀਆਂ ਐਂਟਰੀਆਂ</string>
+    <string name="wallet_running">ਸਰਗਰਮ ਸਮਾਂ-ਸਾਰਣੀਆਂ</string>
+    <string name="wallet_templates">ਨਮੂਨੇ</string>
+    <plurals name="wallet_pending">
+        <item quantity="other">Vault ਵਿੱਚ ਬਕਾਇਆ ਬਿੱਲ (%1$d)। ਭੁਗਤਾਨ ਲਈ ਸਰਗਰਮ ਵਾਲਿਟ ਚੁਣੋ।</item>
+    </plurals>
+    <string name="wallet_blocked">ਪੱਕੇ ਤੌਰ ’ਤੇ ਮਿਟਾਉਣ ਲਈ ਬਕਾਇਆ ਸਿਫ਼ਰ ਹੋਵੇ। ਕੋਈ ਇਤਿਹਾਸ, ਟ੍ਰਾਂਸਫ਼ਰ, ਯੋਜਨਾ ਜਾਂ ਨਮੂਨਾ ਜੁੜਿਆ ਨਾ ਹੋਵੇ।</string>
+    <string name="wallet_remove">ਪੱਕੇ ਤੌਰ ’ਤੇ ਮਿਟਾਓ</string>
+    <string name="wallet_safety">ਇਹ ਖਾਲੀ ਖਾਤਾ ਮਿਟਾਉਣ ਤੋਂ ਪਹਿਲਾਂ ਰਿਕਵਰੀ ਬੈਕਅੱਪ ਨਿੱਜੀ ਥਾਂ ’ਤੇ ਰੱਖੋ। ਇਸ ਵਿੱਚ ਸਾਰੇ ਵਿੱਤੀ ਰਿਕਾਰਡ ਤੇ ਰਸੀਦਾਂ ਹਨ। Vault ਫ਼ਾਈਲ ਨੂੰ ਇਨਕ੍ਰਿਪਟ ਨਹੀਂ ਕਰਦਾ।</string>
+    <string name="wallet_save_recovery">ਰਿਕਵਰੀ ਬੈਕਅੱਪ ਸੰਭਾਲੋ</string>
+    <string name="wallet_verified">ਬੈਕਅੱਪ ਦੀ ਪੁਸ਼ਟੀ ਹੋ ਗਈ। ਮਿਟਾਉਣ ਨਾਲ %1$s ਖਾਤਾ Vault ਤੋਂ ਹਟ ਜਾਵੇਗਾ। ਬੈਕਅੱਪ ਬਹਾਲ ਕਰਕੇ ਵਾਪਸ ਲਿਆ ਸਕਦੇ ਹੋ।</string>
+    <string name="wallet_backup_failed">ਬੈਕਅੱਪ ਸੰਭਾਲ ਜਾਂ ਜਾਂਚ ਨਹੀਂ ਸਕੇ। ਕੁਝ ਨਹੀਂ ਮਿਟਿਆ। ਪੜ੍ਹਨ ਤੇ ਲਿਖਣ ਦੀ ਆਗਿਆ ਅਤੇ ਕਾਫ਼ੀ ਜਗ੍ਹਾ ਵਾਲਾ ਹੋਰ ਫੋਲਡਰ ਚੁਣੋ।</string>
+    <string name="wallet_changed">ਖਾਤਾ ਜਾਂ ਲਿੰਕ ਬਦਲੇ ਹਨ। ਕੁਝ ਨਹੀਂ ਮਿਟਿਆ। ਵੇਰਵੇ ਵੇਖ ਕੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="wallet_failed">ਤਬਦੀਲੀ ਪੂਰੀ ਨਹੀਂ ਹੋਈ। ਖਾਤਾ ਬਰਕਰਾਰ ਹੈ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="wallet_loading_failed">ਵੇਰਵੇ ਲੋਡ ਨਹੀਂ ਹੋਏ। ਸਕ੍ਰੀਨ ਬੰਦ ਕਰਕੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="wallet_finish_edit">ਆਰਕਾਈਵ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਤਬਦੀਲੀਆਂ ਸੰਭਾਲੋ ਜਾਂ ਰੱਦ ਕਰੋ।</string>
+    <string name="wallet_csv_archived">ਕੋਈ ਕਤਾਰ ਨਹੀਂ ਆਈ। ਇੱਕ ਵਾਲਿਟ ਆਰਕਾਈਵ ਵਿੱਚ ਹੈ ਜਾਂ ਉਪਲਬਧ ਨਹੀਂ। ‘ਖਾਤੇ ਸੰਭਾਲੋ’ ਵਿੱਚ ਇਸ ਨੂੰ ਬਹਾਲ ਕਰਕੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+</resources>

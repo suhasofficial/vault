@@ -120,6 +120,17 @@ class VaultFollowUpTest {
             val context = app.createConfigurationContext(conf)
             assertNotEquals(tag,"App language",context.getString(R.string.app_language))
             assertTrue(tag,context.getString(R.string.language_switch,"TEST").contains("TEST"))
+            for (id in listOf(R.string.wallet_manage, R.string.wallet_retire, R.string.wallet_restore,
+                R.string.wallet_history, R.string.wallet_pause, R.string.wallet_keep,
+                R.string.wallet_safety, R.string.wallet_backup_failed)) {
+                assertNotEquals("$tag ${context.resources.getResourceEntryName(id)}", app.getString(id), context.getString(id))
+            }
+            assertTrue(tag, context.getString(R.string.wallet_verified, "Sample").contains("Sample"))
+            for (count in listOf(1, 2, 5, 12, 21)) {
+                val bills = context.resources.getQuantityString(R.plurals.wallet_pending, count, count)
+                assertFalse(tag, bills.contains("%"))
+                assertTrue(tag, bills.any { it.isDigit() })
+            }
             assertEquals(tag,7,context.resources.getStringArray(R.array.rule_cycles).distinct().size)
             for ((doc, text) in listOf(VaultDocument.GUIDE to R.string.reading_guide,
                 VaultDocument.PRIVACY to R.string.reading_privacy, VaultDocument.CHANGELOG to R.string.reading_changes)) {

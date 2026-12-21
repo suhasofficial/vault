@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">காப்பகத்தில் சேர்</string>
+    <string name="wallet_restore_action">மீட்டமை</string>
+    <string name="wallet_manage">கணக்கு நிர்வாகம்</string>
+    <string name="wallet_manage_hint">பணப்பைகளைப் பார்க்கவும், காப்பகத்தில் சேர்க்கவும் அல்லது மீட்டமைக்கவும்</string>
+    <string name="wallet_empty">தொடங்க, பேரேட்டில் பணப்பையைச் சேர்க்கவும்.</string>
+    <string name="wallet_live">செயலில் உள்ளவை</string>
+    <string name="wallet_archived">காப்பகத்தில் உள்ளவை</string>
+    <string name="wallet_retire">கணக்கைக் காப்பகத்தில் சேர்</string>
+    <string name="wallet_restore">கணக்கை மீட்டமை</string>
+    <string name="wallet_retired">கணக்கு காப்பகத்தில் சேர்க்கப்பட்டது</string>
+    <string name="wallet_restored">கணக்கு மீட்டமைக்கப்பட்டது</string>
+    <string name="wallet_deleted">கணக்கு நீக்கப்பட்டது</string>
+    <string name="wallet_restore_first">பரிவர்த்தனைகளை மாற்ற அல்லது அட்டவணைகளை மீண்டும் தொடங்க முதலில் கணக்கு நிர்வாகத்தில் இந்தக் கணக்கை மீட்டமைக்கவும்.</string>
+    <string name="wallet_history">வரலாறும் இருப்பும் Vault இல் இருக்கும். புதிய பதிவுகளிலும் விரைவுச் செயல்களிலும் இந்தக் கணக்கு தோன்றாது.</string>
+    <string name="wallet_resume">இந்தக் கணக்கில் மீண்டும் பதிவுகளைச் சேர்க்கலாம். திட்டப் பகுதியில் நீங்கள் மீண்டும் தொடங்கும் வரை தொடர் பதிவுகள் இடைநிறுத்தப்பட்டிருக்கும்.</string>
+    <string name="wallet_keep">இந்த இருப்பை நிகரச் சொத்து மதிப்பில் சேர்க்கவும். முதலில் பணத்தை மாற்ற விரும்பினால் பின்னால் சென்று பணப் பரிமாற்றம் செய்யவும்.</string>
+    <string name="wallet_pause">இந்தக் கணக்கிற்கு வரும் பரிமாற்றங்கள் உட்பட இதைப் பயன்படுத்தும் அனைத்து தொடர் பதிவுகளையும் இடைநிறுத்தவும்.</string>
+    <string name="wallet_links">தொடர்புடைய செயல்கள்</string>
+    <string name="wallet_transfers">பணப் பரிமாற்றங்கள்</string>
+    <string name="wallet_loans">தவணைக் கடன்கள்</string>
+    <string name="wallet_debts">தனிப்பட்ட கடன்கள்</string>
+    <string name="wallet_goals">சேமிப்பு இலக்குகள்</string>
+    <string name="wallet_rules">தொடர் பதிவுகள்</string>
+    <string name="wallet_running">செயலில் உள்ள அட்டவணைகள்</string>
+    <string name="wallet_templates">வார்ப்புருக்கள்</string>
+    <plurals name="wallet_pending">
+        <item quantity="other">Vault இல் நிலுவை பில்கள் (%1$d). செலுத்தும்போது செயலில் உள்ள பணப்பையைத் தேர்ந்தெடுக்கவும்.</item>
+    </plurals>
+    <string name="wallet_blocked">நிரந்தரமாக நீக்க இருப்பு பூஜ்ஜியமாக இருக்க வேண்டும். வரலாறு, பரிமாற்றங்கள், திட்டங்கள் அல்லது வார்ப்புருக்கள் இணைந்திருக்கக் கூடாது.</string>
+    <string name="wallet_remove">நிரந்தரமாக நீக்கு</string>
+    <string name="wallet_safety">இந்தக் காலிக் கணக்கை நீக்குமுன் மீட்பு நகலைத் தனிப்பட்ட இடத்தில் சேமிக்கவும். கோப்பில் அனைத்து நிதிப் பதிவுகளும் ரசீதுகளும் உள்ளன. Vault இதைக் குறியாக்கம் செய்யாது.</string>
+    <string name="wallet_save_recovery">மீட்பு நகலைச் சேமி</string>
+    <string name="wallet_verified">நகல் சரிபார்க்கப்பட்டது. நீக்கினால் %1$s கணக்கு Vault இலிருந்து அகலும். நகலிலிருந்து அதை மீட்டமைக்கலாம்.</string>
+    <string name="wallet_backup_failed">நகலைச் சேமிக்கவோ சரிபார்க்கவோ முடியவில்லை. எதுவும் நீக்கப்படவில்லை. போதிய இடமும் படிக்கவும் எழுதவும் அனுமதியும் உள்ள வேறு இடத்தைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="wallet_changed">கணக்கு அல்லது அதன் இணைப்புகள் மாறிவிட்டன. எதுவும் நீக்கப்படவில்லை. விவரங்களைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
+    <string name="wallet_failed">மாற்றம் முடியவில்லை. கணக்கு அப்படியே உள்ளது. மீண்டும் முயலவும்.</string>
+    <string name="wallet_loading_failed">விவரங்களை ஏற்ற முடியவில்லை. திரையை மூடி மீண்டும் முயலவும்.</string>
+    <string name="wallet_finish_edit">காப்பகத்தில் சேர்க்குமுன் மாற்றங்களைச் சேமிக்கவும் அல்லது கைவிடவும்.</string>
+    <string name="wallet_csv_archived">வரிகள் எதுவும் இறக்குமதியாகவில்லை. பணப்பை காப்பகத்தில் உள்ளது அல்லது கிடைக்கவில்லை. கணக்கு நிர்வாகத்தில் மீட்டமைத்து மீண்டும் முயலவும்.</string>
+</resources>

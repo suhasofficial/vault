@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">संग्रहात ठेवा</string>
+    <string name="wallet_restore_action">पुन्हा सक्रिय करा</string>
+    <string name="wallet_manage">खाती व्यवस्थापित करा</string>
+    <string name="wallet_manage_hint">वॉलेट तपासा, संग्रहात ठेवा किंवा पुन्हा सक्रिय करा</string>
+    <string name="wallet_empty">सुरुवातीस लेजरमध्ये वॉलेट जोडा.</string>
+    <string name="wallet_live">सक्रिय</string>
+    <string name="wallet_archived">संग्रहित</string>
+    <string name="wallet_retire">खाते संग्रहात ठेवा</string>
+    <string name="wallet_restore">खाते पुन्हा सक्रिय करा</string>
+    <string name="wallet_retired">खाते संग्रहात ठेवले</string>
+    <string name="wallet_restored">खाते पुन्हा सक्रिय केले</string>
+    <string name="wallet_deleted">खाते हटवले</string>
+    <string name="wallet_restore_first">व्यवहार बदलण्यापूर्वी किंवा वेळापत्रक पुन्हा सुरू करण्यापूर्वी ‘खाती व्यवस्थापित करा’ मध्ये हे खाते पुन्हा सक्रिय करा.</string>
+    <string name="wallet_history">इतिहास आणि शिल्लक Vault मध्ये राहतील. नवीन नोंदी आणि झटपट कृतींसाठी हे खाते दिसणार नाही.</string>
+    <string name="wallet_resume">या खात्यात पुन्हा नवीन नोंदी करता येतील. नियोजन विभागात पुन्हा सुरू करेपर्यंत आवर्ती नोंदी थांबलेल्या राहतील.</string>
+    <string name="wallet_keep">ही शिल्लक निव्वळ मालमत्तेत ठेवा. आधी पैसे हलवायचे असल्यास मागे जाऊन हस्तांतरण करा.</string>
+    <string name="wallet_pause">या खात्यात येणाऱ्या हस्तांतरणांसह खात्याच्या सर्व सक्रिय आवर्ती नोंदी तात्पुरत्या थांबवा.</string>
+    <string name="wallet_links">जोडलेल्या नोंदी</string>
+    <string name="wallet_transfers">हस्तांतरणे</string>
+    <string name="wallet_loans">कर्जे</string>
+    <string name="wallet_debts">उधार</string>
+    <string name="wallet_goals">बचतीची उद्दिष्टे</string>
+    <string name="wallet_rules">आवर्ती नोंदी</string>
+    <string name="wallet_running">सक्रिय वेळापत्रके</string>
+    <string name="wallet_templates">नमुने</string>
+    <plurals name="wallet_pending">
+        <item quantity="other">Vault मधील बाकी बिले (%1$d). भरण्यासाठी सक्रिय वॉलेट निवडा.</item>
+    </plurals>
+    <string name="wallet_blocked">कायमचे हटवण्यासाठी शिल्लक शून्य असावी. इतिहास, हस्तांतरणे, योजना किंवा नमुने जोडलेले नसावेत.</string>
+    <string name="wallet_remove">कायमचे हटवा</string>
+    <string name="wallet_safety">हे रिकामे खाते हटवण्यापूर्वी पुनर्प्राप्तीसाठी खाजगी ठिकाणी बॅकअप ठेवा. फाइलमध्ये सर्व आर्थिक नोंदी आणि पावत्या आहेत. Vault ही फाइल कूटबद्ध करत नाही.</string>
+    <string name="wallet_save_recovery">बॅकअप जतन करा</string>
+    <string name="wallet_verified">बॅकअप तपासला. हटवल्यावर %1$s हे खाते Vault मधून जाईल. बॅकअपमधून ते परत मिळवता येईल.</string>
+    <string name="wallet_backup_failed">बॅकअप जतन किंवा तपासता आला नाही. काहीही हटवले नाही. पुरेशी जागा आणि वाचन व लेखनाची परवानगी असलेले दुसरे ठिकाण निवडा.</string>
+    <string name="wallet_changed">खाते किंवा जोडलेल्या नोंदी बदलल्या. काहीही हटवले नाही. तपशील पाहून पुन्हा प्रयत्न करा.</string>
+    <string name="wallet_failed">बदल झाला नाही. खाते कायम आहे. पुन्हा प्रयत्न करा.</string>
+    <string name="wallet_loading_failed">तपशील मिळाले नाहीत. स्क्रीन बंद करून पुन्हा प्रयत्न करा.</string>
+    <string name="wallet_finish_edit">संग्रहात ठेवण्यापूर्वी बदल जतन करा किंवा रद्द करा.</string>
+    <string name="wallet_csv_archived">एकही ओळ आयात झाली नाही. एक वॉलेट संग्रहित आहे किंवा उपलब्ध नाही. ‘खाती व्यवस्थापित करा’ मध्ये ते पुन्हा सक्रिय करून प्रयत्न करा.</string>
+</resources>

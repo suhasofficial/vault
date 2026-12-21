@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">В архив</string>
+    <string name="wallet_restore_action">Восстановить</string>
+    <string name="wallet_manage">Управление счетами</string>
+    <string name="wallet_manage_hint">Просмотр, архивация и восстановление кошельков</string>
+    <string name="wallet_empty">Сначала добавьте кошелёк в журнале.</string>
+    <string name="wallet_live">Активные</string>
+    <string name="wallet_archived">В архиве</string>
+    <string name="wallet_retire">Перенести счёт в архив</string>
+    <string name="wallet_restore">Восстановить счёт</string>
+    <string name="wallet_retired">Счёт в архиве</string>
+    <string name="wallet_restored">Счёт восстановлен</string>
+    <string name="wallet_deleted">Счёт удалён</string>
+    <string name="wallet_restore_first">Чтобы изменить операции или возобновить расписания, сначала восстановите счёт в разделе «Управление счетами».</string>
+    <string name="wallet_history">История и остаток сохранятся в Vault. Счёт исчезнет из списка для новых записей и быстрых действий.</string>
+    <string name="wallet_resume">На этом счёте снова можно будет создавать записи. Регулярные операции останутся на паузе, пока вы не возобновите их в разделе планирования.</string>
+    <string name="wallet_keep">Учитывать этот остаток в чистых активах. Если хотите сначала перевести деньги, вернитесь и оформите перевод.</string>
+    <string name="wallet_pause">Приостановить все активные регулярные операции по этому счёту, включая входящие переводы.</string>
+    <string name="wallet_links">Связанные записи</string>
+    <string name="wallet_transfers">Переводы</string>
+    <string name="wallet_loans">Кредиты</string>
+    <string name="wallet_debts">Долги</string>
+    <string name="wallet_goals">Цели накоплений</string>
+    <string name="wallet_rules">Регулярные операции</string>
+    <string name="wallet_running">Активные расписания</string>
+    <string name="wallet_templates">Шаблоны</string>
+    <plurals name="wallet_pending">
+        <item quantity="one">В Vault не оплачен %1$d счёт. При оплате выберите активный кошелёк.</item>
+        <item quantity="few">В Vault не оплачены %1$d счёта. Для каждой оплаты выберите активный кошелёк.</item>
+        <item quantity="many">В Vault не оплачено %1$d счетов. Для каждой оплаты выберите активный кошелёк.</item>
+        <item quantity="other">В Vault не оплачено счетов (%1$d). Для оплаты выберите активный кошелёк.</item>
+    </plurals>
+    <string name="wallet_blocked">Для окончательного удаления нужен нулевой остаток. У счёта не должно быть связанной истории, переводов, планов или шаблонов.</string>
+    <string name="wallet_remove">Удалить навсегда</string>
+    <string name="wallet_safety">Перед удалением пустого счёта сохраните резервную копию в закрытой папке. Файл содержит все финансовые записи и чеки. Vault его не шифрует.</string>
+    <string name="wallet_save_recovery">Сохранить резервную копию</string>
+    <string name="wallet_verified">Копия проверена. Счёт «%1$s» будет удалён из Vault. Его можно восстановить из резервной копии.</string>
+    <string name="wallet_backup_failed">Не удалось сохранить или проверить копию. Ничего не удалено. Выберите другую папку с правами чтения и записи и достаточным свободным местом.</string>
+    <string name="wallet_changed">Счёт или его связи изменились. Ничего не удалено. Проверьте данные и повторите попытку.</string>
+    <string name="wallet_failed">Изменение не выполнено. Счёт сохранён. Повторите попытку.</string>
+    <string name="wallet_loading_failed">Не удалось загрузить данные счёта. Закройте этот экран и попробуйте снова.</string>
+    <string name="wallet_finish_edit">Сохраните или отмените изменения перед архивацией.</string>
+    <string name="wallet_csv_archived">Строки не импортированы. Кошелёк в архиве или недоступен. Восстановите его в разделе «Управление счетами» и повторите попытку.</string>
+</resources>

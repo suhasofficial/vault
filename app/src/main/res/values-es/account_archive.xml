@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preview translation. Financial wording awaits native-language review. -->
+<resources>
+    <string name="wallet_archive_action">Archivar</string>
+    <string name="wallet_restore_action">Restaurar</string>
+    <string name="wallet_manage">Gestionar cuentas</string>
+    <string name="wallet_manage_hint">Consulta, archiva o restaura carteras</string>
+    <string name="wallet_empty">Añade una cartera en el registro para empezar.</string>
+    <string name="wallet_live">Activas</string>
+    <string name="wallet_archived">Archivadas</string>
+    <string name="wallet_retire">Archivar cuenta</string>
+    <string name="wallet_restore">Restaurar cuenta</string>
+    <string name="wallet_retired">Cuenta archivada</string>
+    <string name="wallet_restored">Cuenta restaurada</string>
+    <string name="wallet_deleted">Cuenta eliminada</string>
+    <string name="wallet_restore_first">Restaura esta cuenta en «Gestionar cuentas» antes de editar sus transacciones o reanudar sus programaciones.</string>
+    <string name="wallet_history">Vault conserva el historial y el saldo. La cuenta dejará de aparecer en las nuevas operaciones y las acciones rápidas.</string>
+    <string name="wallet_resume">Podrás volver a registrar operaciones en esta cuenta. Las recurrentes seguirán en pausa hasta que las reanudes en Planificación.</string>
+    <string name="wallet_keep">Incluir este saldo en el patrimonio neto. Si prefieres mover el dinero primero, vuelve atrás y haz una transferencia.</string>
+    <string name="wallet_pause">Pausar todas las operaciones recurrentes activas de esta cuenta, incluidas las transferencias entrantes.</string>
+    <string name="wallet_links">Actividad vinculada</string>
+    <string name="wallet_transfers">Transferencias</string>
+    <string name="wallet_loans">Préstamos</string>
+    <string name="wallet_debts">Deudas</string>
+    <string name="wallet_goals">Metas de ahorro</string>
+    <string name="wallet_rules">Operaciones recurrentes</string>
+    <string name="wallet_running">Programaciones activas</string>
+    <string name="wallet_templates">Plantillas</string>
+    <plurals name="wallet_pending">
+        <item quantity="one">Hay %1$d factura pendiente en Vault. Elige una cartera activa para pagarla.</item>
+        <item quantity="other">Hay %1$d facturas pendientes en Vault. Elige una cartera activa para cada pago.</item>
+    </plurals>
+    <string name="wallet_blocked">Para eliminar la cuenta definitivamente, el saldo debe ser cero y no debe haber historial, transferencias, planes ni plantillas vinculados.</string>
+    <string name="wallet_remove">Eliminar definitivamente</string>
+    <string name="wallet_safety">Antes de eliminar esta cuenta vacía, guarda una copia de recuperación en un lugar privado. Incluye todos los registros financieros y recibos. Vault no cifra el archivo.</string>
+    <string name="wallet_save_recovery">Guardar copia de recuperación</string>
+    <string name="wallet_verified">Copia verificada. Al eliminar la cuenta %1$s, se quitará de Vault. Puedes recuperarla restaurando la copia.</string>
+    <string name="wallet_backup_failed">No se pudo guardar o verificar la copia. No se eliminó nada. Elige otra carpeta con espacio suficiente y permisos de lectura y escritura.</string>
+    <string name="wallet_changed">La cuenta o sus vínculos cambiaron. No se eliminó nada. Revisa los datos y vuelve a intentarlo.</string>
+    <string name="wallet_failed">No se completó el cambio. La cuenta se conservó. Vuelve a intentarlo.</string>
+    <string name="wallet_loading_failed">No se pudieron cargar los datos. Cierra esta pantalla y vuelve a intentarlo.</string>
+    <string name="wallet_finish_edit">Guarda o descarta los cambios antes de archivar la cuenta.</string>
+    <string name="wallet_csv_archived">No se importó ninguna fila. Una cartera está archivada o no está disponible. Restáurala en «Gestionar cuentas» y vuelve a intentarlo.</string>
+</resources>
