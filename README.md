@@ -18,25 +18,37 @@
 
 ## A month in Vault
 
-<p align="center">
-  <img src="docs/images/home.png" width="31%" alt="Home shows net worth across three wallets and shortcuts to enter an expense, income or transfer.">
-  &nbsp;
-  <img src="docs/images/ledger.png" width="31%" alt="The Ledger calendar shows a coffee and toast purchase on 21 December.">
-  &nbsp;
-  <img src="docs/images/stats.png" width="31%" alt="Stats plots monthly spending by week and compares money in and out.">
-</p>
+Select any screenshot to see it at full size (1080 × 2400). The accounts and transactions are fictional.
 
-**Home** shows your balances. **Ledger** answers “What did I buy that day?” **Stats** shows how those purchases add up across a week, month or year.
+### Check your balance and find a purchase
+
+**Home** shows your net worth across wallets. In **Ledger**, tap a date to see what you bought that day.
 
 <p align="center">
-  <img src="docs/images/budget.png" width="31%" alt="A monthly budget with separate limits for food, travel, shopping and bills.">
+  <a href="docs/images/home.png"><img src="docs/images/home.png" width="48%" alt="Home shows net worth across three wallets and shortcuts to enter an expense, income or transfer."></a>
   &nbsp;
-  <img src="docs/images/bills.png" width="31%" alt="Electricity and home internet bills with due dates and payment controls.">
-  &nbsp;
-  <img src="docs/images/goals.png" width="31%" alt="Progress towards a trip to Goa and a new laptop.">
+  <a href="docs/images/ledger.png"><img src="docs/images/ledger.png" width="48%" alt="The Ledger calendar shows the date and price of a coffee and toast purchase."></a>
 </p>
 
-**Plan** lets you set category limits, review upcoming bills and put money towards a goal. The screenshots use fictional accounts and transactions.
+### See where your money goes
+
+Switch between week, month and year in **Stats**. Open **Budget** to see what’s left in each category.
+
+<p align="center">
+  <a href="docs/images/stats.png"><img src="docs/images/stats.png" width="48%" alt="Stats plots monthly spending by week and compares money in and out."></a>
+  &nbsp;
+  <a href="docs/images/budget.png"><img src="docs/images/budget.png" width="48%" alt="A monthly budget with separate limits for food, travel, shopping and bills."></a>
+</p>
+
+### Plan for bills and savings
+
+In **Plan**, review the next bill and see how close you are to a savings target.
+
+<p align="center">
+  <a href="docs/images/bills.png"><img src="docs/images/bills.png" width="48%" alt="Electricity and home internet bills with due dates and payment controls."></a>
+  &nbsp;
+  <a href="docs/images/goals.png"><img src="docs/images/goals.png" width="48%" alt="Progress towards a trip to Goa and a new laptop."></a>
+</p>
 
 ## Try it in five minutes
 
