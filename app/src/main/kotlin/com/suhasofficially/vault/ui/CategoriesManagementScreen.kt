@@ -3,6 +3,9 @@ package com.suhasofficially.vault.ui
 import com.suhasofficially.vault.R as VaultRes
 import androidx.compose.ui.res.stringResource as vaultText
 import androidx.activity.compose.BackHandler
+import com.suhasofficially.vault.ui.theme.FloatingForm
+import androidx.compose.ui.platform.testTag
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
@@ -288,6 +291,8 @@ fun CategoriesManagementScreen(
 fun AddEditCategoryScreen(
     category: Category? = null,
     initialType: String = "income",
+    fixedType: Boolean = false,
+    saving: Boolean = false,
     accentColor: Color,
     onDismiss: () -> Unit,
     onSave: (Category) -> Unit
@@ -304,10 +309,10 @@ fun AddEditCategoryScreen(
         IconMapper.categoryColorPalette.find { it.hex.equals(hex, ignoreCase = true) }?.hex ?: "#C6FF00"
     }
 
-    var selectedType by remember(category) { mutableStateOf(category?.type?.lowercase() ?: initialType) }
-    var name by remember(category) { mutableStateOf(category?.name?.take(MAX_CATEGORY_NAME_LENGTH) ?: "") }
-    var selectedColor by remember(category) { mutableStateOf(category?.color ?: defaultHex) }
-    var selectedIcon by remember(category) {
+    var selectedType by rememberSaveable(category?.id) { mutableStateOf(category?.type?.lowercase() ?: initialType) }
+    var name by rememberSaveable(category?.id) { mutableStateOf(category?.name?.take(MAX_CATEGORY_NAME_LENGTH) ?: "") }
+    var selectedColor by rememberSaveable(category?.id) { mutableStateOf(category?.color ?: defaultHex) }
+    var selectedIcon by rememberSaveable(category?.id) {
         mutableStateOf(
             category?.icon ?: if ((category?.type ?: initialType) == "income") "salary" else "coffee"
         )
@@ -386,17 +391,57 @@ fun AddEditCategoryScreen(
             }
         }
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+        FloatingForm(
+            Modifier.padding(paddingValues).consumeWindowInsets(paddingValues),
+            horizontal = 16.dp, spacing = 16.dp, action = {
+            val canSave = !saving && name.trim().isNotEmpty()
+            val saveButtonColor = if (canSave) accentColor else MaterialTheme.colorScheme.surfaceVariant
+            val saveTextColor = if (canSave) {
+                if (accentColor.luminance() > 0.5f) Color.Black else Color.White
+            } else {
+                textColor.copy(alpha = 0.45f)
+            }
+
+            Button(
+                onClick = {
+                    val trimmedName = name.trim()
+                    if (trimmedName.isNotEmpty()) {
+                        onSave(
+                            Category(
+                                id = category?.id ?: java.util.UUID.randomUUID().toString(),
+                                name = trimmedName,
+                                icon = selectedIcon,
+                                type = selectedType,
+                                color = selectedColor
+                            )
+                        )
+                    }
+                },
+                enabled = canSave,
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = saveButtonColor,
+                    contentColor = saveTextColor,
+                    disabledContainerColor = saveButtonColor,
+                    disabledContentColor = saveTextColor
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp).testTag("categorySave")
+            ) {
+                Text(
+                    text = if (category == null) vaultText(VaultRes.string.screen_save_category) else vaultText(VaultRes.string.screen_update_category),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }) {
             // Segmented Income / Expense Pill Bar (Income first, then Expense)
-            Surface(
+            if (fixedType) Text(
+                vaultText(if (initialType == "income") VaultRes.string.screen_income else VaultRes.string.screen_expense),
+                color = accentColor, style = MaterialTheme.typography.titleSmall
+            ) else Surface(
                 shape = RoundedCornerShape(50),
                 color = cardColor,
                 border = BorderStroke(1.dp, cardBorderColor),
@@ -545,7 +590,7 @@ fun AddEditCategoryScreen(
                                 cursorBrush = SolidColor(accentColor),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .onFocusChanged { isNameFocused = it.isFocused }
+                                    .testTag("categoryName").onFocusChanged { isNameFocused = it.isFocused }
                             )
                         }
                     }
@@ -758,49 +803,6 @@ fun AddEditCategoryScreen(
                                 )
                             }
                         }
-                    }
-
-                    // Save / Update CTA
-                    val canSave = name.trim().isNotEmpty()
-                    val saveButtonColor = if (canSave) accentColor else accentColor.copy(alpha = 0.28f)
-                    val saveTextColor = if (canSave) {
-                        if (accentColor.luminance() > 0.5f) Color.Black else Color.White
-                    } else {
-                        textColor.copy(alpha = 0.45f)
-                    }
-
-                    Button(
-                        onClick = {
-                            val trimmedName = name.trim()
-                            if (trimmedName.isNotEmpty()) {
-                                onSave(
-                                    Category(
-                                        id = category?.id ?: System.currentTimeMillis().toString(),
-                                        name = trimmedName,
-                                        icon = selectedIcon,
-                                        type = selectedType,
-                                        color = selectedColor
-                                    )
-                                )
-                            }
-                        },
-                        enabled = canSave,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = saveButtonColor,
-                            contentColor = saveTextColor,
-                            disabledContainerColor = saveButtonColor,
-                            disabledContentColor = saveTextColor
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                    ) {
-                        Text(
-                            text = if (category == null) vaultText(VaultRes.string.screen_save_category) else vaultText(VaultRes.string.screen_update_category),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
-                        )
                     }
                 }
             }

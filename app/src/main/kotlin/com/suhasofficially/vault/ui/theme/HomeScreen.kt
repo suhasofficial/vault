@@ -132,9 +132,9 @@ fun HomeScreen(
     var showSetBudgetLimitsSheet by remember { mutableStateOf(false) }
     var showCategoryBudgetsSheet by remember { mutableStateOf(false) }
 
-    var showTxDialog by remember { mutableStateOf(false) }
+    var showTxDialog by rememberSaveable { mutableStateOf(false) }
     var showStreakDetails by remember { mutableStateOf(false) }
-    var txTypeForDialog by remember { mutableStateOf("expense") }
+    var txTypeForDialog by rememberSaveable { mutableStateOf("expense") }
     val streakDays = remember(ledger, noSpendDates) {
         ledger.currentStreak(noSpendDates)
     }
@@ -503,12 +503,6 @@ fun HomeScreen(
             viewModel = viewModel,
             accounts = accounts,
             initialType = txTypeForDialog,
-            onNavigateToAddAccount = {
-                onSettingsScreenChange(SettingsScreenType.ADD_ACCOUNT)
-            },
-            onNavigateToCategories = {
-                onSettingsScreenChange(SettingsScreenType.CATEGORIES)
-            },
             onDismiss = { showTxDialog = false },
             onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal ->
                 viewModel.addTransaction(name, description, amount, type, category, accId, date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId, receiptImagePath = receiptImagePath, id = id, principal = principal)

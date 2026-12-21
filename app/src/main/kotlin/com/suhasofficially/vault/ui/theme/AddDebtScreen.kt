@@ -134,13 +134,85 @@ fun AddDebtScreen(
     Scaffold(
         containerColor = backgroundColor
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-        ) {
+        FloatingForm(
+            Modifier.padding(padding).consumeWindowInsets(padding),
+            horizontal = 24.dp, action = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Button(
+                    enabled = (debtId == null || editingDebt != null) &&
+                        (!(posted || (editingDebt == null && record)) || accounts.any { it.id == selectedAccountId }) &&
+                        (!(posted || (editingDebt == null && record)) || java.time.Instant.ofEpochMilli(startDate)
+                            .atZone(java.time.ZoneId.systemDefault()).toLocalDate() <= java.time.LocalDate.now()) &&
+                        personName.isNotBlank() && amount.toDoubleOrNull()?.let {
+                        it.isFinite() && it > 0 && it >= (editingDebt?.paidAmount ?: 0.0)
+                    } == true && (editingDebt == null || editingDebt.paidAmount == 0.0 || type == editingDebt.type),
+                    onClick = {
+                        if (personName.isNotEmpty() && amount.isNotEmpty()) {
+                            val amt = amount.toDoubleOrNull() ?: 0.0
+                            val d = (editingDebt ?: Debt(
+                                id = UUID.randomUUID().toString(),
+                                personName = personName,
+                                amount = amt,
+                                type = type,
+                                date = startDate.toString(),
+                                dueDate = dueDate,
+                                description = description,
+                                accountId = selectedAccountId,
+                                isSettled = false,
+                                settledDate = "",
+                                isBank = false,
+                                phoneNumber = phoneNumber,
+                                principalAmount = amt,
+                                remainingAmount = amt,
+                                notes = notes
+                            )).copy(
+                                personName = personName,
+                                amount = amt,
+                                type = type,
+                                date = startDate.toString(),
+                                dueDate = dueDate,
+                                description = description,
+                                accountId = selectedAccountId,
+                                phoneNumber = phoneNumber,
+                                principalAmount = amt,
+                                notes = notes
+                            )
+
+                            if (editingDebt != null) {
+                                viewModel.updateDebt(d)
+                            } else {
+                                viewModel.insertDebt(d, record)
+                            }
+                            onBack()
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White)
+                ) {
+                    Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(if (editingDebt != null) stringResource(R.string.debt_action_update) else stringResource(R.string.debt_action_save), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = vaultText(VaultRes.string.ui_back), tint = textColor)
+                }
+            }
+        }) {
             // Top Handle Area
             Box(
                 modifier = Modifier
@@ -435,83 +507,6 @@ fun AddDebtScreen(
             )
 
             Spacer(modifier = Modifier.height(32.dp))
-
-            // 8. SAVE BUTTON
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding().imePadding().padding(bottom = 32.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Button(
-                    enabled = (debtId == null || editingDebt != null) &&
-                        (!(posted || (editingDebt == null && record)) || accounts.any { it.id == selectedAccountId }) &&
-                        (!(posted || (editingDebt == null && record)) || java.time.Instant.ofEpochMilli(startDate)
-                            .atZone(java.time.ZoneId.systemDefault()).toLocalDate() <= java.time.LocalDate.now()) &&
-                        personName.isNotBlank() && amount.toDoubleOrNull()?.let {
-                        it.isFinite() && it > 0 && it >= (editingDebt?.paidAmount ?: 0.0)
-                    } == true && (editingDebt == null || editingDebt.paidAmount == 0.0 || type == editingDebt.type),
-                    onClick = {
-                        if (personName.isNotEmpty() && amount.isNotEmpty()) {
-                            val amt = amount.toDoubleOrNull() ?: 0.0
-                            val d = (editingDebt ?: Debt(
-                                id = UUID.randomUUID().toString(),
-                                personName = personName,
-                                amount = amt,
-                                type = type,
-                                date = startDate.toString(),
-                                dueDate = dueDate,
-                                description = description,
-                                accountId = selectedAccountId,
-                                isSettled = false,
-                                settledDate = "",
-                                isBank = false,
-                                phoneNumber = phoneNumber,
-                                principalAmount = amt,
-                                remainingAmount = amt,
-                                notes = notes
-                            )).copy(
-                                personName = personName,
-                                amount = amt,
-                                type = type,
-                                date = startDate.toString(),
-                                dueDate = dueDate,
-                                description = description,
-                                accountId = selectedAccountId,
-                                phoneNumber = phoneNumber,
-                                principalAmount = amt,
-                                notes = notes
-                            )
-                            
-                            if (editingDebt != null) {
-                                viewModel.updateDebt(d)
-                            } else {
-                                viewModel.insertDebt(d, record)
-                            }
-                            onBack()
-                        }
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White)
-                ) {
-                    Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (editingDebt != null) stringResource(R.string.debt_action_update) else stringResource(R.string.debt_action_save), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                }
-
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
-                ) {
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = vaultText(VaultRes.string.ui_back), tint = textColor)
-                }
-            }
         }
     }
 }

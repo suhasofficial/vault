@@ -150,6 +150,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // 💼 ROOM DATA
     val accounts = db.accountDao().getAll().uiState()
     val transactions = db.transactionDao().getAll().uiState()
+    val templates = db.templateDao().getAll().uiState()
+    suspend fun saveTemplate(template: TransactionTemplate) = db.templateDao().save(template.validated())
+    suspend fun deleteTemplate(template: TransactionTemplate) = db.templateDao().delete(template)
+
     val categories = db.categoryDao().getAll().uiState()
     val budgets = db.budgetDao().getAll().uiState()
     
@@ -454,26 +458,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { db.categoryDao().insert(category) }
     }
 
-    fun addAccount(name: String, type: String, balance: Double, icon: String, color: String, category: String, accountNumber: String?, creditLimit: Double? = null, billingDate: Int? = null, dueDate: Int? = null, cardNumber: String? = null, validThru: String? = null, cardNetwork: String? = null) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val account = Account(
-                id = UUID.randomUUID().toString(),
-                name = name,
-                type = type,
-                balance = balance,
-                icon = icon,
-                color = color,
-                category = category,
-                accountNumber = accountNumber,
-                creditLimit = creditLimit,
-                billingDate = billingDate,
-                dueDate = dueDate,
-                cardNumber = cardNumber,
-                validThru = validThru,
-                cardNetwork = cardNetwork
-            )
-            db.accountDao().insert(account)
-        }
+    suspend fun addAccount(name: String, type: String, balance: Double, icon: String, color: String, category: String, accountNumber: String?, creditLimit: Double? = null, billingDate: Int? = null, dueDate: Int? = null, cardNumber: String? = null, validThru: String? = null, cardNetwork: String? = null): String {
+        val account = Account(
+            id = UUID.randomUUID().toString(),
+            name = name,
+            type = type,
+            balance = balance,
+            icon = icon,
+            color = color,
+            category = category,
+            accountNumber = accountNumber,
+            creditLimit = creditLimit,
+            billingDate = billingDate,
+            dueDate = dueDate,
+            cardNumber = cardNumber,
+            validThru = validThru,
+            cardNetwork = cardNetwork
+        )
+        db.accountDao().insert(account)
+        return account.id
+    }
+
+    suspend fun createCategory(category: Category): String {
+        db.categoryDao().insert(category)
+        return category.id
     }
 
     fun updateAccount(account: Account, originalBalance: Double = account.balance) = writeLedger {
@@ -874,7 +882,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val loanList = db.loanDao().getAll().first()
 
             val backupJson = JSONObject().apply {
-                put("vault_backup_version", 6)
+                put("vault_backup_version", 7)
+                put("templates", JSONArray().apply {
+                    db.templateDao().getAll().first().forEach { put(it.toJson()) }
+                })
                 
                 put("profile", JSONObject().apply {
                     put("name", _userName.value)
@@ -1080,7 +1091,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val json = JSONObject(requireNotNull(jsonString))
                     val version = json.optInt("vault_backup_version", 1)
 
-                    require(version in 1..6 && json.has("accounts") && json.has("transactions"))
+                    require(version in 1..7 && json.has("accounts") && json.has("transactions"))
                     db.withTransaction {
                     val accArray = json.optJSONArray("accounts") ?: JSONArray()
                     for (i in 0 until accArray.length()) {
@@ -1140,6 +1151,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             icon = obj.optString("icon"), type = obj.optString("type"),
                             color = obj.optString("color", "#757575")
                         ))
+                    }
+
+                    if (version >= 7) {
+                        val templates = json.getJSONArray("templates")
+                        for (i in 0 until templates.length()) {
+                            db.templateDao().save(TransactionTemplate.fromJson(templates.getJSONObject(i)))
+                        }
                     }
 
                     val budArray = json.optJSONArray("budgets") ?: JSONArray()

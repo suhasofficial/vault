@@ -17,9 +17,10 @@ import com.suhasofficially.vault.data.model.*
         RecurringTransaction::class,
         SavingsGoal::class,
         Debt::class,
-        Loan::class
+        Loan::class,
+        TransactionTemplate::class
     ],
-    version = 40,
+    version = 41,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -32,8 +33,19 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun savingsGoalDao(): SavingsGoalDao
     abstract fun debtDao(): DebtDao
     abstract fun loanDao(): LoanDao
+    abstract fun templateDao(): TemplateDao
 
     companion object {
+        val MIGRATION_40_41 = object : Migration(40, 41) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""CREATE TABLE transaction_templates (
+                    id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL,
+                    amount REAL, accountId TEXT NOT NULL, categoryId TEXT NOT NULL,
+                    destinationId TEXT NOT NULL, note TEXT NOT NULL, pinned INTEGER NOT NULL
+                )""")
+            }
+        }
+
         val MIGRATION_39_40 = object : Migration(39, 40) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE transactions ADD COLUMN sourceIcon TEXT")

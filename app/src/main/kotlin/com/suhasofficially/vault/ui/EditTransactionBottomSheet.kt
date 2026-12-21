@@ -46,6 +46,7 @@ import androidx.core.content.FileProvider
 import coil.compose.rememberAsyncImagePainter
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.ui.theme.AccountChip
+import com.suhasofficially.vault.ui.theme.FloatingForm
 import com.suhasofficially.vault.ui.theme.CategoryChip
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.VaultSurfaceElevated
@@ -136,427 +137,13 @@ fun EditTransactionBottomSheet(
     }
 
     ModalBottomSheet(
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         onDismissRequest = onDismiss,
         containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
         dragHandle = { BottomSheetDefaults.DragHandle(color = Color.Gray.copy(alpha = 0.4f)) },
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .imePadding()
-                .padding(horizontal = 20.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                Text(
-                    vaultText(VaultRes.string.ui_edit_transaction),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = if (isDarkMode) Color.White else Color.Black,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(vertical = 16.dp)
-                )
-
-                // Type Toggle
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6))
-                        .padding(4.dp)
-                ) {
-                    listOf("expense" to vaultText(VaultRes.string.screen_expense), "income" to vaultText(VaultRes.string.screen_income), "transfer" to vaultText(VaultRes.string.screen_transfer)).forEach { (id, label) ->
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (type == id) (if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color.White) else Color.Transparent)
-                                .clickable { type = id }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                label,
-                                color = if (type == id) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.4f) else Color.Gray),
-                                fontWeight = if (type == id) FontWeight.Bold else FontWeight.Normal,
-                                fontSize = 14.sp
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Name Field
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
-                    label = { Text(vaultText(VaultRes.string.ui_what_is_this_for)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = accentColor,
-                        unfocusedBorderColor = (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.1f),
-                        focusedTextColor = if (isDarkMode) Color.White else Color.Black,
-                        unfocusedTextColor = if (isDarkMode) Color.White else Color.Black
-                    ),
-                    shape = RoundedCornerShape(16.dp)
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Amount Field
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it },
-                    label = { Text(vaultText(VaultRes.string.ui_amount)) },
-                    prefix = { Text("$currencySymbol ", color = accentColor) },
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = accentColor,
-                        unfocusedBorderColor = (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.1f),
-                        focusedTextColor = if (isDarkMode) Color.White else Color.Black,
-                        unfocusedTextColor = if (isDarkMode) Color.White else Color.Black
-                    ),
-                    shape = RoundedCornerShape(16.dp)
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Notes Field
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
-                    label = { Text(vaultText(VaultRes.string.ui_notes_optional)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = accentColor,
-                        unfocusedBorderColor = (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.1f),
-                        focusedTextColor = if (isDarkMode) Color.White else Color.Black,
-                        unfocusedTextColor = if (isDarkMode) Color.White else Color.Black
-                    ),
-                    shape = RoundedCornerShape(16.dp)
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Date & Time Cards
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    // Date Field Card
-                    Surface(
-                        onClick = { showDatePicker = true },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6),
-                        border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFE5E7EB))
-                    ) {
-                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Default.CalendarToday,
-                                    contentDescription = null,
-                                    tint = accentColor,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Date",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (isDarkMode) Color.White.copy(alpha = 0.6f) else Color.DarkGray,
-                                    fontSize = 11.sp
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = SimpleDateFormat("MM/dd/yyyy", Locale.getDefault()).format(Date(dateMillis)),
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 15.sp
-                                ),
-                                color = if (isDarkMode) Color.White else Color.Black
-                            )
-                        }
-                    }
-
-                    // Time Field Card
-                    Surface(
-                        onClick = { showTimePicker = true },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6),
-                        border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFE5E7EB))
-                    ) {
-                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Default.AccessTime,
-                                    contentDescription = null,
-                                    tint = accentColor,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Time",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (isDarkMode) Color.White.copy(alpha = 0.6f) else Color.DarkGray,
-                                    fontSize = 11.sp
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = timeSdf.format(Date(dateMillis)),
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 15.sp
-                                ),
-                                color = if (isDarkMode) Color.White else Color.Black
-                            )
-                        }
-                    }
-                }
-
-                if (showDatePicker) {
-                    TransactionDatePickerBottomSheet(
-                        initialDateMillis = dateMillis,
-                        isDarkMode = isDarkMode,
-                        accentColor = accentColor,
-                        onDismiss = { showDatePicker = false },
-                        onDateConfirm = { newMillis ->
-                            dateMillis = newMillis
-                        }
-                    )
-                }
-
-                if (showTimePicker) {
-                    TransactionTimePickerBottomSheet(
-                        initialDateMillis = dateMillis,
-                        isDarkMode = isDarkMode,
-                        accentColor = accentColor,
-                        onDismiss = { showTimePicker = false },
-                        onTimeConfirm = { hour, minute ->
-                            val cal = Calendar.getInstance().apply { timeInMillis = dateMillis }
-                            cal.set(Calendar.HOUR_OF_DAY, hour)
-                            cal.set(Calendar.MINUTE, minute)
-                            dateMillis = cal.timeInMillis
-                        }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Account Selection
-                SectionHeader(vaultText(VaultRes.string.ui_account), isDarkMode = isDarkMode)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-                ) {
-                    accounts.forEach { acc ->
-                        AccountChip(
-                            account = acc,
-                            isSelected = selectedAccountId == acc.id,
-                            onClick = { selectedAccountId = acc.id }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Category Selection
-                if (type != "transfer") {
-                    SectionHeader(vaultText(VaultRes.string.ui_category), isDarkMode = isDarkMode)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-                    ) {
-                        filteredCategories.forEach { cat ->
-                            CategoryChip(
-                                category = cat,
-                                isSelected = selectedCategory?.id == cat.id,
-                                onClick = { selectedCategory = cat }
-                            )
-                        }
-                    }
-                    
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    // Debt Link
-                    ExpandableSection(
-                        icon = Icons.Default.Handshake,
-                        title = vaultText(VaultRes.string.ui_linked_debt),
-                        subtitle = selectedDebt?.personName ?: "None",
-                        isExpanded = debtExpanded,
-                        isDarkMode = isDarkMode,
-                        accentColor = accentColor,
-                        onToggle = { 
-                            debtExpanded = !debtExpanded
-                            if (debtExpanded) loanExpanded = false
-                        }
-                    ) {
-                        val activeDebts = debts.filter { !it.isSettled }
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            item {
-                                Surface(
-                                    onClick = { selectedDebt = null },
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = if (selectedDebt == null) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
-                                    border = BorderStroke(1.dp, if (selectedDebt == null) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)))
-                                ) {
-                                    Text(vaultText(VaultRes.string.ui_none), color = if (isDarkMode) Color.White else Color.Black, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-                                }
-                            }
-                            items(activeDebts) { d ->
-                                Surface(
-                                    onClick = { selectedDebt = d },
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = if (selectedDebt?.id == d.id) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
-                                    border = BorderStroke(1.dp, if (selectedDebt?.id == d.id) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)))
-                                ) {
-                                    Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(d.personName, color = if (isDarkMode) Color.White else Color.Black)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (type == "expense") {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        ExpandableSection(
-                            icon = Icons.Default.AccountBalance,
-                            title = vaultText(VaultRes.string.ui_linked_loan),
-                            subtitle = selectedLoan?.name ?: "None",
-                            isExpanded = loanExpanded,
-                            isDarkMode = isDarkMode,
-                            accentColor = accentColor,
-                            onToggle = { 
-                                loanExpanded = !loanExpanded
-                                if (loanExpanded) debtExpanded = false
-                            }
-                        ) {
-                            val activeLoans = loans.filter { it.isActive }
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                item {
-                                    Surface(
-                                        onClick = { selectedLoan = null },
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = if (selectedLoan == null) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
-                                        border = BorderStroke(1.dp, if (selectedLoan == null) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)))
-                                    ) {
-                                        Text(vaultText(VaultRes.string.ui_none), color = if (isDarkMode) Color.White else Color.Black, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-                                    }
-                                }
-                                items(activeLoans) { l ->
-                                    Surface(
-                                        onClick = { 
-                                            selectedLoan = l
-                                            amount = l.emiAmount.toString()
-                                        },
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = if (selectedLoan?.id == l.id) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
-                                        border = BorderStroke(1.dp, if (selectedLoan?.id == l.id) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)))
-                                    ) {
-                                        Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Text(l.name, color = if (isDarkMode) Color.White else Color.Black)
-                                        }
-                                    }
-                                }
-                            }
-                            
-                            if (selectedLoan != null) {
-                                Spacer(modifier = Modifier.height(12.dp))
-                                DebtLoanPreview(
-                                    title = "${selectedLoan!!.name} — ${selectedLoan!!.bankName}",
-                                    isDarkMode = isDarkMode,
-                                    details = listOf("EMI: ₹${selectedLoan!!.emiAmount} • Remaining: ₹${selectedLoan!!.remainingAmount}"),
-                                    onClear = { selectedLoan = null }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // RECEIPT SECTION
-                SectionHeader(vaultText(VaultRes.string.ui_receipt), isDarkMode)
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ReceiptOptionButton(
-                        icon = Icons.Default.PhotoCamera,
-                        label = vaultText(VaultRes.string.ui_camera),
-                        accentColor = accentColor,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                                val tempFile = File(context.cacheDir, "temp_receipt_${System.currentTimeMillis()}.jpg")
-                                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", tempFile)
-                                tempCameraUri = uri
-                                cameraLauncher.launch(uri)
-                            } else {
-                                permissionLauncher.launch(Manifest.permission.CAMERA)
-                            }
-                        }
-                    )
-                    ReceiptOptionButton(
-                        icon = Icons.Default.Image,
-                        label = vaultText(VaultRes.string.ui_gallery),
-                        accentColor = accentColor,
-                        modifier = Modifier.weight(1f),
-                        onClick = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                    )
-                    ReceiptOptionButton(
-                        icon = Icons.Default.Description,
-                        label = vaultText(VaultRes.string.ui_file),
-                        accentColor = accentColor,
-                        modifier = Modifier.weight(1f),
-                        onClick = { fileLauncher.launch("*/*") }
-                    )
-                }
-
-                if (receiptImagePath != null) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(80.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .border(1.dp, (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.1f), RoundedCornerShape(12.dp))
-                    ) {
-                        Image(
-                            painter = rememberAsyncImagePainter(receiptImagePath),
-                            contentDescription = vaultText(VaultRes.string.ui_receipt_preview),
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                        IconButton(
-                            onClick = { receiptImagePath = null },
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(4.dp)
-                                .size(20.dp)
-                                .background(Color.Black.copy(alpha = 0.6f), CircleShape)
-                        ) {
-                            Icon(Icons.Default.Close, contentDescription = vaultText(VaultRes.string.ui_remove), tint = Color.White, modifier = Modifier.size(12.dp))
-                        }
-                    }
-                    Text(vaultText(VaultRes.string.ui_receipt_attached), color = Color(0xFF4CAF50), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                }
-
-                Spacer(modifier = Modifier.height(32.dp))
-            }
-
-            // Save Button (Sticky)
+        FloatingForm(horizontal = 20.dp, action = {
             Button(
                 onClick = {
                     if (name.isNotEmpty() && amount.isNotEmpty() && selectedAccountId.isNotEmpty()) {
@@ -578,15 +165,415 @@ fun EditTransactionBottomSheet(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 56.dp)
-                    .navigationBarsPadding()
-                    .imePadding()
                     .heightIn(min = 56.dp),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = accentColor)
             ) {
                 Text(vaultText(VaultRes.string.ui_save_changes), fontWeight = FontWeight.Bold, color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White, fontSize = 16.sp)
             }
+        }) {
+            Text(
+                vaultText(VaultRes.string.ui_edit_transaction),
+                style = MaterialTheme.typography.titleLarge,
+                color = if (isDarkMode) Color.White else Color.Black,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(vertical = 16.dp)
+            )
+
+            // Type Toggle
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6))
+                    .padding(4.dp)
+            ) {
+                listOf("expense" to vaultText(VaultRes.string.screen_expense), "income" to vaultText(VaultRes.string.screen_income), "transfer" to vaultText(VaultRes.string.screen_transfer)).forEach { (id, label) ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (type == id) (if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color.White) else Color.Transparent)
+                            .clickable { type = id }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            label,
+                            color = if (type == id) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.4f) else Color.Gray),
+                            fontWeight = if (type == id) FontWeight.Bold else FontWeight.Normal,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Name Field
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
+                label = { Text(vaultText(VaultRes.string.ui_what_is_this_for)) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accentColor,
+                    unfocusedBorderColor = (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.1f),
+                    focusedTextColor = if (isDarkMode) Color.White else Color.Black,
+                    unfocusedTextColor = if (isDarkMode) Color.White else Color.Black
+                ),
+                shape = RoundedCornerShape(16.dp)
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Amount Field
+            OutlinedTextField(
+                value = amount,
+                onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it },
+                label = { Text(vaultText(VaultRes.string.ui_amount)) },
+                prefix = { Text("$currencySymbol ", color = accentColor) },
+                modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accentColor,
+                    unfocusedBorderColor = (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.1f),
+                    focusedTextColor = if (isDarkMode) Color.White else Color.Black,
+                    unfocusedTextColor = if (isDarkMode) Color.White else Color.Black
+                ),
+                shape = RoundedCornerShape(16.dp)
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Notes Field
+            OutlinedTextField(
+                value = description,
+                onValueChange = { description = it },
+                keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
+                label = { Text(vaultText(VaultRes.string.ui_notes_optional)) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accentColor,
+                    unfocusedBorderColor = (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.1f),
+                    focusedTextColor = if (isDarkMode) Color.White else Color.Black,
+                    unfocusedTextColor = if (isDarkMode) Color.White else Color.Black
+                ),
+                shape = RoundedCornerShape(16.dp)
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Date & Time Cards
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Date Field Card
+                Surface(
+                    onClick = { showDatePicker = true },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6),
+                    border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFE5E7EB))
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.CalendarToday,
+                                contentDescription = null,
+                                tint = accentColor,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Date",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (isDarkMode) Color.White.copy(alpha = 0.6f) else Color.DarkGray,
+                                fontSize = 11.sp
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = SimpleDateFormat("MM/dd/yyyy", Locale.getDefault()).format(Date(dateMillis)),
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 15.sp
+                            ),
+                            color = if (isDarkMode) Color.White else Color.Black
+                        )
+                    }
+                }
+
+                // Time Field Card
+                Surface(
+                    onClick = { showTimePicker = true },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6),
+                    border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFE5E7EB))
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.AccessTime,
+                                contentDescription = null,
+                                tint = accentColor,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Time",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (isDarkMode) Color.White.copy(alpha = 0.6f) else Color.DarkGray,
+                                fontSize = 11.sp
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = timeSdf.format(Date(dateMillis)),
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 15.sp
+                            ),
+                            color = if (isDarkMode) Color.White else Color.Black
+                        )
+                    }
+                }
+            }
+
+            if (showDatePicker) {
+                TransactionDatePickerBottomSheet(
+                    initialDateMillis = dateMillis,
+                    isDarkMode = isDarkMode,
+                    accentColor = accentColor,
+                    onDismiss = { showDatePicker = false },
+                    onDateConfirm = { newMillis ->
+                        dateMillis = newMillis
+                    }
+                )
+            }
+
+            if (showTimePicker) {
+                TransactionTimePickerBottomSheet(
+                    initialDateMillis = dateMillis,
+                    isDarkMode = isDarkMode,
+                    accentColor = accentColor,
+                    onDismiss = { showTimePicker = false },
+                    onTimeConfirm = { hour, minute ->
+                        val cal = Calendar.getInstance().apply { timeInMillis = dateMillis }
+                        cal.set(Calendar.HOUR_OF_DAY, hour)
+                        cal.set(Calendar.MINUTE, minute)
+                        dateMillis = cal.timeInMillis
+                    }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Account Selection
+            SectionHeader(vaultText(VaultRes.string.ui_account), isDarkMode = isDarkMode)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+            ) {
+                accounts.forEach { acc ->
+                    AccountChip(
+                        account = acc,
+                        isSelected = selectedAccountId == acc.id,
+                        onClick = { selectedAccountId = acc.id }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Category Selection
+            if (type != "transfer") {
+                SectionHeader(vaultText(VaultRes.string.ui_category), isDarkMode = isDarkMode)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                ) {
+                    filteredCategories.forEach { cat ->
+                        CategoryChip(
+                            category = cat,
+                            isSelected = selectedCategory?.id == cat.id,
+                            onClick = { selectedCategory = cat }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Debt Link
+                ExpandableSection(
+                    icon = Icons.Default.Handshake,
+                    title = vaultText(VaultRes.string.ui_linked_debt),
+                    subtitle = selectedDebt?.personName ?: "None",
+                    isExpanded = debtExpanded,
+                    isDarkMode = isDarkMode,
+                    accentColor = accentColor,
+                    onToggle = {
+                        debtExpanded = !debtExpanded
+                        if (debtExpanded) loanExpanded = false
+                    }
+                ) {
+                    val activeDebts = debts.filter { !it.isSettled }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item {
+                            Surface(
+                                onClick = { selectedDebt = null },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (selectedDebt == null) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
+                                border = BorderStroke(1.dp, if (selectedDebt == null) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)))
+                            ) {
+                                Text(vaultText(VaultRes.string.ui_none), color = if (isDarkMode) Color.White else Color.Black, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                            }
+                        }
+                        items(activeDebts) { d ->
+                            Surface(
+                                onClick = { selectedDebt = d },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (selectedDebt?.id == d.id) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
+                                border = BorderStroke(1.dp, if (selectedDebt?.id == d.id) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)))
+                            ) {
+                                Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(d.personName, color = if (isDarkMode) Color.White else Color.Black)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (type == "expense") {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    ExpandableSection(
+                        icon = Icons.Default.AccountBalance,
+                        title = vaultText(VaultRes.string.ui_linked_loan),
+                        subtitle = selectedLoan?.name ?: "None",
+                        isExpanded = loanExpanded,
+                        isDarkMode = isDarkMode,
+                        accentColor = accentColor,
+                        onToggle = { 
+                            loanExpanded = !loanExpanded
+                            if (loanExpanded) debtExpanded = false
+                        }
+                    ) {
+                        val activeLoans = loans.filter { it.isActive }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item {
+                                Surface(
+                                    onClick = { selectedLoan = null },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (selectedLoan == null) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
+                                    border = BorderStroke(1.dp, if (selectedLoan == null) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)))
+                                ) {
+                                    Text(vaultText(VaultRes.string.ui_none), color = if (isDarkMode) Color.White else Color.Black, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                                }
+                            }
+                            items(activeLoans) { l ->
+                                Surface(
+                                    onClick = {
+                                        selectedLoan = l
+                                        amount = l.emiAmount.toString()
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (selectedLoan?.id == l.id) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
+                                    border = BorderStroke(1.dp, if (selectedLoan?.id == l.id) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)))
+                                ) {
+                                    Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(l.name, color = if (isDarkMode) Color.White else Color.Black)
+                                    }
+                                }
+                            }
+                        }
+
+                        if (selectedLoan != null) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            DebtLoanPreview(
+                                title = "${selectedLoan!!.name} — ${selectedLoan!!.bankName}",
+                                isDarkMode = isDarkMode,
+                                details = listOf("EMI: ₹${selectedLoan!!.emiAmount} • Remaining: ₹${selectedLoan!!.remainingAmount}"),
+                                onClear = { selectedLoan = null }
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // RECEIPT SECTION
+            SectionHeader(vaultText(VaultRes.string.ui_receipt), isDarkMode)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ReceiptOptionButton(
+                    icon = Icons.Default.PhotoCamera,
+                    label = vaultText(VaultRes.string.ui_camera),
+                    accentColor = accentColor,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                            val tempFile = File(context.cacheDir, "temp_receipt_${System.currentTimeMillis()}.jpg")
+                            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", tempFile)
+                            tempCameraUri = uri
+                            cameraLauncher.launch(uri)
+                        } else {
+                            permissionLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                    }
+                )
+                ReceiptOptionButton(
+                    icon = Icons.Default.Image,
+                    label = vaultText(VaultRes.string.ui_gallery),
+                    accentColor = accentColor,
+                    modifier = Modifier.weight(1f),
+                    onClick = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                )
+                ReceiptOptionButton(
+                    icon = Icons.Default.Description,
+                    label = vaultText(VaultRes.string.ui_file),
+                    accentColor = accentColor,
+                    modifier = Modifier.weight(1f),
+                    onClick = { fileLauncher.launch("*/*") }
+                )
+            }
+
+            if (receiptImagePath != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Box(
+                    modifier = Modifier
+                        .size(80.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .border(1.dp, (if (isDarkMode) Color.White else Color.Black).copy(alpha = 0.1f), RoundedCornerShape(12.dp))
+                ) {
+                    Image(
+                        painter = rememberAsyncImagePainter(receiptImagePath),
+                        contentDescription = vaultText(VaultRes.string.ui_receipt_preview),
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    IconButton(
+                        onClick = { receiptImagePath = null },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp)
+                            .size(20.dp)
+                            .background(Color.Black.copy(alpha = 0.6f), CircleShape)
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = vaultText(VaultRes.string.ui_remove), tint = Color.White, modifier = Modifier.size(12.dp))
+                    }
+                }
+                Text(vaultText(VaultRes.string.ui_receipt_attached), color = Color(0xFF4CAF50), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            }
+
         }
     }
 }

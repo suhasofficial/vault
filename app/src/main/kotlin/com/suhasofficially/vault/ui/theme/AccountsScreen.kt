@@ -445,7 +445,6 @@ fun AccountsScreen(
             accounts = accounts,
             transaction = transactionToDuplicate,
             initialDateMillis = System.currentTimeMillis(),
-            onNavigateToAddAccount = onNavigateToAddAccount,
             onDismiss = { transactionToDuplicate = null },
             onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal ->
                 viewModel.addTransaction(

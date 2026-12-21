@@ -5,6 +5,8 @@ import androidx.compose.ui.res.stringResource as vaultText
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Message
@@ -58,7 +60,7 @@ fun WhatsAppReminderBottomSheet(
         Column(
             modifier = Modifier
                 .padding(horizontal = 24.dp)
-                .padding(bottom = 40.dp)
+                .imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 40.dp)
                 .fillMaxWidth()
         ) {
             Text(

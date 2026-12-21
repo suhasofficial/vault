@@ -82,7 +82,7 @@ fun OnboardingSetupScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(backgroundColor)
-            .imePadding()
+            .safeDrawingPadding()
             .padding(24.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {

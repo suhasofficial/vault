@@ -44,7 +44,8 @@ class PlanIntegrationTest {
             old.version = 39
         }
         val upgraded = androidx.room.Room.databaseBuilder(app, com.suhasofficially.vault.data.AppDatabase::class.java, name)
-            .addMigrations(com.suhasofficially.vault.data.AppDatabase.MIGRATION_39_40).build()
+            .addMigrations(com.suhasofficially.vault.data.AppDatabase.MIGRATION_39_40,
+                com.suhasofficially.vault.data.AppDatabase.MIGRATION_40_41).build()
         try {
             runBlocking {
                 assertEquals(401.0, upgraded.accountDao().getById("a")!!.balance, 0.0)

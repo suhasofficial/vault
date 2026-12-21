@@ -127,11 +127,14 @@ class VaultIntegrationTest {
         val catalogue = com.suhasofficially.vault.ui.theme.IconMapper
         assertEquals(catalogue.icons.size, catalogue.icons.distinctBy { it.id }.size)
         assertNotNull(catalogue.getIconOptionById(category.icon))
+        val template = TransactionTemplate(name = "Monthly transfer", type = "transfer",
+            accountId = "a", destinationId = "b", pinned = false, note = "Choose amount")
         val backup = java.io.File(app.cacheDir,"roundtrip.vault")
         runBlocking {
             db.accountDao().insert(bank)
             db.accountDao().insert(bank.copy(id="b",balance=-100.0,category="Credit Card",minimumDue=10.0))
             db.categoryDao().insert(category)
+            vm.saveTemplate(template)
             db.billDao().insertBill(bill)
             db.recurringTransactionDao().insert(rule)
             assertTrue(writer.runOne(rule.id,LocalDate.parse("2024-01-31"),ZoneId.of("UTC")))
@@ -153,6 +156,7 @@ class VaultIntegrationTest {
             assertEquals(rule.iconId,restored.iconId)
             assertEquals(bill,db.billDao().byId(bill.id))
             assertEquals(category,db.categoryDao().getAll().first().single { it.id == category.id })
+            assertEquals(template, db.templateDao().getAll().first().single())
             assertEquals(70.0,db.accountDao().getById("b")!!.outstanding,0.0)
             assertEquals(10.0,db.accountDao().getById("b")!!.minimumDue!!,0.0)
             val rows = db.transactionDao().getAll().first()

@@ -178,7 +178,7 @@ class VaultFollowUpTest {
         rule.onNodeWithText("Debt tracker").performScrollTo().performClick()
         rule.onNodeWithContentDescription("Add debt").performClick()
         rule.onNodeWithText("Ledger").assertDoesNotExist()
-        rule.onNodeWithText("Save Debt").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Save Debt").assertIsDisplayed()
     }
 
     private fun checkSaveGap() {
@@ -264,7 +264,7 @@ class VaultFollowUpTest {
         rule.onNodeWithText("Expense").assertIsSelected()
         rule.onNodeWithText("Transfer").performClick().assertIsSelected()
         rule.onNodeWithText("Expense").assertIsNotSelected()
-        checkSaveGap()
+        checkSystemInsets()
     }
 
     @Test fun oneTimeBillHidesCycleFieldsAndCanSwitchBack() {

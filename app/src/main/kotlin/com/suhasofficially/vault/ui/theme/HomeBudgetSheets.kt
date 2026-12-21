@@ -92,7 +92,7 @@ fun WalletsBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
+                .imePadding().navigationBarsPadding().padding(bottom = 32.dp)
         ) {
             // Header Row
             Row(
@@ -516,7 +516,7 @@ fun BudgetOverviewBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
+                .imePadding().navigationBarsPadding().padding(bottom = 32.dp)
         ) {
             // Header Row
             Row(
@@ -911,7 +911,7 @@ fun SetBudgetLimitsBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
+                .imePadding().navigationBarsPadding().padding(bottom = 32.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1359,7 +1359,7 @@ fun CategoryBudgetsBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
+                .imePadding().navigationBarsPadding().padding(bottom = 32.dp)
         ) {
             val cat = selectedCategory
             if (cat == null) {

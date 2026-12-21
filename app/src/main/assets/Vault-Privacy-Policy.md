@@ -8,7 +8,7 @@ Suhas Kuthnikar develops Vault, a personal finance tracker for Android. You can 
 
 ## What Vault keeps and why
 
-Vault uses the name, optional profile photo, currency and preferences you choose to personalise the app. It stores accounts, balances, card details you enter, categories, transactions, notes and attachments so it can show your history and calculate totals.
+Vault uses the name, optional profile photo, currency and preferences you choose to personalise the app. It stores accounts, balances, card details you enter, categories, transactions, reusable templates, notes and attachments so it can show your history and calculate totals.
 
 It also stores the budgets, bills, recurring entries, goals, loans, debts, payment history and activity dates you add. These power reports, reminders and streaks. A debt record can include another person’s name and phone number. Enter only what you need. Never put a PIN, CVV, password or one-time code in Vault.
 

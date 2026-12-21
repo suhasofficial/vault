@@ -6,6 +6,8 @@ Release notes for Vault on Android
 
 Choose calendar cycles for bills and recurring entries. Review card statements, track principal and interest, and manage notification channels. Transactions, bills and recurring entries now share the same tabs and save area. The debt editor keeps its save button clear of navigation.
 
+Tap + Add while entering a transaction to create an account or category without losing your draft. Tap the bookmark icon to save an expense, income or transfer as a template. Pin favourites for quick access. Review each payment before saving.
+
 App languages include preview translations with a revert option. Connect Drive to back up to My Drive / Vault. Check for signed APK updates under About Vault.
 
 ## 1.3.0 (build 4) · 19 December 2026

@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BookmarkAdd
+import com.suhasofficially.vault.ui.theme.FloatingForm
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.RotateLeft
 import androidx.compose.material.icons.filled.AddAPhoto
@@ -106,6 +108,18 @@ fun TransactionDetailBottomSheet(
     val textColor = MaterialTheme.colorScheme.onSurface
     val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
+    var saveTemplate by remember { mutableStateOf(false) }
+    if (saveTemplate && viewModel != null) {
+        val draft = remember(transaction.id) {
+            com.suhasofficially.vault.data.model.TransactionTemplate(
+                name = transaction.name, type = transaction.type, amount = transaction.amount,
+                note = if (transaction.receiptImagePath == null) transaction.description else "",
+                accountId = transaction.accountId, categoryId = category?.id.orEmpty()
+            )
+        }
+        TemplateEditor(viewModel, draft, editing = false,
+            onDismiss = { saveTemplate = false }, onSaved = { saveTemplate = false })
+    }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showFullScreenReceipt by remember { mutableStateOf(false) }
     var showRefundSheet by remember { mutableStateOf(false) }
@@ -537,6 +551,15 @@ fun TransactionDetailBottomSheet(
                                     )
                                 }
 
+                                if (viewModel != null && ordinary && transaction.refundOfTransactionId == null &&
+                                    transaction.type in listOf("expense", "income")) {
+                                    FilterChip(
+                                        selected = false, onClick = { saveTemplate = true },
+                                        label = { Text(vaultText(VaultRes.string.draft_save_template)) },
+                                        leadingIcon = { Icon(Icons.Default.BookmarkAdd, null, Modifier.size(18.dp)) },
+                                        shape = RoundedCornerShape(50)
+                                    )
+                                }
                                 FilterChip(
                                     selected = false,
                                     onClick = {
@@ -997,17 +1020,29 @@ fun RefundBottomSheet(
     val isValid = amountVal > 0 && amountVal <= remainingRefundable
 
     ModalBottomSheet(
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = backgroundColor
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        FloatingForm(horizontal = 24.dp, alignment = Alignment.CenterHorizontally, action = {
+            Button(
+                onClick = {
+                    if (isValid) {
+                        onConfirm(amountVal, selectedAccountId, noteText)
+                    }
+                },
+                enabled = isValid,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = accentColor)
+            ) {
+                Text(vaultText(VaultRes.string.ui_confirm_refund), fontWeight = FontWeight.Bold, color = Color.Black)
+            }
+        }) {
             Text(
                 vaultText(VaultRes.string.ui_issue_refund),
                 style = MaterialTheme.typography.titleLarge,
@@ -1084,24 +1119,6 @@ fun RefundBottomSheet(
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = accentColor)
             )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Button(
-                onClick = {
-                    if (isValid) {
-                        onConfirm(amountVal, selectedAccountId, noteText)
-                    }
-                },
-                enabled = isValid,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor)
-            ) {
-                Text(vaultText(VaultRes.string.ui_confirm_refund), fontWeight = FontWeight.Bold, color = Color.Black)
-            }
         }
     }
 }
@@ -1132,17 +1149,29 @@ fun ReimburseBottomSheet(
     val isValid = personName.isNotBlank() && amountVal > 0
 
     ModalBottomSheet(
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = backgroundColor
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        FloatingForm(horizontal = 24.dp, alignment = Alignment.CenterHorizontally, action = {
+            Button(
+                onClick = {
+                    if (isValid) {
+                        onConfirm(personName, amountVal, notesText)
+                    }
+                },
+                enabled = isValid,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF18FFFF))
+            ) {
+                Text(vaultText(VaultRes.string.ui_save_reimbursement), fontWeight = FontWeight.Bold, color = Color.Black)
+            }
+        }) {
             Text(
                 titleText,
                 style = MaterialTheme.typography.titleLarge,
@@ -1191,24 +1220,6 @@ fun ReimburseBottomSheet(
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = accentColor)
             )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Button(
-                onClick = {
-                    if (isValid) {
-                        onConfirm(personName, amountVal, notesText)
-                    }
-                },
-                enabled = isValid,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF18FFFF))
-            ) {
-                Text(vaultText(VaultRes.string.ui_save_reimbursement), fontWeight = FontWeight.Bold, color = Color.Black)
-            }
         }
     }
 }
@@ -1239,17 +1250,29 @@ fun SettleDebtBottomSheet(
     val isValid = amountVal > 0 && amountVal <= debt.remainingAmount
 
     ModalBottomSheet(
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = backgroundColor
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        FloatingForm(horizontal = 24.dp, alignment = Alignment.CenterHorizontally, action = {
+            Button(
+                onClick = {
+                    if (isValid) {
+                        onConfirm(amountVal, selectedAccountId)
+                    }
+                },
+                enabled = isValid,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = LimeGreen)
+            ) {
+                Text(vaultText(VaultRes.string.ui_confirm_settlement), fontWeight = FontWeight.Bold, color = Color.Black)
+            }
+        }) {
             Text(
                 titleText,
                 style = MaterialTheme.typography.titleLarge,
@@ -1313,24 +1336,6 @@ fun SettleDebtBottomSheet(
                         )
                     }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Button(
-                onClick = {
-                    if (isValid) {
-                        onConfirm(amountVal, selectedAccountId)
-                    }
-                },
-                enabled = isValid,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = LimeGreen)
-            ) {
-                Text(vaultText(VaultRes.string.ui_confirm_settlement), fontWeight = FontWeight.Bold, color = Color.Black)
             }
         }
     }

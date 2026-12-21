@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Account
 import com.suhasofficially.vault.ui.theme.AccountIcon
+import com.suhasofficially.vault.ui.theme.FloatingForm
+import androidx.compose.ui.platform.testTag
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.suhasofficially.vault.ui.theme.AccountCard
 import com.suhasofficially.vault.ui.theme.contrastingText
 import com.suhasofficially.vault.ui.theme.VaultSurfaceElevated
@@ -111,236 +114,16 @@ fun EditAccountScreen(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .imePadding()
-                .padding(horizontal = 20.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
-                Spacer(modifier = Modifier.height(8.dp))
-                AccountCard(
-                    account = Account(
-                        id = "preview", name = name.ifBlank { vaultText(VaultRes.string.extra_account_name) }, type = type,
-                        balance = cardSign(category, balance.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0),
-                        icon = selectedIcon, color = selectedColor, category = category,
-                        accountNumber = accountNumber, cardNumber = cardNumber,
-                        validThru = validThru, cardNetwork = cardNetwork
-                    ),
-                    isBalanceVisible = true,
-                    currencySymbol = currencySymbol,
-                    modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth()
-                )
-
-                // Account Name
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(vaultText(VaultRes.string.ui_account_name)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = accentColor,
-                        focusedLabelColor = accentColor,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-
-                // Wallet type also sets the account category.
-                Text(
-                    vaultText(VaultRes.string.ui_category),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
-                )
-                val walletTypes = listOf(
-                    listOf("Cash", vaultText(VaultRes.string.extra_cash), "money", vaultText(VaultRes.string.extra_money_on_hand)),
-                    listOf("Bank Account", vaultText(VaultRes.string.extra_bank_account), "bank", vaultText(VaultRes.string.extra_bank_account_more)),
-                    listOf("Wallet", vaultText(VaultRes.string.extra_e_wallet), "wallet", vaultText(VaultRes.string.extra_digital_balance)),
-                    listOf("Credit Card", vaultText(VaultRes.string.extra_credit_card), "creditcard", vaultText(VaultRes.string.extra_pay_later_limit))
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    walletTypes.chunked(2).forEach { rowTypes ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            rowTypes.forEach { (walletType, title, iconId, subtitle) ->
-                                val selected = when (walletType) {
-                                    "Bank Account" -> category in listOf("Bank Account", "Debit Card", "Savings", "Current")
-                                    else -> category == walletType
-                                }
-                                Row(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 82.dp)
-                                        .clip(RoundedCornerShape(20.dp))
-                                        .background(
-                                            if (selected) accentColor.copy(alpha = 0.16f)
-                                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
-                                        )
-                                        .border(
-                                            width = 1.dp,
-                                            color = if (selected) accentColor.copy(alpha = 0.65f)
-                                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                            shape = RoundedCornerShape(20.dp)
-                                        )
-                                        .clickable {
-                                            category = walletType
-                                            selectedIcon = iconId
-                                        }
-                                        .padding(horizontal = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    AccountIcon(
-                                        iconId = iconId,
-                                        size = 28.dp,
-                                        backgroundColor = Color.Transparent,
-                                        tint = if (selected) accentColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-                                    )
-                                    Spacer(Modifier.width(10.dp))
-                                    Column {
-                                        Text(
-                                            title,
-                                            color = if (selected) accentColor else MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 14.sp
-                                        )
-                                        Text(
-                                            subtitle,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                                            fontSize = 11.sp,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+        FloatingForm(
+            Modifier.padding(paddingValues).consumeWindowInsets(paddingValues),
+            horizontal = 20.dp, spacing = 20.dp, action = {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                FilledTonalButton(onClick = { if (hasChanges) showDiscardDialog = true else onBack() },
+                    modifier = Modifier.weight(.62f).heightIn(min = 56.dp),
+                    contentPadding = PaddingValues(8.dp), shape = RoundedCornerShape(16.dp)) {
+                    Text(vaultText(VaultRes.string.ui_cancel), fontWeight = FontWeight.Bold)
                 }
-
-                if (category !in listOf("Wallet", "Cash")) {
-                    AccountCardDetailsFields(cardNetwork, { cardNetwork = it }, cardNumber, { cardNumber = it }, validThru, { validThru = it })
-                }
-
-                // Credit Card Specific Fields
-                if (category == "Credit Card") {
-                    OutlinedTextField(
-                        value = creditLimit,
-                        onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) creditLimit = it },
-                        label = { Text(vaultText(VaultRes.string.ui_credit_limit)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor,
-                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                            focusedTextColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    )
-                    
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(
-                            value = billingDate,
-                            onValueChange = { if (it.isEmpty() || (it.toIntOrNull() in 1..31)) billingDate = it },
-                            label = { Text(vaultText(VaultRes.string.ui_billing_day)) },
-                            modifier = Modifier.weight(1f),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = accentColor,
-                                focusedLabelColor = accentColor,
-                                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                                focusedTextColor = MaterialTheme.colorScheme.onSurface
-                            )
-                        )
-                        OutlinedTextField(
-                            value = dueDate,
-                            onValueChange = { if (it.isEmpty() || (it.toIntOrNull() in 1..31)) dueDate = it },
-                            label = { Text(vaultText(VaultRes.string.ui_due_day)) },
-                            modifier = Modifier.weight(1f),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = accentColor,
-                                focusedLabelColor = accentColor,
-                                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                                focusedTextColor = MaterialTheme.colorScheme.onSurface
-                            )
-                        )
-                    }
-                }
-
-                // Type
-                OutlinedTextField(
-                    value = type,
-                    onValueChange = { type = it },
-                    label = { Text(if (category == "Credit Card") vaultText(VaultRes.string.choice_type_visa_mastercard_etc) else vaultText(VaultRes.string.choice_type_savings_salary_etc)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = accentColor,
-                        focusedLabelColor = accentColor,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-
-                if (category == "Credit Card" && account.category == category) {
-                    CardPanel(account, viewModel, accounts, currencySymbol, !hasChanges)
-                }
-                AccountBalanceField(balance, category == "Credit Card") { balance = it }
-
-                // Select Color
-                Text(vaultText(VaultRes.string.ui_select_color), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    colors.forEach { colorHex ->
-                        val color = try { Color(android.graphics.Color.parseColor(colorHex)) } catch (e: Exception) { Color.Gray }
-                        val isSelected = selectedColor.uppercase() == colorHex.uppercase()
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(Brush.verticalGradient(listOf(color, color.copy(alpha = 0.6f))))
-                                .border(
-                                    width = if (isSelected) 3.dp else 0.dp,
-                                    color = if (isSelected) (if (isDarkMode) Color.White else Color.Black) else Color.Transparent,
-                                    shape = CircleShape
-                                )
-                                .clickable { selectedColor = colorHex },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (isSelected) {
-                                Icon(Icons.Default.Check, contentDescription = null, tint = color.contrastingText(), modifier = Modifier.size(20.dp))
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-            }
-
-            // Bottom Buttons (Sticky)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 24.dp)
-                    .navigationBarsPadding()
-                    .imePadding(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                TextButton(onClick = { if (hasChanges) showDiscardDialog = true else onBack() }) {
-                    Text(vaultText(VaultRes.string.ui_cancel), color = accentColor, fontWeight = FontWeight.Bold)
-                }
-                Spacer(modifier = Modifier.height(8.dp))
                 Button(
                     enabled = name.isNotBlank() && validBalance(balance) && (category != "Credit Card" || creditLimit.isBlank() ||
                         creditLimit.toDoubleOrNull()?.let { it.isFinite() && it > 0 } == true),
@@ -359,17 +142,220 @@ fun EditAccountScreen(
                         Toast.makeText(context, context.getString(VaultRes.string.ui_account_updated), Toast.LENGTH_SHORT).show()
                         onBack()
                     },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 56.dp).testTag("accountSave"),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = accentColor),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
                         vaultText(VaultRes.string.ui_update),
-                        fontWeight = FontWeight.Bold, 
+                        fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
                     )
                 }
             }
+        }) {
+            Spacer(modifier = Modifier.height(8.dp))
+            AccountCard(
+                account = Account(
+                    id = "preview", name = name.ifBlank { vaultText(VaultRes.string.extra_account_name) }, type = type,
+                    balance = cardSign(category, balance.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0),
+                    icon = selectedIcon, color = selectedColor, category = category,
+                    accountNumber = accountNumber, cardNumber = cardNumber,
+                    validThru = validThru, cardNetwork = cardNetwork
+                ),
+                isBalanceVisible = true,
+                currencySymbol = currencySymbol,
+                modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth()
+            )
+
+            // Account Name
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(vaultText(VaultRes.string.ui_account_name)) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accentColor,
+                    focusedLabelColor = accentColor,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface
+                )
+            )
+
+            // Wallet type also sets the account category.
+            Text(
+                vaultText(VaultRes.string.ui_category),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
+            )
+            val walletTypes = listOf(
+                listOf("Cash", vaultText(VaultRes.string.extra_cash), "money", vaultText(VaultRes.string.extra_money_on_hand)),
+                listOf("Bank Account", vaultText(VaultRes.string.extra_bank_account), "bank", vaultText(VaultRes.string.extra_bank_account_more)),
+                listOf("Wallet", vaultText(VaultRes.string.extra_e_wallet), "wallet", vaultText(VaultRes.string.extra_digital_balance)),
+                listOf("Credit Card", vaultText(VaultRes.string.extra_credit_card), "creditcard", vaultText(VaultRes.string.extra_pay_later_limit))
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                walletTypes.chunked(2).forEach { rowTypes ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        rowTypes.forEach { (walletType, title, iconId, subtitle) ->
+                            val selected = when (walletType) {
+                                "Bank Account" -> category in listOf("Bank Account", "Debit Card", "Savings", "Current")
+                                else -> category == walletType
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 82.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(
+                                        if (selected) accentColor.copy(alpha = 0.16f)
+                                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+                                    )
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (selected) accentColor.copy(alpha = 0.65f)
+                                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                                        shape = RoundedCornerShape(20.dp)
+                                    )
+                                    .clickable {
+                                        category = walletType
+                                        selectedIcon = iconId
+                                    }
+                                    .padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AccountIcon(
+                                    iconId = iconId,
+                                    size = 28.dp,
+                                    backgroundColor = Color.Transparent,
+                                    tint = if (selected) accentColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        title,
+                                        color = if (selected) accentColor else MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp
+                                    )
+                                    Text(
+                                        subtitle,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                        fontSize = 11.sp,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (category !in listOf("Wallet", "Cash")) {
+                AccountCardDetailsFields(cardNetwork, { cardNetwork = it }, cardNumber, { cardNumber = it }, validThru, { validThru = it })
+            }
+
+            // Credit Card Specific Fields
+            if (category == "Credit Card") {
+                OutlinedTextField(
+                    value = creditLimit,
+                    onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) creditLimit = it },
+                    label = { Text(vaultText(VaultRes.string.ui_credit_limit)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = accentColor,
+                        focusedLabelColor = accentColor,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface
+                    )
+                )
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = billingDate,
+                        onValueChange = { if (it.isEmpty() || (it.toIntOrNull() in 1..31)) billingDate = it },
+                        label = { Text(vaultText(VaultRes.string.ui_billing_day)) },
+                        modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = accentColor,
+                            focusedLabelColor = accentColor,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface
+                        )
+                    )
+                    OutlinedTextField(
+                        value = dueDate,
+                        onValueChange = { if (it.isEmpty() || (it.toIntOrNull() in 1..31)) dueDate = it },
+                        label = { Text(vaultText(VaultRes.string.ui_due_day)) },
+                        modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = accentColor,
+                            focusedLabelColor = accentColor,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface
+                        )
+                    )
+                }
+            }
+
+            // Type
+            OutlinedTextField(
+                value = type,
+                onValueChange = { type = it },
+                label = { Text(if (category == "Credit Card") vaultText(VaultRes.string.choice_type_visa_mastercard_etc) else vaultText(VaultRes.string.choice_type_savings_salary_etc)) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = accentColor,
+                    focusedLabelColor = accentColor,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface
+                )
+            )
+
+            if (category == "Credit Card" && account.category == category) {
+                CardPanel(account, viewModel, accounts, currencySymbol, !hasChanges)
+            }
+            AccountBalanceField(balance, category == "Credit Card") { balance = it }
+
+            // Select Color
+            Text(vaultText(VaultRes.string.ui_select_color), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                colors.forEach { colorHex ->
+                    val color = try { Color(android.graphics.Color.parseColor(colorHex)) } catch (e: Exception) { Color.Gray }
+                    val isSelected = selectedColor.uppercase() == colorHex.uppercase()
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Brush.verticalGradient(listOf(color, color.copy(alpha = 0.6f))))
+                            .border(
+                                width = if (isSelected) 3.dp else 0.dp,
+                                color = if (isSelected) (if (isDarkMode) Color.White else Color.Black) else Color.Transparent,
+                                shape = CircleShape
+                            )
+                            .clickable { selectedColor = colorHex },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isSelected) {
+                            Icon(Icons.Default.Check, contentDescription = null, tint = color.contrastingText(), modifier = Modifier.size(20.dp))
+                        }
+                    }
+                }
+            }
+
         }
     }
 

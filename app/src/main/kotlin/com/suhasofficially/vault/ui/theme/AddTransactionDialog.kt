@@ -66,8 +66,6 @@ internal fun AddTransactionDialog(
     initialDateMillis: Long? = null,
     receiptDraft: ReceiptDraft? = null,
     saving: Boolean = false,
-    onNavigateToAddAccount: () -> Unit = {},
-    onNavigateToCategories: () -> Unit = {},
     onDismiss: () -> Unit,
     onAdd: (String, String, String, Double, String, String, String, String, String?, String?, String?, String?, Double?) -> Unit
 ) {
@@ -78,8 +76,8 @@ internal fun AddTransactionDialog(
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val dividerColor = if (isDarkMode) Color.White.copy(alpha = 0.05f) else LightDivider
 
-    // Generate/Use stable ID for transaction
-    val transactionId = rememberSaveable { transaction?.id ?: receiptDraft?.id ?: UUID.randomUUID().toString() }
+    // A duplicate starts a new transaction. A shared receipt keeps its retry-safe ID.
+    val transactionId = rememberSaveable { receiptDraft?.id ?: UUID.randomUUID().toString() }
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val imported = receiptDraft?.fields
 
@@ -93,29 +91,31 @@ internal fun AddTransactionDialog(
     }
     var type by rememberSaveable { mutableStateOf(transaction?.type ?: initialType) }
     
-    var dateMillis by rememberSaveable { mutableStateOf(transaction?.date?.toLongOrNull() ?: initialDateMillis ?: System.currentTimeMillis()) }
+    var dateMillis by rememberSaveable { mutableStateOf(initialDateMillis ?: transaction?.date?.toLongOrNull() ?: System.currentTimeMillis()) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showCalculator by remember { mutableStateOf(false) }
 
-    var showAddAccountDialog by remember { mutableStateOf(false) }
-    var showAddCategoryDialog by remember { mutableStateOf(false) }
+    var setup by rememberSaveable { mutableStateOf<SetupField?>(null) }
 
     val categories by viewModel.categories.collectAsState()
     val filteredCategories = categories.filter { it.type == type && !it.name.trim().equals("Debt", ignoreCase = true) && !it.name.trim().equals("Loan", ignoreCase = true) }
     var selectedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var explicitChoices by rememberSaveable { mutableStateOf(false) }
     val selectedCategory = filteredCategories.firstOrNull { it.id == selectedCategoryId }
     
     val debts by viewModel.debts.collectAsState()
     val activeDebts = debts.filter { !it.isSettled }
-    var selectedDebt by remember { mutableStateOf<Debt?>(null) }
+    var debtId by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedDebt = debts.find { it.id == debtId }
     var debtExpanded by remember { mutableStateOf(false) }
     var debtTab by remember { mutableIntStateOf(0) } // 0 for I Lent, 1 for I Borrowed
 
     val loans by viewModel.loans.collectAsState()
     val activeLoans = loans.filter { it.isActive && it.repaymentType == type }
     var interest by rememberSaveable { mutableStateOf("") }
-    var selectedLoan by remember { mutableStateOf<Loan?>(null) }
+    var loanId by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedLoan = loans.find { it.id == loanId }
     var loanExpanded by remember { mutableStateOf(false) }
 
     // Receipt logic
@@ -155,7 +155,7 @@ internal fun AddTransactionDialog(
     }
 
     LaunchedEffect(filteredCategories, transaction, type) {
-        if (selectedCategory == null) {
+        if (selectedCategory == null && selectedCategoryId == null && !explicitChoices) {
             selectedCategoryId = when {
                 imported != null -> filteredCategories.singleOrNull()?.id
                     ?: filteredCategories.firstOrNull { it.name.equals("Other", true) }?.id
@@ -164,9 +164,7 @@ internal fun AddTransactionDialog(
             }
         }
 
-        if (transaction != null && selectedDebt == null) {
-            selectedDebt = debts.find { it.id == transaction.debtId }
-        }
+
     }
 
     var selectedAccountId by rememberSaveable { mutableStateOf(transaction?.accountId ?: "") }
@@ -174,11 +172,11 @@ internal fun AddTransactionDialog(
 
     val destinations = accounts.filter { it.id != selectedAccountId }
     LaunchedEffect(accounts, selectedAccountId) {
-        if (transaction == null && accounts.none { it.id == selectedAccountId }) {
+        if (!explicitChoices && transaction == null && selectedAccountId.isBlank()) {
             selectedAccountId = if (imported != null) imported.matchingAccount(accounts).orEmpty()
                 else accounts.firstOrNull()?.id.orEmpty()
         }
-        if (destinations.none { it.id == targetAccountId }) {
+        if (targetAccountId == selectedAccountId || (targetAccountId.isBlank() && !explicitChoices)) {
             targetAccountId = destinations.firstOrNull()?.id.orEmpty()
         }
     }
@@ -225,15 +223,47 @@ internal fun AddTransactionDialog(
 
 
 
+    val templates by viewModel.templates.collectAsState()
+    var showTemplates by rememberSaveable { mutableStateOf(false) }
+    var replaceId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun applyTemplate(item: TransactionTemplate) {
+        type = item.type
+        name = item.name
+        amount = item.amount.draftAmount()
+        description = item.note
+        explicitChoices = true
+        selectedAccountId = item.accountId
+        targetAccountId = item.destinationId
+        selectedCategoryId = item.categoryId.takeIf { it.isNotBlank() }
+        loanId = null
+        debtId = null
+        loanExpanded = false
+        debtExpanded = false
+        interest = ""
+        dateMillis = initialDateMillis ?: System.currentTimeMillis()
+        replaceId = null
+    }
+    fun chooseTemplate(item: TransactionTemplate) {
+        showTemplates = false
+        if (name.isNotBlank() || amount.isNotBlank() || description.isNotBlank() ||
+            selectedLoan != null || selectedDebt != null) replaceId = item.id
+        else applyTemplate(item)
+    }
+    // Never replace a receipt draft or attach its image to an unrelated payment.
+    val allowTemplates = receiptDraft == null && receiptImagePath == null && transaction == null &&
+        selectedLoan == null && selectedDebt == null
     val amountVal = amount.replace(",", ".").toDoubleOrNull() ?: 0.0
-    val hasCategory = imported == null || type == "transfer" || filteredCategories.isEmpty() ||
+    val hasCategory = (!explicitChoices && (imported == null || filteredCategories.isEmpty()) &&
+        selectedCategoryId == null) || type == "transfer" ||
         selectedCategory != null || selectedDebt != null || selectedLoan != null
     val interestAmount = interest.toDoubleOrNull()
     val validLoan = selectedLoan?.let { loan -> loan.repaymentType == type &&
         interestAmount != null && interestAmount in 0.0..amountVal &&
         money(amountVal - interestAmount) <= loan.remainingAmount } ?: true
     val validDebt = selectedDebt?.let { it.repaymentType == type && amountVal <= it.remainingAmount } ?: true
-    val isSaveEnabled = validLoan && validDebt && !saving && name.isNotBlank() && amountVal.isFinite() && amountVal > 0 &&
+    val isSaveEnabled = (debtId == null || selectedDebt != null) && (loanId == null || selectedLoan != null) &&
+        validLoan && validDebt && !saving && name.isNotBlank() && amountVal.isFinite() && amountVal > 0 &&
         hasCategory && accounts.any { it.id == selectedAccountId } &&
         (type != "transfer" || (canTransfer(selectedAccountId, targetAccountId) &&
             destinations.any { it.id == targetAccountId }))
@@ -241,6 +271,11 @@ internal fun AddTransactionDialog(
         title = vaultText(if (transaction == null) VaultRes.string.ui_add_transaction else VaultRes.string.ui_edit_transaction),
         action = vaultText(if (transaction == null) VaultRes.string.choice_add_transaction else VaultRes.string.choice_update_transaction),
         enabled = isSaveEnabled, onDismiss = onDismiss,
+        headerAction = {
+            if (allowTemplates) IconButton(onClick = { showTemplates = true }) {
+                Icon(Icons.Default.Bookmarks, contentDescription = vaultText(VaultRes.string.draft_templates))
+            }
+        },
         onSave = {
             if (type == "transfer") {
                 onAdd(transactionId, name.ifEmpty { "Transfer" }, description, amountVal, "transfer", "Transfer", "$selectedAccountId->$targetAccountId", dateMillis.toString(), null, null, null, receiptImagePath, null)
@@ -250,7 +285,22 @@ internal fun AddTransactionDialog(
             }
         }
     ) {
-        TransactionTabs(type) { type = it; selectedDebt = null; selectedLoan = null }
+        TransactionTabs(type) {
+            if (type != it) {
+                type = it
+                selectedCategoryId = null
+                explicitChoices = false
+                debtId = null
+                loanId = null
+                interest = ""
+            }
+        }
+        if (allowTemplates) PinnedTemplates(templates, categories, ::chooseTemplate)
+        if (explicitChoices && (accounts.none { it.id == selectedAccountId } || !hasCategory ||
+                type == "transfer" && destinations.none { it.id == targetAccountId })) {
+            Text(vaultText(VaultRes.string.draft_select_missing), Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodySmall, color = currentAccent)
+        }
         Spacer(Modifier.height(16.dp))
         if (receiptDraft != null) {
             val message = when {
@@ -323,7 +373,7 @@ internal fun AddTransactionDialog(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Date",
+                                text = vaultText(VaultRes.string.screen_date),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isDarkMode) Color.White.copy(alpha = 0.6f) else Color.DarkGray,
                                 fontSize = 11.sp
@@ -359,7 +409,7 @@ internal fun AddTransactionDialog(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Time",
+                                text = vaultText(VaultRes.string.draft_time),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isDarkMode) Color.White.copy(alpha = 0.6f) else Color.DarkGray,
                                 fontSize = 11.sp
@@ -427,20 +477,16 @@ internal fun AddTransactionDialog(
 
                 if (accounts.isEmpty()) {
                     Text(vaultText(VaultRes.string.rule_need_wallet), color = textColor, fontSize = 13.sp)
-                } else {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        accounts.forEach { acc ->
-                            AccountChip(acc, selectedAccountId == acc.id) { selectedAccountId = acc.id }
-                        }
-                        AddChip(onClick = {
-                            onDismiss()
-                            onNavigateToAddAccount()
-                        })
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    accounts.forEach { acc ->
+                        AccountChip(acc, selectedAccountId == acc.id) { selectedAccountId = acc.id }
                     }
+                    AddChip(SetupField.Account) { setup = SetupField.Account }
                 }
             }
         }
@@ -493,21 +539,17 @@ internal fun AddTransactionDialog(
                     }
 
                     if (destinations.isEmpty()) {
-                        Text(vaultText(VaultRes.string.ui_add_a_second_wallet_in_ledger_to), color = textColor, fontSize = 13.sp)
-                    } else {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            destinations.forEach { acc ->
-                                AccountChip(acc, targetAccountId == acc.id) { targetAccountId = acc.id }
-                            }
-                            AddChip(onClick = {
-                                onDismiss()
-                                onNavigateToAddAccount()
-                            })
+                        Text(vaultText(VaultRes.string.draft_add_destination), color = textColor, fontSize = 13.sp)
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        destinations.forEach { acc ->
+                            AccountChip(acc, targetAccountId == acc.id) { targetAccountId = acc.id }
                         }
+                        AddChip(SetupField.Destination) { setup = SetupField.Destination }
                     }
                 }
             }
@@ -564,10 +606,7 @@ internal fun AddTransactionDialog(
                         filteredCategories.forEach { category ->
                             CategoryChip(category, selectedCategory?.id == category.id) { selectedCategoryId = category.id }
                         }
-                        AddChip(onClick = {
-                            onDismiss()
-                            onNavigateToCategories()
-                        })
+                        AddChip(SetupField.Category) { setup = SetupField.Category }
                     }
                 }
             }
@@ -592,7 +631,7 @@ internal fun AddTransactionDialog(
                     VaultSegments(listOf(vaultText(VaultRes.string.screen_i_lent),
                         vaultText(VaultRes.string.screen_i_borrowed)), debtTab) {
                         debtTab = it
-                        selectedDebt = null
+                        debtId = null
                     }
                     Spacer(Modifier.height(12.dp))
 
@@ -607,7 +646,7 @@ internal fun AddTransactionDialog(
                     ) {
                         displayedDebts.forEach { debt ->
                             Surface(
-                                onClick = { selectedDebt = debt; selectedLoan = null },
+                                onClick = { debtId = debt.id; loanId = null },
                                 shape = RoundedCornerShape(12.dp),
                                 color = if (selectedDebt?.id == debt.id) currentAccent.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
                                 border = BorderStroke(1.dp, if (selectedDebt?.id == debt.id) currentAccent else dividerColor)
@@ -632,7 +671,7 @@ internal fun AddTransactionDialog(
                                 vaultText(VaultRes.string.debt_card_paid) + " · " + formatCurrency(selectedDebt!!.paidAmount, currencySymbol).text,
                                 vaultText(VaultRes.string.debt_detail_remaining) + " · " + formatCurrency(selectedDebt!!.remainingAmount, currencySymbol).text
                             ),
-                            onClear = { selectedDebt = null }
+                            onClear = { debtId = null }
                         )
 
                         val amountVal = amount.toDoubleOrNull() ?: 0.0
@@ -685,8 +724,8 @@ internal fun AddTransactionDialog(
                             activeLoans.forEach { loan ->
                                 Surface(
                                     onClick = {
-                                        selectedLoan = loan
-                                        selectedDebt = null
+                                        loanId = loan.id
+                                        debtId = null
                                         interest = if (loan.interestRate == 0.0) "0" else ""
                                         amount = loan.emiAmount.toString()
                                     },
@@ -719,7 +758,7 @@ internal fun AddTransactionDialog(
                                     vaultText(VaultRes.string.loans_card_emi) + " · " + formatCurrency(selectedLoan!!.emiAmount, currencySymbol).text,
                                     vaultText(VaultRes.string.debt_detail_remaining) + " · " + formatCurrency(selectedLoan!!.remainingAmount, currencySymbol).text
                                 ),
-                                onClear = { selectedLoan = null }
+                                onClear = { loanId = null }
                             )
                         }
                     }
@@ -823,42 +862,30 @@ internal fun AddTransactionDialog(
             )
         }
 
-        Spacer(modifier = Modifier.height(40.dp))
     }
-}
-
-@Composable
-fun AddChip(
-    onClick: () -> Unit
-) {
-    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val chipBg = if (isDark) Color(0xFF26262B) else Color(0xFFEBECEE)
-    val contentColor = MaterialTheme.colorScheme.onSurface
-
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = chipBg,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.heightIn(min = 36.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = "Add",
-                tint = contentColor,
-                modifier = Modifier.size(15.dp)
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = "Add",
-                color = contentColor,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
-            )
+    if (allowTemplates && showTemplates) {
+        TemplatePicker(viewModel, templates, draft = {
+            TransactionTemplate(name = name, type = type, amount = amountVal.takeIf { it.isFinite() && it > 0 },
+                accountId = selectedAccountId, categoryId = selectedCategory?.id.orEmpty(),
+                destinationId = if (type == "transfer") targetAccountId else "", note = description)
+        }, onUse = ::chooseTemplate, onDismiss = { showTemplates = false })
+    }
+    templates.firstOrNull { it.id == replaceId }?.let { item ->
+        AlertDialog(onDismissRequest = { replaceId = null },
+            title = { Text(vaultText(VaultRes.string.draft_replace)) },
+            text = { Text(vaultText(VaultRes.string.draft_replace_body)) },
+            confirmButton = { TextButton({ applyTemplate(item) }) {
+                Text(vaultText(VaultRes.string.draft_use_template))
+            } }, dismissButton = { TextButton({ replaceId = null }) { Text(vaultText(VaultRes.string.ui_cancel)) } })
+    }
+    setup?.let { field ->
+        TransactionSetup(field, type, viewModel, onCancel = { setup = null }) { id ->
+            when (field) {
+                SetupField.Account -> selectedAccountId = id
+                SetupField.Destination -> targetAccountId = id
+                SetupField.Category -> selectedCategoryId = id
+            }
+            setup = null
         }
     }
 }
@@ -884,19 +911,54 @@ fun TransactionDatePickerBottomSheet(
     }
 
     ModalBottomSheet(
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         onDismissRequest = onDismiss,
         containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .navigationBarsPadding()
-                .padding(bottom = 20.dp)
-        ) {
+        FloatingForm(horizontal = 20.dp, alignment = Alignment.CenterHorizontally, action = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.LightGray)
+                ) {
+                    Text(
+                        vaultText(VaultRes.string.ui_cancel),
+                        color = if (isDarkMode) Color.White else Color.Black,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        val pickedUtcMillis = datePickerState.selectedDateMillis ?: initialUtcMillis
+                        val pickedLocalDate = java.time.Instant.ofEpochMilli(pickedUtcMillis).atZone(java.time.ZoneOffset.UTC).toLocalDate()
+                        val originalTime = java.time.Instant.ofEpochMilli(initialDateMillis).atZone(zone).toLocalTime()
+                        val finalMillis = pickedLocalDate.atTime(originalTime).atZone(zone).toInstant().toEpochMilli()
+                        onDateConfirm(finalMillis)
+                        onDismiss()
+                    },
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Text(
+                        vaultText(VaultRes.string.ui_done),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }) {
             Text(
-                text = "Date",
+                text = vaultText(VaultRes.string.screen_date),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp
@@ -922,7 +984,7 @@ fun TransactionDatePickerBottomSheet(
 
             DatePicker(
                 state = datePickerState,
-                showModeToggle = false,
+                title = null, headline = null, showModeToggle = false,
                 colors = DatePickerDefaults.colors(
                     containerColor = Color.Transparent,
                     selectedDayContainerColor = if (isDarkMode) Color.White else Color.Black,
@@ -931,48 +993,6 @@ fun TransactionDatePickerBottomSheet(
                     todayContentColor = accentColor
                 )
             )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.LightGray)
-                ) {
-                    Text(
-                        vaultText(VaultRes.string.ui_cancel),
-                        color = if (isDarkMode) Color.White else Color.Black,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                Button(
-                    onClick = {
-                        val pickedUtcMillis = datePickerState.selectedDateMillis ?: initialUtcMillis
-                        val pickedLocalDate = java.time.Instant.ofEpochMilli(pickedUtcMillis).atZone(java.time.ZoneOffset.UTC).toLocalDate()
-                        val originalTime = java.time.Instant.ofEpochMilli(initialDateMillis).atZone(zone).toLocalTime()
-                        val finalMillis = pickedLocalDate.atTime(originalTime).atZone(zone).toInstant().toEpochMilli()
-                        onDateConfirm(finalMillis)
-                        onDismiss()
-                    },
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isDarkMode) Color.White else Color.Black,
-                        contentColor = if (isDarkMode) Color.Black else Color.White
-                    )
-                ) {
-                    Text(
-                        vaultText(VaultRes.string.ui_done),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
         }
     }
 }
@@ -994,20 +1014,50 @@ fun TransactionTimePickerBottomSheet(
     )
 
     ModalBottomSheet(
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         onDismissRequest = onDismiss,
         containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .navigationBarsPadding()
-                .padding(bottom = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        FloatingForm(horizontal = 20.dp, alignment = Alignment.CenterHorizontally, action = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.LightGray)
+                ) {
+                    Text(
+                        vaultText(VaultRes.string.ui_cancel),
+                        color = if (isDarkMode) Color.White else Color.Black,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        onTimeConfirm(timePickerState.hour, timePickerState.minute)
+                        onDismiss()
+                    },
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Text(
+                        vaultText(VaultRes.string.ui_done),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }) {
             Text(
-                text = "Time",
+                text = vaultText(VaultRes.string.draft_time),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp
@@ -1034,44 +1084,6 @@ fun TransactionTimePickerBottomSheet(
                     timeSelectorUnselectedContentColor = if (isDarkMode) Color.White.copy(alpha = 0.7f) else Color.DarkGray
                 )
             )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.LightGray)
-                ) {
-                    Text(
-                        vaultText(VaultRes.string.ui_cancel),
-                        color = if (isDarkMode) Color.White else Color.Black,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                Button(
-                    onClick = {
-                        onTimeConfirm(timePickerState.hour, timePickerState.minute)
-                        onDismiss()
-                    },
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isDarkMode) Color.White else Color.Black,
-                        contentColor = if (isDarkMode) Color.Black else Color.White
-                    )
-                ) {
-                    Text(
-                        vaultText(VaultRes.string.ui_done),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
         }
     }
 }
