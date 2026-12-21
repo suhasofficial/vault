@@ -109,6 +109,10 @@ fun TransactionDetailBottomSheet(
     val textColor = MaterialTheme.colorScheme.onSurface
     val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
+    val linkedArchive = if (transaction.pairId != null && viewModel != null && accounts.any { it.isArchived }) {
+        val history by viewModel.transactions.collectAsState()
+        history.any { tx -> tx.pairId == transaction.pairId && accounts.any { it.id == tx.accountId && it.isArchived } }
+    } else false
     var saveTemplate by remember { mutableStateOf(false) }
     if (saveTemplate && viewModel != null) {
         val draft = remember(transaction.id) {
@@ -251,7 +255,7 @@ fun TransactionDetailBottomSheet(
         RefundBottomSheet(
             originalTx = transaction,
             remainingRefundable = remainingRefundable,
-            accounts = accounts,
+            accounts = accounts.filterNot { it.isArchived },
             currencySymbol = currencySymbol,
             accentColor = accentColor,
             onDismiss = { showRefundSheet = false },
@@ -310,7 +314,7 @@ fun TransactionDetailBottomSheet(
     if (showSettleSheet && linkedDebt != null && viewModel != null) {
         SettleDebtBottomSheet(
             debt = linkedDebt!!,
-            accounts = accounts,
+            accounts = accounts.filterNot { it.isArchived },
             currencySymbol = currencySymbol,
             accentColor = accentColor,
             onDismiss = { showSettleSheet = false },
@@ -948,7 +952,9 @@ fun TransactionDetailBottomSheet(
 
                             Spacer(modifier = Modifier.height(20.dp))
 
-                            if (transaction.isOpening) {
+                            if (account?.isArchived == true || linkedArchive) {
+                                Text(vaultText(VaultRes.string.wallet_restore_first), style = MaterialTheme.typography.bodyMedium)
+                            } else if (transaction.isOpening) {
                                 Text(vaultText(VaultRes.string.plan_origin), style = MaterialTheme.typography.bodyMedium)
                             } else Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -1018,7 +1024,7 @@ fun RefundBottomSheet(
     var accountDropdownExpanded by remember { mutableStateOf(false) }
 
     val amountVal = amountText.toDoubleOrNull() ?: 0.0
-    val isValid = amountVal > 0 && amountVal <= remainingRefundable
+    val isValid = accounts.any { it.id == selectedAccountId } && amountVal > 0 && amountVal <= remainingRefundable
 
     ModalBottomSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -1242,7 +1248,7 @@ fun SettleDebtBottomSheet(
     var accountDropdownExpanded by remember { mutableStateOf(false) }
 
     val amountVal = amountText.toDoubleOrNull() ?: 0.0
-    val isValid = amountVal > 0 && amountVal <= debt.remainingAmount
+    val isValid = accounts.any { it.id == selectedAccountId } && amountVal > 0 && amountVal <= debt.remainingAmount
 
     ModalBottomSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

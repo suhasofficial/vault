@@ -57,7 +57,8 @@ fun DebtDetailScreen(
 ) {
     val context = LocalContext.current
     val debts by viewModel.debts.collectAsState(initial = emptyList())
-    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val historyAccounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val accounts by viewModel.activeAccounts.collectAsState()
     val debt = debts.find { it.id == debtId } ?: return
     val payments by viewModel.getTransactionsForDebt(debt.id).collectAsState(initial = emptyList())
     
@@ -354,7 +355,7 @@ fun DebtDetailScreen(
                 }
             } else {
                 payments.forEach { tx ->
-                    val account = accounts.find { it.id == tx.accountId }
+                    val account = historyAccounts.find { it.id == tx.accountId }
                     PaymentHistoryItem(tx, account?.name ?: "Unknown Account", currencySymbol, isDarkMode, accentColor)
                     Spacer(modifier = Modifier.height(12.dp))
                 }

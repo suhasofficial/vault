@@ -84,7 +84,7 @@ internal fun CardPanel(card: Account, vm: MainViewModel, accounts: List<Account>
     }
     if (pay) {
         val name = stringResource(R.string.pay_card)
-        PaymentDialog(accounts.filterNot { it.creditCard }, null, { pay = false }) { id, amount, _ ->
+        PaymentDialog(accounts.filterNot { it.creditCard || it.isArchived }, null, { pay = false }) { id, amount, _ ->
             vm.addTransaction(name, card.name, amount, "transfer", "Transfer", id + "->" + card.id,
                 System.currentTimeMillis().toString())
         }
@@ -170,7 +170,7 @@ internal fun LoanPanel(loan: Loan, vm: MainViewModel, accounts: List<Account>, s
             }
         }
     }
-    if (pay) PaymentDialog(accounts, loan, { pay = false }) { id, amount, charge ->
+    if (pay) PaymentDialog(accounts.filterNot { it.isArchived }, loan, { pay = false }) { id, amount, charge ->
         vm.recordLoanPayment(loan, amount, id, charge)
     }
 }

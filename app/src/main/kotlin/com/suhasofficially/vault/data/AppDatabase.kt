@@ -20,7 +20,7 @@ import com.suhasofficially.vault.data.model.*
         Loan::class,
         TransactionTemplate::class
     ],
-    version = 41,
+    version = 42,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -36,6 +36,32 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun templateDao(): TemplateDao
 
     companion object {
+        // Room runs migrations in a transaction. Replace only the cascading child constraint.
+        val MIGRATION_41_42 = object : Migration(41, 42) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE Account ADD COLUMN isArchived INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("""CREATE TABLE transactions_new (
+                    id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL,
+                    amount REAL NOT NULL, type TEXT NOT NULL, category TEXT NOT NULL, accountId TEXT NOT NULL,
+                    date TEXT NOT NULL, linkedGoalId TEXT, loanId TEXT, debtId TEXT, receiptImagePath TEXT,
+                    refundOfTransactionId TEXT, isPassThrough INTEGER NOT NULL, pairId TEXT,
+                    principalPaid REAL, recurringId TEXT, historyOnly INTEGER, sourceIcon TEXT,
+                    FOREIGN KEY(accountId) REFERENCES Account(id) ON UPDATE NO ACTION ON DELETE NO ACTION
+                )""")
+                val columns = """id, name, description, amount, type, category, accountId, date,
+                    linkedGoalId, loanId, debtId, receiptImagePath, refundOfTransactionId, isPassThrough,
+                    pairId, principalPaid, recurringId, historyOnly, sourceIcon"""
+                db.execSQL("INSERT INTO transactions_new ($columns) SELECT $columns FROM transactions")
+                db.query("SELECT (SELECT count(*) FROM transactions) = (SELECT count(*) FROM transactions_new)").use {
+                    check(it.moveToFirst() && it.getInt(0) == 1)
+                }
+                db.query("PRAGMA foreign_key_check(transactions_new)").use { check(!it.moveToFirst()) }
+                db.execSQL("DROP TABLE transactions")
+                db.execSQL("ALTER TABLE transactions_new RENAME TO transactions")
+                db.execSQL("CREATE INDEX index_transactions_accountId ON transactions(accountId)")
+            }
+        }
+
         val MIGRATION_40_41 = object : Migration(40, 41) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("""CREATE TABLE transaction_templates (

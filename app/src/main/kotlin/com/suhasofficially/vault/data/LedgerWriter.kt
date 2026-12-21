@@ -28,6 +28,9 @@ internal class LedgerWriter(private val db: AppDatabase) {
     suspend fun saveDebt(debt: Debt, creating: Boolean, record: Boolean) = db.withTransaction {
         val dao = db.debtDao()
         val old = dao.getDebtById(debt.id)
+        if (debt.accountId.isNotBlank() && old?.accountId != debt.accountId) {
+            require(wallets.getById(debt.accountId)?.isArchived == false)
+        }
         require((old == null) == creating && debt.type in listOf("lent", "borrowed"))
         val paid = old?.paidAmount ?: 0.0
         require(debt.amount.isFinite() && debt.amount > 0 && debt.amount >= paid)
@@ -45,6 +48,9 @@ internal class LedgerWriter(private val db: AppDatabase) {
 
     suspend fun saveLoan(loan: Loan, previous: Loan?, record: Boolean) = db.withTransaction {
         val dao = db.loanDao()
+        if (loan.accountId.isNotBlank() && previous?.accountId != loan.accountId) {
+            require(wallets.getById(loan.accountId)?.isArchived == false)
+        }
         require(dao.getById(loan.id) == previous && (previous == null || previous.receiving == loan.receiving))
         require(loan.totalAmount.isFinite() && loan.totalAmount > 0 && loan.remainingAmount in 0.0..loan.totalAmount)
         val id = "opening:loan:${loan.id}"
@@ -77,6 +83,7 @@ internal class LedgerWriter(private val db: AppDatabase) {
     private suspend fun adjust(row: VaultTransaction, sign: Int) {
         if (row.historyOnly == true) return
         val wallet = requireNotNull(wallets.getById(row.accountId))
+        require(!wallet.isArchived)
         wallets.update(wallet.copy(balance = wallet.balance.toBigDecimal()
             .add(row.cashDelta.toBigDecimal().multiply(sign.toBigDecimal())).toDouble()))
         if (row.isOpening) return
@@ -103,6 +110,7 @@ internal class LedgerWriter(private val db: AppDatabase) {
     suspend fun post(row: VaultTransaction, destination: String? = null): VaultTransaction? = db.withTransaction {
         require(row.amount.isFinite() && row.amount > 0 && row.type in listOf("income","expense","transfer"))
         if (entries.getById(row.id) != null) return@withTransaction null
+        require(wallets.getById(row.accountId)?.isArchived == false)
         require(!row.isOpening && (row.debtId == null || row.loanId == null))
         row.debtId?.let { require(db.debtDao().getDebtById(it)?.isSettled == false) }
         row.loanId?.let { require(row.principalPaid != null && db.loanDao().getById(it)?.isActive == true) }
@@ -135,6 +143,8 @@ internal class LedgerWriter(private val db: AppDatabase) {
 
     suspend fun change(id: String, replacement: VaultTransaction?) = db.withTransaction {
         val old = entries.getById(id) ?: return@withTransaction
+        require(wallets.getById(old.accountId)?.isArchived == false)
+        if (replacement != null) require(wallets.getById(replacement.accountId)?.isArchived == false)
         require(!old.isOpening) // Managed by the associated plan.
         val other = old.pairId?.let { requireNotNull(entries.partner(it, id)) }
         // Old transfers have no reliable partner key. Never infer one from name, amount or date.
@@ -179,6 +189,8 @@ internal class LedgerWriter(private val db: AppDatabase) {
         db.withTransaction {
             val dao = db.recurringTransactionDao()
             val rule = dao.getById(id) ?: return@withTransaction false
+            if (!rule.isActive || wallets.getById(rule.accountId)?.isArchived == true ||
+                rule.destinationId?.let { wallets.getById(it)?.isArchived } == true) return@withTransaction false
             val due = rule.nextDate(today, zone) ?: return@withTransaction false
             if (due > today && !manual) return@withTransaction false
             val day = if (manual && due > today) today else due

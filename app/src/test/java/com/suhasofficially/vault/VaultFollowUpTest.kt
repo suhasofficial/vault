@@ -126,6 +126,9 @@ class VaultFollowUpTest {
                 val original = app.assets.open(doc.asset + ".md").bufferedReader().use { it.readText() }
                 val localized = readSections(context.getString(text))
                 assertEquals("$tag $doc",readSections(original).size,localized.size)
+                if (doc == VaultDocument.CHANGELOG) {
+                    assertEquals("$tag version", readSections(original).first().title, localized.first().title)
+                }
                 assertTrue(localized.all { it.body.isNotBlank() && it.title.isNotBlank() })
             }
             assertEquals(tag,3,context.resources.getStringArray(R.array.rule_types).size)

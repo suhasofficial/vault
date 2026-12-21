@@ -15,6 +15,14 @@ interface RecurringTransactionDao {
     @Query("SELECT * FROM recurring_transactions WHERE isActive = 1 ORDER BY dayOfMonth ASC")
     fun getActiveRecurringSorted(): Flow<List<RecurringTransaction>>
 
+    @Query("""SELECT id FROM recurring_transactions WHERE isActive = 1
+        AND (accountId = :id OR destinationId = :id) ORDER BY id""")
+    suspend fun activeForAccount(id: String): List<String>
+
+    @Query("""UPDATE recurring_transactions SET isActive = 0 WHERE isActive = 1
+        AND (accountId = :id OR destinationId = :id)""")
+    suspend fun pauseForAccount(id: String): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(rt: RecurringTransaction)
 

@@ -104,7 +104,8 @@ fun HomeScreen(
     onMarkNoSpendToday: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val allAccounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val accounts = remember(allAccounts) { allAccounts.filterNot { it.isArchived } }
     val ledger by viewModel.ledger.collectAsStateWithLifecycle()
     val transactions = ledger.transactions
     val categories by viewModel.categories.collectAsStateWithLifecycle()
@@ -149,7 +150,7 @@ fun HomeScreen(
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
     var transactionToDuplicate by remember { mutableStateOf<VaultTransaction?>(null) }
 
-    val totalBalance = remember(accounts) { accounts.sumOf { it.balance } }
+    val totalBalance = remember(allAccounts) { allAccounts.sumOf { it.balance } }
 
     // Theme-based primary color (already darkened for Light mode in VaultTheme)
     val currentAccent = MaterialTheme.colorScheme.primary
@@ -502,7 +503,7 @@ fun HomeScreen(
     if (showTxDialog) {
         AddTransactionDialog(
             viewModel = viewModel,
-            accounts = accounts,
+            accounts = allAccounts,
             initialType = txTypeForDialog,
             onDismiss = { showTxDialog = false },
             onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal ->
@@ -519,7 +520,7 @@ fun HomeScreen(
         TransactionDetailBottomSheet(
             transaction = selectedTransaction!!,
             category = categories.find { it.name == selectedTransaction?.category },
-            account = accounts.find { it.id == selectedTransaction?.accountId },
+            account = allAccounts.find { it.id == selectedTransaction?.accountId },
             debt = debts.find { it.id == selectedTransaction?.debtId },
             loan = loans.find { it.id == selectedTransaction?.loanId },
             goal = savingsGoals.find { it.id == selectedTransaction?.linkedGoalId },
@@ -543,7 +544,7 @@ fun HomeScreen(
                 viewModel.updateTransactionReceipt(tx, null)
             },
             viewModel = viewModel,
-            accounts = accounts,
+            accounts = allAccounts,
             onDuplicate = { tx ->
                 transactionToDuplicate = tx.copy(
                     id = UUID.randomUUID().toString(),
@@ -557,7 +558,7 @@ fun HomeScreen(
     if (transactionToDuplicate != null) {
         AddTransactionDialog(
             viewModel = viewModel,
-            accounts = accounts,
+            accounts = allAccounts,
             transaction = transactionToDuplicate,
             initialDateMillis = System.currentTimeMillis(),
             onDismiss = { transactionToDuplicate = null },
@@ -599,6 +600,8 @@ fun HomeScreen(
         )
     }
 
+    var managingWallets by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (managingWallets) ManageWallets(viewModel) { managingWallets = false }
     if (showWalletsSheet) {
         WalletsBottomSheet(
             accounts = accounts,
@@ -607,7 +610,7 @@ fun HomeScreen(
             onDismiss = { showWalletsSheet = false },
             onManageWallets = {
                 showWalletsSheet = false
-                onSettingsScreenChange(SettingsScreenType.MANAGE_ACCOUNTS)
+                managingWallets = true
             }
         )
     }
@@ -692,6 +695,8 @@ fun ManageProfileScreen(
     val currentAccent = MaterialTheme.colorScheme.primary
     val placeholderColor = if (isDarkMode) VaultSurfaceElevated else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
     val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
+    var managing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (managing) ManageWallets(viewModel) { managing = false }
 
     Scaffold(
         topBar = {
@@ -766,6 +771,9 @@ fun ManageProfileScreen(
                 BeginnerGuideLink()
                 Spacer(Modifier.height(16.dp))
                 SettingsSection(title = vaultText(VaultRes.string.ui_preferences_and_tools), accentColor = currentAccent) {
+                    SettingsDetailItemInGroup(Icons.Default.AccountBalanceWallet, vaultText(VaultRes.string.wallet_manage),
+                        vaultText(VaultRes.string.wallet_manage_hint), onClick = { managing = true })
+                    SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Category, vaultText(VaultRes.string.display_categories), vaultText(VaultRes.string.display_manage_income_and_expense_categories), onClick = onCategoriesClick)
                     SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Palette, vaultText(VaultRes.string.display_personalisation), vaultText(VaultRes.string.display_themes_and_colors), onClick = onPersonalisationClick)

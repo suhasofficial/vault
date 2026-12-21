@@ -66,7 +66,7 @@ fun EditTransactionBottomSheet(
     onSave: (VaultTransaction) -> Unit
 ) {
     val context = LocalContext.current
-    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val accounts by viewModel.activeAccounts.collectAsState(initial = emptyList())
     val categories by viewModel.categories.collectAsState(initial = emptyList())
     val debts by viewModel.debts.collectAsState(initial = emptyList())
     val loans by viewModel.loans.collectAsState(initial = emptyList())
@@ -147,7 +147,7 @@ fun EditTransactionBottomSheet(
         FloatingForm(horizontal = 20.dp, overlayAction = true, action = {
             FilledSaveAction(
                 label = vaultText(VaultRes.string.ui_save_changes),
-                enabled = name.isNotEmpty() && amount.isNotEmpty() && selectedAccountId.isNotEmpty(),
+                enabled = name.isNotEmpty() && amount.isNotEmpty() && accounts.any { it.id == selectedAccountId },
                 onClick = {
                     val finalCategory = if (selectedDebt != null) "Debt" else if (selectedLoan != null) "Loan" else (selectedCategory?.name ?: "Miscellaneous")
                     val updatedTx = transaction.copy(

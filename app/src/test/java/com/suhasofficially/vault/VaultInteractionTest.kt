@@ -436,6 +436,7 @@ class VaultInteractionTest {
         }
         assertEquals(sample, runBlocking { dao.getById("a") })
         assertEquals(51.25, runBlocking { dao.getById("b")!!.balance }, 0.0)
+        assertFalse(runBlocking { dao.getById("b")!!.isArchived })
         val old = runBlocking { app.database.transactionDao().getById("old-tx")!! }
         assertEquals(3.5, old.amount, 0.0)
         assertNull(old.linkedGoalId)

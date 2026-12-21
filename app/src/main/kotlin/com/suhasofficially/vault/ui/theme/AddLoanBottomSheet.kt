@@ -56,7 +56,7 @@ internal fun PlanField(label: String, value: String, number: Boolean = false, re
 
 @Composable
 internal fun AddLoanBottomSheet(viewModel: MainViewModel, loanToEdit: Loan? = null, onDismiss: () -> Unit) {
-    val accounts by viewModel.accounts.collectAsState()
+    val accounts by viewModel.activeAccounts.collectAsState()
     val symbol by viewModel.currencySymbol.collectAsState()
     val transactions by viewModel.transactions.collectAsState()
     val posted = loanToEdit != null && transactions.any { it.loanId == loanToEdit.id && it.isOpening }

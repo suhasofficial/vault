@@ -87,6 +87,9 @@ fun AccountsScreen(
         allBills.filter { it.firstDue != null || it.id !in budget.paidBillIds }
             .flatMap { it.calendarDates(currentMonth, java.time.LocalDate.now()) }.toSet()
     }
+    val currentWallets = remember(accounts) { accounts.filterNot { it.isArchived } }
+    var managing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (managing) ManageWallets(viewModel) { managing = false }
     val totalBalance = accounts.sumOf { it.balance }
 
     // Transactions for the clicked calendar date
@@ -302,8 +305,12 @@ fun AccountsScreen(
                 }
                 Spacer(Modifier.height(10.dp))
 
+                TextButton(onClick = { managing = true }) {
+                    Text(vaultText(VaultRes.string.wallet_manage))
+                }
+
                 // Wallets Horizontal Scroll
-                if (accounts.isEmpty()) {
+                if (currentWallets.isEmpty()) {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
                         color = surfaceColor,
@@ -321,7 +328,7 @@ fun AccountsScreen(
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(accounts, key = { it.id }) { account ->
+                        items(currentWallets, key = { it.id }) { account ->
                             AccountCard(
                                 account = account,
                                 isBalanceVisible = isBalanceVisible,

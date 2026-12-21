@@ -16,7 +16,7 @@ import java.time.LocalDate
 
 @Composable
 fun AddGoalBottomSheet(viewModel: MainViewModel, goal: SavingsGoal? = null, onDismiss: () -> Unit) {
-    val accounts by viewModel.accounts.collectAsState()
+    val accounts by viewModel.activeAccounts.collectAsState()
     val symbol by viewModel.currencySymbol.collectAsState()
     var name by rememberSaveable { mutableStateOf(goal?.name.orEmpty()) }
     var icon by rememberSaveable { mutableStateOf(goal?.emoji ?: "target") }

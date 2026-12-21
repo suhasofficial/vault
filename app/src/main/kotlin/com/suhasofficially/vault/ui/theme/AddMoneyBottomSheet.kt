@@ -16,7 +16,7 @@ import com.suhasofficially.vault.viewmodel.MainViewModel
 @Composable
 fun AddMoneyBottomSheet(goal: SavingsGoal, viewModel: MainViewModel, onDismiss: () -> Unit) {
     val symbol by viewModel.currencySymbol.collectAsState()
-    val accounts by viewModel.accounts.collectAsState()
+    val accounts by viewModel.activeAccounts.collectAsState()
     var value by rememberSaveable { mutableStateOf("") }
     var deduct by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf(goal.linkedAccountId) }

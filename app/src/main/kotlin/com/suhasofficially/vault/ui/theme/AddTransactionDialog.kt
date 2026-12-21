@@ -170,11 +170,12 @@ internal fun AddTransactionDialog(
     var selectedAccountId by rememberSaveable { mutableStateOf(transaction?.accountId ?: "") }
     var targetAccountId by rememberSaveable { mutableStateOf("") }
 
-    val destinations = accounts.filter { it.id != selectedAccountId }
-    LaunchedEffect(accounts, selectedAccountId) {
+    val selectableAccounts = remember(accounts) { accounts.filterNot { it.isArchived } }
+    val destinations = selectableAccounts.filter { it.id != selectedAccountId }
+    LaunchedEffect(selectableAccounts, selectedAccountId) {
         if (!explicitChoices && transaction == null && selectedAccountId.isBlank()) {
-            selectedAccountId = if (imported != null) imported.matchingAccount(accounts).orEmpty()
-                else accounts.firstOrNull()?.id.orEmpty()
+            selectedAccountId = if (imported != null) imported.matchingAccount(selectableAccounts).orEmpty()
+                else selectableAccounts.firstOrNull()?.id.orEmpty()
         }
         if (targetAccountId == selectedAccountId || (targetAccountId.isBlank() && !explicitChoices)) {
             targetAccountId = destinations.firstOrNull()?.id.orEmpty()
@@ -264,7 +265,7 @@ internal fun AddTransactionDialog(
     val validDebt = selectedDebt?.let { it.repaymentType == type && amountVal <= it.remainingAmount } ?: true
     val isSaveEnabled = (debtId == null || selectedDebt != null) && (loanId == null || selectedLoan != null) &&
         validLoan && validDebt && !saving && name.isNotBlank() && amountVal.isFinite() && amountVal > 0 &&
-        hasCategory && accounts.any { it.id == selectedAccountId } &&
+        hasCategory && selectableAccounts.any { it.id == selectedAccountId } &&
         (type != "transfer" || (canTransfer(selectedAccountId, targetAccountId) &&
             destinations.any { it.id == targetAccountId }))
     VaultEntryEditor(
@@ -295,8 +296,14 @@ internal fun AddTransactionDialog(
                 interest = ""
             }
         }
-        if (allowTemplates) PinnedTemplates(templates, categories, ::chooseTemplate)
-        if (explicitChoices && (accounts.none { it.id == selectedAccountId } || !hasCategory ||
+        if (allowTemplates) {
+            val shortcuts = remember(templates, accounts) {
+                val hidden = accounts.filter { it.isArchived }.mapTo(mutableSetOf()) { it.id }
+                templates.filterNot { it.accountId in hidden || it.destinationId in hidden }
+            }
+            PinnedTemplates(shortcuts, categories, ::chooseTemplate)
+        }
+        if (explicitChoices && (selectableAccounts.none { it.id == selectedAccountId } || !hasCategory ||
                 type == "transfer" && destinations.none { it.id == targetAccountId })) {
             Text(vaultText(VaultRes.string.draft_select_missing), Modifier.padding(top = 8.dp),
                 style = MaterialTheme.typography.bodySmall, color = currentAccent)
@@ -475,7 +482,7 @@ internal fun AddTransactionDialog(
                     }
                 }
 
-                if (accounts.isEmpty()) {
+                if (selectableAccounts.isEmpty()) {
                     Text(vaultText(VaultRes.string.rule_need_wallet), color = textColor, fontSize = 13.sp)
                 }
                 FlowRow(
@@ -483,7 +490,7 @@ internal fun AddTransactionDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    accounts.forEach { acc ->
+                    selectableAccounts.forEach { acc ->
                         AccountChip(acc, selectedAccountId == acc.id) { selectedAccountId = acc.id }
                     }
                     AddChip(SetupField.Account) { setup = SetupField.Account }

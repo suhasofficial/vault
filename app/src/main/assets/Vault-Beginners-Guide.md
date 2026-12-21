@@ -1,6 +1,6 @@
 # Vault beginner’s guide
 
-Vault for Android · 1.4.0
+Vault for Android · 1.5.0
 
 ## Your first day in Vault
 
@@ -19,6 +19,10 @@ A wallet represents money you track in Vault. You enter its balance yourself.
 3. Tap Add Account. Return to Home to see your card. Tap the eye to hide or reveal balances.
 
 Use your actual balance when you start. Recording that same amount as Income would count it twice.
+
+To retire a wallet, open Manage profile → Manage accounts. Archive keeps the balance in net worth and preserves history. Confirm any recurring entries that need pausing. Choose Restore to use the wallet again, then resume schedules separately in Plan.
+
+Only an empty wallet with no balance or links can be deleted permanently. Choose a private location for the recovery backup. After Vault verifies the file, confirm deletion separately.
 
 ## Log a ₹250 lunch
 

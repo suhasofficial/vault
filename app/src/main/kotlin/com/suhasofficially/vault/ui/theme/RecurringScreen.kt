@@ -45,6 +45,8 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     var selectedRt by remember { mutableStateOf<RecurringTransaction?>(null) }
 
     var filter by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+    val wallets by viewModel.accounts.collectAsState()
+    val archived = remember(wallets) { wallets.filter { it.isArchived }.mapTo(mutableSetOf()) { it.id } }
     val visible = recurringTransactions.filter { filter == 0 || it.isActive == (filter == 1) }
     SchedulePage(
         title = R.string.recurring_appbar_title, label = R.string.recurring_header_label,
@@ -62,6 +64,7 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         items(visible, key = { it.id }) { rt ->
             RecurringItem(
                 rt = rt, currency = currency,
+                blocked = rt.accountId in archived || rt.destinationId in archived,
                 isDarkMode = isDarkMode,
                 accentColor = currentAccent,
                 onEdit = {
@@ -92,7 +95,8 @@ fun RecurringItem(
     accentColor: Color,
     onEdit: () -> Unit,
     onToggle: () -> Unit,
-    onExecute: () -> Unit
+    onExecute: () -> Unit,
+    blocked: Boolean = false
 ) {
     var showExecuteConfirm by remember { mutableStateOf(false) }
 
@@ -152,6 +156,7 @@ fun RecurringItem(
                         color = when (rt.type) { "expense" -> MaterialTheme.colorScheme.error; "income" -> MaterialTheme.colorScheme.incomeColor; else -> accentColor }
                     )
                     Switch(
+                        enabled = !blocked,
                         checked = rt.isActive,
                         onCheckedChange = { onToggle() },
                         colors = SwitchDefaults.colors(
@@ -165,6 +170,8 @@ fun RecurringItem(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
+            if (blocked) Text(stringResource(R.string.wallet_restore_first),
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 12.dp))
             HorizontalDivider(color = PlanningCardStyle.cardBorderColor(isDarkMode))
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -195,7 +202,7 @@ fun RecurringItem(
                 }
 
                 Row {
-                    IconButton(enabled = rt.isActive, onClick = { showExecuteConfirm = true }) {
+                    IconButton(enabled = rt.isActive && !blocked, onClick = { showExecuteConfirm = true }) {
                         Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.rule_run), tint = accentColor, modifier = Modifier.size(20.dp))
                     }
                 }

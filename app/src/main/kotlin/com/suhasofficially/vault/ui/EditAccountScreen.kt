@@ -15,7 +15,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Archive
+import com.suhasofficially.vault.ui.theme.AccountReview
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -56,9 +57,13 @@ fun EditAccountScreen(
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
 
+    val writer = rememberFormWriter()
+    var review by rememberSaveable(accountId) { mutableStateOf(false) }
+    if (review) AccountReview(viewModel, accountId, { review = false }, onBack)
+
     // Data handling: Wait for accounts to load before deciding if account is missing
     if (account == null) {
-        if (accounts.isNotEmpty()) {
+        if (!review && accounts.isNotEmpty()) {
             LaunchedEffect(Unit) { onBack() }
         }
         return
@@ -78,13 +83,14 @@ fun EditAccountScreen(
     var billingDate by remember { mutableStateOf(account.billingDate?.toString() ?: "") }
     var dueDate by remember { mutableStateOf(account.dueDate?.toString() ?: "") }
 
-    var showDeleteConfirm by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
 
-    val hasChanges = remember(name, type, balance, selectedIcon, selectedColor, category, accountNumber, creditLimit, billingDate, dueDate) {
+    val hasChanges = remember(name, type, balance, selectedIcon, selectedColor, category, accountNumber, creditLimit, billingDate, dueDate, cardNetwork, cardNumber, validThru) {
         name != account.name || type != account.type || balance != java.math.BigDecimal.valueOf(cardSign(account.category, account.balance)).toPlainString() ||
         selectedIcon != account.icon || selectedColor != account.color || category != account.category ||
         accountNumber != (account.accountNumber ?: "") || creditLimit != (account.creditLimit?.toString() ?: "") ||
+        cardNetwork != (account.cardNetwork ?: "NONE") || cardNumber != account.cardNumber.orEmpty() ||
+        validThru != account.validThru.orEmpty() ||
         billingDate != (account.billingDate?.toString() ?: "") || dueDate != (account.dueDate?.toString() ?: "")
     }
 
@@ -102,8 +108,11 @@ fun EditAccountScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showDeleteConfirm = true }) {
-                        Icon(Icons.Default.Delete, contentDescription = vaultText(VaultRes.string.ui_delete), tint = RedBalance)
+                    IconButton(enabled = !writer.busy, modifier = Modifier.testTag("accountReview"), onClick = {
+                        if (hasChanges) Toast.makeText(context, VaultRes.string.wallet_finish_edit, Toast.LENGTH_LONG).show()
+                        else review = true
+                    }) {
+                        Icon(Icons.Default.Archive, contentDescription = vaultText(VaultRes.string.wallet_retire))
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -126,10 +135,10 @@ fun EditAccountScreen(
                     Text(vaultText(VaultRes.string.ui_cancel), fontWeight = FontWeight.Bold)
                 }
                 FloatingAction(
-                    enabled = name.isNotBlank() && validBalance(balance) && (category != "Credit Card" || creditLimit.isBlank() ||
+                    enabled = !writer.busy && name.isNotBlank() && validBalance(balance) && (category != "Credit Card" || creditLimit.isBlank() ||
                         creditLimit.toDoubleOrNull()?.let { it.isFinite() && it > 0 } == true),
                     onClick = {
-                        viewModel.updateAccount(account.copy(
+                        val edited = account.copy(
                             name = name, type = type, balance = cardSign(category, balance.toDoubleOrNull() ?: 0.0),
                             icon = selectedIcon, color = selectedColor, category = category,
                             accountNumber = accountNumber.ifEmpty { null },
@@ -139,9 +148,11 @@ fun EditAccountScreen(
                             cardNumber = cardNumber.takeIf { category !in listOf("Wallet", "Cash") && it.isNotBlank() },
                             validThru = validThru.takeIf { category !in listOf("Wallet", "Cash") && it.isNotBlank() },
                             cardNetwork = cardNetwork.takeIf { category !in listOf("Wallet", "Cash") && it != "NONE" }
-                        ), account.balance)
-                        Toast.makeText(context, context.getString(VaultRes.string.ui_account_updated), Toast.LENGTH_SHORT).show()
-                        onBack()
+                        )
+                        writer.submit({ viewModel.saveAccountEdit(edited, account.balance) }) {
+                            Toast.makeText(context, VaultRes.string.ui_account_updated, Toast.LENGTH_SHORT).show()
+                            onBack()
+                        }
                     },
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp).testTag("accountSave"),
                 ) {
@@ -355,30 +366,6 @@ fun EditAccountScreen(
             }
 
         }
-    }
-
-    if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text(vaultText(VaultRes.string.display_delete_account, account.name)) },
-            text = { Text(vaultText(VaultRes.string.ui_all_transactions_linked_to_this_account_will)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.deleteAccount(account)
-                        Toast.makeText(context, "${account.name} account deleted", Toast.LENGTH_SHORT).show()
-                        onBack()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = RedBalance)
-                ) { Text(vaultText(VaultRes.string.ui_delete), color = Color.White) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text(vaultText(VaultRes.string.ui_cancel), color = accentColor) }
-            },
-            containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
-            titleContentColor = MaterialTheme.colorScheme.onSurface,
-            textContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-        )
     }
 
     if (showDiscardDialog) {

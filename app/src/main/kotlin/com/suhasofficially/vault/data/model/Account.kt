@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.data.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -22,5 +23,6 @@ data class Account(
     val statementDate: String? = null,
     val statementDue: String? = null,
     val statementTotal: Double? = null,
-    val minimumDue: Double? = null
+    val minimumDue: Double? = null,
+    @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false
 )

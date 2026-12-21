@@ -58,7 +58,7 @@ internal fun TemplatePicker(
     onUse: (TransactionTemplate) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val accounts by viewModel.accounts.collectAsState()
+    val accounts by viewModel.activeAccounts.collectAsState()
     val categories by viewModel.categories.collectAsState()
     val symbol by viewModel.currencySymbol.collectAsState()
     val types = stringArrayResource(R.array.rule_types)
@@ -119,7 +119,7 @@ internal fun TemplateEditor(
 ) {
     val context = LocalContext.current
     val writer = rememberFormWriter()
-    val accounts by viewModel.accounts.collectAsState()
+    val accounts by viewModel.activeAccounts.collectAsState()
     val categories by viewModel.categories.collectAsState()
     var name by rememberSaveable { mutableStateOf(template.name) }
     var amount by rememberSaveable { mutableStateOf(template.amount.draftAmount()) }
@@ -131,7 +131,9 @@ internal fun TemplateEditor(
     var pinned by rememberSaveable { mutableStateOf(template.pinned) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val value = amount.toDoubleOrNull()
-    val valid = name.isNotBlank() && (amount.isBlank() || value != null && value.isFinite() && value > 0)
+    val valid = (source.isBlank() || accounts.any { it.id == source }) &&
+        (type != "transfer" || destination.isBlank() || accounts.any { it.id == destination }) &&
+        name.isNotBlank() && (amount.isBlank() || value != null && value.isFinite() && value > 0)
     val visibleCategories = categories.filter { it.type == type && it.name.trim().lowercase() !in listOf("debt", "loan") }
     VaultEntryEditor(
         title = stringResource(if (editing) R.string.draft_edit_template else R.string.draft_save_template),

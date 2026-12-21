@@ -95,7 +95,7 @@ internal fun CalendarField(label: String, date: LocalDate, change: (LocalDate) -
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun RecurringEditor(viewModel: MainViewModel, rt: RecurringTransaction?, onDismiss: () -> Unit) {
-    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val accounts by viewModel.activeAccounts.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val transactions by viewModel.transactions.collectAsStateWithLifecycle()
     val symbol by viewModel.currencySymbol.collectAsState()

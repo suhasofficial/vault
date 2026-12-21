@@ -2,6 +2,12 @@
 
 Release notes for Vault on Android
 
+## 1.5.0 (build 8) · 21 December 2026
+
+Archive a wallet from Ledger or Manage profile → Manage accounts. The balance still counts toward net worth, and you can search its history. Restore it at any time. Recurring entries stay paused until you resume them.
+
+Review linked activity before you archive. Permanent deletion requires a zero balance, no remaining links and a recovery backup that Vault can read back and verify.
+
 ## 1.4.2 (build 7) · 21 December 2026
 
 Use Android’s file picker again for manual backups and restores, including Google Drive. Choose a folder or connect Drive separately for scheduled backups.

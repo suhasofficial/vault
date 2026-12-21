@@ -4,6 +4,10 @@ import com.suhasofficially.vault.R as VaultRes
 import androidx.room.withTransaction
 import com.suhasofficially.vault.worker.backupResult
 import com.suhasofficially.vault.data.LedgerWriter
+import com.suhasofficially.vault.data.AccountImpact
+import com.suhasofficially.vault.data.AccountRetirement
+import com.suhasofficially.vault.data.VerifiedRecovery
+import kotlinx.coroutines.flow.map
 import com.suhasofficially.vault.R
 import android.app.Application
 import android.content.Context
@@ -148,10 +152,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun <T> Flow<List<T>>.uiState() = stateIn(dataScope, whileVisible, emptyList())
 
     // 💼 ROOM DATA
+    // Reports, history, and net worth keep all accounts. Entry pickers use activeAccounts.
     val accounts = db.accountDao().getAll().uiState()
+    val activeAccounts = accounts.map { list -> list.filterNot { it.isArchived } }.uiState()
+    private val retirement = AccountRetirement(db)
     val transactions = db.transactionDao().getAll().uiState()
     val templates = db.templateDao().getAll().uiState()
-    suspend fun saveTemplate(template: TransactionTemplate) = db.templateDao().save(template.validated())
+    suspend fun saveTemplate(template: TransactionTemplate) = db.withTransaction {
+        val valid = template.validated()
+        for (id in listOf(valid.accountId, valid.destinationId).filter { it.isNotBlank() }) {
+            require(db.accountDao().getById(id)?.isArchived == false)
+        }
+        db.templateDao().save(valid)
+    }
     suspend fun deleteTemplate(template: TransactionTemplate) = db.templateDao().delete(template)
 
     val categories = db.categoryDao().getAll().uiState()
@@ -486,18 +499,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateAccount(account: Account, originalBalance: Double = account.balance) = writeLedger {
-        db.withTransaction {
-            val current = requireNotNull(db.accountDao().getById(account.id))
-            require(current.balance == originalBalance || account.balance == originalBalance)
-            db.accountDao().update(account.copy(balance = if (account.balance == originalBalance) current.balance else account.balance))
+        saveAccountEdit(account, originalBalance)
+    }
+
+    internal suspend fun saveAccountEdit(account: Account, originalBalance: Double) = db.withTransaction {
+        val current = requireNotNull(db.accountDao().getById(account.id))
+        require(!current.isArchived && !account.isArchived)
+        require(current.balance == originalBalance || account.balance == originalBalance)
+        db.accountDao().update(account.copy(balance = if (account.balance == originalBalance) current.balance else account.balance))
+    }
+
+    internal suspend fun accountImpact(id: String) = db.withTransaction {
+        val start = budgetCycleStartDay.value
+        val cycle = com.suhasofficially.vault.ui.getBudgetCycleInfo(start)
+        val history = db.transactionDao().between(cycle.startMillis, cycle.endMillis + 1)
+        val pending = BudgetSnapshot(history, emptyList(), 0.0, start, db.billDao().getAllBills().first()).unpaidBills.size
+        retirement.inspect(id, pending)
+    }
+
+    internal suspend fun archiveAccount(review: AccountImpact, keepBalance: Boolean, pauseSchedules: Boolean) =
+        retirement.archive(review, keepBalance, pauseSchedules)
+
+    internal suspend fun restoreAccount(review: AccountImpact) = retirement.restore(review)
+
+    internal suspend fun saveRecovery(review: AccountImpact, uri: Uri) = withContext(Dispatchers.IO) {
+        val app = getApplication<Application>()
+        // Snapshot the reviewed account inside Room. Never hold a write lock during provider I/O.
+        val snapshot = db.withTransaction {
+            retirement.checkDeletion(review)
+            getBackupData()
+        }
+        VerifiedRecovery.create(review, app.contentResolver, uri) { output ->
+            writeZipBackupToStream(output, app, snapshot)
         }
     }
 
-    fun deleteAccount(account: Account) = writeLedger {
-        db.withTransaction {
-            require(!db.transactionDao().hasPairedTransfers(account.id))
-            db.accountDao().delete(account)
-        }
+    internal suspend fun deleteAccount(backup: VerifiedRecovery) = withContext(Dispatchers.IO) {
+        retirement.delete(backup, getApplication<Application>().contentResolver)
     }
 
     fun addBudget(category: String, limit: Double) {
@@ -719,6 +757,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         db.withTransaction {
             val dao = db.recurringTransactionDao()
             val old = dao.getById(rule.id)
+            if (rule.isActive || creating || old?.accountId != rule.accountId || old.destinationId != rule.destinationId) {
+                require(db.accountDao().getById(rule.accountId)?.isArchived == false)
+                if (rule.type == "transfer") {
+                    require(db.accountDao().getById(requireNotNull(rule.destinationId))?.isArchived == false)
+                }
+            }
             if (creating) {
                 require(old == null)
                 dao.insert(rule)
@@ -748,15 +792,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // 🎯 SAVINGS GOAL
     fun addSavingsGoal(name: String, emoji: String, targetAmount: Double, currentAmount: Double, deadline: String, linkedAccountId: String, note: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val goal = SavingsGoal(UUID.randomUUID().toString(), name, emoji, targetAmount, currentAmount, deadline, linkedAccountId, note, currentAmount >= targetAmount, System.currentTimeMillis().toString())
-            db.savingsGoalDao().insert(goal)
+        writeLedger {
+            db.withTransaction {
+                if (linkedAccountId.isNotBlank()) require(db.accountDao().getById(linkedAccountId)?.isArchived == false)
+                val goal = SavingsGoal(UUID.randomUUID().toString(), name, emoji, targetAmount, currentAmount, deadline, linkedAccountId, note, currentAmount >= targetAmount, System.currentTimeMillis().toString())
+                db.savingsGoalDao().insert(goal)
+            }
         }
     }
 
     fun updateSavingsGoal(goal: SavingsGoal, previous: SavingsGoal) = writeLedger {
         db.withTransaction {
             val latest = requireNotNull(db.savingsGoalDao().getById(goal.id))
+            if (goal.linkedAccountId.isNotBlank() && goal.linkedAccountId != latest.linkedAccountId) {
+                require(db.accountDao().getById(goal.linkedAccountId)?.isArchived == false)
+            }
             val saved = money(goal.currentAmount + (latest.currentAmount - previous.currentAmount))
             require(saved >= 0 && goal.targetAmount > 0)
             db.savingsGoalDao().update(goal.copy(currentAmount = saved, isCompleted = saved >= goal.targetAmount))
@@ -883,7 +933,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val loanList = db.loanDao().getAll().first()
 
             val backupJson = JSONObject().apply {
-                put("vault_backup_version", 7)
+                put("vault_backup_version", 8)
                 put("templates", JSONArray().apply {
                     db.templateDao().getAll().first().forEach { put(it.toJson()) }
                 })
@@ -915,6 +965,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     accList.forEach { acc ->
                         put(JSONObject().apply {
                             put("id", acc.id); put("name", acc.name); put("type", acc.type)
+                            put("isArchived", acc.isArchived)
                             put("balance", acc.balance); put("icon", acc.icon); put("color", acc.color)
                             put("category", acc.category); put("accountNumber", acc.accountNumber ?: "")
                             put("creditLimit", acc.creditLimit ?: 0.0)
@@ -1100,13 +1151,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 run {
                     val version = json.optInt("vault_backup_version", 1)
 
-                    require(version in 1..7 && json.optJSONArray("accounts") != null && json.optJSONArray("transactions") != null)
+                    require(version in 1..8 && json.optJSONArray("accounts") != null && json.optJSONArray("transactions") != null)
                     db.withTransaction {
                     val accArray = json.optJSONArray("accounts") ?: JSONArray()
                     for (i in 0 until accArray.length()) {
                         val obj = accArray.getJSONObject(i)
                         db.accountDao().insert(Account(
                             id = obj.optString("id"), name = obj.optString("name"),
+                            isArchived = obj.optBoolean("isArchived", false),
                             type = obj.optString("type"), balance = obj.optDouble("balance", 0.0),
                             icon = obj.optString("icon"), color = obj.optString("color", "#6B7335"),
                             category = obj.optString("category", "Bank Account"),
@@ -1339,9 +1391,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    suspend fun writeZipBackupToStream(outputStream: OutputStream, context: Context): Long {
+    suspend fun writeZipBackupToStream(outputStream: OutputStream, context: Context, snapshot: String? = null): Long {
         var totalBytes = 0L
-        val json = getBackupData()
+        val json = snapshot ?: getBackupData()
         ZipOutputStream(outputStream.buffered()).use { zipOut ->
             // 1. Add JSON data
             zipOut.putNextEntry(ZipEntry("backup_data.json"))
@@ -1436,7 +1488,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 val accList = db.accountDao().getAll().first()
-                val defaultAccount = accList.firstOrNull()
+                val defaultAccount = accList.firstOrNull { !it.isArchived }
                 if (defaultAccount == null) {
                     withContext(Dispatchers.Main) {
                         android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_please_create_an_account_first_before_importing), android.widget.Toast.LENGTH_SHORT).show()
@@ -1484,7 +1536,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 if (newTransactions.isNotEmpty()) {
-                    newTransactions.forEach { db.transactionDao().insert(it) }
+                    db.withTransaction {
+                        newTransactions.map { it.accountId }.distinct().forEach {
+                            if (db.accountDao().getById(it)?.isArchived != false) {
+                                throw com.suhasofficially.vault.data.AccountChanged()
+                            }
+                        }
+                        newTransactions.forEach { db.transactionDao().insert(it) }
+                    }
                     withContext(Dispatchers.Main) {
                         android.widget.Toast.makeText(
                             context,
@@ -1498,8 +1557,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
 
+            } catch (_: com.suhasofficially.vault.data.AccountChanged) {
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(context, R.string.wallet_csv_archived, android.widget.Toast.LENGTH_LONG).show()
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
-                e.printStackTrace()
                 withContext(Dispatchers.Main) {
                     android.widget.Toast.makeText(context, "Error importing CSV: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
                 }

@@ -51,7 +51,7 @@ fun AddDebtScreen(
     onBack: () -> Unit
 ) {
     val debts by viewModel.debts.collectAsState(initial = emptyList())
-    val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val accounts by viewModel.activeAccounts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val accentColorState by viewModel.accentColor.collectAsState()

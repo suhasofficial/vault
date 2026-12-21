@@ -247,7 +247,7 @@ fun PayBillDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
-    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val accounts by viewModel.activeAccounts.collectAsStateWithLifecycle()
     var selectedAccountId by remember { mutableStateOf("") }
     val isDarkModeState by viewModel.isDarkMode.collectAsState()
     val paymentCurrency by viewModel.currencySymbol.collectAsState()
