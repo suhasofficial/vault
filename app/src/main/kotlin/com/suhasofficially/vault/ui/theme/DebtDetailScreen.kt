@@ -368,7 +368,7 @@ fun DebtDetailScreen(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text(vaultText(VaultRes.string.ui_delete_debt)) },
-            text = { Text(vaultText(VaultRes.string.ui_are_you_sure_you_want_to_delete)) },
+            text = { Text(reviewText(VaultRes.string.plan_delete)) },
             confirmButton = {
                 TextButton(
                     onClick = {

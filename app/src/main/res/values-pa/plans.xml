@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">ਖਾਤੇ ਵਿੱਚ ਰਿਕਾਰਡ ਕਰੋ</string>
+  <string name="plan_existing">ਸਿਰਫ਼ ਟਰੈਕ ਕਰਨਾ। ਤੁਹਾਡੇ ਖਾਤੇ ਵਿੱਚ ਬਾਕੀ ਰਕਮ ਇੱਕੋ ਜਿਹੀ ਰਹੇਗੀ।</string>
+  <string name="plan_credit">ਜੋੜੋ %1$s ਲਈ %2$s</string>
+  <string name="plan_debit">ਕਟੌਤੀ %1$s ਤੋਂ %2$s</string>
+  <string name="plan_history">ਇਸ ਲੋਨ ਦੇ ਭੁਗਤਾਨ ਪਹਿਲਾਂ ਹੀ ਹੋ ਚੁੱਕੇ ਹਨ। ਸਿਰਫ਼ ਭਵਿੱਖ ਦੇ ਭੁਗਤਾਨ ਤੁਹਾਡੇ ਬਕਾਇਆ ਨੂੰ ਪ੍ਰਭਾਵਿਤ ਕਰਨਗੇ।</string>
+  <string name="plan_origin">ਖੁੱਲ੍ਹਣ ਦੀ ਰਕਮ. ਇਸ ਅੰਦੋਲਨ ਨੂੰ ਬਦਲਣ ਲਈ ਯੋਜਨਾ ਵਿੱਚ ਲਿੰਕਡ ਐਂਟਰੀ ਨੂੰ ਸੋਧੋ।</string>
+  <string name="plan_opening_edit">ਰਕਮ ਜਾਂ ਖਾਤੇ ਨੂੰ ਬਦਲਣਾ ਵੀ ਮੂਲ ਗਤੀ ਨੂੰ ਅਪਡੇਟ ਕਰਦਾ ਹੈ।</string>
+  <string name="plan_delete">ਇਸ ਟ੍ਰੈਕਰ ਨੂੰ ਹਟਾਓ ਰਿਕਾਰਡ ਕੀਤੇ ਖਾਤੇ ਦੇ ਲੈਣ - ਦੇਣ ਤੁਹਾਡੇ ਖਾਤਾ - ਪੱਤਰ ਵਿੱਚ ਹੀ ਰਹਿ ਜਾਣਗੇ।</string>
+  <string name="plan_no_date">ਕੋਈ ਸਮਾਂ ਸੀਮਾ ਨਹੀਂ</string>
+  <string name="plan_choose_icon">ਗੋਲ ਆਈਕਾਨ ਚੁਣੋ</string>
+  <string name="plan_services">ਐਪਸ ਅਤੇ ਗਾਹਕੀ</string>
+  <string name="plan_current">ਮੌਜੂਦਾ ਭਾਸ਼ਾ</string>
+  <string name="plan_goal_track">ਰਿਕਾਰਡ ਬਚਤ</string>
+  <string name="plan_goal_deduct">ਖਾਤੇ ਦੀ ਵਰਤੋਂ ਕਰੋ</string>
+  <string name="plan_insufficient">ਚੁਣੇ ਹੋਏ ਖਾਤੇ ਵਿੱਚ ਨਾਕਾਫ਼ੀ ਫੰਡ ਹਨ।</string>
+  <string name="plan_initial">ਪਹਿਲਾਂ ਹੀ ਸੰਭਾਲਿਆ ਹੋਇਆ ਇੱਕ ਸ਼ੁਰੂਆਤੀ ਮੁੱਲ ਹੈ। ਇਹ ਲਿੰਕਡ ਖਾਤੇ ਨੂੰ ਨਹੀਂ ਬਦਲਦਾ।</string>
+  <string name="plan_principal">ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਕੀਤੇ ਭੁਗਤਾਨ ਨਾਲ ਬਾਕੀ ਮੁੱਖ ਅੱਪਡੇਟ।</string>
+  <string name="plan_loan_dates">ਦੋਵਾਂ ਤਰੀਕਾਂ ਦੀ ਚੋਣ ਕਰੋ EMI ਅਨੁਮਾਨ ਲਗਾਓ ਜਾਂ ਦਰਜ ਕਰੋ EMI ਹੱਥੀਂ।</string>
+  <string name="plan_person">ਕਰਜ਼ਦਾਰ ਦਾ ਨਾਮ</string>
+</resources>

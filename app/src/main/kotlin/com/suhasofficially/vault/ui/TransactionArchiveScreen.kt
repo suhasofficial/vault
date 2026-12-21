@@ -1,6 +1,7 @@
 package com.suhasofficially.vault.ui
 
 import com.suhasofficially.vault.R as VaultRes
+import com.suhasofficially.vault.ui.theme.ledgerIcon
 import androidx.compose.ui.res.stringResource as vaultText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.widget.Toast
@@ -436,7 +437,7 @@ fun TransactionArchiveScreen(
                                         ) {
                                             // Icon with color matching transaction type
                                             CategoryIcon(
-                                                iconId = category?.icon ?: "receipt",
+                                                iconId = tx.ledgerIcon(category?.icon),
                                                 size = 38.dp,
                                                 backgroundColors = txColor.copy(alpha = 0.15f),
                                                 tint = txColor

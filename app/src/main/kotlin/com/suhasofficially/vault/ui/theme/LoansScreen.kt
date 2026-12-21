@@ -174,17 +174,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     }
 
     if (showAddSheet) {
-        AddLoanBottomSheet(
-            accounts = accounts,
-            currencySymbol = currencySymbol,
-            isDarkMode = isDarkMode,
-            accentColor = accentColor,
-            onDismiss = { showAddSheet = false },
-            onSave = { name, bank, total, remaining, emi, rate, start, end, day, type, accId, note, reminder, direction, method ->
-                viewModel.addLoan(name, bank, total, remaining, emi, rate, start, end, day, type, accId, note, reminder, direction, method)
-                showAddSheet = false
-            }
-        )
+        AddLoanBottomSheet(viewModel) { showAddSheet = false }
     }
 
     if (selectedLoanForDetail != null) {

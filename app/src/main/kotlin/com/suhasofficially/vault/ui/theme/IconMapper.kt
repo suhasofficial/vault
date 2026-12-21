@@ -8,10 +8,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 data class IconOption(
     val id: String,
-    val icon: ImageVector,
+    private val fallback: ImageVector,
     @androidx.annotation.StringRes val name: Int,
     @androidx.annotation.StringRes val group: Int
-)
+) {
+    val icon: ImageVector get() = Services.art[id]?.vector ?: fallback
+}
 
 data class CategoryColorOption(
     val hex: String,
@@ -20,6 +22,28 @@ data class CategoryColorOption(
 
 object IconMapper {
     val icons = listOf(
+        IconOption("recurring_plan", Icons.Default.Autorenew, R.string.recurring_appbar_title, R.string.catalogue_group_subscriptions),
+        IconOption("primevideo", Icons.Default.Subscriptions, R.string.service_primevideo, R.string.plan_services),
+        IconOption("youtubemusic", Icons.Default.Subscriptions, R.string.service_youtubemusic, R.string.plan_services),
+        IconOption("jio", Icons.Default.Subscriptions, R.string.service_jio, R.string.plan_services),
+        IconOption("uber", Icons.Default.Subscriptions, R.string.service_uber, R.string.plan_services),
+        IconOption("zomato", Icons.Default.Subscriptions, R.string.service_zomato, R.string.plan_services),
+        IconOption("swiggy", Icons.Default.Subscriptions, R.string.service_swiggy, R.string.plan_services),
+        IconOption("github", Icons.Default.Subscriptions, R.string.service_github, R.string.plan_services),
+        IconOption("dropbox", Icons.Default.Subscriptions, R.string.service_dropbox, R.string.plan_services),
+        IconOption("crunchyroll", Icons.Default.Subscriptions, R.string.service_crunchyroll, R.string.plan_services),
+        IconOption("hbo", Icons.Default.Subscriptions, R.string.service_hbo, R.string.plan_services),
+        IconOption("paramountplus", Icons.Default.Subscriptions, R.string.service_paramountplus, R.string.plan_services),
+        IconOption("adobecreativecloud", Icons.Default.Subscriptions, R.string.service_adobecreativecloud, R.string.plan_services),
+        IconOption("steam", Icons.Default.Subscriptions, R.string.service_steam, R.string.plan_services),
+        IconOption("playstation", Icons.Default.Subscriptions, R.string.service_playstation, R.string.plan_services),
+        IconOption("zoom", Icons.Default.Subscriptions, R.string.service_zoom, R.string.plan_services),
+        IconOption("notion", Icons.Default.Subscriptions, R.string.service_notion, R.string.plan_services),
+        IconOption("slack", Icons.Default.Subscriptions, R.string.service_slack, R.string.plan_services),
+        IconOption("canva", Icons.Default.Subscriptions, R.string.service_canva, R.string.plan_services),
+        IconOption("grammarly", Icons.Default.Subscriptions, R.string.service_grammarly, R.string.plan_services),
+        IconOption("duolingo", Icons.Default.Subscriptions, R.string.service_duolingo, R.string.plan_services),
+        IconOption("telegram", Icons.Default.Subscriptions, R.string.service_telegram, R.string.plan_services),
         IconOption("extra_youtube_premium", Icons.Default.SmartDisplay, R.string.catalogue_icon_youtube_premium, R.string.catalogue_group_subscriptions),
         IconOption("extra_google_one", Icons.Default.CloudQueue, R.string.catalogue_icon_google_one, R.string.catalogue_group_subscriptions),
         IconOption("extra_icloud", Icons.Default.Cloud, R.string.catalogue_icon_icloud, R.string.catalogue_group_subscriptions),
@@ -314,6 +338,10 @@ object IconMapper {
         IconOption("support", Icons.Default.SupportAgent, R.string.catalogue_icon_support, R.string.catalogue_group_others),
     )
 
+    private val byId = icons.associateBy { it.id }
+
+    fun has(id: String) = id in byId
+
     val categoryColorPalette: List<CategoryColorOption> = listOf(
         CategoryColorOption("#F44336", "Red"),
         CategoryColorOption("#E91E63", "Pink"),
@@ -405,11 +433,11 @@ object IconMapper {
     }
 
     fun getIconOptionById(id: String): IconOption? {
-        return mostUsedCategoryIcons.find { it.id == id } ?: icons.find { it.id == id }
+        return byId[id]
     }
 
     fun getIconById(id: String): ImageVector {
-        return icons.find { it.id == id }?.icon ?: Icons.Default.Category
+        return byId[id]?.icon ?: Icons.Default.Category
     }
 
     fun getAllIconGroups(): Map<Int, List<IconOption>> {

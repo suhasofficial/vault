@@ -1,0 +1,23 @@
+<resources>
+  <string name="service_primevideo" translatable="false">Prime Video</string>
+  <string name="service_youtubemusic" translatable="false">YouTube Music</string>
+  <string name="service_jio" translatable="false">Jio</string>
+  <string name="service_uber" translatable="false">Uber</string>
+  <string name="service_zomato" translatable="false">Zomato</string>
+  <string name="service_swiggy" translatable="false">Swiggy</string>
+  <string name="service_github" translatable="false">GitHub</string>
+  <string name="service_dropbox" translatable="false">Dropbox</string>
+  <string name="service_crunchyroll" translatable="false">Crunchyroll</string>
+  <string name="service_hbo" translatable="false">HBO</string>
+  <string name="service_paramountplus" translatable="false">Paramount+</string>
+  <string name="service_adobecreativecloud" translatable="false">Adobe Creative Cloud</string>
+  <string name="service_steam" translatable="false">Steam</string>
+  <string name="service_playstation" translatable="false">PlayStation</string>
+  <string name="service_zoom" translatable="false">Zoom</string>
+  <string name="service_notion" translatable="false">Notion</string>
+  <string name="service_slack" translatable="false">Slack</string>
+  <string name="service_canva" translatable="false">Canva</string>
+  <string name="service_grammarly" translatable="false">Grammarly</string>
+  <string name="service_duolingo" translatable="false">Duolingo</string>
+  <string name="service_telegram" translatable="false">Telegram</string>
+</resources>

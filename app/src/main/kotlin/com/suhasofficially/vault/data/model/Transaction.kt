@@ -35,5 +35,6 @@ data class VaultTransaction(
     val pairId: String? = null,
     val principalPaid: Double? = null,
     val recurringId: String? = null,
-    val historyOnly: Boolean? = null
+    val historyOnly: Boolean? = null,
+    val sourceIcon: String? = null
 )

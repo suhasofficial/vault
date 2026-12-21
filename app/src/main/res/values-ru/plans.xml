@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">Запись на счету</string>
+  <string name="plan_existing">Только отслеживание. Баланс вашего счета останется прежним.</string>
+  <string name="plan_credit">Добавить %1$s то %2$s</string>
+  <string name="plan_debit">вычитать %1$s из %2$s</string>
+  <string name="plan_history">Этот кредит уже имеет платежи. Только будущие платежи повлияют на ваш баланс.</string>
+  <string name="plan_origin">Вводная сумма. Редактируйте связанную запись в Плане, чтобы изменить это движение.</string>
+  <string name="plan_opening_edit">Изменение суммы или учетной записи также обновляет исходное движение.</string>
+  <string name="plan_delete">Записанные транзакции по счетам останутся в вашей книге.</string>
+  <string name="plan_no_date">Нет срока</string>
+  <string name="plan_choose_icon">Выберите иконку цели</string>
+  <string name="plan_services">Приложения и подписки</string>
+  <string name="plan_current">Современный язык</string>
+  <string name="plan_goal_track">Рекордная экономия</string>
+  <string name="plan_goal_deduct">Используйте аккаунт</string>
+  <string name="plan_insufficient">На выбранном счете недостаточно средств.</string>
+  <string name="plan_initial">Уже сохранена начальная стоимость. Она не меняет связанный счет.</string>
+  <string name="plan_principal">Оставайтесь основными обновлениями с вашими зарегистрированными платежами.</string>
+  <string name="plan_loan_dates">Выберите обе даты для одного EMI или вводить в расчет EMI вручную.</string>
+  <string name="plan_person">Имя заемщика</string>
+</resources>

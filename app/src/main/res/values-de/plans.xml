@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">Verbuchung</string>
+  <string name="plan_existing">Nur Tracking. Ihr Kontostand bleibt gleich.</string>
+  <string name="plan_credit">Hinzufügen %1$s bis %2$s</string>
+  <string name="plan_debit">Abzug %1$s von %2$s</string>
+  <string name="plan_history">Dieses Darlehen hat bereits Zahlungen. Nur zukünftige Zahlungen werden Ihr Gleichgewicht beeinflussen.</string>
+  <string name="plan_origin">Eröffnungsbetrag. Bearbeiten Sie den verknüpften Eintrag in Plan, um diese Bewegung zu ändern.</string>
+  <string name="plan_opening_edit">Das Ändern des Betrags oder Kontos aktualisiert auch die ursprüngliche Bewegung.</string>
+  <string name="plan_delete">Aufgezeichnete Kontotransaktionen bleiben in Ihrem Ledger.</string>
+  <string name="plan_no_date">Keine Frist</string>
+  <string name="plan_choose_icon">Wählen Sie das Ziel-Icon</string>
+  <string name="plan_services">Apps und Abonnements</string>
+  <string name="plan_current">Aktuelle Sprache</string>
+  <string name="plan_goal_track">Rekordeinsparungen</string>
+  <string name="plan_goal_deduct">Nutzungskonto</string>
+  <string name="plan_insufficient">Das ausgewählte Konto verfügt über unzureichende Mittel.</string>
+  <string name="plan_initial">Bereits gespeichert ist ein Eröffnungswert, der das verknüpfte Konto nicht ändert.</string>
+  <string name="plan_principal">Verbleibende Hauptaktualisierungen mit Ihren aufgezeichneten Rückzahlungen.</string>
+  <string name="plan_loan_dates">Wählen Sie beide Termine für eine EMI oder in die Höhe der EMI manuell.</string>
+  <string name="plan_person">Name des Kreditnehmers</string>
+</resources>

@@ -83,7 +83,7 @@ import android.graphics.drawable.GradientDrawable
 import androidx.compose.ui.graphics.toArgb
 import java.time.LocalDate
 
-enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY, NOTIFICATIONS }
+enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, LANGUAGE, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY, NOTIFICATIONS }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -503,6 +503,12 @@ fun HomeScreen(
             viewModel = viewModel,
             accounts = accounts,
             initialType = txTypeForDialog,
+            onNavigateToAddAccount = {
+                onSettingsScreenChange(SettingsScreenType.ADD_ACCOUNT)
+            },
+            onNavigateToCategories = {
+                onSettingsScreenChange(SettingsScreenType.CATEGORIES)
+            },
             onDismiss = { showTxDialog = false },
             onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal ->
                 viewModel.addTransaction(name, description, amount, type, category, accId, date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId, receiptImagePath = receiptImagePath, id = id, principal = principal)
@@ -678,6 +684,7 @@ fun ManageProfileScreen(
     onPersonalisationClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onBackupClick: () -> Unit,
+    onLanguageClick: () -> Unit,
     onCurrencyClick: () -> Unit,
     onFeedbackClick: () -> Unit,
     onShareClick: () -> Unit
@@ -793,7 +800,7 @@ fun ManageProfileScreen(
                     SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Language, vaultText(VaultRes.string.display_currency), vaultText(VaultRes.string.display_change_currency_symbol), onClick = onCurrencyClick)
                     SettingsDivider()
-                    LanguagePreference()
+                    LanguagePreference(onLanguageClick)
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -994,6 +1001,7 @@ fun SettingsDetailsScreen(
     accentColor: Color,
     onPersonalisationClick: () -> Unit,
     onBackupClick: () -> Unit,
+    onLanguageClick: () -> Unit,
     onCurrencyClick: () -> Unit,
     onFeedbackClick: () -> Unit,
     onNotificationsClick: () -> Unit = {},
@@ -1062,7 +1070,7 @@ fun SettingsDetailsScreen(
                 SettingsDivider()
                 SettingsDetailItemInGroup(Icons.Default.Language, vaultText(VaultRes.string.display_currency), vaultText(VaultRes.string.display_change_currency_symbol), onClick = onCurrencyClick)
                     SettingsDivider()
-                    LanguagePreference()
+                    LanguagePreference(onLanguageClick)
             }
 
             Spacer(modifier = Modifier.height(16.dp))

@@ -1,5 +1,10 @@
 package com.suhasofficially.vault.ui
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import android.app.LocaleManager
 import android.app.NotificationManager
 import android.content.Intent
@@ -35,7 +40,16 @@ internal fun reviewText(@androidx.annotation.StringRes id: Int): String {
 }
 
 @Composable
-internal fun LanguagePreference() {
+internal fun LanguagePreference(onClick: () -> Unit) {
+    val manager = LocalContext.current.getSystemService(LocaleManager::class.java) ?: return
+    val locale = manager.applicationLocales[0]
+    SettingsDetailItemInGroup(Icons.Default.Translate, stringResource(R.string.app_language),
+        locale?.getDisplayName(locale) ?: stringResource(R.string.language_default), onClick = onClick)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LanguageScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val manager = context.getSystemService(LocaleManager::class.java) ?: return
     val tags = remember {
@@ -52,30 +66,44 @@ internal fun LanguagePreference() {
     val system = stringResource(R.string.language_default)
     fun label(tag: String) = if (tag.isBlank()) system else Locale.forLanguageTag(tag).let { it.getDisplayName(it) }
     val current = manager.applicationLocales.toLanguageTags()
-    var visible by remember { mutableStateOf(false) }
-    var requested by remember { mutableStateOf<String?>(null) }
-    SettingsDetailItemInGroup(Icons.Default.Translate, stringResource(R.string.app_language),
-        label(current)) { visible = true }
-    if (visible) AlertDialog(onDismissRequest = { visible = false },
-        title = { Text(stringResource(R.string.app_language)) },
-        confirmButton = { TextButton(onClick = { visible = false }) { Text(stringResource(R.string.common_cancel)) } },
-        text = {
-            Column {
-                Text(stringResource(R.string.language_preview), style = MaterialTheme.typography.bodySmall)
-                androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f, fill = false)) {
-                    items(tags.size) { index ->
-                        val tag = tags[index]
-                        TextButton(onClick = {
-                            visible = false
-                            if (tag != current) requested = tag
-                        }, modifier = Modifier.fillMaxWidth()) {
-                            Text(label(tag), Modifier.weight(1f))
-                            if (current == tag) Icon(Icons.Default.Check, null)
+    var requested by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    val colors = MaterialTheme.colorScheme
+    Scaffold(topBar = {
+        TopAppBar(title = { Text(stringResource(R.string.app_language)) }, navigationIcon = {
+            IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.ui_back)) }
+        })
+    }) { padding ->
+        androidx.compose.foundation.lazy.LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            item {
+                Text(stringResource(R.string.language_preview), Modifier.padding(bottom = 8.dp),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            items(tags.size, key = { tags[it] }) { index ->
+                val tag = tags[index]
+                val selected = tag == current
+                val native = label(tag)
+                val translated = Locale.forLanguageTag(tag).displayName
+                Surface(shape = MaterialTheme.shapes.large,
+                    color = if (selected) colors.primary.copy(alpha = .13f) else colors.surfaceVariant) {
+                    Row(Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton) {
+                        if (!selected) requested = tag
+                    }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(native, style = MaterialTheme.typography.titleMedium)
+                            if (selected || (tag.isNotBlank() && native != translated))
+                                Text(if (selected) stringResource(R.string.plan_current) else translated,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (selected) colors.primary else colors.onSurfaceVariant)
                         }
+                        RadioButton(selected, onClick = null)
                     }
                 }
             }
-        })
+        }
+    }
     requested?.let { tag ->
         AlertDialog(onDismissRequest = { requested = null },
             title = { Text(stringResource(R.string.language_switch, label(tag))) },

@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">Gravar na conta</string>
+  <string name="plan_existing">Apenas para rastrear. O saldo da sua conta ficará igual.</string>
+  <string name="plan_credit">Adicionar %1$s para %2$s</string>
+  <string name="plan_debit">Deduzir %1$s de %2$s</string>
+  <string name="plan_history">Este empréstimo já tem pagamentos. Só pagamentos futuros afetarão o seu saldo.</string>
+  <string name="plan_origin">Quantidade de abertura. Edite o item ligado no Planeje para alterar este movimento.</string>
+  <string name="plan_opening_edit">Alterar a quantidade ou conta também atualiza o movimento original.</string>
+  <string name="plan_delete">Remover este rastreador? As transações gravadas da conta permanecerão no seu livro de registros.</string>
+  <string name="plan_no_date">Sem prazo</string>
+  <string name="plan_choose_icon">Escolha o ícone do objetivo</string>
+  <string name="plan_services">Aplicações e assinaturas</string>
+  <string name="plan_current">Língua atual</string>
+  <string name="plan_goal_track">Poupança de registos</string>
+  <string name="plan_goal_deduct">Usar conta</string>
+  <string name="plan_insufficient">A conta seleccionada tem fundos insuficientes.</string>
+  <string name="plan_initial">Já salvo é um valor de abertura. Ele não muda a conta vinculada.</string>
+  <string name="plan_principal">Restantes atualizações principais com seus reembolsos gravados.</string>
+  <string name="plan_loan_dates">Escolha ambas as datas para um EMI estimar, ou inserir o EMI manualmente.</string>
+  <string name="plan_person">Nome do mutuário</string>
+</resources>

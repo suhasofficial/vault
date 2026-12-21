@@ -687,7 +687,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (current.covered(today) || current.copy(lastNotified = bill.lastNotified) != bill) return@withTransaction null
             val now = System.currentTimeMillis()
             val tx = writer.post(VaultTransaction("bill:${bill.id}:$due", current.name, current.description,
-                current.amount, "expense", current.category, accountId, now.toString(), receiptImagePath = current.billImagePath))
+                current.amount, "expense", current.category, accountId, now.toString(), receiptImagePath = current.billImagePath, sourceIcon = "receipt"))
             db.billDao().updateBill(current.markCovered(today, now))
             tx
         }
@@ -740,113 +740,77 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // 🎯 SAVINGS GOAL
     fun addSavingsGoal(name: String, emoji: String, targetAmount: Double, currentAmount: Double, deadline: String, linkedAccountId: String, note: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            val goal = SavingsGoal(UUID.randomUUID().toString(), name, emoji, targetAmount, currentAmount, deadline, linkedAccountId, note, false, System.currentTimeMillis().toString())
+            val goal = SavingsGoal(UUID.randomUUID().toString(), name, emoji, targetAmount, currentAmount, deadline, linkedAccountId, note, currentAmount >= targetAmount, System.currentTimeMillis().toString())
             db.savingsGoalDao().insert(goal)
         }
     }
 
-    fun updateSavingsGoal(goal: SavingsGoal) {
-        viewModelScope.launch(Dispatchers.IO) { db.savingsGoalDao().update(goal) }
+    fun updateSavingsGoal(goal: SavingsGoal, previous: SavingsGoal) = writeLedger {
+        db.withTransaction {
+            val latest = requireNotNull(db.savingsGoalDao().getById(goal.id))
+            val saved = money(goal.currentAmount + (latest.currentAmount - previous.currentAmount))
+            require(saved >= 0 && goal.targetAmount > 0)
+            db.savingsGoalDao().update(goal.copy(currentAmount = saved, isCompleted = saved >= goal.targetAmount))
+        }
     }
 
     fun deleteSavingsGoal(goal: SavingsGoal) {
         viewModelScope.launch(Dispatchers.IO) { db.savingsGoalDao().delete(goal) }
     }
 
-    fun addMoneyToGoal(goal: SavingsGoal, amount: Double, deductFromAccountId: String?, addTransaction: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val newAmount = goal.currentAmount + amount
-            val isCompleted = newAmount >= goal.targetAmount
-            val updatedGoal = goal.copy(currentAmount = newAmount, isCompleted = isCompleted)
-            
-            db.savingsGoalDao().update(updatedGoal)
-            
-            if (addTransaction && deductFromAccountId != null) {
-                addTransaction(
-                    name = "Savings — ${goal.name}",
-                    description = "Goal contribution",
-                    amount = amount,
-                    type = "expense",
-                    category = "Savings",
-                    accountId = deductFromAccountId,
-                    date = System.currentTimeMillis().toString(),
-                    linkedGoalId = goal.id
-                )
+    fun addMoneyToGoal(goal: SavingsGoal, amount: Double, deductFromAccountId: String?, addTransaction: Boolean) = writeLedger {
+        val updated = db.withTransaction {
+            val current = requireNotNull(db.savingsGoalDao().getById(goal.id))
+            require(!current.isCompleted && amount.isFinite() && amount > 0)
+            val total = money(current.currentAmount + amount)
+            require(total > current.currentAmount)
+            if (addTransaction) {
+                val account = requireNotNull(db.accountDao().getById(requireNotNull(deductFromAccountId)))
+                require(account.balance >= amount)
+                requireNotNull(writer.post(VaultTransaction(UUID.randomUUID().toString(), current.name, "",
+                    amount, "expense", "Savings", account.id, System.currentTimeMillis().toString(),
+                    linkedGoalId = current.id, sourceIcon = current.emoji)))
             }
-
-            if (isCompleted && !goal.isCompleted) {
-                _goalAchievedEvent.emit(updatedGoal)
-            }
+            val next = current.copy(currentAmount = total, isCompleted = total >= current.targetAmount)
+            db.savingsGoalDao().update(next)
+            next
         }
+        if (updated.isCompleted) _goalAchievedEvent.emit(updated)
     }
 
-    // 🤝 DEBT TRACKER
-    fun insertDebt(debt: Debt) = writeLedger {
-        db.withTransaction {
-            require(debt.amount.isFinite() && debt.amount > 0)
-            db.debtDao().insertDebt(debt)
-        }
+    fun insertDebt(debt: Debt, record: Boolean = debt.accountId.isNotBlank()) = writeLedger {
+        writer.saveDebt(debt, creating = true, record = record)
     }
 
     fun updateDebt(debt: Debt) = writeLedger {
-        db.withTransaction {
-            val old = requireNotNull(db.debtDao().getDebtById(debt.id))
-            require(debt.amount >= old.paidAmount && (old.paidAmount == 0.0 || debt.type == old.type))
-            val left = money(debt.amount - old.paidAmount)
-            db.debtDao().updateDebt(debt.copy(paidAmount = old.paidAmount, remainingAmount = left,
-                isSettled = left == 0.0, settledDate = if (left == 0.0) old.settledDate else ""))
-        }
+        writer.saveDebt(debt, creating = false, record = false)
     }
 
-    fun deleteDebt(debt: Debt) {
-        viewModelScope.launch(Dispatchers.IO) { db.debtDao().deleteDebt(debt) }
-    }
+    fun deleteDebt(debt: Debt) = writeLedger { writer.removeTracker(debt = debt) }
 
-    fun addDebtPayment(debt: Debt, amount: Double, accountId: String, note: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val txType = if (debt.type == "lent") "income" else "expense"
-            val txName = if (debt.type == "lent") "Debt Payment: ${debt.personName}" else "Debt Payment to: ${debt.personName}"
-            
-            addTransaction(
-                name = txName,
-                description = "Payment for debt ID: ${debt.id}. $note",
-                amount = amount,
-                type = txType,
-                category = "Debt",
-                accountId = accountId,
-                date = System.currentTimeMillis().toString(),
-                debtId = debt.id
-            )
+    fun addDebtPayment(debt: Debt, amount: Double, accountId: String, note: String) = writeLedger {
+        val saved = db.withTransaction {
+            require(db.debtDao().getDebtById(debt.id) == debt)
+            writer.post(VaultTransaction(UUID.randomUUID().toString(), debt.personName, note, amount,
+                debt.repaymentType, "Debt", accountId, System.currentTimeMillis().toString(), debtId = debt.id))
         }
+        saved?.let { _transactionSavedEvent.emit(it) }
     }
 
     fun settleDebt(debt: Debt, addTransaction: Boolean, accountId: String) = writeLedger {
-        db.withTransaction {
+        val saved = db.withTransaction {
             require(db.debtDao().getDebtById(debt.id) == debt && !debt.isSettled)
+            val date = System.currentTimeMillis().toString()
             if (addTransaction) {
-                val txType = if (debt.type == "lent") "income" else "expense"
-                val txName = if (debt.type == "lent") "Debt Settled: ${debt.personName}" else "Debt Paid: ${debt.personName}"
-                
-                addTransaction(
-                    name = txName,
-                    description = "Full settlement for debt: ${debt.personName}",
-                    amount = debt.remainingAmount,
-                    type = txType,
-                    category = "Debt",
-                    accountId = accountId,
-                    date = System.currentTimeMillis().toString(),
-                    debtId = debt.id
-                )
+                writer.post(VaultTransaction(UUID.randomUUID().toString(), debt.personName, "",
+                    debt.remainingAmount, debt.repaymentType, "Debt", accountId, date, debtId = debt.id))
             } else {
-                val updatedDebt = debt.copy(
-                    isSettled = true,
-                    settledDate = System.currentTimeMillis().toString(),
-                    remainingAmount = 0.0,
-                    paidAmount = debt.amount
-                )
-                db.debtDao().updateDebt(updatedDebt)
+                db.debtDao().updateDebt(debt.copy(isSettled = true, settledDate = date,
+                    remainingAmount = 0.0, paidAmount = debt.amount))
+                null
             }
         }
+        saved?.let { _transactionSavedEvent.emit(it) }
     }
 
     // 🤝 DEBT TRACKER TOTAL CALCULATION
@@ -855,29 +819,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // 🏦 LOANS
-    fun addLoan(name: String, bank: String, total: Double, remaining: Double, emi: Double, rate: Double, start: String, end: String, day: Int, type: String, accId: String, note: String, reminder: Boolean, direction: String = "borrowed", method: String = "MANUAL") {
-        viewModelScope.launch(Dispatchers.IO) {
-            val loan = Loan(UUID.randomUUID().toString(), name, bank, total, remaining, emi, rate, start, end, day, type, accId, remaining > 0, note, direction, method, reminder)
-            db.loanDao().insert(loan)
+    fun addLoan(name: String, bank: String, total: Double, remaining: Double, emi: Double, rate: Double,
+                start: String, end: String, day: Int, type: String, accId: String, note: String, reminder: Boolean,
+                direction: String = "borrowed", method: String = "MANUAL",
+                record: Boolean = total == remaining && accId.isNotBlank()) = writeLedger {
+        val loan = Loan(UUID.randomUUID().toString(), name, bank, total, remaining, emi, rate, start, end, day,
+            type, accId, remaining > 0, note, direction, method, reminder)
+        writer.saveLoan(loan, null, record)
+    }
+
+    fun updateLoan(loan: Loan, previous: Loan) = writeLedger { writer.saveLoan(loan, previous, false) }
+
+    fun deleteLoan(loan: Loan) = writeLedger { writer.removeTracker(loan = loan) }
+
+    fun recordLoanPayment(loan: Loan, amount: Double, accountId: String, interest: Double) = writeLedger {
+        val saved = db.withTransaction {
+            require(db.loanDao().getById(loan.id) == loan && interest in 0.0..amount)
+            writer.post(VaultTransaction(UUID.randomUUID().toString(), loan.name, loan.bankName, amount,
+                loan.repaymentType, "Loan", accountId, System.currentTimeMillis().toString(),
+                loanId = loan.id, principalPaid = money(amount - interest)))
         }
-    }
-
-    fun updateLoan(loan: Loan, previous: Loan) = writeLedger {
-        db.withTransaction {
-            val original = requireNotNull(db.loanDao().getById(loan.id))
-            require(original == previous && original.receiving == loan.receiving)
-            require(loan.remainingAmount in 0.0..loan.totalAmount)
-            db.loanDao().update(loan)
-        }
-    }
-
-    fun deleteLoan(loan: Loan) {
-        viewModelScope.launch(Dispatchers.IO) { db.loanDao().delete(loan) }
-    }
-
-    fun recordLoanPayment(loan: Loan, amount: Double, accountId: String, interest: Double) {
-        addTransaction(loan.name, loan.bankName, amount, loan.repaymentType, "Loan", accountId,
-            System.currentTimeMillis().toString(), loanId = loan.id, principal = money(amount - interest))
+        saved?.let { _transactionSavedEvent.emit(it) }
     }
 
     // 📤 BACKUP DATA
@@ -912,7 +874,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val loanList = db.loanDao().getAll().first()
 
             val backupJson = JSONObject().apply {
-                put("vault_backup_version", 5)
+                put("vault_backup_version", 6)
                 
                 put("profile", JSONObject().apply {
                     put("name", _userName.value)
@@ -970,6 +932,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("pairId", tx.pairId ?: JSONObject.NULL)
                             put("principalPaid", tx.principalPaid ?: JSONObject.NULL)
                             put("recurringId", tx.recurringId ?: JSONObject.NULL)
+                            put("sourceIcon", tx.sourceIcon ?: JSONObject.NULL)
                             put("historyOnly", tx.historyOnly ?: JSONObject.NULL)
                             put("refundOfTransactionId", tx.refundOfTransactionId ?: JSONObject.NULL)
                             put("isPassThrough", tx.isPassThrough ?: JSONObject.NULL)
@@ -1117,7 +1080,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val json = JSONObject(requireNotNull(jsonString))
                     val version = json.optInt("vault_backup_version", 1)
 
-                    require(version in 1..5 && json.has("accounts") && json.has("transactions"))
+                    require(version in 1..6 && json.has("accounts") && json.has("transactions"))
                     db.withTransaction {
                     val accArray = json.optJSONArray("accounts") ?: JSONArray()
                     for (i in 0 until accArray.length()) {
@@ -1162,6 +1125,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             pairId = if (obj.isNull("pairId")) null else obj.getString("pairId"),
                             principalPaid = if (obj.isNull("principalPaid")) null else obj.getDouble("principalPaid"),
                             recurringId = if (obj.isNull("recurringId")) null else obj.getString("recurringId"),
+                            sourceIcon = if (obj.isNull("sourceIcon")) null else obj.getString("sourceIcon"),
                             historyOnly = if (obj.isNull("historyOnly")) null else obj.getBoolean("historyOnly"),
                             refundOfTransactionId = if (obj.isNull("refundOfTransactionId")) null else obj.getString("refundOfTransactionId"),
                             isPassThrough = obj.optBoolean("isPassThrough", false)

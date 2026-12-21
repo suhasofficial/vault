@@ -123,10 +123,10 @@ fun RecurringItem(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = rt.iconId?.let { IconMapper.getIconById(it) } ?: Icons.Default.Repeat,
+                            imageVector = IconMapper.getIconById(rt.displayIcon()),
                             contentDescription = null,
-                            tint = accentColor,
-                            modifier = Modifier.size(20.dp)
+                            tint = Services.tint(rt.displayIcon(), MaterialTheme.colorScheme.onSurface),
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(PlanningCardStyle.cardInternalSpacing))

@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">アカウントの記録</string>
+  <string name="plan_existing">追跡のみ。アカウント残高は同じままになります。</string>
+  <string name="plan_credit">追加 %1$s へ %2$s</string>
+  <string name="plan_debit">デダクト %1$s から %2$s</string>
+  <string name="plan_history">この融資は既に決済済みです。将来の支払いのみが残高に影響します。</string>
+  <string name="plan_origin">開口部数。この動きを変更するには、計画内のリンクされたエントリを編集します。</string>
+  <string name="plan_opening_edit">金額やアカウントの変更も、元の動きを更新します。</string>
+  <string name="plan_delete">このトラッカーを削除しますか? 記録されたアカウントのトランザクションは、レジャーに滞在します。</string>
+  <string name="plan_no_date">期限なし</string>
+  <string name="plan_choose_icon">ゴールアイコンを選択</string>
+  <string name="plan_services">アプリとサブスクリプション</string>
+  <string name="plan_current">現在の言語</string>
+  <string name="plan_goal_track">記録保存</string>
+  <string name="plan_goal_deduct">アカウントの利用</string>
+  <string name="plan_insufficient">選択したアカウントは、不十分な資金を持っています。</string>
+  <string name="plan_initial">既に保存した値は開口値です。リンクされたアカウントは変更されません。</string>
+  <string name="plan_principal">記録された返済との主な更新を再開します。</string>
+  <string name="plan_loan_dates">両方の日付を選択します EMI 見積もり、または入力 EMI 手動で。</string>
+  <string name="plan_person">借り手の名前</string>
+</resources>

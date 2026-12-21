@@ -105,6 +105,7 @@ fun MainScreen(
         noSpendDates = NoSpendDayStore.clearDates(context, ledger.expenseDates)
         withContext(Dispatchers.IO) { StreakWidgetProvider.requestRefresh(context) }
     }
+    var languageParent by rememberSaveable { mutableStateOf(SettingsScreenType.MANAGE_ACCOUNTS) }
     var currentSettingsScreen by rememberSaveable { mutableStateOf(SettingsScreenType.NONE) }
     var showBudgetInternal by remember { mutableStateOf(false) }
     var planningFeature by remember { mutableStateOf(PlanningFeature.MAIN) }
@@ -158,6 +159,7 @@ fun MainScreen(
                 SettingsScreenType.NOTIFICATIONS -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.BACKUP -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.BACKUP_HISTORY -> SettingsScreenType.BACKUP
+                SettingsScreenType.LANGUAGE -> languageParent
                 SettingsScreenType.CURRENCY -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.CATEGORIES -> SettingsScreenType.MANAGE_ACCOUNTS
                 SettingsScreenType.MANAGE_ACCOUNTS -> SettingsScreenType.NONE
@@ -322,6 +324,7 @@ fun MainScreen(
                             onPersonalisationClick = { currentSettingsScreen = SettingsScreenType.PERSONALISATION },
                             onNotificationsClick = { currentSettingsScreen = SettingsScreenType.NOTIFICATIONS },
                             onBackupClick = { currentSettingsScreen = SettingsScreenType.BACKUP },
+                            onLanguageClick = { languageParent = currentSettingsScreen; currentSettingsScreen = SettingsScreenType.LANGUAGE },
                             onCurrencyClick = { currentSettingsScreen = SettingsScreenType.CURRENCY },
                             onFeedbackClick = {
                                 val intent = Intent(Intent.ACTION_SENDTO).apply {
@@ -345,6 +348,7 @@ fun MainScreen(
                             onPersonalisationClick = { currentSettingsScreen = SettingsScreenType.PERSONALISATION },
                             onNotificationsClick = { currentSettingsScreen = SettingsScreenType.NOTIFICATIONS },
                             onBackupClick = { currentSettingsScreen = SettingsScreenType.BACKUP },
+                            onLanguageClick = { languageParent = currentSettingsScreen; currentSettingsScreen = SettingsScreenType.LANGUAGE },
                             onCurrencyClick = { currentSettingsScreen = SettingsScreenType.CURRENCY },
                             onFeedbackClick = {
                                 val intent = Intent(Intent.ACTION_SENDTO).apply {
@@ -381,6 +385,7 @@ fun MainScreen(
                             viewModel = viewModel,
                             onBack = { currentSettingsScreen = SettingsScreenType.BACKUP }
                         )
+                        SettingsScreenType.LANGUAGE -> LanguageScreen { currentSettingsScreen = languageParent }
                         SettingsScreenType.CURRENCY -> CurrencyPickerScreen(
                             viewModel = viewModel,
                             onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS }

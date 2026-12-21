@@ -83,14 +83,14 @@ fun UpcomingRecurringSection(
                                     .background(accentColor.copy(alpha = 0.1f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Default.Autorenew, null, tint = accentColor, modifier = Modifier.size(20.dp))
+                                Icon(IconMapper.getIconById(item.displayIcon()), null, tint = Services.tint(item.displayIcon(), accentColor), modifier = Modifier.size(24.dp))
                             }
                             
                             Spacer(modifier = Modifier.width(12.dp))
                             
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(item.name, color = textColor, fontWeight = FontWeight.SemiBold)
-                                Text(stringResource(R.string.recurring_due_on, item.dayOfMonth, getDayOfMonthSuffix(item.dayOfMonth)), color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp)
+                                Text(nextLabel(item), color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp)
                             }
                             
                             Column(horizontalAlignment = Alignment.End) {

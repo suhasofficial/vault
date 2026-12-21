@@ -31,6 +31,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Loan
+import com.suhasofficially.vault.data.model.isOpening
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.VaultDateUtils
@@ -59,7 +60,7 @@ fun LoanDetailScreen(
     var showEditSheet by remember { mutableStateOf(false) }
     var showDeleteWarning by remember { mutableStateOf(false) }
 
-    val loanTransactions = transactions.filter { it.loanId == loan.id }.sortedByDescending { it.date.toLongOrNull() ?: 0L }
+    val loanTransactions = transactions.filter { it.loanId == loan.id && !it.isOpening }.sortedByDescending { it.date.toLongOrNull() ?: 0L }
     val totalPaid = loanTransactions.sumOf { it.amount }
     
     val targetProgress = if (loan.totalAmount > 0) {
@@ -74,7 +75,7 @@ fun LoanDetailScreen(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         Scaffold(
             containerColor = if (isDarkMode) VaultBackground else Color(0xFFF5F5F5),
@@ -100,7 +101,7 @@ fun LoanDetailScreen(
         ) { paddingValues ->
             LazyColumn(
                 modifier = Modifier.padding(paddingValues).fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item {
@@ -156,7 +157,7 @@ fun LoanDetailScreen(
                             DetailRow(stringResource(R.string.loan_detail_end_date), loan.endDate)
                             DetailRow(stringResource(R.string.loan_detail_due_day), stringResource(R.string.loan_detail_due_day_value, loan.dayOfMonth.toString(), VaultDateUtils.getDaySuffix(loan.dayOfMonth)))
                             val account = accounts.find { it.id == loan.accountId }
-                            DetailRow(stringResource(R.string.loan_detail_linked_account), account?.let { "${it.icon} ${it.name}" } ?: stringResource(R.string.common_unknown))
+                            DetailRow(stringResource(R.string.loan_detail_linked_account), account?.let { it.name } ?: stringResource(R.string.common_unknown))
                             if (loan.note.isNotEmpty()) {
                                 DetailRow(stringResource(R.string.loan_detail_note), loan.note)
                             }
@@ -208,7 +209,7 @@ fun LoanDetailScreen(
         AlertDialog(
             onDismissRequest = { showDeleteWarning = false },
             title = { Text(stringResource(R.string.loan_detail_delete_title), fontWeight = FontWeight.Bold) },
-            text = { Text(stringResource(R.string.loan_detail_delete_msg)) },
+            text = { Text(reviewText(R.string.plan_delete)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -232,20 +233,7 @@ fun LoanDetailScreen(
     }
 
     if (showEditSheet) {
-        AddLoanBottomSheet(
-            accounts = accounts,
-            currencySymbol = currencySymbol,
-            isDarkMode = isDarkMode,
-            accentColor = accentColor,
-            loanToEdit = loan,
-            onDismiss = { showEditSheet = false },
-            onSave = { _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ -> }, // Not used for edit
-            onUpdate = { updatedLoan ->
-                viewModel.updateLoan(updatedLoan, loan)
-                showEditSheet = false
-                onDismiss() // Close details and return to list to see updates
-            }
-        )
+        AddLoanBottomSheet(viewModel, loan) { showEditSheet = false }
     }
 }
 

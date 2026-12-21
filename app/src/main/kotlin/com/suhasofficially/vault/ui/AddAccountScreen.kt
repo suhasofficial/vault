@@ -320,7 +320,9 @@ fun AddAccountScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 48.dp),
+                    .padding(top = 12.dp, bottom = 56.dp)
+                    .navigationBarsPadding()
+                    .imePadding(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 TextButton(onClick = { if (hasChanges) showDiscardDialog = true else onBack() }) {

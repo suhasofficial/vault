@@ -45,6 +45,11 @@ internal fun Account.statement(history: List<VaultTransaction>, today: LocalDate
         money(billed - credits).coerceAtLeast(0.0), minimumDue.takeIf { confirmed }, confirmed)
 }
 
+// Opening cash movements have stable IDs, separate from repayment rows.
+internal val VaultTransaction.isOpening: Boolean
+    get() = isPassThrough && ((debtId != null && id == "opening:debt:$debtId") ||
+        (loanId != null && id == "opening:loan:$loanId"))
+
 internal val VaultTransaction.cashDelta get() = if (type == "income") amount else -amount
 internal val VaultTransaction.internalMove get() = pairId != null || type == "transfer" ||
     (category == "Transfer" && (name.startsWith("Transfer to ") || name.startsWith("Transfer from ")))

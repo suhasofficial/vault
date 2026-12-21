@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">Registro en cuenta</string>
+  <string name="plan_existing">Su saldo de cuenta seguirá siendo el mismo.</string>
+  <string name="plan_credit">Añadir %1$s a %2$s</string>
+  <string name="plan_debit">Deducción %1$s desde %2$s</string>
+  <string name="plan_history">Este préstamo ya tiene pagos. Sólo los pagos futuros afectarán su saldo.</string>
+  <string name="plan_origin">Monto de apertura. Editar la entrada vinculada en Plan para cambiar este movimiento.</string>
+  <string name="plan_opening_edit">Cambiar la cantidad o cuenta también actualiza el movimiento original.</string>
+  <string name="plan_delete">¿Retirar este rastreador? Las transacciones registradas de cuenta permanecerán en su libro mayor.</string>
+  <string name="plan_no_date">No hay plazo</string>
+  <string name="plan_choose_icon">Elija el icono de gol</string>
+  <string name="plan_services">Aplicaciones y suscripciones</string>
+  <string name="plan_current">Idioma actual</string>
+  <string name="plan_goal_track">Economías récord</string>
+  <string name="plan_goal_deduct">Cuenta de uso</string>
+  <string name="plan_insufficient">La cuenta seleccionada no tiene fondos suficientes.</string>
+  <string name="plan_initial">Ya se guarda es un valor de apertura. No cambia la cuenta vinculada.</string>
+  <string name="plan_principal">Mantener las actualizaciones principales con sus reembolsos registrados.</string>
+  <string name="plan_loan_dates">Elige ambas fechas para un EMI estimación, o entrar en el EMI manualmente.</string>
+  <string name="plan_person">Borrower name</string>
+</resources>

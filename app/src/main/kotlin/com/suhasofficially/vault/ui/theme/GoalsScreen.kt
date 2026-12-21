@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.SavingsGoal
+import com.suhasofficially.vault.data.model.storedDate
+import com.suhasofficially.vault.data.model.displayDate
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlinx.coroutines.flow.collectLatest
@@ -99,67 +101,62 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             )
         }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 20.dp)
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = LocalListBottomPadding.current + 16.dp)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            PlanningPageHeader(
-                label = stringResource(R.string.goals_header_label),
-                title = stringResource(R.string.goals_header_title),
-                isDarkMode = isDarkMode,
-                accentColor = accentColor
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-
+            item {
+                PlanningPageHeader(
+                    label = stringResource(R.string.goals_header_label),
+                    title = stringResource(R.string.goals_header_title),
+                    isDarkMode = isDarkMode,
+                    accentColor = accentColor
+                )
+            }
             if (goals.isEmpty()) {
-                EmptyGoalsState(accentColor, isDarkMode, onAddClick = { showAddSheet = true }, modifier = Modifier.weight(1f))
+                item {
+                    EmptyGoalsState(accentColor, isDarkMode, onAddClick = { showAddSheet = true },
+                        modifier = Modifier.padding(top = 32.dp))
+                }
             } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current)
-                ) {
+                item {
+                    GoalsSummaryCard(activeGoals, currencySymbol, accentColor, isDarkMode)
+                }
+
+                if (activeGoals.isNotEmpty()) {
+                    items(activeGoals, key = { it.id }) { goal ->
+                        GoalCard(
+                            goal = goal,
+                            currencySymbol = currencySymbol,
+                            isDarkMode = isDarkMode,
+                            accentColor = accentColor,
+                            onAddMoney = { goalToAddMoney = goal },
+                            onEdit = { editingGoal = goal }
+                        )
+                    }
+                }
+
+                if (completedGoals.isNotEmpty()) {
                     item {
-                        GoalsSummaryCard(activeGoals, currencySymbol, accentColor, isDarkMode)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            stringResource(R.string.goals_achieved_title).uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isDarkMode) TextSecondary else LightTextSecondary,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
                     }
-
-                    if (activeGoals.isNotEmpty()) {
-                        items(activeGoals, key = { it.id }) { goal ->
-                            GoalCard(
-                                goal = goal,
-                                currencySymbol = currencySymbol,
-                                isDarkMode = isDarkMode,
-                                accentColor = accentColor,
-                                onAddMoney = { goalToAddMoney = goal },
-                                onEdit = { editingGoal = goal }
-                            )
-                        }
-                    }
-
-                    if (completedGoals.isNotEmpty()) {
-                        item {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                stringResource(R.string.goals_achieved_title).uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isDarkMode) TextSecondary else LightTextSecondary,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                        }
-                        items(completedGoals, key = { it.id }) { goal ->
-                            GoalCard(
-                                goal = goal,
-                                currencySymbol = currencySymbol,
-                                isDarkMode = isDarkMode,
-                                accentColor = accentColor,
-                                onAddMoney = {},
-                                onEdit = { editingGoal = goal }
-                            )
-                        }
+                    items(completedGoals, key = { it.id }) { goal ->
+                        GoalCard(
+                            goal = goal,
+                            currencySymbol = currencySymbol,
+                            isDarkMode = isDarkMode,
+                            accentColor = accentColor,
+                            onAddMoney = {},
+                            onEdit = { editingGoal = goal }
+                        )
                     }
                 }
             }
@@ -304,7 +301,7 @@ fun GoalCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
                             .size(40.dp)
@@ -312,12 +309,7 @@ fun GoalCard(
                             .background(progressColor.copy(alpha = 0.1f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = if (goal.isCompleted) Icons.Default.Star else Icons.Default.Flag,
-                            contentDescription = null,
-                            tint = progressColor,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        com.suhasofficially.vault.ui.theme.CategoryIcon(goal.emoji, tint = progressColor, size = 40.dp)
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
@@ -332,9 +324,13 @@ fun GoalCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = if (isDarkMode) TextSecondary else LightTextSecondary
                         )
+                        if (!goal.isCompleted && goal.deadline.isNotBlank()) {
+                            Text(storedDate(goal.deadline)?.displayDate() ?: goal.deadline,
+                                style = MaterialTheme.typography.labelMedium, color = progressColor)
+                        }
                     }
                 }
-                
+
                 IconButton(onClick = onEdit) {
                     Icon(
                         Icons.Default.Edit,
@@ -382,7 +378,7 @@ fun GoalCard(
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
                     onClick = onAddMoney,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = accentColor.copy(alpha = 0.1f),
                         contentColor = accentColor
@@ -439,7 +435,7 @@ fun EmptyGoalsState(accentColor: Color, isDarkMode: Boolean, onAddClick: () -> U
                 onClick = onAddClick,
                 colors = ButtonDefaults.buttonColors(containerColor = accentColor),
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.padding(horizontal = 32.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
             ) {
                 Text(stringResource(R.string.goals_action_create), fontWeight = FontWeight.Bold)
             }

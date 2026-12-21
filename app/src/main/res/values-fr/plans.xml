@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">Enregistrement dans le compte</string>
+  <string name="plan_existing">Votre solde de compte restera le même.</string>
+  <string name="plan_credit">Ajouter %1$s à %2$s</string>
+  <string name="plan_debit">Déduct %1$s de %2$s</string>
+  <string name="plan_history">Ce prêt a déjà des paiements. Seuls les paiements futurs affecteront votre solde.</string>
+  <string name="plan_origin">Montant d\'ouverture. Modifier l\'entrée liée dans Plan pour modifier ce mouvement.</string>
+  <string name="plan_opening_edit">Modifier le montant ou le compte met également à jour le mouvement initial.</string>
+  <string name="plan_delete">Supprimer ce tracker? Les transactions enregistrées sur votre compte resteront dans votre registre.</string>
+  <string name="plan_no_date">Pas de date limite</string>
+  <string name="plan_choose_icon">Choisissez l\'icône de but</string>
+  <string name="plan_services">Applications et abonnements</string>
+  <string name="plan_current">Langue actuelle</string>
+  <string name="plan_goal_track">Économies enregistrées</string>
+  <string name="plan_goal_deduct">Compte d\'utilisation</string>
+  <string name="plan_insufficient">Le compte sélectionné ne dispose pas de fonds suffisants.</string>
+  <string name="plan_initial">Déjà enregistré est une valeur d\'ouverture. Il ne change pas le compte lié.</string>
+  <string name="plan_principal">Les autres mises à jour principales avec vos remboursements enregistrés.</string>
+  <string name="plan_loan_dates">Choisissez les deux dates pour une EMI ou entrez le EMI manuellement.</string>
+  <string name="plan_person">Nom de l\'emprunteur</string>
+</resources>

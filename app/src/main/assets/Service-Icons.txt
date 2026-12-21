@@ -1,0 +1,43 @@
+Service icons for identifying subscriptions
+Vector paths from Simple Icons 13.21.0, CC0 1.0 Universal
+https://github.com/simple-icons/simple-icons/tree/13.21.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Brand names and marks belong to their respective owners. No affiliation or endorsement is implied.
+
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/adobecreativecloud.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/amazonprime.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/applemusic.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/appletv.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/audible.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/canva.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/crunchyroll.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/discord.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/dropbox.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/duolingo.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/github.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/googleplay.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/grammarly.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/hbo.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/icloud.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/jio.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/medium.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/netflix.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/notion.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/paramountplus.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/patreon.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/playstation.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/plex.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/primevideo.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/slack.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/soundcloud.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/spotify.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/steam.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/swiggy.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/telegram.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/twitch.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/uber.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/vimeo.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/youtube.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/youtubemusic.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/zomato.svg
+https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/zoom.svg

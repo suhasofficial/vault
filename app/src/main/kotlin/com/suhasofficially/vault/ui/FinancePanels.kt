@@ -33,8 +33,8 @@ private fun AmountInput(label: Int, text: String, change: (String) -> Unit) {
 private fun PaymentDialog(accounts: List<Account>, loan: Loan?, dismiss: () -> Unit,
                           post: (String, Double, Double) -> Unit) {
     var amount by remember { mutableStateOf("") }
-    var interest by remember { mutableStateOf("") }
-    var source by remember { mutableStateOf(loan?.accountId ?: "") }
+    var interest by remember { mutableStateOf(if (loan?.interestRate == 0.0) "0" else "") }
+    var source by remember { mutableStateOf(loan?.accountId.orEmpty()) }
     val value = amount.cash()
     val charge = if (loan == null) 0.0 else interest.cash()
     val valid = accounts.any { it.id == source } && value != null && value > 0 && charge != null &&
@@ -128,13 +128,7 @@ internal fun loanTerms(total: String, remaining: String, rate: String, start: St
 }
 
 @Composable
-internal fun LoanChoices(direction: String, method: String, creating: Boolean, terms: Terms?,
-                         select: (String) -> Unit, choose: (String) -> Unit, use: (String) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("borrowed" to R.string.loan_borrowed, "lent" to R.string.loan_lent).forEach { (id, label) ->
-            FilterChip(direction == id, { select(id) }, { Text(stringResource(label)) }, enabled = creating)
-        }
-    }
+internal fun LoanChoices(method: String, terms: Terms?, choose: (String) -> Unit, use: (String) -> Unit) {
     listOf("REDUCING" to R.string.loan_reducing, "FLAT" to R.string.loan_flat, "MANUAL" to R.string.loan_manual).forEach { (id, label) ->
         FilterChip(method == id, { choose(id) }, { Text(stringResource(label)) })
     }

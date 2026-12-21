@@ -28,7 +28,7 @@ fun CategoryIcon(
     size: Dp = 40.dp
 ) {
     val vector = IconMapper.getIconById(iconId)
-    val isKnownId = iconId.isNotEmpty() && IconMapper.icons.any { it.id == iconId }
+    val isKnownId = iconId.isNotEmpty() && IconMapper.has(iconId)
     val isEmoji = !isKnownId && iconId.isNotEmpty() && iconId.any { it.code > 127 || it.isSurrogate() }
 
     val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
@@ -84,3 +84,23 @@ fun CategoryIcon(
         }
     }
 }
+
+// Resolve explicit links before fallbacks. An old category can be renamed or missing.
+internal fun com.suhasofficially.vault.data.model.VaultTransaction.ledgerIcon(
+    categoryIcon: String?, goalIcon: String? = null
+): String = when {
+    debtId != null -> "handshake"
+    loanId != null -> "bank"
+    id.startsWith("bill:") -> "receipt"
+    linkedGoalId != null -> sourceIcon ?: goalIcon ?: "savings"
+    recurringId != null -> sourceIcon?.takeUnless { it.isBlank() || it == "wallet" }
+        ?: Services.match(name) ?: sourceIcon ?: categoryIcon ?: "recurring_plan"
+    pairId != null || type == "transfer" || category.equals("Transfer", true) -> "transfer"
+    category.equals("Debt", true) -> "handshake"
+    category.equals("Loan", true) -> "bank"
+    category.equals("Savings", true) -> sourceIcon ?: goalIcon ?: "savings"
+    else -> sourceIcon ?: categoryIcon ?: "receipt"
+}
+
+internal fun com.suhasofficially.vault.data.model.RecurringTransaction.displayIcon(): String =
+    iconId?.takeUnless { it == "wallet" || it.isBlank() } ?: Services.match(name) ?: iconId ?: "recurring_plan"

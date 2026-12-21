@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">ఖాతాలో నమోదు చేయండి</string>
+  <string name="plan_existing">ట్రాకింగ్ మాత్రమే. మీ ఖాతా బ్యాలెన్స్ అలాగే ఉంటుంది.</string>
+  <string name="plan_credit">జోడించు %1$s కి %2$s</string>
+  <string name="plan_debit">తగ్గింపు %1$s నుండి %2$s</string>
+  <string name="plan_history">ఈ రుణానికి ఇప్పటికే చెల్లింపులు ఉన్నాయి. భవిష్యత్ చెల్లింపులు మాత్రమే మీ బకాయిలను ప్రభావితం చేస్తాయి.</string>
+  <string name="plan_origin">ప్రారంభ మొత్తం. ఈ కదలికను మార్చడానికి ప్లాన్లో లింక్ చేయబడిన ఎంట్రీని సవరించండి.</string>
+  <string name="plan_opening_edit">మొత్తం లేదా ఖాతాను మార్చడం కూడా అసలు కదలికను నవీకరిస్తుంది.</string>
+  <string name="plan_delete">ఈ ట్రాకర్ను తీసివేయండి, రికార్డెడ్ ఖాతా లావాదేవీలు మీ లెడ్జర్లోనే ఉంటాయి.</string>
+  <string name="plan_no_date">గడువు లేదు</string>
+  <string name="plan_choose_icon">గోల్ చిహ్నాన్ని ఎంచుకోండి</string>
+  <string name="plan_services">యాప్స్ మరియు సబ్స్క్రిప్షన్లు</string>
+  <string name="plan_current">ప్రస్తుత భాష</string>
+  <string name="plan_goal_track">రికార్డు పొదుపు</string>
+  <string name="plan_goal_deduct">ఖాతాను ఉపయోగించండి</string>
+  <string name="plan_insufficient">ఎంచుకున్న ఖాతాలో తగినంత నిధులు లేవు.</string>
+  <string name="plan_initial">ఇప్పటికే భద్రపరచబడినది ప్రారంభ విలువ. ఇది అనుసంధానించబడిన ఖాతాను మార్చదు.</string>
+  <string name="plan_principal">మీ నమోదు చేసిన తిరిగి చెల్లింపులతో మిగిలిన ప్రధాన నవీకరణలు.</string>
+  <string name="plan_loan_dates">రెండు తేదీలను ఎంచుకోండి EMI అంచనా వేయండి లేదా నమోదు చేయండి EMI మానవీయంగా.</string>
+  <string name="plan_person">రుణగ్రహీత పేరు</string>
+</resources>

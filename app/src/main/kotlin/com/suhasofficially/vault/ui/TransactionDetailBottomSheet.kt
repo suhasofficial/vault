@@ -60,6 +60,8 @@ import coil.compose.AsyncImage
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.ui.theme.AccountIcon
 import com.suhasofficially.vault.ui.theme.CategoryIcon
+import com.suhasofficially.vault.ui.theme.ledgerIcon
+import com.suhasofficially.vault.data.model.isOpening
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.RedBalance
 import com.suhasofficially.vault.utils.ReceiptImageManager
@@ -372,14 +374,7 @@ fun TransactionDetailBottomSheet(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             // HEADER ICON
-                            val iconId = when {
-                                goal != null -> goal.emoji
-                                loan != null -> "bank"
-                                debt != null -> if (debt.isBank) "bank" else "person"
-                                transaction.category == "Transfer" -> "transfer"
-                                else -> category?.icon ?: "miscellaneous"
-                            }
-
+                            val iconId = transaction.ledgerIcon(category?.icon, goal?.emoji)
                             val categoryColor = when {
                                 transaction.category == "Transfer" -> "#18FFFF"
                                 else -> category?.color
@@ -477,15 +472,16 @@ fun TransactionDetailBottomSheet(
 
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            // ACTION CHIPS ROW
-                            Row(
+                            val ordinary = transaction.debtId == null && transaction.loanId == null &&
+                                transaction.linkedGoalId == null && !transaction.isPassThrough
+                            if (!transaction.isOpening) Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                if (transaction.type == "expense" && remainingRefundable > 0) {
+                                if (ordinary && transaction.type == "expense" && remainingRefundable > 0) {
                                     FilterChip(
                                         selected = false,
                                         onClick = {
@@ -513,7 +509,7 @@ fun TransactionDetailBottomSheet(
                                     )
                                 }
 
-                                if (linkedDebt == null) {
+                                if (ordinary && linkedDebt == null) {
                                     FilterChip(
                                         selected = false,
                                         onClick = {
@@ -928,8 +924,9 @@ fun TransactionDetailBottomSheet(
 
                             Spacer(modifier = Modifier.height(20.dp))
 
-                            // BOTTOM ACTION BAR: Edit & Delete
-                            Row(
+                            if (transaction.isOpening) {
+                                Text(vaultText(VaultRes.string.plan_origin), style = MaterialTheme.typography.bodyMedium)
+                            } else Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {

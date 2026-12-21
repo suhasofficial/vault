@@ -72,12 +72,32 @@ internal fun VaultEntryEditor(
                         content = content
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Button(enabled = enabled, onClick = onSave, shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 24.dp)
-                            .heightIn(min = 56.dp).testTag("entrySave")) {
-                        Icon(Icons.Default.Save, null, Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(action, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Surface(
+                        color = MaterialTheme.colorScheme.background,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp)
+                                .padding(top = 10.dp, bottom = 56.dp)
+                                .navigationBarsPadding()
+                                .imePadding()
+                        ) {
+                            Button(
+                                enabled = enabled,
+                                onClick = onSave,
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 56.dp)
+                                    .testTag("entrySave")
+                            ) {
+                                Icon(Icons.Default.Save, null, Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(action, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
             }

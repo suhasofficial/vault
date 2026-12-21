@@ -39,22 +39,23 @@ fun IconPickerBottomSheet(
     val resources = androidx.compose.ui.platform.LocalContext.current.resources
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val iconGroups = remember(searchQuery, configuration) {
-        val allIcons = IconMapper.icons
+        val allIcons = Services.featured + IconMapper.icons.filterNot { it.id in Services.art }
         val filtered = if (searchQuery.isEmpty()) {
             allIcons
         } else {
             allIcons.filter { 
-                it.id.contains(searchQuery.trim(), ignoreCase = true) || resources.getString(it.name).contains(searchQuery.trim(), ignoreCase = true) ||
+                Services.art[it.id]?.title?.contains(searchQuery.trim(), true) == true || it.id.contains(searchQuery.trim(), ignoreCase = true) || resources.getString(it.name).contains(searchQuery.trim(), ignoreCase = true) ||
                 resources.getString(it.group).contains(searchQuery.trim(), ignoreCase = true)
             }
         }
-        filtered.groupBy { resources.getString(it.group) }
+        filtered.groupBy { resources.getString(if (it.id in Services.art) VaultRes.string.plan_services else it.group) }
     }
     
     val textColor = MaterialTheme.colorScheme.onSurface
     
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = textColor,
         dragHandle = { BottomSheetDefaults.DragHandle(color = textColor.copy(alpha = 0.3f)) }
@@ -62,7 +63,7 @@ fun IconPickerBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.85f)
+                .fillMaxHeight(0.91f).navigationBarsPadding().imePadding()
                 .padding(horizontal = 20.dp)
         ) {
             // Header
@@ -124,67 +125,68 @@ fun IconPickerBottomSheet(
 
                 iconGroups.forEach { (groupName, icons) ->
                     item {
-                        Column {
-                            Text(
+                        Text(
                                 text = groupName,
                                 fontSize = 14.sp,
                                 color = textColor.copy(alpha = 0.6f),
                                 modifier = Modifier.padding(bottom = 12.dp)
                             )
 
-                            val chunkedIcons = icons.chunked(4)
-                            chunkedIcons.forEach { rowIcons ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    rowIcons.forEach { iconOption ->
-                                        val isSelected = selectedIcon == iconOption.id
-                                        val scale by animateFloatAsState(if (isSelected) 1.03f else 1f, label = vaultText(VaultRes.string.ui_iconscale))
+                    }
+                    val rows = icons.chunked(4)
+                    items(rows.size) { index ->
+                        val rowIcons = rows[index]
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowIcons.forEach { iconOption ->
+                                val isSelected = selectedIcon == iconOption.id
+                                val scale by animateFloatAsState(if (isSelected) 1.03f else 1f, label = vaultText(VaultRes.string.ui_iconscale))
 
-                                        Column(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(68.dp)
-                                                .scale(scale)
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(
-                                                    if (isSelected) accentColor.copy(alpha = 0.14f)
-                                                    else textColor.copy(alpha = 0.05f)
-                                                )
-                                                .border(
-                                                    width = if (isSelected) 1.5.dp else 1.dp,
-                                                    color = if (isSelected) accentColor else textColor.copy(alpha = 0.08f),
-                                                    shape = RoundedCornerShape(14.dp)
-                                                )
-                                                .clickable { selectedIcon = iconOption.id }
-                                                .padding(horizontal = 4.dp, vertical = 8.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = iconOption.icon,
-                                                contentDescription = vaultText(iconOption.name),
-                                                modifier = Modifier.size(22.dp),
-                                                tint = if (isSelected) accentColor else textColor
-                                            )
-                                            Spacer(modifier = Modifier.height(5.dp))
-                                            Text(
-                                                text = vaultText(iconOption.name),
-                                                fontSize = 11.sp,
-                                                color = if (isSelected) accentColor else textColor.copy(alpha = 0.65f),
-                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                                maxLines = 1,
-                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                    repeat(4 - rowIcons.size) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    }
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 78.dp)
+                                        .scale(scale)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            if (isSelected) accentColor.copy(alpha = 0.14f)
+                                            else textColor.copy(alpha = 0.05f)
+                                        )
+                                        .border(
+                                            width = if (isSelected) 1.5.dp else 1.dp,
+                                            color = if (isSelected) accentColor else textColor.copy(alpha = 0.08f),
+                                            shape = RoundedCornerShape(14.dp)
+                                        )
+                                        .clickable { selectedIcon = iconOption.id }
+                                        .padding(horizontal = 4.dp, vertical = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = iconOption.icon,
+                                        contentDescription = vaultText(iconOption.name),
+                                        modifier = Modifier.size(32.dp),
+                                        tint = Services.tint(iconOption.id, if (isSelected) accentColor else textColor)
+                                    )
+                                    Spacer(modifier = Modifier.height(5.dp))
+                                    Text(
+                                        text = if (iconOption.id == "extra_youtube_premium") vaultText(iconOption.name) else Services.art[iconOption.id]?.title ?: vaultText(iconOption.name),
+                                        fontSize = 11.sp,
+                                        color = if (isSelected) accentColor else textColor.copy(alpha = 0.65f),
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                        maxLines = 2,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        lineHeight = 13.sp,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                    )
                                 }
+                            }
+                            repeat(4 - rowIcons.size) {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }

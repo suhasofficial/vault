@@ -135,9 +135,11 @@ class VaultFollowUpTest {
 
     @Test fun languageChangeRequiresConfirmationAndCanBeReverted() {
         val manager = app.getSystemService(LocaleManager::class.java)!!
-        rule.setContent { VaultTheme { LanguagePreference() } }
-        rule.onNodeWithText("App language").performClick()
-        rule.onNodeWithText(Locale.forLanguageTag("kn").getDisplayName(Locale.forLanguageTag("kn"))).performClick()
+        rule.setContent { VaultTheme { LanguageScreen {} } }
+        rule.onNodeWithText("App language").assertIsDisplayed()
+        val kannada = Locale.forLanguageTag("kn").getDisplayName(Locale.forLanguageTag("kn"))
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(kannada))
+        rule.onNodeWithText(kannada).performClick()
         assertEquals("en",manager.applicationLocales.toLanguageTags())
         rule.onNodeWithText("Change language").performClick()
         rule.waitForIdle()
@@ -190,6 +192,51 @@ class VaultFollowUpTest {
         val vm = MainViewModel(app)
         rule.setContent { VaultTheme { RecurringEditor(vm,null) {} } }
         rule.waitForIdle()
+        checkSystemInsets()
+        rule.onNodeWithText("Yearly").performScrollTo().performClick()
+        checkSaveGap()
+    }
+
+    @Test fun saveLentLoanFromEditorAffectsOnlyTheSelectedAccount() {
+        val db = app.database
+        val a = Account("a", "Everyday", "Savings", 5000.0, "bank", "#493985")
+        runBlocking {
+            db.accountDao().insert(a)
+            db.accountDao().insert(a.copy(id = "b", name = "Other bank"))
+        }
+        val vm = MainViewModel(app)
+        rule.setContent { VaultTheme { AddLoanBottomSheet(vm) {} } }
+        rule.onNodeWithText(app.getString(R.string.loan_lent)).performClick()
+        val fields = rule.onAllNodes(hasSetTextAction())
+        fields[0].performTextInput("Books")
+        fields[1].performTextInput("Sam")
+        fields[2].performTextInput("300")
+        rule.waitUntil(5000) { rule.onAllNodesWithText("Other bank").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Other bank").performScrollTo().performClick()
+        fields[4].performScrollTo().performTextInput("50")
+        rule.onNodeWithTag("entrySave").assertIsEnabled().performClick()
+        rule.waitUntil(5000) { runBlocking { db.loanDao().getAll().first().isNotEmpty() } }
+        runBlocking {
+            assertEquals(5000.0, db.accountDao().getById("a")!!.balance, 0.0)
+            assertEquals(4700.0, db.accountDao().getById("b")!!.balance, 0.0)
+            assertEquals("lent", db.loanDao().getAll().first().single().direction)
+            assertTrue(db.transactionDao().getAll().first().single().isOpening)
+        }
+    }
+
+    @Test fun loanEditorClearsNavigationBarAndKeyboard() {
+        val vm = MainViewModel(app)
+        rule.setContent { VaultTheme { AddLoanBottomSheet(vm) {} } }
+        checkSystemInsets()
+    }
+
+    @Test fun goalsEditorClearsNavigationBarAndKeyboard() {
+        val vm = MainViewModel(app)
+        rule.setContent { VaultTheme { AddGoalBottomSheet(vm) {} } }
+        checkSystemInsets()
+    }
+
+    private fun checkSystemInsets() {
         checkSaveGap()
         val before = rule.onNodeWithTag("entrySave").getUnclippedBoundsInRoot()
         val decor = rule.runOnIdle { android.view.inspector.WindowInspector.getGlobalWindowViews().last() }
@@ -205,8 +252,6 @@ class VaultFollowUpTest {
             val after = rule.onNodeWithTag("entrySave").getUnclippedBoundsInRoot()
             assertTrue("Save should move up: $before $after", before.bottom - after.bottom >= (pixels / 2 - 5).dp)
         }
-        rule.onNodeWithText("Yearly").performScrollTo().performClick()
-        checkSaveGap()
     }
 
     @Test fun transactionEditorUsesSelectableTabsAndKeepsSaveInView() {

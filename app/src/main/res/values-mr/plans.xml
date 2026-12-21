@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">खात्यात नोंद करा</string>
+  <string name="plan_existing">फक्त मागोवा घेणे. तुमच्या खात्यातील शिल्लक तशीच राहील.</string>
+  <string name="plan_credit">जोडा %1$s करण्यासाठी %2$s</string>
+  <string name="plan_debit">कपात %1$s पासून %2$s</string>
+  <string name="plan_history">या कर्जाची देयके आधीच आहेत. केवळ भविष्यातील देयकांचा तुमच्या शिल्लक रकमेवर परिणाम होईल.</string>
+  <string name="plan_origin">उघडण्याची रक्कम. ही हालचाल बदलण्यासाठी योजनेत जोडलेली नोंद संपादित करा.</string>
+  <string name="plan_opening_edit">रक्कम किंवा खाते बदलल्याने मूळ हालचाल देखील अद्ययावत होते.</string>
+  <string name="plan_delete">हा मागोवा घेणारा काढून टाका, नोंद केलेले खाते व्यवहार तुमच्या खात्यावर राहतील.</string>
+  <string name="plan_no_date">कालमर्यादा नाही</string>
+  <string name="plan_choose_icon">ध्येय चिन्ह निवडा</string>
+  <string name="plan_services">एप्स आणि सदस्यत्व</string>
+  <string name="plan_current">सध्याची भाषा</string>
+  <string name="plan_goal_track">विक्रमी बचत</string>
+  <string name="plan_goal_deduct">खाते वापरा</string>
+  <string name="plan_insufficient">निवडलेल्या खात्यात अपुरा निधी आहे.</string>
+  <string name="plan_initial">आधीच जतन केलेले हे प्रारंभिक मूल्य आहे. ते जोडलेले खाते बदलत नाही.</string>
+  <string name="plan_principal">तुमच्या नोंदवलेल्या परतफेडीसह उर्वरित मुख्य अद्यतने.</string>
+  <string name="plan_loan_dates">दोन्ही तारखा निवडा EMI अंदाज करा किंवा प्रविष्ट करा EMI हाताने.</string>
+  <string name="plan_person">कर्जदाराचे नाव</string>
+</resources>

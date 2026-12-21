@@ -49,7 +49,7 @@ interface TransactionDao {
     @Query("DELETE FROM transactions WHERE accountId = :accountId")
     suspend fun deleteByAccountId(accountId: String)
 
-    @Query("SELECT * FROM transactions WHERE debtId = :debtId ORDER BY date DESC")
+    @Query("SELECT * FROM transactions WHERE debtId = :debtId AND id != ('opening:debt:' || :debtId) ORDER BY date DESC")
     fun getByDebtId(debtId: String?): Flow<List<VaultTransaction>>
 
     @Query("SELECT * FROM transactions WHERE refundOfTransactionId = :transactionId ORDER BY date ASC")

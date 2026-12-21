@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">التسجيل في الحساب</string>
+  <string name="plan_existing">التتبع فقط، ميزان حسابك سيبقى كما هو</string>
+  <string name="plan_credit">إضافة %1$s إلى %2$s</string>
+  <string name="plan_debit">الخصم %1$s من %2$s</string>
+  <string name="plan_history">هذا القرض لديه دفعات فقط الدفعات المقبلة ستؤثر على رصيدك</string>
+  <string name="plan_origin">المبلغ الافتتاحي - حرر المدخل المرتبط بالخطة لتغيير هذه الحركة.</string>
+  <string name="plan_opening_edit">كما أن تغيير المبلغ أو الحساب يستكمل الحركة الأصلية.</string>
+  <string name="plan_delete">نقل هذا المتعقب، معاملات الحسابات المسجلة ستبقى في دفتر الأستاذ الخاص بك</string>
+  <string name="plan_no_date">No deadline</string>
+  <string name="plan_choose_icon">هدف الاختيار</string>
+  <string name="plan_services">الطلبات والاشتراكات</string>
+  <string name="plan_current">اللغة الحالية</string>
+  <string name="plan_goal_track">الوفورات في السجلات</string>
+  <string name="plan_goal_deduct">حساب الاستخدام</string>
+  <string name="plan_insufficient">والحساب المختار ليس لديه أموال كافية.</string>
+  <string name="plan_initial">لقد تم إنقاذه بالفعل هو قيمة افتتاحية ولا يغير الحساب المرتبط به</string>
+  <string name="plan_principal">نبقى على آخر المستجدات مع سداداتك المسجلة</string>
+  <string name="plan_loan_dates">اختر التواريخ EMI التقدير، أو الدخول EMI يدوياً</string>
+  <string name="plan_person">اسم الاقتراض</string>
+</resources>

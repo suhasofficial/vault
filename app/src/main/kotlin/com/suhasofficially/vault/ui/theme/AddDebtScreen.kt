@@ -63,6 +63,14 @@ fun AddDebtScreen(
         debts.find { it.id == debtId }
     }
 
+    var record by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val rows by viewModel.transactions.collectAsState()
+    val posted = editingDebt != null && rows.any { it.id == "opening:debt:${editingDebt.id}" }
+    if (confirmDelete && editingDebt != null) AlertDialog(onDismissRequest = { confirmDelete = false },
+        title = { Text(stringResource(R.string.ui_delete_debt)) }, text = { Text(reviewText(R.string.plan_delete)) },
+        confirmButton = { TextButton({ viewModel.deleteDebt(editingDebt); onBack() }) { Text(stringResource(R.string.ui_delete)) } },
+        dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.ui_cancel)) } })
     var type by remember(editingDebt?.id) { mutableStateOf(editingDebt?.type ?: "lent") }
     var personName by remember(editingDebt?.id) { mutableStateOf(editingDebt?.personName ?: "") }
     var phoneNumber by remember(editingDebt?.id) { mutableStateOf(editingDebt?.phoneNumber ?: "") }
@@ -161,8 +169,7 @@ fun AddDebtScreen(
                 )
                 if (editingDebt != null) {
                     IconButton(onClick = {
-                        viewModel.deleteDebt(editingDebt)
-                        onBack()
+                        confirmDelete = true
                     }) {
                         Icon(Icons.Default.Delete, contentDescription = vaultText(VaultRes.string.ui_delete), tint = Color.Red)
                     }
@@ -386,6 +393,13 @@ fun AddDebtScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            if (editingDebt == null) {
+                OpeningChoice(accounts, selectedAccountId, type == "lent", amount.toDoubleOrNull() ?: 0.0, currencySymbol, record) { record = it }
+                if (record && startDate > System.currentTimeMillis() && java.time.Instant.ofEpochMilli(startDate)
+                    .atZone(java.time.ZoneId.systemDefault()).toLocalDate() > java.time.LocalDate.now())
+                    Text(stringResource(R.string.invalid_terms), color = MaterialTheme.colorScheme.error)
+            } else Text(stringResource(if (posted) R.string.plan_opening_edit else R.string.plan_existing))
+            Spacer(Modifier.height(16.dp))
             // 6. DESCRIPTION FIELD
             OutlinedTextField(
                 value = description,
@@ -430,7 +444,11 @@ fun AddDebtScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Button(
-                    enabled = personName.isNotBlank() && amount.toDoubleOrNull()?.let {
+                    enabled = (debtId == null || editingDebt != null) &&
+                        (!(posted || (editingDebt == null && record)) || accounts.any { it.id == selectedAccountId }) &&
+                        (!(posted || (editingDebt == null && record)) || java.time.Instant.ofEpochMilli(startDate)
+                            .atZone(java.time.ZoneId.systemDefault()).toLocalDate() <= java.time.LocalDate.now()) &&
+                        personName.isNotBlank() && amount.toDoubleOrNull()?.let {
                         it.isFinite() && it > 0 && it >= (editingDebt?.paidAmount ?: 0.0)
                     } == true && (editingDebt == null || editingDebt.paidAmount == 0.0 || type == editingDebt.type),
                     onClick = {
@@ -468,7 +486,7 @@ fun AddDebtScreen(
                             if (editingDebt != null) {
                                 viewModel.updateDebt(d)
                             } else {
-                                viewModel.insertDebt(d)
+                                viewModel.insertDebt(d, record)
                             }
                             onBack()
                         }

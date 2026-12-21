@@ -42,7 +42,7 @@ internal fun SelectionChip(
     val onColor = color.contrastingText()
     Row(
         modifier = Modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = 36.dp)
             .clip(CircleShape)
             .background(if (isSelected) color else Color.Transparent)
             .border(
@@ -50,11 +50,11 @@ internal fun SelectionChip(
                 CircleShape
             )
             .selectable(isSelected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier.size(26.dp)
+            modifier = Modifier.size(22.dp)
                 .background(if (isSelected) onColor.copy(alpha = 0.12f) else color, CircleShape),
             contentAlignment = Alignment.Center
         ) {
@@ -62,14 +62,14 @@ internal fun SelectionChip(
                 imageVector = IconMapper.getIconById(icon),
                 contentDescription = null,
                 tint = onColor,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(13.dp)
             )
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(6.dp))
         Text(
             text = label,
             color = if (isSelected) onColor else colors.onSurface,
-            fontSize = 13.sp,
+            fontSize = 12.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
         )
     }

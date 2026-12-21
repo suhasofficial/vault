@@ -332,7 +332,9 @@ fun EditAccountScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp),
+                    .padding(top = 12.dp, bottom = 24.dp)
+                    .navigationBarsPadding()
+                    .imePadding(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 TextButton(onClick = { if (hasChanges) showDiscardDialog = true else onBack() }) {

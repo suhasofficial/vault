@@ -64,15 +64,7 @@ fun TransactionListItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Category Icon logic
-            val iconId = when {
-                goal != null -> goal.emoji
-                loan != null || transaction.category.equals("Loan", ignoreCase = true) -> "bank"
-                debt != null -> if (debt.isBank) "bank" else "person"
-                transaction.category.equals("Transfer", ignoreCase = true) -> "transfer"
-                transaction.category.equals("Savings", ignoreCase = true) -> "savings"
-                else -> category?.icon ?: "miscellaneous"
-            }
-            
+            val iconId = transaction.ledgerIcon(category?.icon, goal?.emoji)
             val catColor = when {
                 transaction.category.equals("Transfer", ignoreCase = true) -> "#18FFFF"
                 transaction.category.equals("Loan", ignoreCase = true) -> "#00E5FF"

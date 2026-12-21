@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">એકાઉન્ટમાં રેકોર્ડ કરો</string>
+  <string name="plan_existing">ફક્ત ટ્રેકિંગ. તમારા ખાતાનું બેલેન્સ સમાન રહેશે.</string>
+  <string name="plan_credit">ઉમેરો %1$s માટે %2$s</string>
+  <string name="plan_debit">કપાત %1$s માંથી %2$s</string>
+  <string name="plan_history">આ લોનની ચૂકવણી પહેલેથી જ થઈ ચૂકી છે. માત્ર ભવિષ્યની ચૂકવણી તમારી બાકી રકમને અસર કરશે.</string>
+  <string name="plan_origin">ખોલવાની રકમ. આ હિલચાલને બદલવા માટે પ્લાનમાં લિંક કરેલી એન્ટ્રીને સંપાદિત કરો.</string>
+  <string name="plan_opening_edit">રકમ અથવા ખાતું બદલવાથી મૂળ હિલચાલમાં પણ સુધારો થાય છે.</string>
+  <string name="plan_delete">આ ટ્રેકરને દૂર કરો નોંધાયેલ ખાતાના વ્યવહારો તમારા ખાતાવહીમાં રહેશે.</string>
+  <string name="plan_no_date">કોઈ સમયમર્યાદા નથી</string>
+  <string name="plan_choose_icon">ધ્યેય ચિહ્ન પસંદ કરો</string>
+  <string name="plan_services">એપ્સ અને સબ્સ્ક્રિપ્શન્સ</string>
+  <string name="plan_current">વર્તમાન ભાષા</string>
+  <string name="plan_goal_track">રેકોર્ડ બચત</string>
+  <string name="plan_goal_deduct">ખાતાનો ઉપયોગ કરો</string>
+  <string name="plan_insufficient">પસંદ કરેલા ખાતામાં અપૂરતા ભંડોળ છે.</string>
+  <string name="plan_initial">પહેલેથી જ સાચવેલું એ પ્રારંભિક મૂલ્ય છે. તે જોડાયેલ ખાતાને બદલતું નથી.</string>
+  <string name="plan_principal">તમારી નોંધાયેલી ચૂકવણીઓ સાથે બાકી રહેલા મુખ્ય સુધારાઓ.</string>
+  <string name="plan_loan_dates">બંને તારીખો પસંદ કરો EMI અંદાજ કરો અથવા દાખલ કરો EMI જાતે.</string>
+  <string name="plan_person">ઉધાર લેનારનું નામ</string>
+</resources>

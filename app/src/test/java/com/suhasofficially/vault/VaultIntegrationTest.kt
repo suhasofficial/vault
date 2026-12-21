@@ -157,7 +157,7 @@ class VaultIntegrationTest {
             assertEquals(10.0,db.accountDao().getById("b")!!.minimumDue!!,0.0)
             val rows = db.transactionDao().getAll().first()
             assertEquals(2,rows.size)
-            assertTrue(rows.all { it.pairId != null && it.recurringId == rule.id })
+            assertTrue(rows.all { it.pairId != null && it.recurringId == rule.id && it.sourceIcon == rule.iconId })
         }
     }
 

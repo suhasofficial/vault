@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.ui.theme.ledgerIcon
+
 import com.suhasofficially.vault.data.model.reportEntry
 import com.suhasofficially.vault.data.model.spending
 import androidx.compose.ui.graphics.Color
@@ -90,7 +92,7 @@ internal class StatsRequest(
             val amount = txs.sumOf { it.amount }
             StatsCategoryRow(
                 name = name,
-                icon = category?.icon ?: "miscellaneous",
+                icon = if (txs.size == 1 || txs.all { it.category == "Loan" }) txs.first().ledgerIcon(category?.icon) else category?.icon ?: "receipt",
                 color = category?.color.savedColorOr(missingCategoryColor),
                 amount = amount,
                 share = if (positiveTotal > 0) amount.coerceAtLeast(0.0) / positiveTotal else 0.0,

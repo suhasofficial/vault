@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">खाते में दर्ज करें</string>
+  <string name="plan_existing">केवल ट्रैकिंग. आपके खाते में जमा राशि वही रहेगी।</string>
+  <string name="plan_credit">जोड़ें %1$s के लिए %2$s</string>
+  <string name="plan_debit">कटौती %1$s से %2$s</string>
+  <string name="plan_history">इस ऋण का भुगतान पहले से ही हो चुका है। केवल भविष्य के भुगतान आपके शेष को प्रभावित करेंगे।</string>
+  <string name="plan_origin">खुलती राशि. इस गतिविधि को बदलने के लिए योजना में जुड़ी प्रविष्टि को संपादित करें।</string>
+  <string name="plan_opening_edit">राशि या खाते को बदलने से मूल गतिविधि भी अपडेट हो जाती है।</string>
+  <string name="plan_delete">इस ट्रैकर को हटा दें रिकॉर्ड किए गए खाते के लेनदेन आपके खाता - बही में रहेंगे।</string>
+  <string name="plan_no_date">कोई समय सीमा नहीं</string>
+  <string name="plan_choose_icon">लक्ष्य आइकन चुनें</string>
+  <string name="plan_services">ऐप और सदस्यताएँ</string>
+  <string name="plan_current">वर्तमान भाषा</string>
+  <string name="plan_goal_track">रिकॉर्ड बचत</string>
+  <string name="plan_goal_deduct">खाते का उपयोग करें</string>
+  <string name="plan_insufficient">चयनित खाते में अपर्याप्त धन है।</string>
+  <string name="plan_initial">पहले से ही सहेजा गया एक प्रारंभिक मूल्य है। यह जुड़ा हुआ खाता नहीं बदलता है।</string>
+  <string name="plan_principal">आपके अभिलिखित पुनर्भुगतान के साथ शेष मूल अद्यतन।</string>
+  <string name="plan_loan_dates">दोनों तिथियों को चुनें EMI अनुमान लगाएँ या दर्ज करें EMI हाथ से।</string>
+  <string name="plan_person">उधारकर्ता का नाम</string>
+</resources>

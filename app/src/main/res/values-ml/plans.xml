@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">അക്കൌണ്ടിൽ രേഖപ്പെടുത്തുക</string>
+  <string name="plan_existing">ട്രാക്കുചെയ്യുന്നത് മാത്രം. നിങ്ങളുടെ അക്കൌണ്ട് ബാലൻസ് അതേപടി തുടരും.</string>
+  <string name="plan_credit">ചേർക്കുക %1$s വരെ %2$s</string>
+  <string name="plan_debit">കിഴിവ് %1$s അതിൽ നിന്ന് %2$s</string>
+  <string name="plan_history">ഈ വായ്പയ്ക്ക് ഇതിനകം പേയ്മെന്റുകൾ ഉണ്ട്. ഭാവിയിലെ പേയ്മെന്റുകൾ മാത്രമേ നിങ്ങളുടെ ബാലൻസിനെ ബാധിക്കുകയുള്ളൂ.</string>
+  <string name="plan_origin">തുറക്കുന്ന തുക. ഈ ചലനം മാറ്റാൻ പ്ലാനിലെ ലിങ്ക് ചെയ്ത എൻട്രി എഡിറ്റ് ചെയ്യുക.</string>
+  <string name="plan_opening_edit">തുകയോ അക്കൌണ്ടോ മാറ്റുന്നതും യഥാർത്ഥ ചലനത്തെ അപ്ഡേറ്റ് ചെയ്യുന്നു.</string>
+  <string name="plan_delete">ഈ ട്രാക്കർ നീക്കം ചെയ്യുക റെക്കോർഡ് ചെയ്ത അക്കൌണ്ട് ഇടപാടുകൾ നിങ്ങളുടെ ലെഡ്ജറിൽ തുടരും.</string>
+  <string name="plan_no_date">സമയപരിധി ഇല്ല</string>
+  <string name="plan_choose_icon">ഗോൾ ഐക്കൺ തിരഞ്ഞെടുക്കുക</string>
+  <string name="plan_services">ആപ്പുകളും സബ്സ്ക്രിപ്ഷനുകളും</string>
+  <string name="plan_current">നിലവിലെ ഭാഷ</string>
+  <string name="plan_goal_track">റെക്കോർഡ് സമ്പാദ്യം</string>
+  <string name="plan_goal_deduct">അക്കൌണ്ട് ഉപയോഗിക്കുക</string>
+  <string name="plan_insufficient">തിരഞ്ഞെടുത്ത അക്കൌണ്ടിൽ അപര്യാപ്തമായ ഫണ്ടുകളുണ്ട്.</string>
+  <string name="plan_initial">ഇതിനകം സേവ് ചെയ്ത ഒരു ഓപ്പണിംഗ് മൂല്യമാണ്. ഇത് ലിങ്കുചെയ്ത അക്കൌണ്ടിൽ മാറ്റം വരുത്തില്ല.</string>
+  <string name="plan_principal">നിങ്ങളുടെ റെക്കോർഡ് ചെയ്ത തിരിച്ചടവുകളുടെ ബാക്കി പ്രധാന അപ്ഡേറ്റുകൾ.</string>
+  <string name="plan_loan_dates">രണ്ട് തീയതികളും തിരഞ്ഞെടുക്കുക EMI കണക്കാക്കുക അല്ലെങ്കിൽ നൽകുക EMI കൈകൊണ്ട്.</string>
+  <string name="plan_person">കടം വാങ്ങുന്നയാളുടെ പേര്</string>
+</resources>

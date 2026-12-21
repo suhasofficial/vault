@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">账户记录</string>
+  <string name="plan_existing">只有追踪,你的账户余额不变</string>
+  <string name="plan_credit">添加 %1$s 改为: %2$s</string>
+  <string name="plan_debit">减 减 %1$s 从 %2$s</string>
+  <string name="plan_history">这笔贷款已经支付,只有未来支付才能影响你的余额。</string>
+  <string name="plan_origin">打开金额。 编辑计划中的链接条目以改变此移动 。</string>
+  <string name="plan_opening_edit">更改金额或账户也更新了原来的移动.</string>
+  <string name="plan_delete">删除此跟踪器吗? 记录的账户交易会留在您的分类账中 。</string>
+  <string name="plan_no_date">无截止日期</string>
+  <string name="plan_choose_icon">选择目标图标</string>
+  <string name="plan_services">应用软件和订阅</string>
+  <string name="plan_current">当前语言</string>
+  <string name="plan_goal_track">记录节省</string>
+  <string name="plan_goal_deduct">使用账户</string>
+  <string name="plan_insufficient">选定的账户资金不足。</string>
+  <string name="plan_initial">已保存为打开值。 它不会更改链接的账户 。</string>
+  <string name="plan_principal">剩下的本金更新 与您的记录偿还。</string>
+  <string name="plan_loan_dates">选择两个日期 EMI 估计数,或输入 EMI 手动的</string>
+  <string name="plan_person">借款人名称</string>
+</resources>

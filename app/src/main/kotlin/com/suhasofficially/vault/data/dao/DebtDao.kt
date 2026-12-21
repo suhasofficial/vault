@@ -31,7 +31,7 @@ interface DebtDao {
     @Query("SELECT SUM(paidAmount) FROM debts WHERE id = :id")
     suspend fun getTotalPaid(id: String): Double
 
-    @Query("SELECT * FROM transactions WHERE debtId = :debtId ORDER BY CAST(date AS INTEGER) DESC")
+    @Query("SELECT * FROM transactions WHERE debtId = :debtId AND id != ('opening:debt:' || :debtId) ORDER BY CAST(date AS INTEGER) DESC")
     fun getPaymentHistory(debtId: String): Flow<List<VaultTransaction>>
 
     @Query("SELECT * FROM debts WHERE linkedTransactionId = :transactionId LIMIT 1")

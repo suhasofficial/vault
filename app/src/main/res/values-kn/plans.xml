@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="plan_record">ಖಾತೆಯಲ್ಲಿ ದಾಖಲಿಸಿ</string>
+  <string name="plan_existing">ಟ್ರ್ಯಾಕಿಂಗ್ ಮಾತ್ರ. ನಿಮ್ಮ ಖಾತೆಯ ಬಾಕಿ ಒಂದೇ ಆಗಿರುತ್ತದೆ.</string>
+  <string name="plan_credit">ಸೇರಿಸಿ %1$s ಗೆ %2$s</string>
+  <string name="plan_debit">ಕಡಿತಗೊಳಿಸಿ %1$s ನಿಂದ %2$s</string>
+  <string name="plan_history">ಈ ಸಾಲವು ಈಗಾಗಲೇ ಪಾವತಿಗಳನ್ನು ಹೊಂದಿದೆ. ಭವಿಷ್ಯದ ಪಾವತಿಗಳು ಮಾತ್ರ ನಿಮ್ಮ ಬಾಕಿ ಮೊತ್ತದ ಮೇಲೆ ಪರಿಣಾಮ ಬೀರುತ್ತವೆ.</string>
+  <string name="plan_origin">ತೆರೆಯುವ ಮೊತ್ತ. ಈ ಚಲನೆಯನ್ನು ಬದಲಾಯಿಸಲು ಪ್ಲಾನ್ನಲ್ಲಿ ಲಿಂಕ್ ಮಾಡಲಾದ ನಮೂದನ್ನು ಸಂಪಾದಿಸಿ.</string>
+  <string name="plan_opening_edit">ಮೊತ್ತ ಅಥವಾ ಖಾತೆಯನ್ನು ಬದಲಾಯಿಸುವುದರಿಂದ ಮೂಲ ಚಲನೆ ಸಹ ನವೀಕರಿಸುತ್ತದೆ.</string>
+  <string name="plan_delete">ಈ ಟ್ರ್ಯಾಕರ್ ಅನ್ನು ತೆಗೆದುಹಾಕಿ, ದಾಖಲಿತ ಖಾತೆಯ ವಹಿವಾಟುಗಳು ನಿಮ್ಮ ಲೆಡ್ಜರ್ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.</string>
+  <string name="plan_no_date">ಯಾವುದೇ ಗಡುವು ಇಲ್ಲ</string>
+  <string name="plan_choose_icon">ಗೋಲು ಐಕಾನ್ ಅನ್ನು ಆಯ್ಕೆ ಮಾಡಿ</string>
+  <string name="plan_services">ಅಪ್ಲಿಕೇಶನ್ಗಳು ಮತ್ತು ಚಂದಾದಾರಿಕೆಗಳು</string>
+  <string name="plan_current">ಪ್ರಸ್ತುತ ಭಾಷೆ</string>
+  <string name="plan_goal_track">ದಾಖಲೆಯ ಉಳಿತಾಯ</string>
+  <string name="plan_goal_deduct">ಖಾತೆಯನ್ನು ಬಳಸಿ</string>
+  <string name="plan_insufficient">ಆಯ್ದ ಖಾತೆಯು ಸಾಕಷ್ಟು ಹಣವನ್ನು ಹೊಂದಿಲ್ಲ.</string>
+  <string name="plan_initial">ಈಗಾಗಲೇ ಉಳಿಸಲಾಗಿರುವ ಆರಂಭಿಕ ಮೌಲ್ಯವು. ಇದು ಲಿಂಕ್ ಮಾಡಲಾದ ಖಾತೆಯನ್ನು ಬದಲಾಯಿಸುವುದಿಲ್ಲ.</string>
+  <string name="plan_principal">ನಿಮ್ಮ ದಾಖಲಿತ ಮರುಪಾವತಿಗಳೊಂದಿಗೆ ಉಳಿದಿರುವ ಮೂಲ ನವೀಕರಣಗಳು.</string>
+  <string name="plan_loan_dates">ಎರಡೂ ದಿನಾಂಕಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ EMI ಅಂದಾಜು ಮಾಡಿ ಅಥವಾ ನಮೂದಿಸಿ EMI ಹಸ್ತಚಾಲಿತವಾಗಿ.</string>
+  <string name="plan_person">ಸಾಲಗಾರನ ಹೆಸರು</string>
+</resources>

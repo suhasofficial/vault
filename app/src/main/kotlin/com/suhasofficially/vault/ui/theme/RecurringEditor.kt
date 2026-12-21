@@ -116,7 +116,8 @@ internal fun RecurringEditor(viewModel: MainViewModel, rt: RecurringTransaction?
         if (rt?.startDate?.toLongOrNull() != null) rt.copy(isActive = true).nextDate(today) ?: today
         else storedDate(rt?.startDate) ?: today) }
     var end by rememberSaveable { mutableStateOf(storedDate(rt?.endDate)) }
-    var icon by rememberSaveable { mutableStateOf(rt?.iconId ?: "wallet") }
+    var selectedIcon by rememberSaveable { mutableStateOf(rt?.iconId?.takeUnless { it == "wallet" }) }
+    val icon = selectedIcon ?: Services.match(name) ?: "recurring_plan"
     var picking by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     val transfer = kind == "transfer"
@@ -147,7 +148,7 @@ internal fun RecurringEditor(viewModel: MainViewModel, rt: RecurringTransaction?
             EntryBlock(stringResource(R.string.recurring_name_label)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FilledTonalIconButton(onClick = { picking = true }) {
-                        Icon(IconMapper.getIconById(icon), stringResource(R.string.rule_icon))
+                        Icon(IconMapper.getIconById(icon), stringResource(R.string.rule_icon), tint = Services.tint(icon, MaterialTheme.colorScheme.onSurface))
                     }
                     Spacer(Modifier.width(8.dp))
                     OutlinedTextField(name, { name = it }, Modifier.weight(1f), singleLine = true,
@@ -204,7 +205,7 @@ internal fun RecurringEditor(viewModel: MainViewModel, rt: RecurringTransaction?
                 }
             }
         }
-        if (picking) IconPickerBottomSheet(currentIconId = icon, onIconSelected = { icon = it; picking = false },
+        if (picking) IconPickerBottomSheet(currentIconId = icon, onIconSelected = { selectedIcon = it; picking = false },
             onDismiss = { picking = false }, accentColor = MaterialTheme.colorScheme.primary)
         if (deleting && rt != null) AlertDialog(onDismissRequest = { deleting = false },
             title = { Text(stringResource(R.string.recurring_delete_title)) },

@@ -1,0 +1,21 @@
+<resources>
+    <string name="plan_record">Record in account</string>
+    <string name="plan_existing">Tracking only. Your account balance will stay the same.</string>
+    <string name="plan_credit">Add %1$s to %2$s</string>
+    <string name="plan_debit">Deduct %1$s from %2$s</string>
+    <string name="plan_history">This loan already has payments. Only future payments will affect your balance.</string>
+    <string name="plan_origin">Opening amount. Edit the linked entry in Plan to change this movement.</string>
+    <string name="plan_opening_edit">Changing the amount or account also updates the original movement.</string>
+    <string name="plan_delete">Remove this tracker? Recorded account transactions will stay in your ledger.</string>
+    <string name="plan_no_date">No deadline</string>
+    <string name="plan_choose_icon">Choose goal icon</string>
+    <string name="plan_services">Apps and subscriptions</string>
+    <string name="plan_current">Current language</string>
+    <string name="plan_goal_track">Record savings</string>
+    <string name="plan_goal_deduct">Use account</string>
+    <string name="plan_insufficient">The selected account has insufficient funds.</string>
+    <string name="plan_initial">Already saved is an opening value. It does not change the linked account.</string>
+    <string name="plan_principal">Remaining principal updates with your recorded repayments.</string>
+    <string name="plan_loan_dates">Choose both dates for an EMI estimate, or enter the EMI manually.</string>
+    <string name="plan_person">Borrower name</string>
+</resources>

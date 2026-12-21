@@ -1,424 +1,160 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.suhasofficially.vault.ui
 
-import com.suhasofficially.vault.ui.theme.*
-
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.R
-import com.suhasofficially.vault.data.model.Account
-import com.suhasofficially.vault.data.model.Loan
-import java.text.SimpleDateFormat
-import java.util.*
+import com.suhasofficially.vault.data.model.*
+import com.suhasofficially.vault.ui.theme.*
+import com.suhasofficially.vault.viewmodel.MainViewModel
+import java.time.LocalDate
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun AddLoanBottomSheet(
-    accounts: List<Account>,
-    currencySymbol: String,
-    isDarkMode: Boolean,
-    accentColor: Color,
-    loanToEdit: Loan? = null,
-    onDismiss: () -> Unit,
-    onSave: (String, String, Double, Double, Double, Double, String, String, Int, String, String, String, Boolean, String, String) -> Unit,
-    onUpdate: (Loan) -> Unit = {}
+internal fun OpeningChoice(
+    accounts: List<Account>, accountId: String, lent: Boolean, value: Double, symbol: String,
+    record: Boolean, change: (Boolean) -> Unit
 ) {
-    val displayAccentColor = if (accentColor == LimeGreen) DarkLimeGreen else accentColor
+    val account = accounts.find { it.id == accountId }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.plan_record), Modifier.weight(1f))
+        Switch(record, change)
+    }
+    Text(when {
+        !record -> stringResource(R.string.plan_existing)
+        account == null -> stringResource(R.string.no_source)
+        else -> stringResource(if (lent) R.string.plan_debit else R.string.plan_credit,
+            formatCurrency(value.takeIf { it.isFinite() } ?: 0.0, symbol).text, account.name)
+    }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
 
-    var type by remember { mutableStateOf(loanToEdit?.type ?: "Home") }
-    var name by remember { mutableStateOf(loanToEdit?.name ?: "") }
-    var bankName by remember { mutableStateOf(loanToEdit?.bankName ?: "") }
-    var totalAmount by remember { mutableStateOf(loanToEdit?.totalAmount?.toString() ?: "") }
-    var remainingAmount by remember { mutableStateOf(loanToEdit?.remainingAmount?.toString() ?: "") }
-    var emiAmount by remember { mutableStateOf(loanToEdit?.emiAmount?.toString() ?: "") }
-    var interestRate by remember { mutableStateOf(loanToEdit?.interestRate?.toString() ?: "") }
-    var startDate by remember { mutableStateOf(loanToEdit?.startDate ?: "") }
-    var endDate by remember { mutableStateOf(loanToEdit?.endDate ?: "") }
-    var dayOfMonth by remember { mutableStateOf(loanToEdit?.dayOfMonth?.toString() ?: "5") }
-    var selectedAccountId by remember { mutableStateOf(loanToEdit?.accountId ?: (accounts.firstOrNull()?.id ?: "")) }
-    var note by remember { mutableStateOf(loanToEdit?.note ?: "") }
-    var createReminder by remember { mutableStateOf(loanToEdit?.reminder ?: true) }
-    var direction by remember { mutableStateOf(loanToEdit?.direction ?: "borrowed") }
-    var method by remember { mutableStateOf(loanToEdit?.interestMethod ?: if (loanToEdit == null) "REDUCING" else "MANUAL") }
-    val terms = loanTerms(totalAmount, remainingAmount, interestRate, startDate, endDate, dayOfMonth)
+@Composable
+internal fun PlanAccounts(accounts: List<Account>, selected: String, change: (String) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        accounts.forEach { account -> AccountChip(account, account.id == selected) { change(account.id) } }
+    }
+}
 
-    var showStartDatePicker by remember { mutableStateOf(false) }
-    var showEndDatePicker by remember { mutableStateOf(false) }
-    val sdf = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
+@Composable
+internal fun PlanField(label: String, value: String, number: Boolean = false, readOnly: Boolean = false,
+                       change: (String) -> Unit) {
+    OutlinedTextField(value, { change(if (number) it.replace(',', '.') else it) },
+        Modifier.fillMaxWidth(), singleLine = true, readOnly = readOnly, label = { Text(label) },
+        keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Decimal)
+            else KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences))
+}
 
-    val loanTypes = listOf("Home", "Car", "Personal", "Education", "Other")
-
-    val backgroundColor = MaterialTheme.colorScheme.background
-    val textColor = MaterialTheme.colorScheme.onSurface
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 16.dp)
-                .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)),
-            color = backgroundColor
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = 24.dp)
-            ) {
-                // Top Header / Dismiss Area
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 40.dp, height = 4.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(textColor.copy(alpha = 0.1f))
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    Text(
-                        if (loanToEdit != null) stringResource(R.string.loan_edit_title) else stringResource(R.string.loan_add_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = textColor
-                    )
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Text(stringResource(R.string.loan_type_label), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                    FlowRow(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        loanTypes.forEach { lType ->
-                            val labelRes = when(lType) {
-                                "Home" -> R.string.loan_type_home
-                                "Car" -> R.string.loan_type_car
-                                "Personal" -> R.string.loan_type_personal
-                                "Education" -> R.string.loan_type_education
-                                else -> R.string.loan_type_other
-                            }
-                            FilterChip(
-                                selected = type == lType,
-                                onClick = { type = lType },
-                                label = { Text(stringResource(labelRes)) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = displayAccentColor.copy(alpha = 0.2f),
-                                    selectedLabelColor = displayAccentColor,
-                                    labelColor = textColor.copy(alpha = 0.6f)
-                                ),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    OutlinedTextField(
-                        value = name, 
-                        onValueChange = { name = it }, 
-                        label = { Text(stringResource(R.string.loan_name_label)) }, 
-                        modifier = Modifier.fillMaxWidth(), 
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = displayAccentColor,
-                            focusedLabelColor = displayAccentColor,
-                            unfocusedTextColor = textColor,
-                            focusedTextColor = textColor
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = bankName, 
-                        onValueChange = { bankName = it }, 
-                        label = { Text(stringResource(R.string.loan_bank_label)) }, 
-                        modifier = Modifier.fillMaxWidth(), 
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = displayAccentColor,
-                            focusedLabelColor = displayAccentColor,
-                            unfocusedTextColor = textColor,
-                            focusedTextColor = textColor
-                        )
-                    )
-                    
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(
-                            value = totalAmount, 
-                            onValueChange = { totalAmount = it },
-                            label = { Text(stringResource(R.string.loan_total_amount_label)) }, 
-                            modifier = Modifier.weight(1f), 
-                            shape = RoundedCornerShape(12.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = displayAccentColor,
-                                focusedLabelColor = displayAccentColor,
-                                unfocusedTextColor = textColor,
-                                focusedTextColor = textColor
-                            )
-                        )
-                        OutlinedTextField(
-                            value = remainingAmount, 
-                            onValueChange = { remainingAmount = it }, 
-                            label = { Text(stringResource(R.string.loan_remaining_label)) }, 
-                            modifier = Modifier.weight(1f), 
-                            shape = RoundedCornerShape(12.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = displayAccentColor,
-                                focusedLabelColor = displayAccentColor,
-                                unfocusedTextColor = textColor,
-                                focusedTextColor = textColor
-                            )
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(
-                            value = emiAmount, 
-                            onValueChange = { emiAmount = it }, 
-                            label = { Text(stringResource(R.string.loan_emi_label)) }, 
-                            modifier = Modifier.weight(1f), 
-                            shape = RoundedCornerShape(12.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = displayAccentColor,
-                                focusedLabelColor = displayAccentColor,
-                                unfocusedTextColor = textColor,
-                                focusedTextColor = textColor
-                            )
-                        )
-                        OutlinedTextField(
-                            value = interestRate, 
-                            onValueChange = { interestRate = it }, 
-                            label = { Text(stringResource(R.string.loan_rate_label)) }, 
-                            modifier = Modifier.weight(1f), 
-                            shape = RoundedCornerShape(12.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = displayAccentColor,
-                                focusedLabelColor = displayAccentColor,
-                                unfocusedTextColor = textColor,
-                                focusedTextColor = textColor
-                            )
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            OutlinedTextField(
-                                value = startDate, 
-                                onValueChange = { }, 
-                                label = { Text(stringResource(R.string.loan_start_date_label)) }, 
-                                readOnly = true,
-                                modifier = Modifier.fillMaxWidth(), 
-                                shape = RoundedCornerShape(12.dp),
-                                trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = displayAccentColor) },
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = displayAccentColor,
-                                    focusedLabelColor = displayAccentColor,
-                                    unfocusedTextColor = textColor,
-                                    focusedTextColor = textColor
-                                )
-                            )
-                            Box(modifier = Modifier.matchParentSize().clickable { showStartDatePicker = true })
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            OutlinedTextField(
-                                value = endDate, 
-                                onValueChange = { }, 
-                                label = { Text(stringResource(R.string.loan_end_date_label)) }, 
-                                readOnly = true,
-                                modifier = Modifier.fillMaxWidth(), 
-                                shape = RoundedCornerShape(12.dp),
-                                trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = displayAccentColor) },
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = displayAccentColor,
-                                    focusedLabelColor = displayAccentColor,
-                                    unfocusedTextColor = textColor,
-                                    focusedTextColor = textColor
-                                )
-                            )
-                            Box(modifier = Modifier.matchParentSize().clickable { showEndDatePicker = true })
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = dayOfMonth, 
-                        onValueChange = { dayOfMonth = it }, 
-                        label = { Text(stringResource(R.string.loan_due_day_label)) }, 
-                        modifier = Modifier.fillMaxWidth(), 
-                        shape = RoundedCornerShape(12.dp),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = displayAccentColor,
-                            focusedLabelColor = displayAccentColor,
-                            unfocusedTextColor = textColor,
-                            focusedTextColor = textColor
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(stringResource(R.string.loan_linked_account_label), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-                    ) {
-                        accounts.forEach { acc ->
-                            AccountChip(
-                                account = acc,
-                                isSelected = selectedAccountId == acc.id,
-                                onClick = { selectedAccountId = acc.id }
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    OutlinedTextField(
-                        value = note, 
-                        onValueChange = { note = it }, 
-                        label = { Text(stringResource(R.string.loan_note_label)) }, 
-                        modifier = Modifier.fillMaxWidth(), 
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = displayAccentColor,
-                            focusedLabelColor = displayAccentColor,
-                            unfocusedTextColor = textColor,
-                            focusedTextColor = textColor
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    LoanChoices(direction, method, loanToEdit == null, terms,
-                        { direction = it }, { method = it }, { emiAmount = it })
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = createReminder, onCheckedChange = { createReminder = it }, colors = CheckboxDefaults.colors(checkedColor = displayAccentColor))
-                        Text(stringResource(R.string.loan_reminder_label), style = MaterialTheme.typography.bodyMedium, color = textColor)
-                    }
-
-                }
-                
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp, top = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Button(
-                        enabled = name.isNotBlank() && terms != null && emiAmount.toDoubleOrNull()?.let { it.isFinite() && it > 0 } == true,
-                        onClick = {
-                            if (name.isNotBlank() && terms != null) {
-                                val tAmount = totalAmount.toDoubleOrNull() ?: 0.0
-                                val rAmount = remainingAmount.toDoubleOrNull() ?: tAmount
-                                val eAmount = emiAmount.toDoubleOrNull() ?: 0.0
-                                val iRate = interestRate.toDoubleOrNull() ?: 0.0
-                                val dMonth = dayOfMonth.toIntOrNull() ?: 5
-                                
-                                if (loanToEdit != null) {
-                                    onUpdate(loanToEdit.copy(
-                                        name = name,
-                                        bankName = bankName,
-                                        totalAmount = tAmount,
-                                        remainingAmount = rAmount,
-                                        emiAmount = eAmount,
-                                        interestRate = iRate,
-                                        startDate = startDate,
-                                        endDate = endDate,
-                                        dayOfMonth = dMonth,
-                                        type = type,
-                                        accountId = selectedAccountId,
-                                        note = note,
-                                        direction = direction, interestMethod = method, reminder = createReminder,
-                                        isActive = rAmount > 0
-                                    ))
-                                } else {
-                                    onSave(
-                                        name, bankName, tAmount, rAmount, eAmount, iRate,
-                                        startDate, endDate, dMonth, type, selectedAccountId, note, createReminder, direction, method
-                                    )
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = displayAccentColor, 
-                            contentColor = if (displayAccentColor.luminance() > 0.5f) Color.Black else Color.White
-                        )
-                    ) {
-                        Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(if (loanToEdit != null) stringResource(R.string.loan_action_update) else stringResource(R.string.loan_action_save), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    }
-                    
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(textColor.copy(alpha = 0.05f))
-                    ) {
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = textColor)
+@Composable
+internal fun AddLoanBottomSheet(viewModel: MainViewModel, loanToEdit: Loan? = null, onDismiss: () -> Unit) {
+    val accounts by viewModel.accounts.collectAsState()
+    val symbol by viewModel.currencySymbol.collectAsState()
+    val transactions by viewModel.transactions.collectAsState()
+    val posted = loanToEdit != null && transactions.any { it.loanId == loanToEdit.id && it.isOpening }
+    var type by rememberSaveable { mutableStateOf(loanToEdit?.type ?: "Home") }
+    var name by rememberSaveable { mutableStateOf(loanToEdit?.name.orEmpty()) }
+    var bank by rememberSaveable { mutableStateOf(loanToEdit?.bankName.orEmpty()) }
+    var total by rememberSaveable { mutableStateOf(loanToEdit?.totalAmount?.toString().orEmpty()) }
+    var remaining by rememberSaveable { mutableStateOf(loanToEdit?.remainingAmount?.toString().orEmpty()) }
+    var emi by rememberSaveable { mutableStateOf(loanToEdit?.emiAmount?.toString().orEmpty()) }
+    var rate by rememberSaveable { mutableStateOf(loanToEdit?.interestRate?.toString().orEmpty()) }
+    var start by rememberSaveable { mutableStateOf(loanToEdit?.startDate ?: LocalDate.now().toString()) }
+    var end by rememberSaveable { mutableStateOf(loanToEdit?.endDate.orEmpty()) }
+    var chooseEnd by rememberSaveable { mutableStateOf(false) }
+    if (chooseEnd) DatePickerModal({ millis ->
+        millis?.let { end = LocalDate.ofEpochDay(it / 86400000L).toString() }
+    }, { chooseEnd = false })
+    var day by rememberSaveable { mutableStateOf(loanToEdit?.dayOfMonth?.toString() ?: "5") }
+    var account by rememberSaveable { mutableStateOf(loanToEdit?.accountId.orEmpty()) }
+    LaunchedEffect(accounts) { if (account.isBlank() && loanToEdit == null) account = accounts.firstOrNull()?.id.orEmpty() }
+    var record by rememberSaveable { mutableStateOf(true) }
+    var note by rememberSaveable { mutableStateOf(loanToEdit?.note.orEmpty()) }
+    var reminder by rememberSaveable { mutableStateOf(loanToEdit?.reminder ?: true) }
+    var direction by rememberSaveable { mutableStateOf(loanToEdit?.direction ?: "borrowed") }
+    var method by rememberSaveable { mutableStateOf(loanToEdit?.interestMethod ?: if (loanToEdit == null) "REDUCING" else "MANUAL") }
+    val principal = total.toDoubleOrNull() ?: 0.0
+    val left = remaining.toDoubleOrNull() ?: principal
+    val historical = loanToEdit == null && principal > 0 && left < principal
+    val terms = loanTerms(total, remaining, rate, start, end, day)
+    val instalment = emi.toDoubleOrNull() ?: 0.0
+    val post = loanToEdit == null && !historical && record
+    val valid = name.isNotBlank() && terms != null && instalment.isFinite() && instalment > 0 &&
+        (!(post || posted) || accounts.any { it.id == account }) && (!(post || posted) || storedDate(start)?.isAfter(LocalDate.now()) != true)
+    VaultEntryEditor(stringResource(if (loanToEdit == null) R.string.loan_add_title else R.string.loan_edit_title),
+        stringResource(if (loanToEdit == null) R.string.loan_action_save else R.string.loan_action_update),
+        valid, onDismiss, onSave = {
+            if (loanToEdit == null) {
+                viewModel.addLoan(name.trim(), bank, principal, left, instalment, rate.toDoubleOrNull() ?: 0.0,
+                    start, end, day.toInt(), type, account, note, reminder, direction, method, post)
+            } else {
+                viewModel.updateLoan(loanToEdit.copy(name = name.trim(), bankName = bank, totalAmount = principal,
+                    remainingAmount = left, emiAmount = instalment, interestRate = rate.toDoubleOrNull() ?: 0.0,
+                    startDate = start, endDate = end, dayOfMonth = day.toInt(), type = type, accountId = account,
+                    note = note, interestMethod = method, reminder = reminder), loanToEdit)
+            }
+            onDismiss()
+        }) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (loanToEdit == null) VaultSegments(listOf(stringResource(R.string.loan_borrowed), stringResource(R.string.loan_lent)),
+                if (direction == "lent") 1 else 0) { direction = if (it == 1) "lent" else "borrowed" }
+            else Text(stringResource(if (direction == "lent") R.string.loan_lent else R.string.loan_borrowed))
+            EntryBlock(stringResource(R.string.loan_type_label)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Home" to R.string.loan_type_home, "Car" to R.string.loan_type_car,
+                        "Personal" to R.string.loan_type_personal, "Education" to R.string.loan_type_education,
+                        "Other" to R.string.loan_type_other).forEach { (id, label) ->
+                        FilterChip(type.equals(id,true), { type = id }, { Text(stringResource(label)) })
                     }
                 }
-
-                if (showStartDatePicker) {
-                    DatePickerModal(
-                        onDateSelected = { it?.let { startDate = java.time.LocalDate.ofEpochDay(it / 86400000L).toString() } },
-                        onDismiss = { showStartDatePicker = false }
-                    )
+                PlanField(stringResource(R.string.loan_name_label), name) { name = it }
+                PlanField(stringResource(if (direction == "lent") R.string.plan_person else R.string.loan_bank_label), bank) { bank = it }
+                PlanField(stringResource(R.string.loan_total_amount_label) + " ($symbol)", total, true) {
+                    total = it
+                    if (posted && loanToEdit != null) remaining = money((it.toDoubleOrNull()?.takeIf { n -> n.isFinite() }
+                        ?: 0.0) - (loanToEdit.totalAmount - loanToEdit.remainingAmount)).toString()
                 }
-                if (showEndDatePicker) {
-                    DatePickerModal(
-                        onDateSelected = { it?.let { endDate = java.time.LocalDate.ofEpochDay(it / 86400000L).toString() } },
-                        onDismiss = { showEndDatePicker = false }
-                    )
+                PlanField(stringResource(R.string.loan_remaining_label), remaining, true, posted) { remaining = it }
+                if (posted) Text(stringResource(R.string.plan_principal), style = MaterialTheme.typography.bodySmall)
+            }
+            EntryBlock(stringResource(R.string.loan_linked_account_label)) {
+                PlanAccounts(accounts, account) { account = it }
+                when {
+                    historical -> Text(stringResource(R.string.plan_history))
+                    loanToEdit == null -> OpeningChoice(accounts, account, direction == "lent", principal, symbol, record) { record = it }
+                    posted -> Text(stringResource(R.string.plan_opening_edit))
+                    else -> Text(stringResource(R.string.plan_existing))
                 }
+            }
+            EntryBlock(stringResource(R.string.loan_emi_label)) {
+                PlanField(stringResource(R.string.loan_emi_label), emi, true) { emi = it }
+                PlanField(stringResource(R.string.loan_rate_label), rate, true) { rate = it }
+                PlanField(stringResource(R.string.loan_due_day_label), day, true) { day = it }
+                CalendarField(stringResource(R.string.loan_start_date_label), storedDate(start) ?: LocalDate.now()) { start = it.toString() }
+                if ((post || posted) && storedDate(start)?.isAfter(LocalDate.now()) == true) Text(stringResource(R.string.invalid_terms), color = MaterialTheme.colorScheme.error)
+                if (end.isBlank()) {
+                    OutlinedButton({ chooseEnd = true }, Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.loan_end_date_label))
+                    }
+                    Text(stringResource(R.string.plan_loan_dates), style = MaterialTheme.typography.bodySmall)
+                } else {
+                    CalendarField(stringResource(R.string.loan_end_date_label), storedDate(end) ?: LocalDate.now()) { end = it.toString() }
+                    TextButton({ end = "" }) { Text(stringResource(R.string.ui_clear)) }
+                }
+                LoanChoices(method, terms, { method = it }, { emi = it })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.loan_reminder_label), Modifier.weight(1f))
+                    Switch(reminder, { reminder = it })
+                }
+                PlanField(stringResource(R.string.loan_note_label), note) { note = it }
             }
         }
     }

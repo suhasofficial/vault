@@ -2,6 +2,7 @@ package com.suhasofficially.vault.ui
 
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.R as VaultRes
+import com.suhasofficially.vault.ui.theme.ledgerIcon
 import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.data.model.reportEntry
 import com.suhasofficially.vault.data.model.spending
@@ -66,9 +67,6 @@ fun AccountsScreen(
     var currentMonth by remember { mutableStateOf(YearMonth.now()) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
 
-    var showDateTransactionsSheet by remember { mutableStateOf(false) }
-    var clickedDateForSheet by remember { mutableStateOf<LocalDate?>(null) }
-
     var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
     var showEditTxSheet by remember { mutableStateOf(false) }
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
@@ -94,23 +92,6 @@ fun AccountsScreen(
     // Transactions for the clicked calendar date
     val dayTransactions = remember(ledger, selectedDate) {
         transactionsByDay[selectedDate].orEmpty().sortedByDescending { it.date.toLongOrNull() ?: 0L }
-    }
-
-    val dayTotalExpense = remember(dayTransactions) {
-        dayTransactions.sumOf { it.spending }
-    }
-
-    val relativeText = clickedDateForSheet?.let {
-        val days = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), it)
-        android.icu.text.RelativeDateTimeFormatter.getInstance().format(
-            days.toDouble(), android.icu.text.RelativeDateTimeFormatter.RelativeDateTimeUnit.DAY)
-    }.orEmpty()
-
-    val formattedFullDate = remember(clickedDateForSheet) {
-        if (clickedDateForSheet == null) "" else {
-            val formatter = java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy", Locale.getDefault())
-            clickedDateForSheet!!.format(formatter)
-        }
     }
 
     // If archive screen is active, display it over Ledger
@@ -225,8 +206,6 @@ fun AccountsScreen(
                                                 }
                                                 .clickable {
                                                     selectedDate = dateForCell
-                                                    clickedDateForSheet = dateForCell
-                                                    showDateTransactionsSheet = true
                                                     if (!isCurrentMonth) {
                                                         currentMonth = YearMonth.from(dateForCell)
                                                     }
@@ -420,177 +399,6 @@ fun AccountsScreen(
         }
     }
 
-    // DATE TRANSACTIONS BOTTOM SHEET
-    if (showDateTransactionsSheet && clickedDateForSheet != null) {
-        ModalBottomSheet(
-            onDismissRequest = { showDateTransactionsSheet = false },
-            containerColor = surfaceColor,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 36.dp)
-            ) {
-                // Header Row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = formattedFullDate,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
-                            ),
-                            color = textColor
-                        )
-                        if (relativeText.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = relativeText,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                                color = textSecondary
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = { showDateTransactionsSheet = false },
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.08f))
-                    ) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = vaultText(VaultRes.string.ui_close),
-                            tint = textColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // TOTAL SPENT
-                Text(
-                    text = vaultText(VaultRes.string.ui_total_spent),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
-                    ),
-                    color = textSecondary
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "$currencySymbol${String.format(Locale.getDefault(), "%,.2f", dayTotalExpense)}",
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 28.sp
-                    ),
-                    color = textColor
-                )
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                // Transactions List
-                if (dayTransactions.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            vaultText(VaultRes.string.ui_no_transactions_on_this_date),
-                            color = textSecondary,
-                            fontSize = 14.sp
-                        )
-                    }
-                } else {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6),
-                        border = BorderStroke(1.dp, borderColor),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        LazyColumn(modifier = Modifier.heightIn(max = 400.dp).padding(vertical = 4.dp)) {
-                            itemsIndexed(dayTransactions, key = { _, tx -> tx.id }) { index, tx ->
-                                val category = categories.find { it.name == tx.category }
-                                val account = accounts.find { it.id == tx.accountId }
-
-                                val (txColor, amountPrefix) = when (tx.type.lowercase()) {
-                                    "income" -> Pair(if (isDarkMode) LimeGreen else LightIncome, "+")
-                                    "transfer" -> Pair(if (isDarkMode) Color(0xFF18FFFF) else LightTransfer, "")
-                                    else -> Pair(if (isDarkMode) RedBalance else LightExpense, "")
-                                }
-                                val amountDisplay = "$amountPrefix$currencySymbol${String.format(Locale.getDefault(), "%,.2f", tx.amount)}"
-
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            selectedTransaction = tx
-                                        }
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    CategoryIcon(
-                                        iconId = category?.icon ?: "receipt",
-                                        size = 38.dp,
-                                        backgroundColors = txColor.copy(alpha = 0.15f),
-                                        tint = txColor
-                                    )
-
-                                    Spacer(modifier = Modifier.width(14.dp))
-
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = tx.name.ifEmpty { tx.category },
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 15.sp
-                                            ),
-                                            color = textColor
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = "${account?.name ?: "SBI"} • ${tx.category}",
-                                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                            color = textSecondary
-                                        )
-                                    }
-
-                                    // Amount colored according to type (green for income, red for expense, cyan for transfer)
-                                    Text(
-                                        text = amountDisplay,
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp
-                                        ),
-                                        color = txColor
-                                    )
-                                }
-
-                                if (index < dayTransactions.size - 1) {
-                                    HorizontalDivider(
-                                        color = borderColor,
-                                        thickness = 0.6.dp,
-                                        modifier = Modifier.padding(horizontal = 16.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     // Transaction Details Bottom Sheet
     if (selectedTransaction != null) {
         TransactionDetailBottomSheet(
@@ -637,6 +445,7 @@ fun AccountsScreen(
             accounts = accounts,
             transaction = transactionToDuplicate,
             initialDateMillis = System.currentTimeMillis(),
+            onNavigateToAddAccount = onNavigateToAddAccount,
             onDismiss = { transactionToDuplicate = null },
             onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal ->
                 viewModel.addTransaction(

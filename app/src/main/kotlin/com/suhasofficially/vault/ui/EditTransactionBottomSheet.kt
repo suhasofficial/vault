@@ -55,7 +55,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EditTransactionBottomSheet(
     viewModel: MainViewModel,
@@ -245,84 +245,108 @@ fun EditTransactionBottomSheet(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Date & Time
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6))
-                            .clickable { showDatePicker = true }
-                            .padding(16.dp)
+                // Date & Time Cards
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // Date Field Card
+                    Surface(
+                        onClick = { showDatePicker = true },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6),
+                        border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFE5E7EB))
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = accentColor, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(VaultDateUtils.formatDate(dateMillis), color = if (isDarkMode) Color.White else Color.Black, fontSize = 14.sp)
+                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Default.CalendarToday,
+                                    contentDescription = null,
+                                    tint = accentColor,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Date",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isDarkMode) Color.White.copy(alpha = 0.6f) else Color.DarkGray,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = SimpleDateFormat("MM/dd/yyyy", Locale.getDefault()).format(Date(dateMillis)),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp
+                                ),
+                                color = if (isDarkMode) Color.White else Color.Black
+                            )
                         }
                     }
-                    Box(
-                        modifier = Modifier
-                            .weight(0.7f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6))
-                            .clickable { showTimePicker = true }
-                            .padding(16.dp)
+
+                    // Time Field Card
+                    Surface(
+                        onClick = { showTimePicker = true },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6),
+                        border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFE5E7EB))
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.AccessTime, contentDescription = null, tint = accentColor, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(timeSdf.format(Date(dateMillis)), color = if (isDarkMode) Color.White else Color.Black, fontSize = 14.sp)
+                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Default.AccessTime,
+                                    contentDescription = null,
+                                    tint = accentColor,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Time",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isDarkMode) Color.White.copy(alpha = 0.6f) else Color.DarkGray,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = timeSdf.format(Date(dateMillis)),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp
+                                ),
+                                color = if (isDarkMode) Color.White else Color.Black
+                            )
                         }
                     }
                 }
 
                 if (showDatePicker) {
-                    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = dateMillis)
-                    DatePickerDialog(
-                        onDismissRequest = { showDatePicker = false },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                val selectedDate = datePickerState.selectedDateMillis ?: dateMillis
-                                val calendar = Calendar.getInstance()
-                                val timeCalendar = Calendar.getInstance().apply { timeInMillis = dateMillis }
-                                calendar.timeInMillis = selectedDate
-                                calendar.set(Calendar.HOUR_OF_DAY, timeCalendar.get(Calendar.HOUR_OF_DAY))
-                                calendar.set(Calendar.MINUTE, timeCalendar.get(Calendar.MINUTE))
-                                dateMillis = calendar.timeInMillis
-                                showDatePicker = false
-                            }) { Text(vaultText(VaultRes.string.ui_ok)) }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showDatePicker = false }) { Text(vaultText(VaultRes.string.ui_cancel)) }
+                    TransactionDatePickerBottomSheet(
+                        initialDateMillis = dateMillis,
+                        isDarkMode = isDarkMode,
+                        accentColor = accentColor,
+                        onDismiss = { showDatePicker = false },
+                        onDateConfirm = { newMillis ->
+                            dateMillis = newMillis
                         }
-                    ) {
-                        DatePicker(state = datePickerState)
-                    }
+                    )
                 }
 
                 if (showTimePicker) {
-                    val calendar = Calendar.getInstance().apply { timeInMillis = dateMillis }
-                    val timePickerState = rememberTimePickerState(
-                        initialHour = calendar.get(Calendar.HOUR_OF_DAY),
-                        initialMinute = calendar.get(Calendar.MINUTE)
-                    )
-                    
-                    AlertDialog(
-                        onDismissRequest = { showTimePicker = false },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                val finalCalendar = Calendar.getInstance().apply { timeInMillis = dateMillis }
-                                finalCalendar.set(Calendar.HOUR_OF_DAY, timePickerState.hour)
-                                finalCalendar.set(Calendar.MINUTE, timePickerState.minute)
-                                dateMillis = finalCalendar.timeInMillis
-                                showTimePicker = false
-                            }) { Text(vaultText(VaultRes.string.ui_ok)) }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showTimePicker = false }) { Text(vaultText(VaultRes.string.ui_cancel)) }
-                        },
-                        text = { TimePicker(state = timePickerState) }
+                    TransactionTimePickerBottomSheet(
+                        initialDateMillis = dateMillis,
+                        isDarkMode = isDarkMode,
+                        accentColor = accentColor,
+                        onDismiss = { showTimePicker = false },
+                        onTimeConfirm = { hour, minute ->
+                            val cal = Calendar.getInstance().apply { timeInMillis = dateMillis }
+                            cal.set(Calendar.HOUR_OF_DAY, hour)
+                            cal.set(Calendar.MINUTE, minute)
+                            dateMillis = cal.timeInMillis
+                        }
                     )
                 }
 
@@ -330,11 +354,12 @@ fun EditTransactionBottomSheet(
 
                 // Account Selection
                 SectionHeader(vaultText(VaultRes.string.ui_account), isDarkMode = isDarkMode)
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                 ) {
-                    items(accounts) { acc ->
+                    accounts.forEach { acc ->
                         AccountChip(
                             account = acc,
                             isSelected = selectedAccountId == acc.id,
@@ -348,11 +373,12 @@ fun EditTransactionBottomSheet(
                 // Category Selection
                 if (type != "transfer") {
                     SectionHeader(vaultText(VaultRes.string.ui_category), isDarkMode = isDarkMode)
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                     ) {
-                        items(filteredCategories) { cat ->
+                        filteredCategories.forEach { cat ->
                             CategoryChip(
                                 category = cat,
                                 isSelected = selectedCategory?.id == cat.id,
@@ -552,8 +578,10 @@ fun EditTransactionBottomSheet(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
-                    .padding(bottom = 16.dp),
+                    .padding(bottom = 56.dp)
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .heightIn(min = 56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = accentColor)
             ) {
