@@ -1,267 +1,114 @@
-# 💰 VAULT — Personal Finance Tracker
-
 <p align="center">
-  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" alt="Vault Logo" width="100"/>
+  <img src="docs/images/vault-banner.png" width="100%" alt="Vault, personal finance for Android. A black wallet holds a lime card and a receipt.">
 </p>
 
 <p align="center">
-  <strong>Take control of your finances</strong><br/>
-  A modern, feature-rich personal finance tracker built with Kotlin & Jetpack Compose
+  <a href="https://github.com/suhasofficial/vault/releases"><strong>Android releases</strong></a> ·
+  <a href="app/src/main/assets/Vault-Beginners-Guide.md">Beginner’s guide</a> ·
+  <a href="app/src/main/assets/Vault-Beginners-Guide.pdf">PDF guide</a> ·
+  <a href="app/src/main/assets/Vault-Changelog.md">Changelog</a> ·
+  <a href="#build-from-source">Build from source</a>
 </p>
+
+# Vault for Android
+
+**How much have I spent on food this month?** Log a purchase, find it on the calendar and see how much of your food budget is left. Vault keeps your accounts, bills and savings goals together on your phone. You can start with a single cash wallet, without signing up or linking a bank.
+
+**Android 13+** · **Kotlin** · **Jetpack Compose** · **Room** · **Version 1.5.0 (build 8)**
+
+## A month in Vault
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Android-brightgreen?style=flat-square&logo=android"/>
-  <img src="https://img.shields.io/badge/Language-Kotlin-blue?style=flat-square&logo=kotlin"/>
-  <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-orange?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Database-Room-yellow?style=flat-square"/>
-  <img src="https://img.shields.io/badge/License-MIT-red?style=flat-square"/>
+  <img src="docs/images/home.png" width="31%" alt="Home shows net worth across three wallets and shortcuts to enter an expense, income or transfer.">
+  &nbsp;
+  <img src="docs/images/ledger.png" width="31%" alt="The Ledger calendar shows a coffee and toast purchase on 21 December.">
+  &nbsp;
+  <img src="docs/images/stats.png" width="31%" alt="Stats plots monthly spending by week and compares money in and out.">
 </p>
 
----
+**Home** shows your balances. **Ledger** answers “What did I buy that day?” **Stats** shows how those purchases add up across a week, month or year.
 
-## New to Vault?
+<p align="center">
+  <img src="docs/images/budget.png" width="31%" alt="A monthly budget with separate limits for food, travel, shopping and bills.">
+  &nbsp;
+  <img src="docs/images/bills.png" width="31%" alt="Electricity and home internet bills with due dates and payment controls.">
+  &nbsp;
+  <img src="docs/images/goals.png" width="31%" alt="Progress towards a trip to Goa and a new laptop.">
+</p>
 
-Tap the profile icon on Home, then choose **Beginner’s guide**. Read offline, switch to text or save a PDF copy. The first example walks through recording a ₹250 lunch and checking the result in Ledger and Stats. Read the privacy policy offline during setup or under **Manage profile**.
+**Plan** lets you set category limits, review upcoming bills and put money towards a goal. The screenshots use fictional accounts and transactions.
 
-[Illustrated guide](app/src/main/assets/Vault-Beginners-Guide.pdf) · [Text edition](app/src/main/assets/Vault-Beginners-Guide.md) · [Changelog](app/src/main/assets/Vault-Changelog.md)
+## Try it in five minutes
 
-## 📱 Screenshots
+1. Open **Ledger → Wallets → Add wallet**. Enter the balance you already have. For this example, start with ₹5,000.
+2. On **Home**, tap **Expense**. Enter *Coffee and toast*, ₹180, your wallet and the **Food** category. Tap **Add transaction** and confirm.
+3. Open today’s date in **Ledger**. Your wallet now holds ₹4,820. In **Stats**, choose **Month → Expense** to see where the ₹180 went.
+4. Set a ₹4,000 food budget. With just that one purchase, you have ₹3,820 left for food. The budget and wallet balance answer different questions.
 
-> Home • Ledger • Stats • Plan
+When you withdraw cash, use **Transfer** between your bank and cash wallets. Your total stays the same until you spend the cash.
 
-<!-- Add your screenshots here -->
-<!-- <img src="screenshots/home.png" width="200"/> -->
+## Everyday tools
 
----
+| What you want to do | Where to start |
+| --- | --- |
+| Save a payment receipt | Share text, an image or a PDF to Vault. Review the draft and choose the wallet and category before saving. The reader uses the first page of a PDF. |
+| Enter a familiar purchase | Use the bookmark in Add Transaction to save a template. Pin the ones you use often. |
+| Remember rent or a utility bill | Open **Plan → Bills & reminders**. Mark the bill paid after you pay it. |
+| Log a monthly subscription | Choose **Recurring transactions** and set the cycle. Pause it when needed. Avoid recording the same payment again as a bill. |
+| Keep track of money owed | Use **Debt tracker** for money borrowed or lent and **Loans** for instalments. |
+| Personalise Vault | Choose a theme and accent colour, change category icons and set reminder preferences in **Manage profile**. |
+| Review a card | Check the balance, statement and payment dates against your issuer’s records. |
+| Start from the home screen | Add the quick transaction or streak widget. Mark a no-spend day from Home or the daily reminder. |
 
-## ✨ Features
+Vault records the activity you enter. It cannot make a payment or transfer money at your bank.
 
-### 🏠 Home
-- Net worth overview across all accounts
-- Weekly / Monthly / Yearly spending chart
-- Recent transactions with date grouping (Today / Yesterday / Date)
-- Quick action buttons — Expense, Income, Transfer
+## New in 1.5.0 · Archive a wallet
 
-### 💳 Accounts
-- Multiple account support (Bank, Cash, Wallet, Credit Card)
-- Card UI with account number display
-- Per-account spending pie chart (tap card to view)
-- Income vs Expense breakdown per account
+Changed banks? Go to **Manage profile → Manage accounts → Archive**. You can still search old entries, and any remaining balance counts towards net worth. Review linked activity and confirm which schedules must pause. After restoring a wallet, resume those schedules separately in **Plan**.
 
-### 🔍 Search
-- Search transactions by name
-- Filter chips — All, Income, Expense, This Week, This Month
-- Advanced filter — by type, date range, amount range, category
-- Date group separators in transaction list
-- Export transactions as PDF (bank passbook style)
-- Filtered summary — Income, Expense, Net Balance
+Permanent deletion requires a zero balance, no remaining links and a recovery backup that Vault verifies before final confirmation.
 
-### 💰 Budget
-- Monthly budget per category
-- Circular progress indicator
-- Color coded — green under budget, red when exceeded
-- Days remaining in month
-- Budget exceeded badge turns red automatically
+## Privacy and backups
 
-### 📅 Planning
-Complete financial planning suite:
+- Your ledger lives in app storage on your device. App Lock uses Android authentication. The eye on Home hides balances. Check what your widgets and lock-screen notifications show separately.
+- Receipt recognition runs on the device. Google ML Kit can send diagnostic and usage information to Google. Open **Manage profile → Privacy policy** for details.
+- In **Backup & Restore**, save a `.vault` file to a private folder or Google Drive. You can schedule backups. Vault adds no separate encryption to its database or backup files. Keep copies private and back up current records before restoring.
+- CSV import adds transaction history without changing wallet balances. Use a full backup to move your data to another phone.
 
-#### 🔔 Bills & Reminders
-- Add recurring bills with due dates
-- Color coded urgency — green, yellow, red, overdue
-- Mark as paid with one tap
-- Auto adds expense transaction on payment
-- Notifications 3 days before and on due date
+## Build from source
 
-#### 🔄 Recurring Transactions
-- Auto add salary, subscriptions, EMIs every month
-- Supports daily, weekly, monthly, yearly frequency
-- WorkManager powered — works even when app is closed
-- Execution history per recurring item
-- Manual execute option for testing
+Open the project in Android Studio with Android SDK 35 installed. The app runs on Android 13 (API 33) and later. The build configuration is in [app/build.gradle.kts](app/build.gradle.kts) and the [version catalogue](gradle/libs.versions.toml).
 
-#### 🎯 Savings Goals
-- Set target amount with deadline
-- Visual progress bar
-- Add money manually or deduct from account
-- Confetti celebration when goal is achieved
-- Share achievement option
-
-#### 🤝 Debt Tracker
-- Track money lent to friends and family
-- Track money borrowed from others
-- Repayment progress bar
-- Partial payment support with payment history
-- WhatsApp / SMS reminder with pre-filled message
-- Settle up with optional auto transaction
-
-#### 🏦 Loans
-- Track home, car, personal, education loans
-- EMI tracking and remaining balance
-- Auto create bill reminder for EMI due dates
-- Link transactions to specific loans
-
----
-
-## 🛡️ Security
-
-- **Biometric Authentication** — fingerprint or face unlock
-- Fallback to device PIN / pattern / password (like Paytm / GPay)
-- Optional toggle in settings — turn on or off anytime
-- Balance visibility toggle — hide amounts with one tap
-
----
-
-## ⚙️ Settings
-
-- **Personalisation** — Dark mode toggle, accent color picker (6 colors)
-- **Currency** — Change currency symbol
-- **Biometric Lock** — Toggle fingerprint/face lock
-- **Data & Backup** — Local backup, restore, export CSV, import CSV
-- **Categories** — Add, edit, delete with icon picker
-- **Profile** — Name, photo, quick stats
-
----
-
-## 🎨 Design
-
-- Pure black dark theme `#000000`
-- Lime green accent color `#C6FF00`
-- Minecraft-style VAULT logo
-- Material Design 3 components
-- Custom vector icon system (no emojis)
-- Smooth animations throughout
-
----
-
-## 🏗️ Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Language | Kotlin |
-| UI | Jetpack Compose |
-| Architecture | MVVM |
-| Database | Room |
-| Async | Kotlin Coroutines + Flow |
-| State | StateFlow + LiveData |
-| Background | WorkManager |
-| Auth | AndroidX Biometric |
-| Navigation | Compose Navigation |
-| Charts | Custom Canvas (Compose) |
-| PDF Export | Android PdfDocument API |
-| Preferences | SharedPreferences |
-
----
-
-## 📂 Project Structure
-
-```
-com.suhasofficially.vault/
-├── data/
-│   ├── dao/          # Room DAOs
-│   │   ├── AccountDao
-│   │   ├── TransactionDao
-│   │   ├── CategoryDao
-│   │   ├── BudgetDao
-│   │   ├── BillDao
-│   │   ├── RecurringTransactionDao
-│   │   ├── SavingsGoalDao
-│   │   ├── DebtDao
-│   │   └── LoanDao
-│   ├── model/        # Room Entities
-│   │   ├── Account
-│   │   ├── Transaction
-│   │   ├── Category
-│   │   ├── Budget
-│   │   ├── Bill
-│   │   ├── RecurringTransaction
-│   │   ├── SavingsGoal
-│   │   ├── Debt
-│   │   └── Loan
-│   └── AppDatabase
-├── ui/
-│   ├── screens/      # All Compose screens
-│   ├── theme/        # Colors, Typography
-│   └── components/   # Reusable composables
-├── viewmodel/
-│   └── MainViewModel
-└── utils/
-    ├── CurrencyUtils
-    ├── IconMapper
-    └── BiometricHelper
-```
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Android Studio with Android SDK 35.
-- Use the Gradle wrapper and plugin versions in this repository.
-
-### Installation
-
-1. **Clone the repository**
-```bash
-git clone https://github.com/suhasofficially/vault.git
+```sh
+git clone https://github.com/suhasofficial/vault.git
 cd vault
+./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
-2. **Open in Android Studio**
-```
-File → Open → Select the vault folder
-```
+On Windows, use `gradlew.bat`. The debug APK is written to `app/build/outputs/apk/debug/`. With a connected test device or emulator, run `./gradlew :app:connectedDebugAndroidTest` for instrumented checks.
 
-3. **Build and Run**
-```
-Click Run ▶ or press Shift + F10
-```
+<details>
+<summary><strong>Code map and release checklist</strong></summary>
 
-### Minimum requirements
+- [Compose screens](app/src/main/kotlin/com/suhasofficially/vault/ui) and [view models](app/src/main/kotlin/com/suhasofficially/vault/viewmodel) handle the interface and screen state.
+- [Data layer](app/src/main/kotlin/com/suhasofficially/vault/data) contains Room models, database migrations and ledger writes. Keep [schema snapshots](app/schemas) in sync with migrations.
+- [Receipt handling](app/src/main/kotlin/com/suhasofficially/vault/receipt), [background workers](app/src/main/kotlin/com/suhasofficially/vault/worker) and [widgets](app/src/main/kotlin/com/suhasofficially/vault/widget) cover the main Android integrations.
+- Before publishing, update `versionName` and raise `versionCode` above all distributed builds. Add a dated changelog entry. Keep the Markdown guide and PDF sections in the same order, and update the in-app privacy policy if data handling changes.
+- Run the tests and try an upgrade from the previous signed build with sample data. Keep your signing keys and financial records out of Git.
 
-Android 13 (API 33) or higher.
+</details>
 
-### Preparing a release
+## Roadmap
 
-Set `versionName` and `versionCode` in [the app build file](app/build.gradle.kts). Use major.minor.patch for the version name. Increment the build code for each new distribution and check that it exceeds all previously distributed codes. Both profile screens read these values from the generated BuildConfig.
+Planned work includes Google Play distribution, multi-currency support and optional Pro membership.
 
-Add a dated section to the top of the changelog using the same version and build. The app displays these Markdown files offline. Keep a blank line between paragraphs and start each section with `## `. For the guide, keep one section per PDF page in the same order. Update the privacy policy when data handling changes.
+## Contributing
 
-Run `./gradlew :app:testDebugUnitTest :app:assembleDebug` and use `./gradlew :app:connectedDebugAndroidTest` with a connected device for the PDF and receipt checks.
+[Report a bug](https://github.com/suhasofficial/vault/issues) with the Vault version, Android version, steps to reproduce and expected behaviour. Use fictional amounts and remove personal details from screenshots. For a change, open a pull request with a focused test or a before-and-after screenshot.
 
----
+Created by **[Suhas Kuthnikar](https://github.com/suhasofficial)** in India.
 
-## 🗺️ Roadmap
-
-- [x] Google Drive backup
-- [x] CSV import / export
-- [ ] Pro membership with billing
-- [x] Receipt photo attachments
-- [ ] Multi-currency support
-- [x] Widget for home screen
-- [x] Reports & analytics screen
-- [ ] Dark / Light theme toggle
-- [ ] Google Play Store release
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome!
-
-1. Fork the project
-2. Create your feature branch
-   `git checkout -b feature/AmazingFeature`
-3. Commit your changes
-   `git commit -m 'Add AmazingFeature'`
-4. Push to the branch
-   `git push origin feature/AmazingFeature`
-5. Open a Pull Request
-
----
-
-## 📄 License
+## License
 
 ```
 MIT License
@@ -272,26 +119,3 @@ Permission is hereby granted, free of charge,
 to any person obtaining a copy of this software
 to deal in the Software without restriction.
 ```
-
----
-
-## 👨‍💻 Developer
-
-**Suhas Kuthnikar**
-
-Designed and Developed with ❤️ in India 🇮🇳
-
----
-
-## ⭐ Support
-
-If you find this project useful please consider:
-- Giving it a ⭐ on GitHub
-- Sharing it with friends
-- Reporting bugs via Issues
-
----
-
-<p align="center">
-  Made with ❤️ using Kotlin & Jetpack Compose
-</p>
