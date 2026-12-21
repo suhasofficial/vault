@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.data.model.reportEntry
+import com.suhasofficially.vault.data.model.spending
 import androidx.compose.ui.graphics.Color
 import com.suhasofficially.vault.data.model.Budget
 import com.suhasofficially.vault.data.model.Category
@@ -54,7 +56,8 @@ internal class StatsRequest(
         val selected = mutableListOf<VaultTransaction>()
         val trend = MutableList(period.slots) { 0.0 }
         val prior = MutableList(period.slots) { 0.0 }
-        for (tx in ledger.transactions) {
+        for (raw in ledger.transactions) {
+            val tx = raw.reportEntry() ?: continue
             if (accountId != null && tx.accountId != accountId) continue
             val day = ledger.dateOf(tx) ?: continue
             if (day.year == today.year && day.month == today.month) month += tx
@@ -81,6 +84,7 @@ internal class StatsRequest(
             dateOf = ledger::dateOf
         )
         val byCategory = selected.groupBy { it.category }
+        val positiveTotal = byCategory.values.sumOf { group -> group.sumOf { it.amount }.coerceAtLeast(0.0) }
         val rows = byCategory.map { (name, txs) ->
             val category = categories.categoryForStats(name, txs.first().type)
             val amount = txs.sumOf { it.amount }
@@ -89,12 +93,14 @@ internal class StatsRequest(
                 icon = category?.icon ?: "miscellaneous",
                 color = category?.color.savedColorOr(missingCategoryColor),
                 amount = amount,
-                share = if (summary.visibleTotal > 0) amount / summary.visibleTotal else 0.0,
+                share = if (positiveTotal > 0) amount.coerceAtLeast(0.0) / positiveTotal else 0.0,
                 count = txs.size,
                 limit = if (kind == StatsKind.EXPENSE) budgets.firstOrNull { it.category == name }?.limit else null
             )
         }.sortedByDescending { it.amount }
-        return StatsReport(summary, trend, prior, rows, byCategory)
+        val selectedIds = selected.mapTo(HashSet()) { it.id }
+        val originals = ledger.transactions.filter { it.id in selectedIds }.groupBy { it.category }
+        return StatsReport(summary, trend, prior, rows, originals)
     }
 }
 

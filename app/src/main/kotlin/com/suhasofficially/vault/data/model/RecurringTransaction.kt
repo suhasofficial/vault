@@ -17,5 +17,12 @@ data class RecurringTransaction(
     val startDate: String,
     val lastExecuted: String,
     val isActive: Boolean,
-    val note: String = ""
+    val note: String = "",
+    val destinationId: String? = null,
+    val endDate: String? = null,
+    val intervalCount: Int? = null,
+    val intervalUnit: String? = null,
+    val iconId: String? = null,
+    val lastOccurrence: String? = null,
+    val resumeFrom: String? = null
 )

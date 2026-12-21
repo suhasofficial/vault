@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.VaultSurfaceElevated
 
 import android.content.Context
@@ -152,7 +154,7 @@ fun TransactionDetailBottomSheet(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = RedBalance) },
-            title = { Text("Delete Transaction?", textAlign = TextAlign.Center, color = textColor) },
+            title = { Text(vaultText(VaultRes.string.ui_delete_transaction), textAlign = TextAlign.Center, color = textColor) },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                     val amountStr = String.format(Locale.getDefault(), "%,.2f", transaction.amount)
@@ -180,12 +182,12 @@ fun TransactionDetailBottomSheet(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RedBalance)
                 ) {
-                    Text("Delete", color = Color.White)
+                    Text(vaultText(VaultRes.string.ui_delete), color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel", color = secondaryTextColor)
+                    Text(vaultText(VaultRes.string.ui_cancel), color = secondaryTextColor)
                 }
             },
             containerColor = MaterialTheme.colorScheme.surface,
@@ -197,7 +199,7 @@ fun TransactionDetailBottomSheet(
         AlertDialog(
             onDismissRequest = { refundToDelete = null },
             icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = RedBalance) },
-            title = { Text("Delete Refund?", textAlign = TextAlign.Center, color = textColor) },
+            title = { Text(vaultText(VaultRes.string.ui_delete_refund), textAlign = TextAlign.Center, color = textColor) },
             text = {
                 Text(
                     "Delete refund of $currencySymbol${String.format(Locale.getDefault(), "%,.2f", refundToDelete!!.amount)}?",
@@ -215,12 +217,12 @@ fun TransactionDetailBottomSheet(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RedBalance)
                 ) {
-                    Text("Delete", color = Color.White)
+                    Text(vaultText(VaultRes.string.ui_delete), color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { refundToDelete = null }) {
-                    Text("Cancel", color = secondaryTextColor)
+                    Text(vaultText(VaultRes.string.ui_cancel), color = secondaryTextColor)
                 }
             },
             containerColor = MaterialTheme.colorScheme.surface,
@@ -356,7 +358,7 @@ fun TransactionDetailBottomSheet(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Close",
+                                contentDescription = vaultText(VaultRes.string.ui_close),
                                 tint = secondaryTextColor
                             )
                         }
@@ -489,7 +491,7 @@ fun TransactionDetailBottomSheet(
                                         onClick = {
                                             if (onRefundClick != null) onRefundClick() else showRefundSheet = true
                                         },
-                                        label = { Text("Refund", fontWeight = FontWeight.SemiBold) },
+                                        label = { Text(vaultText(VaultRes.string.ui_refund), fontWeight = FontWeight.SemiBold) },
                                         leadingIcon = {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.RotateLeft,
@@ -517,7 +519,7 @@ fun TransactionDetailBottomSheet(
                                         onClick = {
                                             if (onReimburseClick != null) onReimburseClick() else showReimburseSheet = true
                                         },
-                                        label = { Text("Reimburse", fontWeight = FontWeight.SemiBold) },
+                                        label = { Text(vaultText(VaultRes.string.ui_reimburse), fontWeight = FontWeight.SemiBold) },
                                         leadingIcon = {
                                             Icon(
                                                 imageVector = Icons.Default.Handshake,
@@ -545,7 +547,7 @@ fun TransactionDetailBottomSheet(
                                         onDismiss()
                                         onDuplicate?.invoke(transaction)
                                     },
-                                    label = { Text("Duplicate", fontWeight = FontWeight.SemiBold) },
+                                    label = { Text(vaultText(VaultRes.string.ui_duplicate), fontWeight = FontWeight.SemiBold) },
                                     leadingIcon = {
                                         Icon(
                                             imageVector = Icons.Default.ContentCopy,
@@ -587,7 +589,7 @@ fun TransactionDetailBottomSheet(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("Account", color = secondaryTextColor, style = MaterialTheme.typography.bodyMedium)
+                                        Text(vaultText(VaultRes.string.ui_account_alt), color = secondaryTextColor, style = MaterialTheme.typography.bodyMedium)
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             if (account != null) {
                                                 AccountIcon(
@@ -619,7 +621,7 @@ fun TransactionDetailBottomSheet(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("Type", color = secondaryTextColor, style = MaterialTheme.typography.bodyMedium)
+                                        Text(vaultText(VaultRes.string.ui_type), color = secondaryTextColor, style = MaterialTheme.typography.bodyMedium)
                                         Surface(
                                             shape = RoundedCornerShape(8.dp),
                                             color = amountColor.copy(alpha = 0.15f)
@@ -654,7 +656,7 @@ fun TransactionDetailBottomSheet(
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("Refund of", color = secondaryTextColor, style = MaterialTheme.typography.bodyMedium)
+                                            Text(vaultText(VaultRes.string.ui_refund_of), color = secondaryTextColor, style = MaterialTheme.typography.bodyMedium)
                                             Text(
                                                 originalTx!!.name,
                                                 color = accentColor,
@@ -687,7 +689,7 @@ fun TransactionDetailBottomSheet(
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     Text(
-                                        "REIMBURSEMENT",
+                                        vaultText(VaultRes.string.ui_reimbursement),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color(0xFF18FFFF),
                                         fontWeight = FontWeight.Bold,
@@ -728,7 +730,7 @@ fun TransactionDetailBottomSheet(
                                                         shape = RoundedCornerShape(10.dp),
                                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF18FFFF), contentColor = Color.Black)
                                                     ) {
-                                                        Text("Settle", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                                        Text(vaultText(VaultRes.string.ui_settle), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                                     }
                                                 }
                                             }
@@ -742,7 +744,7 @@ fun TransactionDetailBottomSheet(
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     Text(
-                                        "REFUNDS",
+                                        vaultText(VaultRes.string.ui_refunds),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = accentColor,
                                         fontWeight = FontWeight.Bold,
@@ -793,7 +795,7 @@ fun TransactionDetailBottomSheet(
                                                     ) {
                                                         Icon(
                                                             Icons.Default.Delete,
-                                                            contentDescription = "Delete Refund",
+                                                            contentDescription = vaultText(VaultRes.string.ui_delete_refund_alt),
                                                             tint = RedBalance.copy(alpha = 0.8f),
                                                             modifier = Modifier.size(20.dp)
                                                         )
@@ -810,7 +812,7 @@ fun TransactionDetailBottomSheet(
                             // RECEIPT SECTION
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    "RECEIPT",
+                                    vaultText(VaultRes.string.ui_receipt),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = accentColor,
                                     fontWeight = FontWeight.Bold,
@@ -835,13 +837,13 @@ fun TransactionDetailBottomSheet(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.AddAPhoto,
-                                                contentDescription = "Attach Receipt",
+                                                contentDescription = vaultText(VaultRes.string.ui_attach_receipt),
                                                 tint = accentColor,
                                                 modifier = Modifier.size(22.dp)
                                             )
                                             Spacer(modifier = Modifier.width(10.dp))
                                             Text(
-                                                text = "Attach receipt",
+                                                text = vaultText(VaultRes.string.ui_attach_receipt_alt),
                                                 color = textColor,
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.SemiBold
@@ -881,7 +883,7 @@ fun TransactionDetailBottomSheet(
                                                 ) {
                                                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                                                     Spacer(modifier = Modifier.width(4.dp))
-                                                    Text("Replace", fontSize = 12.sp)
+                                                    Text(vaultText(VaultRes.string.ui_replace), fontSize = 12.sp)
                                                 }
 
                                                 OutlinedButton(
@@ -894,7 +896,7 @@ fun TransactionDetailBottomSheet(
                                                 ) {
                                                     Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                                     Spacer(modifier = Modifier.width(4.dp))
-                                                    Text("Share", fontSize = 12.sp)
+                                                    Text(vaultText(VaultRes.string.ui_share), fontSize = 12.sp)
                                                 }
 
                                                 OutlinedButton(
@@ -909,7 +911,7 @@ fun TransactionDetailBottomSheet(
                                                 ) {
                                                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
                                                     Spacer(modifier = Modifier.width(4.dp))
-                                                    Text("Remove", fontSize = 12.sp)
+                                                    Text(vaultText(VaultRes.string.ui_remove), fontSize = 12.sp)
                                                 }
                                             }
                                         }
@@ -945,7 +947,7 @@ fun TransactionDetailBottomSheet(
                                 ) {
                                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Edit", fontWeight = FontWeight.SemiBold)
+                                    Text(vaultText(VaultRes.string.ui_edit), fontWeight = FontWeight.SemiBold)
                                 }
 
                                 OutlinedButton(
@@ -962,7 +964,7 @@ fun TransactionDetailBottomSheet(
                                 ) {
                                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Delete", fontWeight = FontWeight.SemiBold)
+                                    Text(vaultText(VaultRes.string.ui_delete), fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -1010,7 +1012,7 @@ fun RefundBottomSheet(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "Issue Refund",
+                vaultText(VaultRes.string.ui_issue_refund),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = textColor
@@ -1028,12 +1030,12 @@ fun RefundBottomSheet(
             OutlinedTextField(
                 value = amountText,
                 onValueChange = { amountText = it },
-                label = { Text("Refund Amount ($currencySymbol)") },
+                label = { Text(vaultText(VaultRes.string.display_refund_amount, currencySymbol)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 isError = amountVal > remainingRefundable,
                 supportingText = if (amountVal > remainingRefundable) {
-                    { Text("Cannot exceed remaining $currencySymbol$remainingRefundable", color = RedBalance) }
+                    { Text(vaultText(VaultRes.string.display_cannot_exceed_remaining, currencySymbol, remainingRefundable), color = RedBalance) }
                 } else null,
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = accentColor)
             )
@@ -1047,7 +1049,7 @@ fun RefundBottomSheet(
                     value = selectedAccount?.name ?: "Select Account",
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Refund To Account") },
+                    label = { Text(vaultText(VaultRes.string.ui_refund_to_account)) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { accountDropdownExpanded = true },
@@ -1080,7 +1082,7 @@ fun RefundBottomSheet(
             OutlinedTextField(
                 value = noteText,
                 onValueChange = { noteText = it },
-                label = { Text("Note (Optional)") },
+                label = { Text(vaultText(VaultRes.string.ui_note_optional)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = accentColor)
@@ -1101,7 +1103,7 @@ fun RefundBottomSheet(
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = accentColor)
             ) {
-                Text("Confirm Refund", fontWeight = FontWeight.Bold, color = Color.Black)
+                Text(vaultText(VaultRes.string.ui_confirm_refund), fontWeight = FontWeight.Bold, color = Color.Black)
             }
         }
     }
@@ -1163,7 +1165,7 @@ fun ReimburseBottomSheet(
             OutlinedTextField(
                 value = personName,
                 onValueChange = { personName = it },
-                label = { Text("Person / Entity Name") },
+                label = { Text(vaultText(VaultRes.string.ui_person_entity_name)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = accentColor)
@@ -1175,7 +1177,7 @@ fun ReimburseBottomSheet(
             OutlinedTextField(
                 value = amountText,
                 onValueChange = { amountText = it },
-                label = { Text("Amount Owed ($currencySymbol)") },
+                label = { Text(vaultText(VaultRes.string.display_amount_owed, currencySymbol)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = accentColor)
@@ -1187,7 +1189,7 @@ fun ReimburseBottomSheet(
             OutlinedTextField(
                 value = notesText,
                 onValueChange = { notesText = it },
-                label = { Text("Note (Optional)") },
+                label = { Text(vaultText(VaultRes.string.ui_note_optional)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = accentColor)
@@ -1208,7 +1210,7 @@ fun ReimburseBottomSheet(
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF18FFFF))
             ) {
-                Text("Save Reimbursement", fontWeight = FontWeight.Bold, color = Color.Black)
+                Text(vaultText(VaultRes.string.ui_save_reimbursement), fontWeight = FontWeight.Bold, color = Color.Black)
             }
         }
     }
@@ -1270,12 +1272,12 @@ fun SettleDebtBottomSheet(
             OutlinedTextField(
                 value = amountText,
                 onValueChange = { amountText = it },
-                label = { Text("Settlement Amount ($currencySymbol)") },
+                label = { Text(vaultText(VaultRes.string.display_settlement_amount, currencySymbol)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 isError = amountVal > debt.remainingAmount,
                 supportingText = if (amountVal > debt.remainingAmount) {
-                    { Text("Cannot exceed $currencySymbol${debt.remainingAmount}", color = RedBalance) }
+                    { Text(vaultText(VaultRes.string.display_cannot_exceed, currencySymbol, debt.remainingAmount), color = RedBalance) }
                 } else null,
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = accentColor)
             )
@@ -1289,7 +1291,7 @@ fun SettleDebtBottomSheet(
                     value = selectedAccount?.name ?: "Select Account",
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Account") },
+                    label = { Text(vaultText(VaultRes.string.ui_account_alt)) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { accountDropdownExpanded = true },
@@ -1331,7 +1333,7 @@ fun SettleDebtBottomSheet(
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = LimeGreen)
             ) {
-                Text("Confirm Settlement", fontWeight = FontWeight.Bold, color = Color.Black)
+                Text(vaultText(VaultRes.string.ui_confirm_settlement), fontWeight = FontWeight.Bold, color = Color.Black)
             }
         }
     }
@@ -1402,7 +1404,7 @@ fun ReceiptPreview(path: String) {
         if (bitmap != null) {
             Image(
                 bitmap = bitmap.asImageBitmap(),
-                contentDescription = "PDF Preview",
+                contentDescription = vaultText(VaultRes.string.ui_pdf_preview),
                 modifier = Modifier.fillMaxWidth(),
                 contentScale = ContentScale.Crop
             )
@@ -1416,13 +1418,13 @@ fun ReceiptPreview(path: String) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.AutoMirrored.Filled.InsertDriveFile, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(40.dp))
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("Document File", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                Text(vaultText(VaultRes.string.ui_document_file), color = Color.Gray, style = MaterialTheme.typography.bodySmall)
             }
         }
     } else {
         AsyncImage(
             model = path,
-            contentDescription = "Receipt photo",
+            contentDescription = vaultText(VaultRes.string.ui_receipt_photo),
             modifier = Modifier.fillMaxWidth(),
             contentScale = ContentScale.Crop
         )

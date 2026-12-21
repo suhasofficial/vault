@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -144,7 +146,7 @@ fun TransactionDetailsDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Type", color = Color.White.copy(alpha = 0.4f), style = MaterialTheme.typography.bodyMedium)
+                            Text(vaultText(VaultRes.string.ui_type), color = Color.White.copy(alpha = 0.4f), style = MaterialTheme.typography.bodyMedium)
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = if (transaction.type == "expense") RedBalance.copy(alpha = 0.15f) else accentColor.copy(alpha = 0.15f)
@@ -177,7 +179,7 @@ fun TransactionDetailsDialog(
                     ) {
                         Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Edit", fontWeight = FontWeight.SemiBold)
+                        Text(vaultText(VaultRes.string.ui_edit), fontWeight = FontWeight.SemiBold)
                     }
                     Button(
                         onClick = { onCopy(transaction) },
@@ -187,7 +189,7 @@ fun TransactionDetailsDialog(
                     ) {
                         Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Copy", fontWeight = FontWeight.SemiBold)
+                        Text(vaultText(VaultRes.string.ui_copy), fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -201,7 +203,7 @@ fun TransactionDetailsDialog(
                     colors = ButtonDefaults.buttonColors(containerColor = RedBalance.copy(alpha = 0.1f), contentColor = RedBalance),
                     border = BorderStroke(1.5.dp, RedBalance.copy(alpha = 0.5f))
                 ) {
-                    Text("Delete Transaction", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(vaultText(VaultRes.string.ui_delete_transaction_alt), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
         }

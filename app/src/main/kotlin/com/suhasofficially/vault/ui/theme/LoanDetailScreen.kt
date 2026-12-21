@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -67,7 +69,7 @@ fun LoanDetailScreen(
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
         animationSpec = tween(durationMillis = 1000),
-        label = "loanDetailProgress"
+        label = vaultText(VaultRes.string.ui_loandetailprogress)
     )
 
     Dialog(
@@ -162,6 +164,8 @@ fun LoanDetailScreen(
                     }
                 }
 
+                item { LoanPanel(loan, viewModel, accounts, currencySymbol) }
+
                 item {
                     Text(
                         stringResource(R.string.loan_detail_payment_history),
@@ -180,6 +184,7 @@ fun LoanDetailScreen(
                     }
                 } else {
                     items(loanTransactions) { tx ->
+                        PaymentSplit(tx, currencySymbol)
                         val category = categories.find { it.name == tx.category }
                         val account = accounts.find { it.id == tx.accountId }
                         val goal = savingsGoals.find { it.id == tx.linkedGoalId }
@@ -234,9 +239,9 @@ fun LoanDetailScreen(
             accentColor = accentColor,
             loanToEdit = loan,
             onDismiss = { showEditSheet = false },
-            onSave = { _, _, _, _, _, _, _, _, _, _, _, _, _ -> }, // Not used for edit
+            onSave = { _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ -> }, // Not used for edit
             onUpdate = { updatedLoan ->
-                viewModel.updateLoan(updatedLoan)
+                viewModel.updateLoan(updatedLoan, loan)
                 showEditSheet = false
                 onDismiss() // Close details and return to list to see updates
             }

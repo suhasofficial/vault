@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
@@ -69,7 +71,7 @@ fun PdfPreviewDialog(
                         .padding(24.dp)
                 ) {
                     Text(
-                        "PDF Preview",
+                        vaultText(VaultRes.string.ui_pdf_preview),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -94,7 +96,7 @@ fun PdfPreviewDialog(
                         ) {
                             Image(
                                 bitmap = bitmaps[index].asImageBitmap(),
-                                contentDescription = "Page ${index + 1}",
+                                contentDescription = vaultText(VaultRes.string.display_page, index + 1),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -110,7 +112,7 @@ fun PdfPreviewDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel", color = Color.White.copy(alpha = 0.7f))
+                        Text(vaultText(VaultRes.string.ui_cancel), color = Color.White.copy(alpha = 0.7f))
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -120,7 +122,7 @@ fun PdfPreviewDialog(
                             containerColor = Color(0xFFC6FF00) // Using a lime green accent like in the screenshot
                         )
                     ) {
-                        Text("Save to Downloads", color = Color.Black, fontWeight = FontWeight.Bold)
+                        Text(vaultText(VaultRes.string.ui_save_to_downloads), color = Color.Black, fontWeight = FontWeight.Bold)
                     }
                 }
             }

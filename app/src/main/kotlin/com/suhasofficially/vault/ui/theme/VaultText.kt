@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -52,10 +54,10 @@ private fun VaultTextPreview() {
         modifier = Modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("VAULT SCREEN", style = ScreenTitle, color = Color.White)
-        Text("SECTION TITLE", style = SectionTitle, color = Color.White)
-        Text("SMALL UPPERCASE LABEL", style = Overline)
-        Text("Body text 14sp", style = Body, color = Color.White)
-        Text("Caption 12sp", style = Caption, color = Color.White.copy(alpha = 0.7f))
+        Text(vaultText(VaultRes.string.ui_vault_screen), style = ScreenTitle, color = Color.White)
+        Text(vaultText(VaultRes.string.ui_section_title_alt), style = SectionTitle, color = Color.White)
+        Text(vaultText(VaultRes.string.ui_small_uppercase_label), style = Overline)
+        Text(vaultText(VaultRes.string.ui_body_text_14sp), style = Body, color = Color.White)
+        Text(vaultText(VaultRes.string.ui_caption_12sp), style = Caption, color = Color.White.copy(alpha = 0.7f))
     }
 }

@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -128,13 +130,13 @@ fun TransactionArchiveScreen(
                 IconButton(onClick = onBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = vaultText(VaultRes.string.ui_back),
                         tint = textColor
                     )
                 }
 
                 Text(
-                    text = "Transactions",
+                    text = vaultText(VaultRes.string.ui_transactions),
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
@@ -149,7 +151,7 @@ fun TransactionArchiveScreen(
                 }) {
                     Icon(
                         imageVector = Icons.Default.PhotoLibrary,
-                        contentDescription = "Receipts",
+                        contentDescription = vaultText(VaultRes.string.ui_receipts),
                         tint = textColor
                     )
                 }
@@ -190,7 +192,7 @@ fun TransactionArchiveScreen(
                         modifier = Modifier.weight(1f),
                         placeholder = {
                             Text(
-                                "Search transactions",
+                                vaultText(VaultRes.string.ui_search_transactions),
                                 color = textSecondary,
                                 fontSize = 14.sp
                             )
@@ -208,7 +210,7 @@ fun TransactionArchiveScreen(
                     )
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(20.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear", tint = textSecondary)
+                            Icon(Icons.Default.Close, contentDescription = vaultText(VaultRes.string.ui_clear), tint = textSecondary)
                         }
                     }
                 }
@@ -298,7 +300,7 @@ fun TransactionArchiveScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Filter",
+                                text = vaultText(VaultRes.string.ui_filter),
                                 color = textColor,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium
@@ -320,7 +322,7 @@ fun TransactionArchiveScreen(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 Icons.Default.Upload,
-                                contentDescription = "Export",
+                                contentDescription = vaultText(VaultRes.string.ui_export),
                                 tint = textColor,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -349,7 +351,7 @@ fun TransactionArchiveScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            "No transactions found",
+                            vaultText(VaultRes.string.ui_no_transactions_found),
                             color = textSecondary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium
@@ -514,7 +516,7 @@ fun TransactionArchiveScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Export Current View",
+                            text = vaultText(VaultRes.string.ui_export_current_view),
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp
@@ -523,7 +525,7 @@ fun TransactionArchiveScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "$selectedMonthFilter • ${filteredTransactions.size} transactions",
+                            text = selectedMonthFilter + " • " + androidx.compose.ui.res.pluralStringResource(VaultRes.plurals.ledger_rows, filteredTransactions.size, filteredTransactions.size),
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                             color = textSecondary
                         )
@@ -538,7 +540,7 @@ fun TransactionArchiveScreen(
                     ) {
                         Icon(
                             Icons.Default.Close,
-                            contentDescription = "Close",
+                            contentDescription = vaultText(VaultRes.string.ui_close),
                             tint = textColor,
                             modifier = Modifier.size(18.dp)
                         )
@@ -552,8 +554,8 @@ fun TransactionArchiveScreen(
                     icon = Icons.Default.PictureAsPdf,
                     iconBgColor = Color(0xFFDC2626).copy(alpha = 0.15f),
                     iconTint = Color(0xFFEF4444),
-                    title = "PDF Document (.pdf)",
-                    subtitle = "Formatted statement report",
+                    title = vaultText(VaultRes.string.ui_pdf_document_pdf),
+                    subtitle = vaultText(VaultRes.string.ui_formatted_statement_report),
                     isPro = true,
                     onClick = {
                         export(
@@ -572,8 +574,8 @@ fun TransactionArchiveScreen(
                     icon = Icons.Default.TableChart,
                     iconBgColor = Color(0xFF16A34A).copy(alpha = 0.15f),
                     iconTint = Color(0xFF22C55E),
-                    title = "Excel Spreadsheet (.xls)",
-                    subtitle = "Spreadsheet table format",
+                    title = vaultText(VaultRes.string.ui_excel_spreadsheet_xls),
+                    subtitle = vaultText(VaultRes.string.ui_spreadsheet_table_format),
                     isPro = true,
                     onClick = {
                         export(
@@ -592,8 +594,8 @@ fun TransactionArchiveScreen(
                     icon = Icons.Default.InsertDriveFile,
                     iconBgColor = Color(0xFF0284C7).copy(alpha = 0.15f),
                     iconTint = Color(0xFF38BDF8),
-                    title = "CSV File (.csv)",
-                    subtitle = "Raw comma-separated data",
+                    title = vaultText(VaultRes.string.ui_csv_file_csv),
+                    subtitle = vaultText(VaultRes.string.ui_raw_comma_separated_data),
                     isPro = false,
                     onClick = {
                         export(
@@ -621,13 +623,13 @@ fun TransactionArchiveScreen(
                     .padding(bottom = 24.dp)
             ) {
                 Text(
-                    "Filter Transactions",
+                    vaultText(VaultRes.string.ui_filter_transactions),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = textColor
                 )
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Text("Type", color = textSecondary, fontSize = 13.sp)
+                Text(vaultText(VaultRes.string.ui_type), color = textSecondary, fontSize = 13.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("All", "Expense", "Income").forEach { t ->
@@ -641,7 +643,7 @@ fun TransactionArchiveScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Text("Account", color = textSecondary, fontSize = 13.sp)
+                Text(vaultText(VaultRes.string.ui_account_alt), color = textSecondary, fontSize = 13.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val accList = listOf("All accounts") + accounts.map { it.name }
@@ -661,7 +663,7 @@ fun TransactionArchiveScreen(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = currentAccent)
                 ) {
-                    Text("Apply Filters", fontWeight = FontWeight.Bold, color = Color.Black)
+                    Text(vaultText(VaultRes.string.ui_apply_filters), fontWeight = FontWeight.Bold, color = Color.Black)
                 }
             }
         }
@@ -725,7 +727,7 @@ fun TransactionArchiveScreen(
             transaction = transactionToDuplicate,
             initialDateMillis = System.currentTimeMillis(),
             onDismiss = { transactionToDuplicate = null },
-            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath ->
+            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal ->
                 viewModel.addTransaction(
                     name = name,
                     description = description,
@@ -738,7 +740,7 @@ fun TransactionArchiveScreen(
                     loanId = loanId,
                     debtId = debtId,
                     receiptImagePath = receiptImagePath,
-                    id = id
+                    id = id, principal = principal
                 )
                 transactionToDuplicate = null
             }
@@ -830,7 +832,7 @@ private fun ExportOptionRow(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "👑 PRO",
+                            text = vaultText(VaultRes.string.ui_pro),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFFFBBF24)

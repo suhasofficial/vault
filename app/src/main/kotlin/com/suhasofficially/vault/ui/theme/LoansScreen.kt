@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -50,8 +52,10 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     var showConfetti by remember { mutableStateOf(false) }
 
     val activeLoans = loans.filter { it.isActive }
-    val totalRemaining = activeLoans.sumOf { it.remainingAmount }
-    val totalEMI = activeLoans.sumOf { it.emiAmount }
+    val lent = activeLoans.filter { it.direction == "lent" }
+    val borrowed = activeLoans - lent.toSet()
+    val totalRemaining = borrowed.sumOf { it.remainingAmount }
+    val totalEMI = borrowed.sumOf { it.emiAmount }
 
     val backgroundColor = MaterialTheme.colorScheme.background
     val textColor = if (isDarkMode) Color.White else Color.Black
@@ -139,7 +143,10 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                         }
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(stringResource(R.string.loans_summary_total_remaining), color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(R.string.loan_borrowed))
                         Text(formatCurrency(totalRemaining, currencySymbol), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
+                        if (lent.isNotEmpty()) Text(stringResource(R.string.loan_lent) + " · " +
+                            formatCurrency(lent.sumOf { it.remainingAmount }, currencySymbol).text)
                     }
                 }
 
@@ -173,8 +180,8 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             isDarkMode = isDarkMode,
             accentColor = accentColor,
             onDismiss = { showAddSheet = false },
-            onSave = { name, bank, total, remaining, emi, rate, start, end, day, type, accId, note, reminder ->
-                viewModel.addLoan(name, bank, total, remaining, emi, rate, start, end, day, type, accId, note, reminder)
+            onSave = { name, bank, total, remaining, emi, rate, start, end, day, type, accId, note, reminder, direction, method ->
+                viewModel.addLoan(name, bank, total, remaining, emi, rate, start, end, day, type, accId, note, reminder, direction, method)
                 showAddSheet = false
             }
         )
@@ -182,7 +189,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
 
     if (selectedLoanForDetail != null) {
         LoanDetailScreen(
-            loan = selectedLoanForDetail!!,
+            loan = loans.find { it.id == selectedLoanForDetail?.id } ?: selectedLoanForDetail!!,
             viewModel = viewModel,
             onDismiss = { selectedLoanForDetail = null }
         )
@@ -204,7 +211,7 @@ fun LoanCard(
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
         animationSpec = tween(durationMillis = 1000),
-        label = "loanProgress"
+        label = vaultText(VaultRes.string.ui_loanprogress)
     )
     
     Card(
@@ -230,6 +237,8 @@ fun LoanCard(
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(if (loan.direction == "lent") R.string.loan_lent else R.string.loan_borrowed),
+                        style = MaterialTheme.typography.labelSmall)
                     Text(loan.name, fontWeight = FontWeight.Bold, color = if (isDarkMode) Color.White else Color.Black)
                     Text(loan.bankName, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
                 }

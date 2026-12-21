@@ -31,6 +31,10 @@ class ScheduledBackupWorker(
         val folderUriStr = prefs.backupFolderUri
         val folderUri = folderUriStr?.toUri()
 
+        fun failure(): Result {
+            applicationContext.backupResult(false, false)
+            return Result.failure()
+        }
         try {
             val viewModel = MainViewModel(applicationContext as android.app.Application)
 
@@ -48,22 +52,22 @@ class ScheduledBackupWorker(
                         val bytesWritten = viewModel.writeZipBackupToStream(outputStream, applicationContext)
                         fileSizeStr = formatFileSize(bytesWritten)
                     }
-                    savedUri = uri
+                    if (fileSizeStr != "0 B") savedUri = uri
                 }
 
                 // Auto-delete old backups if limit is set
                 val limit = prefs.autoDeleteVersions
-                if (limit > 0) {
+                if (limit > 0 && savedUri != null) {
                     val backupFiles = directory?.listFiles()
                         ?.filter { it.name?.startsWith("vault_backup_") == true && it.name?.endsWith(".vault") == true }
                         ?.sortedByDescending { it.lastModified() }
                     
                     if (backupFiles != null && backupFiles.size > limit) {
-                        backupFiles.drop(limit).forEach { it.delete() }
+                        backupFiles.filter { it.uri != savedUri }.drop(limit - 1).forEach { it.delete() }
                     }
                 }
             } else {
-                return@withContext Result.failure()
+                return@withContext failure()
             }
 
             if (savedUri != null) {
@@ -71,14 +75,14 @@ class ScheduledBackupWorker(
                 prefs.lastBackupSize = fileSizeStr
                 prefs.lastBackupPath = fileName
 
-                sendNotification(fileName)
+                applicationContext.backupResult(false, true, fileName)
                 Result.success()
             } else {
-                Result.failure()
+                failure()
             }
         } catch (e: Exception) {
             e.printStackTrace()
-            Result.failure()
+            failure()
         }
     }
 
@@ -89,22 +93,4 @@ class ScheduledBackupWorker(
         return String.format(Locale.getDefault(), "%.1f %s", size / 1024.0.pow(digitGroups.toDouble()), units[digitGroups])
     }
 
-    private fun sendNotification(fileName: String) {
-        val channelId = "backup_channel"
-        val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "Backup Notifications", NotificationManager.IMPORTANCE_DEFAULT)
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        val notification = NotificationCompat.Builder(applicationContext, channelId)
-            .setContentTitle("Vault backup saved ✓")
-            .setContentText(fileName)
-            .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setAutoCancel(true)
-            .build()
-
-        notificationManager.notify(System.currentTimeMillis().toInt(), notification)
-    }
 }

@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -50,9 +52,9 @@ val Typography = Typography(
 @Composable
 private fun TypographyPreview() {
     Column(Modifier.padding(16.dp)) {
-        Text("Screen title", style = Typography.headlineMedium, color = Color.White)
-        Text("Section title", style = Typography.titleMedium, color = Color.White)
-        Text("Small label", style = Typography.labelSmall, color = VaultIncome)
-        Text("Body and caption", style = Typography.bodyMedium, color = Color.White)
+        Text(vaultText(VaultRes.string.ui_screen_title), style = Typography.headlineMedium, color = Color.White)
+        Text(vaultText(VaultRes.string.ui_section_title), style = Typography.titleMedium, color = Color.White)
+        Text(vaultText(VaultRes.string.ui_small_label), style = Typography.labelSmall, color = VaultIncome)
+        Text(vaultText(VaultRes.string.ui_body_and_caption), style = Typography.bodyMedium, color = Color.White)
     }
 }

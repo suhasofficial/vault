@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,7 +24,7 @@ fun CategoriesScreen(viewModel: MainViewModel) {
             .padding(16.dp)
     ) {
         Text(
-            "BACKUP & SECURITY",
+            vaultText(VaultRes.string.ui_backup_security),
             style = MaterialTheme.typography.labelSmall,
             color = TextSecondary
         )
@@ -33,8 +35,8 @@ fun CategoriesScreen(viewModel: MainViewModel) {
             colors = CardDefaults.cardColors(containerColor = CardGrey)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("Google Drive Backup", color = White)
-                Text("Last backup: Never", color = TextSecondary, fontSize = 12.sp)
+                Text(vaultText(VaultRes.string.ui_google_drive_backup), color = White)
+                Text(vaultText(VaultRes.string.ui_last_backup_never), color = TextSecondary, fontSize = 12.sp)
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
                     onClick = { /* TODO */ },
@@ -43,7 +45,7 @@ fun CategoriesScreen(viewModel: MainViewModel) {
                         contentColor = if (accentColor.luminance() > 0.5f) Black else White
                     )
                 ) {
-                    Text("Backup Now")
+                    Text(vaultText(VaultRes.string.ui_backup_now))
                 }
             }
         }

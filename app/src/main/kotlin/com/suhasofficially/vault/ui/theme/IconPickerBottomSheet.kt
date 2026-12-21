@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,17 +36,19 @@ fun IconPickerBottomSheet(
     var selectedIcon by remember { mutableStateOf(currentIconId) }
     var searchQuery by remember { mutableStateOf("") }
     
-    val iconGroups = remember(searchQuery) {
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val iconGroups = remember(searchQuery, configuration) {
         val allIcons = IconMapper.icons
         val filtered = if (searchQuery.isEmpty()) {
             allIcons
         } else {
             allIcons.filter { 
-                it.name.contains(searchQuery, ignoreCase = true) || 
-                it.group.contains(searchQuery, ignoreCase = true) 
+                it.id.contains(searchQuery.trim(), ignoreCase = true) || resources.getString(it.name).contains(searchQuery.trim(), ignoreCase = true) ||
+                resources.getString(it.group).contains(searchQuery.trim(), ignoreCase = true)
             }
         }
-        filtered.groupBy { it.group }
+        filtered.groupBy { resources.getString(it.group) }
     }
     
     val textColor = MaterialTheme.colorScheme.onSurface
@@ -63,7 +67,7 @@ fun IconPickerBottomSheet(
         ) {
             // Header
             Text(
-                text = "Choose icon",
+                text = vaultText(VaultRes.string.ui_choose_icon_alt),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = textColor
@@ -76,8 +80,8 @@ fun IconPickerBottomSheet(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search icons...", fontSize = 14.sp) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                placeholder = { Text(vaultText(VaultRes.string.ui_search_icons), fontSize = 14.sp) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(24.dp)) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
@@ -110,7 +114,7 @@ fun IconPickerBottomSheet(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "No icons found",
+                                text = vaultText(VaultRes.string.ui_no_icons_found),
                                 color = textColor.copy(alpha = 0.5f),
                                 fontSize = 14.sp
                             )
@@ -138,7 +142,7 @@ fun IconPickerBottomSheet(
                                 ) {
                                     rowIcons.forEach { iconOption ->
                                         val isSelected = selectedIcon == iconOption.id
-                                        val scale by animateFloatAsState(if (isSelected) 1.03f else 1f, label = "iconScale")
+                                        val scale by animateFloatAsState(if (isSelected) 1.03f else 1f, label = vaultText(VaultRes.string.ui_iconscale))
 
                                         Column(
                                             modifier = Modifier
@@ -162,13 +166,13 @@ fun IconPickerBottomSheet(
                                         ) {
                                             Icon(
                                                 imageVector = iconOption.icon,
-                                                contentDescription = iconOption.name,
+                                                contentDescription = vaultText(iconOption.name),
                                                 modifier = Modifier.size(22.dp),
                                                 tint = if (isSelected) accentColor else textColor
                                             )
                                             Spacer(modifier = Modifier.height(5.dp))
                                             Text(
-                                                text = iconOption.name,
+                                                text = vaultText(iconOption.name),
                                                 fontSize = 11.sp,
                                                 color = if (isSelected) accentColor else textColor.copy(alpha = 0.65f),
                                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
@@ -203,7 +207,7 @@ fun IconPickerBottomSheet(
                 ),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text("Done", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(vaultText(VaultRes.string.ui_done), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
             
             Spacer(modifier = Modifier.height(24.dp))

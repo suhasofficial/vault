@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +26,7 @@ internal fun AccountCardDetailsFields(
     onValidThruChange: (String) -> Unit
 ) {
     Column {
-        Text("Card Network")
+        Text(vaultText(VaultRes.string.ui_card_network))
         FlowRow {
             listOf("NONE", "VISA", "MASTERCARD", "RUPAY", "AMEX").forEach { option ->
                 FilterChip(
@@ -39,9 +41,9 @@ internal fun AccountCardDetailsFields(
             value = number,
             onValueChange = { onNumberChange(it.filter(Char::isDigit).take(16)) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Card Number") },
+            label = { Text(vaultText(VaultRes.string.ui_card_number)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            placeholder = { Text("Up to 16 digits") },
+            placeholder = { Text(vaultText(VaultRes.string.ui_up_to_16_digits)) },
             singleLine = true
         )
         OutlinedTextField(
@@ -51,9 +53,9 @@ internal fun AccountCardDetailsFields(
                 onValidThruChange(if (digits.length > 2) digits.take(2) + "/" + digits.drop(2) else digits)
             },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Valid Thru (MM/YY)") },
+            label = { Text(vaultText(VaultRes.string.ui_valid_thru_mm_yy)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            placeholder = { Text("MM/YY") },
+            placeholder = { Text(vaultText(VaultRes.string.ui_mm_yy)) },
             singleLine = true
         )
     }

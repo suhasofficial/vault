@@ -90,9 +90,9 @@ class LedgerIndexTest {
             emptyList(), 100.0, emptyList(), Color.Gray).calculate()
         assertEquals(6.0, report.summary.outflow, 0.0)
         assertEquals(0.0, report.summary.inflow, 0.0)
-        assertEquals(30.0, report.trend.first(), 0.0)
+        assertEquals(6.0, report.trend.first(), 0.0)
         assertEquals(3.0, report.prior.last(), 0.0)
-        assertEquals(30.0, report.rows.single().amount, 0.0)
+        assertEquals(6.0, report.rows.single().amount, 0.0)
     }
 
     @Test fun budgetAndUnpaidBillsRespectTheChosenCycle() {

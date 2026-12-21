@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.data.model.reportEntry
+import com.suhasofficially.vault.data.model.spending
 import com.suhasofficially.vault.data.model.VaultTransaction
 import java.time.Instant
 import java.time.LocalDate
@@ -20,7 +22,8 @@ internal class OverviewSeries(size: Int) {
     var totalExpense = 0.0
         private set
 
-    fun add(index: Int, tx: VaultTransaction) {
+    fun add(index: Int, raw: VaultTransaction) {
+        val tx = raw.reportEntry() ?: return
         when {
             tx.type.equals("income", true) -> incomes[index] += tx.amount
             tx.type.equals("expense", true) -> expenses[index] += tx.amount
@@ -67,7 +70,7 @@ internal class LedgerIndex(
             if (millis == null) continue
             dates[tx.id] = day
             active += day
-            if (tx.type == "expense") expenses += day
+            if (tx.type == "expense" && tx.spending > 0) expenses += day
             if (day >= firstDay && day <= today) {
                 week.add((day.toEpochDay() - firstDay.toEpochDay()).toInt(), tx)
             }
@@ -109,16 +112,16 @@ internal class LedgerIndex(
         var monthTotal = 0.0
         for (day in 1..today.dayOfMonth) {
             val total = byDay[today.withDayOfMonth(day)].orEmpty().sumOf { tx ->
-                if (tx.id != saved.id && tx.type == "expense" && dateOf(tx) != null) tx.amount else 0.0
+                if (tx.id != saved.id && dateOf(tx) != null) tx.spending else 0.0
             }
             monthTotal += total
             if (day == today.dayOfMonth) dayTotal = total
         }
-        if (saved.type == "expense") {
+        if (saved.spending != 0.0) {
             saved.date.toLongOrNull()?.let {
                 val savedDay = Instant.ofEpochMilli(it).atZone(date.zone).toLocalDate()
-                if (savedDay == today) dayTotal += saved.amount
-                if (savedDay >= today.withDayOfMonth(1) && savedDay <= today) monthTotal += saved.amount
+                if (savedDay == today) dayTotal += saved.spending
+                if (savedDay >= today.withDayOfMonth(1) && savedDay <= today) monthTotal += saved.spending
             }
         }
         return Spending(dayTotal, monthTotal)

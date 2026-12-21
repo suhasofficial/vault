@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -91,7 +93,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                             onClick = { showLimitsSheet = true },
                             modifier = Modifier.size(48.dp)
                         ) {
-                            Icon(Icons.Default.Tune, contentDescription = "Adjust Limits", tint = currentAccent)
+                            Icon(Icons.Default.Tune, contentDescription = vaultText(VaultRes.string.ui_adjust_limits), tint = currentAccent)
                         }
                         IconButton(
                             onClick = { budgetToEdit = null; showAddDialog = true },
@@ -125,7 +127,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
             val animatedTotalPercent by animateFloatAsState(
                 targetValue = totalPercent.coerceIn(0f, 1f),
                 animationSpec = tween(durationMillis = 1000),
-                label = "totalBudgetProgress"
+                label = vaultText(VaultRes.string.ui_totalbudgetprogress)
             )
 
             Card(
@@ -213,7 +215,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     val animatedPercent by animateFloatAsState(
                         targetValue = percent.coerceIn(0f, 1f),
                         animationSpec = tween(durationMillis = 1000),
-                        label = "categoryBudgetProgress"
+                        label = vaultText(VaultRes.string.ui_categorybudgetprogress)
                     )
 
                     Card(

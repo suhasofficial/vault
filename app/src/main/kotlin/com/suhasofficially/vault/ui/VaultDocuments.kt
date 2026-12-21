@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
@@ -51,7 +53,7 @@ internal enum class VaultDocument(val title: String, val asset: String) {
 internal fun DocumentLink(document: VaultDocument, icon: ImageVector? = null, detail: String = "") {
     var open by rememberSaveable { mutableStateOf(false) }
     if (icon == null) {
-        TextButton(onClick = { open = true }) { Text("Read the privacy policy") }
+        TextButton(onClick = { open = true }) { Text(vaultText(VaultRes.string.ui_read_the_privacy_policy)) }
     } else {
         SettingsDetailItemInGroup(icon, document.title, detail) { open = true }
     }
@@ -91,12 +93,12 @@ private fun DocumentScreen(document: VaultDocument, close: () -> Unit) {
                 title = { Text(document.title, style = MaterialTheme.typography.titleMedium) },
                 navigationIcon = {
                     IconButton(onClick = close) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back))
                     }
                 },
                 actions = {
                     if (guide) {
-                        TextButton(onClick = { textMode = !textMode }) { Text(if (textMode) "PDF" else "Text") }
+                        TextButton(onClick = { textMode = !textMode }) { Text(if (textMode) vaultText(VaultRes.string.choice_pdf) else vaultText(VaultRes.string.choice_text)) }
                         SaveGuideButton()
                     }
                 }
@@ -106,7 +108,7 @@ private fun DocumentScreen(document: VaultDocument, close: () -> Unit) {
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
             when {
                 contents == null -> CircularProgressIndicator()
-                sections.isEmpty() -> Text("Couldn’t open this document.")
+                sections.isEmpty() -> Text(vaultText(VaultRes.string.ui_couldn_t_open_this_document))
                 guide -> GuideReader(sections, textMode)
                 else -> {
                     val subtitle = if (document == VaultDocument.CHANGELOG) {
@@ -160,7 +162,7 @@ private fun SaveGuideButton() {
         }
     }
     IconButton(onClick = { save.launch(file) }) {
-        Icon(Icons.Default.Download, contentDescription = "Save PDF")
+        Icon(Icons.Default.Download, contentDescription = vaultText(VaultRes.string.ui_save_pdf))
     }
 }
 
@@ -228,12 +230,12 @@ private fun GuideReader(sections: List<DocumentSection>, textMode: Boolean) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             IconButton(enabled = page > 0, onClick = { page = (page - 1).coerceAtLeast(0) }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Previous page")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, vaultText(VaultRes.string.ui_previous_page))
             }
             Box {
                 TextButton(onClick = { indexOpen = true }) {
-                    Text("Page ${page + 1} of ${sections.size}")
-                    Icon(Icons.Default.ExpandMore, "Choose a topic")
+                    Text(vaultText(VaultRes.string.display_page_of, page + 1, sections.size))
+                    Icon(Icons.Default.ExpandMore, vaultText(VaultRes.string.ui_choose_a_topic))
                 }
                 DropdownMenu(expanded = indexOpen, onDismissRequest = { indexOpen = false }) {
                     sections.forEachIndexed { index, item ->
@@ -243,7 +245,7 @@ private fun GuideReader(sections: List<DocumentSection>, textMode: Boolean) {
                 }
             }
             IconButton(enabled = page < sections.lastIndex, onClick = { page = (page + 1).coerceAtMost(sections.lastIndex) }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, "Next page")
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, vaultText(VaultRes.string.ui_next_page))
             }
         }
     }

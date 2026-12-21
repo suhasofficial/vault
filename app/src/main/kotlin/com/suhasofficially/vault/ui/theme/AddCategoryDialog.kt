@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import androidx.compose.foundation.BorderStroke
@@ -76,16 +78,16 @@ fun AddCategoryDialog(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (category == null) "Add Category" else "Update Category", fontWeight = FontWeight.Bold)
+                Text(if (category == null) vaultText(VaultRes.string.choice_add_category) else vaultText(VaultRes.string.choice_update_category), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = currentAccent)
+                Text(vaultText(VaultRes.string.ui_cancel), color = currentAccent)
             }
         },
         title = {
-            Text(if (category == null) "Add Category" else "Edit Category", color = textColor, fontWeight = FontWeight.Bold)
+            Text(if (category == null) vaultText(VaultRes.string.choice_add_category) else vaultText(VaultRes.string.choice_edit_category), color = textColor, fontWeight = FontWeight.Bold)
         },
         text = {
             Column(
@@ -127,7 +129,7 @@ fun AddCategoryDialog(
                             size = 64.dp
                         )
                         TextButton(onClick = { showIconPicker = true }) {
-                            Text("Choose Icon", color = currentAccent)
+                            Text(vaultText(VaultRes.string.ui_choose_icon), color = currentAccent)
                         }
                     }
                 }
@@ -135,7 +137,7 @@ fun AddCategoryDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Category Name") },
+                    label = { Text(vaultText(VaultRes.string.ui_category_name)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = currentAccent,
@@ -157,7 +159,7 @@ fun AddCategoryDialog(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Expense")
+                        Text(vaultText(VaultRes.string.ui_expense))
                     }
                     Button(
                         onClick = { type = "income" },
@@ -168,11 +170,11 @@ fun AddCategoryDialog(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Income")
+                        Text(vaultText(VaultRes.string.ui_income))
                     }
                 }
 
-                Text("Accent Color", style = MaterialTheme.typography.labelMedium, color = textColor.copy(alpha = 0.6f))
+                Text(vaultText(VaultRes.string.ui_accent_color), style = MaterialTheme.typography.labelMedium, color = textColor.copy(alpha = 0.6f))
                 
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(5),

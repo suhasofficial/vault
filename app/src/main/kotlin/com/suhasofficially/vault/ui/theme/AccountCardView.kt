@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import android.annotation.SuppressLint
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -86,7 +88,7 @@ fun AccountCard(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessLow
         ),
-        label = "accountCardScale"
+        label = vaultText(VaultRes.string.ui_accountcardscale)
     )
 
     val isWallet = account.category.equals("Wallet", true) ||
@@ -308,7 +310,7 @@ private fun BankCardLayout(
             CardNumberLine(ending, ink, largeText)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f).padding(end = 10.dp)) {
-                    Text("Balance", color = ink, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(vaultText(VaultRes.string.ui_balance), color = ink, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(2.dp))
                     FittedAmount(balance, 25.sp, ink)
                 }

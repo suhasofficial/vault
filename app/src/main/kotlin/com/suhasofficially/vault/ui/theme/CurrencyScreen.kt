@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import android.widget.Toast
@@ -73,10 +75,10 @@ fun CurrencyPickerScreen(
         topBar = {
             Column(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
                 TopAppBar(
-                    title = { Text("Currency", style = MaterialTheme.typography.titleLarge, color = textColor) },
+                    title = { Text(vaultText(VaultRes.string.ui_currency), style = MaterialTheme.typography.titleLarge, color = textColor) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back), tint = textColor)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
@@ -86,7 +88,7 @@ fun CurrencyPickerScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search currency name or code...", fontSize = 14.sp) },
+                    placeholder = { Text(vaultText(VaultRes.string.ui_search_currency_name_or_code), fontSize = 14.sp) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -94,7 +96,7 @@ fun CurrencyPickerScreen(
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Close, contentDescription = "Clear", tint = textColor.copy(alpha = 0.5f))
+                                Icon(Icons.Default.Close, contentDescription = vaultText(VaultRes.string.ui_clear), tint = textColor.copy(alpha = 0.5f))
                             }
                         }
                     },
@@ -121,7 +123,7 @@ fun CurrencyPickerScreen(
                 // Current Selection Section
                 item {
                     Text(
-                        "CURRENTLY SELECTED",
+                        vaultText(VaultRes.string.ui_currently_selected),
                         style = MaterialTheme.typography.labelSmall,
                         color = currentAccent,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -147,7 +149,7 @@ fun CurrencyPickerScreen(
                 // Popular Section
                 item {
                     Text(
-                        "POPULAR CURRENCIES",
+                        vaultText(VaultRes.string.ui_popular_currencies),
                         style = MaterialTheme.typography.labelSmall,
                         color = currentAccent,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -175,7 +177,7 @@ fun CurrencyPickerScreen(
                         color = textColor.copy(alpha = 0.1f)
                     )
                     Text(
-                        "ALL CURRENCIES",
+                        vaultText(VaultRes.string.ui_all_currencies),
                         style = MaterialTheme.typography.labelSmall,
                         color = currentAccent,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -225,8 +227,8 @@ fun CurrencyPickerScreen(
                                 .padding(32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("No currency found for '$searchQuery'", color = textColor.copy(alpha = 0.6f))
-                            Text("Try searching by name or code", fontSize = 12.sp, color = textColor.copy(alpha = 0.4f))
+                            Text(vaultText(VaultRes.string.display_no_currency_found_for, searchQuery), color = textColor.copy(alpha = 0.6f))
+                            Text(vaultText(VaultRes.string.ui_try_searching_by_name_or_code), fontSize = 12.sp, color = textColor.copy(alpha = 0.4f))
                         }
                     }
                 } else {
@@ -309,7 +311,7 @@ fun CurrencyRow(
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         Icons.Default.CheckCircle,
-                        contentDescription = "Selected",
+                        contentDescription = vaultText(VaultRes.string.ui_selected),
                         tint = accentColor,
                         modifier = Modifier.size(24.dp)
                     )

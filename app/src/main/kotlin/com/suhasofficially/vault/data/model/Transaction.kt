@@ -31,5 +31,9 @@ data class VaultTransaction(
     val debtId: String? = null,
     val receiptImagePath: String? = null,
     val refundOfTransactionId: String? = null,
-    val isPassThrough: Boolean = false
+    val isPassThrough: Boolean = false,
+    val pairId: String? = null,
+    val principalPaid: Double? = null,
+    val recurringId: String? = null,
+    val historyOnly: Boolean? = null
 )

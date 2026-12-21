@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhasofficially.vault.ui.theme.*
 
@@ -98,7 +100,7 @@ fun PlanningScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     VaultIconTile(Icons.Default.AccountBalanceWallet, budgetTint)
                                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                                        Text("Monthly budget", style = MaterialTheme.typography.titleSmall)
+                                        Text(vaultText(VaultRes.string.ui_monthly_budget_alt), style = MaterialTheme.typography.titleSmall)
                                         Text(
                                             when {
                                                 totalBudget <= 0 -> "Set a spending limit"

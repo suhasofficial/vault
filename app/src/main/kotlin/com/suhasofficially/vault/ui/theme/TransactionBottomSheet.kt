@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -64,7 +66,7 @@ fun TransactionBottomSheet(
                 )
                 
                 TextButton(onClick = { onAddClick(selectedDate) }) {
-                    Text("Add", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
+                    Text(vaultText(VaultRes.string.ui_add_alt), color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -78,7 +80,7 @@ fun TransactionBottomSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "No transactions for this day",
+                        vaultText(VaultRes.string.ui_no_transactions_for_this_day),
                         color = if (isDarkMode) Color.Gray else Color.LightGray,
                         fontSize = 16.sp
                     )

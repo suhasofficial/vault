@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -38,6 +40,7 @@ fun OnboardingScreen(
     onFinish: () -> Unit
 ) {
     val isDarkMode = isSystemInDarkTheme()
+    val onboardingSlides = localizedSlides()
     val pagerState = rememberPagerState(pageCount = { onboardingSlides.size })
     val scope = rememberCoroutineScope()
 
@@ -83,7 +86,7 @@ fun OnboardingScreen(
                         dampingRatio = 0.6f,
                         stiffness = Spring.StiffnessLow
                     ),
-                    label = "iconScale"
+                    label = vaultText(VaultRes.string.ui_iconscale)
                 )
 
                 Box(
@@ -135,7 +138,7 @@ fun OnboardingScreen(
                     val dotWidth by animateDpAsState(
                         targetValue = if (isCurrentPage) 20.dp else 6.dp,
                         animationSpec = tween(300),
-                        label = "dotWidth"
+                        label = vaultText(VaultRes.string.ui_dotwidth)
                     )
                     
                     Box(
@@ -172,7 +175,7 @@ fun OnboardingScreen(
                         transitionSpec = {
                             (slideInVertically { it } + fadeIn()).togetherWith(slideOutVertically { -it } + fadeOut())
                         },
-                        label = "textSlideTransition"
+                        label = vaultText(VaultRes.string.ui_textslidetransition)
                     ) { slide ->
                         Column {
                             Text(
@@ -221,12 +224,12 @@ fun OnboardingScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             TextButton(onClick = onSkip) {
-                                Text("Skip", color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                                Text(vaultText(VaultRes.string.ui_skip), color = if (isDarkMode) Color.Gray else Color.DarkGray)
                             }
 
                             val interactionSource = remember { MutableInteractionSource() }
                             val isPressed by interactionSource.collectIsPressedAsState()
-                            val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = "buttonScale")
+                            val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = vaultText(VaultRes.string.ui_buttonscale))
 
                             Button(
                                 onClick = {
@@ -243,7 +246,7 @@ fun OnboardingScreen(
                                 interactionSource = interactionSource
                             ) {
                                 Text(
-                                    "Next →", 
+                                    vaultText(VaultRes.string.ui_next),
                                     color = if (isDarkMode) Color.Black else Color.White, 
                                     fontWeight = FontWeight.Bold
                                 )
@@ -252,7 +255,7 @@ fun OnboardingScreen(
                     } else {
                         val interactionSource = remember { MutableInteractionSource() }
                         val isPressed by interactionSource.collectIsPressedAsState()
-                        val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = "buttonScale")
+                        val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = vaultText(VaultRes.string.ui_buttonscale))
 
                         Button(
                             onClick = onFinish,
@@ -265,7 +268,7 @@ fun OnboardingScreen(
                             interactionSource = interactionSource
                         ) {
                             Text(
-                                "Get Started →", 
+                                vaultText(VaultRes.string.ui_get_started),
                                 color = if (isDarkMode) Color.Black else Color.White,
                                 fontWeight = FontWeight.Bold
                             )

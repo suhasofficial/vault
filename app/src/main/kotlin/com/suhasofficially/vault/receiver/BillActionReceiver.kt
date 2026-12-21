@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.receiver
 
+import androidx.room.withTransaction
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -21,32 +22,20 @@ class BillActionReceiver : BroadcastReceiver() {
         val database = (context.applicationContext as VaultApplication).database
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        when (action) {
-            "ACTION_MARK_PAID" -> {
-                CoroutineScope(Dispatchers.IO).launch {
-                    val bills = database.billDao().getAllBills().first()
-                    val bill = bills.find { it.id == billId }
-                    if (bill != null) {
-                        // Mark as paid and potentially add a transaction
-                        // In a real app, you might want to ask for which account, 
-                        // but here we can use a default or just mark the bill state.
-                        database.billDao().updateBill(bill.copy(isPaid = true))
-                        notificationManager.cancel(notificationId)
+        val result = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                database.withTransaction {
+                    val bill = database.billDao().byId(billId) ?: return@withTransaction
+                    if (!bill.isPaid) when (action) {
+                        "ACTION_MARK_PAID" -> database.billDao().updateBill(bill.copy(isPaid = true,
+                            isActive = bill.isRecurring, lastPaidDate = System.currentTimeMillis().toString()))
+                        "ACTION_SNOOZE" -> database.billDao().notified(billId, "snooze:" + java.time.LocalDate.now().plusDays(1))
                     }
                 }
-            }
-            "ACTION_SNOOZE" -> {
-                CoroutineScope(Dispatchers.IO).launch {
-                    val bills = database.billDao().getAllBills().first()
-                    val bill = bills.find { it.id == billId }
-                    if (bill != null) {
-                        // Logic to snooze - maybe just clear notification and notify later?
-                        // Or update lastNotified so it doesn't trigger again today.
-                        database.billDao().updateBill(bill.copy(lastNotified = System.currentTimeMillis().toString()))
-                        notificationManager.cancel(notificationId)
-                    }
-                }
-            }
+                notificationManager.cancel("planning_reminders", notificationId)
+                notificationManager.cancel(notificationId)
+            } finally { result.finish() }
         }
     }
 }

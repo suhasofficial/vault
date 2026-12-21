@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import androidx.compose.foundation.BorderStroke
@@ -38,13 +40,13 @@ fun ProMembershipScreen(onBack: () -> Unit) {
     if (showSoonDialog) {
         AlertDialog(
             onDismissRequest = { showSoonDialog = false },
-            title = { Text("Coming Soon! 🚀", color = Color.White) },
-            text = { Text("Pro membership will be available soon. Stay tuned!", color = Color.White.copy(alpha = 0.7f)) },
+            title = { Text(vaultText(VaultRes.string.ui_coming_soon), color = Color.White) },
+            text = { Text(vaultText(VaultRes.string.ui_pro_membership_will_be_available_soon_stay), color = Color.White.copy(alpha = 0.7f)) },
             confirmButton = {
                 TextButton(
                     onClick = { showSoonDialog = false }
                 ) {
-                    Text("Got it!", color = proAccent)
+                    Text(vaultText(VaultRes.string.ui_got_it), color = proAccent)
                 }
             },
             containerColor = cardBg
@@ -54,13 +56,13 @@ fun ProMembershipScreen(onBack: () -> Unit) {
     if (showRestoreDialog) {
         AlertDialog(
             onDismissRequest = { showRestoreDialog = false },
-            title = { Text("Restore Purchase", color = Color.White) },
-            text = { Text("No active subscription found.", color = Color.White.copy(alpha = 0.7f)) },
+            title = { Text(vaultText(VaultRes.string.ui_restore_purchase), color = Color.White) },
+            text = { Text(vaultText(VaultRes.string.ui_no_active_subscription_found), color = Color.White.copy(alpha = 0.7f)) },
             confirmButton = {
                 TextButton(
                     onClick = { showRestoreDialog = false }
                 ) {
-                    Text("OK", color = proAccent)
+                    Text(vaultText(VaultRes.string.ui_ok), color = proAccent)
                 }
             },
             containerColor = cardBg
@@ -70,10 +72,10 @@ fun ProMembershipScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Vault Pro", color = Color.White) },
+                title = { Text(vaultText(VaultRes.string.ui_vault_pro), color = Color.White) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back), tint = Color.White)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = bgColor)
@@ -92,13 +94,13 @@ fun ProMembershipScreen(onBack: () -> Unit) {
             Text("👑", fontSize = 80.sp)
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                "Vault Pro",
+                vaultText(VaultRes.string.ui_vault_pro),
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Text(
-                "Everything you need",
+                vaultText(VaultRes.string.ui_everything_you_need),
                 textAlign = TextAlign.Center,
                 color = Color.Gray,
                 modifier = Modifier.padding(top = 8.dp, bottom = 32.dp)
@@ -128,14 +130,14 @@ fun ProMembershipScreen(onBack: () -> Unit) {
             Spacer(modifier = Modifier.height(40.dp))
 
             PricingCard(
-                title = "MONTHLY",
+                title = vaultText(VaultRes.string.ui_monthly),
                 price = "₹49/month",
                 selected = selectedPlan == "Monthly",
                 onClick = { selectedPlan = "Monthly" }
             )
 
             PricingCard(
-                title = "YEARLY",
+                title = vaultText(VaultRes.string.ui_yearly),
                 price = "₹399/year",
                 badge = "MOST POPULAR",
                 selected = selectedPlan == "Yearly",
@@ -143,7 +145,7 @@ fun ProMembershipScreen(onBack: () -> Unit) {
             )
 
             PricingCard(
-                title = "LIFETIME",
+                title = vaultText(VaultRes.string.ui_lifetime),
                 price = "₹999 once",
                 badge = "BEST VALUE",
                 selected = selectedPlan == "Lifetime",
@@ -160,11 +162,11 @@ fun ProMembershipScreen(onBack: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = proAccent, contentColor = Color.Black),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text("Subscribe Now", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(vaultText(VaultRes.string.ui_subscribe_now), fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
 
             TextButton(onClick = { showRestoreDialog = true }) {
-                Text("Restore Purchase", color = proAccent)
+                Text(vaultText(VaultRes.string.ui_restore_purchase), color = proAccent)
             }
             
             Spacer(modifier = Modifier.height(24.dp))

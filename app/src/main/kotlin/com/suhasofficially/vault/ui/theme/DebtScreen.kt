@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import android.content.Intent
@@ -61,8 +63,8 @@ fun DebtScreen(
     val lentDebts = activeDebts.filter { it.type == "lent" }
     val borrowedDebts = activeDebts.filter { it.type == "borrowed" }
     
-    val totalLent = lentDebts.sumOf { it.amount }
-    val totalBorrowed = borrowedDebts.sumOf { it.amount }
+    val totalLent = lentDebts.sumOf { it.remainingAmount }
+    val totalBorrowed = borrowedDebts.sumOf { it.remainingAmount }
     val netAmount = totalLent - totalBorrowed
 
     val backgroundColor = MaterialTheme.colorScheme.background
@@ -91,14 +93,14 @@ fun DebtScreen(
                         IconButton(onClick = onBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
+                                contentDescription = vaultText(VaultRes.string.ui_back),
                                 tint = textColor
                             )
                         }
                     },
                     actions = {
                         IconButton(onClick = onNavigateToAddDebt, modifier = Modifier.size(48.dp)) {
-                            Icon(Icons.Default.Add, contentDescription = "Add debt", tint = accentColor)
+                            Icon(Icons.Default.Add, contentDescription = vaultText(VaultRes.string.ui_add_debt), tint = accentColor)
                         }
                     },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -225,7 +227,7 @@ fun DebtScreen(
 }
 
 fun calculateCurrentDebtTotal(debt: Debt): Double {
-    return debt.amount // Interest fields removed
+    return debt.amount
 }
 
 @Composable
@@ -295,7 +297,7 @@ fun DebtCard(
                     )
                 }
                 
-                DaysBadge(debt.dueDate, isDarkMode)
+                if (!debt.isSettled) DaysBadge(debt.dueDate, isDarkMode)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -306,8 +308,8 @@ fun DebtCard(
                     Text(formatCurrency(debt.paidAmount, currencySymbol).toString(), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PlanningCardStyle.cardTitleColor(isDarkMode))
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(stringResource(R.string.debt_card_total), fontSize = 11.sp, color = PlanningCardStyle.cardSubtitleColor(isDarkMode))
-                    Text(formatCurrency(currentTotal, currencySymbol).toString(), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PlanningCardStyle.cardTitleColor(isDarkMode))
+                    Text(stringResource(R.string.debt_detail_remaining), fontSize = 11.sp, color = PlanningCardStyle.cardSubtitleColor(isDarkMode))
+                    Text(formatCurrency(debt.remainingAmount, currencySymbol).toString(), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PlanningCardStyle.cardTitleColor(isDarkMode))
                 }
             }
 
@@ -342,7 +344,7 @@ fun DebtCard(
                             if (debt.phoneNumber.isNotEmpty()) {
                                 val phone = debt.phoneNumber.replace("+", "").replace(" ", "")
                                 val startDate = formatDate(debt.date)
-                                val reminderMessage = "Hey ${debt.personName}! 👋 Just a friendly reminder about the $currencySymbol${debt.amount} I lent you on $startDate. No rush! 😊\n— Sent via Vault"
+                                val reminderMessage = "Hey ${debt.personName}! 👋 Just a friendly reminder about the $currencySymbol${debt.remainingAmount} I lent you on $startDate. No rush! 😊\n— Sent via Vault"
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$phone?text=${Uri.encode(reminderMessage)}"))
                                 context.startActivity(intent)
                             } else {
@@ -440,13 +442,11 @@ fun DebtCard(
 fun DaysBadge(dueDateStr: String, isDarkMode: Boolean) {
     if (dueDateStr.isEmpty()) return
     
-    val dueDate = dueDateStr.toLongOrNull() ?: return
-    val currentTime = System.currentTimeMillis()
-    val diff = dueDate - currentTime
-    val daysLeft = TimeUnit.MILLISECONDS.toDays(diff)
+    val dueDate = com.suhasofficially.vault.data.model.storedDate(dueDateStr) ?: return
+    val daysLeft = java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(), dueDate)
     
     val (color, text) = when {
-        diff < 0 -> Color.Red to "Overdue"
+        daysLeft < 0 -> Color.Red to "Overdue"
         daysLeft < 7 -> Color(0xFFFFA500) to "${daysLeft}d left"
         daysLeft <= 14 -> Color(0xFFFFEB3B) to "${daysLeft}d left"
         else -> Color.Gray to "${daysLeft}d left"

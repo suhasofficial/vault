@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -65,7 +67,7 @@ fun GoalCelebrationScreen(
             Text("🎉", fontSize = 100.sp)
             Spacer(modifier = Modifier.height(24.dp))
             Text(
-                "Goal Achieved!",
+                vaultText(VaultRes.string.ui_goal_achieved),
                 style = MaterialTheme.typography.headlineLarge,
                 color = accentColor,
                 fontWeight = FontWeight.ExtraBold,
@@ -98,7 +100,7 @@ fun GoalCelebrationScreen(
                 ),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text("Share Achievement", fontWeight = FontWeight.Bold)
+                Text(vaultText(VaultRes.string.ui_share_achievement), fontWeight = FontWeight.Bold)
             }
             
             Spacer(modifier = Modifier.height(16.dp))
@@ -109,7 +111,7 @@ fun GoalCelebrationScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.1f), contentColor = Color.White),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text("Done", fontWeight = FontWeight.Bold)
+                Text(vaultText(VaultRes.string.ui_done), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -117,7 +119,7 @@ fun GoalCelebrationScreen(
 
 @Composable
 fun ConfettiAnimation() {
-    val infiniteTransition = rememberInfiniteTransition(label = "confetti")
+    val infiniteTransition = rememberInfiniteTransition(label = vaultText(VaultRes.string.ui_confetti))
     val particles = remember { List(50) { ConfettiParticle() } }
     
     val animValue by infiniteTransition.animateFloat(
@@ -127,7 +129,7 @@ fun ConfettiAnimation() {
             animation = tween(3000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
-        label = "anim"
+        label = vaultText(VaultRes.string.ui_anim)
     )
 
     Canvas(modifier = Modifier.fillMaxSize()) {

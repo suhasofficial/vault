@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -16,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Account
+import com.suhasofficially.vault.data.model.reportEntry
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
 
@@ -28,8 +31,11 @@ fun AccountCreditCard(
 ) {
     val accountColor = try { Color(android.graphics.Color.parseColor(account.color)) } catch (e: Exception) { Color(0xFF1A1A1A) }
     
-    val income = transactions.filter { it.type == "income" }.sumOf { it.amount }
-    val expense = transactions.filter { it.type == "expense" }.sumOf { it.amount }
+    val report = remember(transactions, account.id) {
+        transactions.filter { it.accountId == account.id }.mapNotNull { it.reportEntry() }
+    }
+    val income = report.filter { it.type == "income" }.sumOf { it.amount }
+    val expense = report.filter { it.type == "expense" }.sumOf { it.amount }
 
     // Format account number to show **** **** followed by last 4 digits
     val formattedAccountNumber = remember(account.accountNumber) {
@@ -120,7 +126,7 @@ fun AccountCreditCard(
                 ) {
                     Column {
                         Text(
-                            "Total Balance",
+                            vaultText(VaultRes.string.ui_total_balance),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.7f)
                         )

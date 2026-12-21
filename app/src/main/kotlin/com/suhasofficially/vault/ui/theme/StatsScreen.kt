@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -191,14 +193,14 @@ fun StatsScreen(
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { offset--; chartIndex = -1 }) {
-                    Icon(Icons.Default.ChevronLeft, "Previous period", tint = StatsText)
+                    Icon(Icons.Default.ChevronLeft, vaultText(VaultRes.string.ui_previous_period), tint = StatsText)
                 }
                 Text(
                     periodLabel, Modifier.weight(1f), color = StatsText,
                     style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center
                 )
                 IconButton(onClick = { offset++; chartIndex = -1 }, enabled = !nextDisabled) {
-                    Icon(Icons.Default.ChevronRight, "Next period", tint = if (nextDisabled) StatsMuted.copy(.4f) else StatsText)
+                    Icon(Icons.Default.ChevronRight, vaultText(VaultRes.string.ui_next_period), tint = if (nextDisabled) StatsMuted.copy(.4f) else StatsText)
                 }
             }
             VaultSegments(listOf("Expense", "Income"), kind.ordinal, accent) {
@@ -239,8 +241,8 @@ fun StatsScreen(
                     Column(Modifier.fillMaxWidth().padding(vertical = 36.dp, horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Default.EventBusy, null, tint = StatsMuted, modifier = Modifier.size(48.dp))
                         Spacer(Modifier.height(12.dp))
-                        Text(if (kind == StatsKind.EXPENSE) "No expenses in this period" else "No income in this period", color = StatsText, fontWeight = FontWeight.SemiBold)
-                        Text("Try another date range or add a transaction.", color = StatsMuted, modifier = Modifier.padding(top = 5.dp))
+                        Text(if (kind == StatsKind.EXPENSE) vaultText(VaultRes.string.choice_no_expenses_in_this_period) else vaultText(VaultRes.string.choice_no_income_in_this_period), color = StatsText, fontWeight = FontWeight.SemiBold)
+                        Text(vaultText(VaultRes.string.ui_try_another_date_range_or_add_a), color = StatsMuted, modifier = Modifier.padding(top = 5.dp))
                     }
                 }
             }
@@ -252,7 +254,7 @@ fun StatsScreen(
                         StatsPeriod.MONTH -> "W${index + 1}"
                         StatsPeriod.YEAR -> xLabels[index]
                     }
-                    "$day: ${currency}${formatIndian(trendValues[index])}"
+                    "$day: ${currency}${formatAmount(trendValues[index])}"
                 }
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(StatsCard).padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -263,7 +265,7 @@ fun StatsScreen(
                     }
                     StatsAmount(currency, summary.visibleTotal, Modifier.padding(top = 8.dp), 38.sp, balanceVisible)
                     if (balanceVisible) {
-                        Text("Daily average  $currency${formatIndian(summary.dailyAverage)}", color = StatsMuted)
+                        Text(vaultText(VaultRes.string.display_daily_average, currency, formatAmount(summary.dailyAverage)), color = StatsMuted)
                     }
                     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Legend(accent, "Actual")
@@ -303,16 +305,16 @@ fun StatsScreen(
                 }
                 val remaining = (monthlyBudget - summary.monthSpend).coerceAtLeast(0.0)
                 SummaryCard(
-                    title = "Budget left", status = budgetStatus, amount = remaining,
-                    subtitle = if (!balanceVisible) "Amount hidden" else "of $currency${formatIndian(monthlyBudget)} limit", footLabel = "Safe / day",
-                    footAmount = if (balanceVisible) currency + formatIndian(summary.safePerDay) else "••••", progress = if (monthlyBudget > 0) (summary.monthSpend / monthlyBudget).toFloat().coerceIn(0f, 1f) else 0f,
+                    title = vaultText(VaultRes.string.ui_budget_left), status = budgetStatus, amount = remaining,
+                    subtitle = if (!balanceVisible) "Amount hidden" else "of $currency${formatAmount(monthlyBudget)} limit", footLabel = "Safe / day",
+                    footAmount = if (balanceVisible) currency + formatAmount(summary.safePerDay) else "••••", progress = if (monthlyBudget > 0) (summary.monthSpend / monthlyBudget).toFloat().coerceIn(0f, 1f) else 0f,
                     color = when (budgetStatus) { "Over" -> StatsExpense; "Watch" -> StatsAmber; else -> StatsIncome },
                     currency = currency, visible = balanceVisible, modifier = Modifier.weight(1f).clickable { if (monthlyBudget > 0) showBudgetSheet = true else showSetBudgetLimitsSheet = true }
                 )
                 val savingsRate = if (summary.inflow > 0) ((summary.inflow - summary.outflow) / summary.inflow).coerceIn(-1.0, 1.0) else null
                 SummaryCard(
-                    title = "Savings rate", status = savingsRate?.let { "${(it * 100).roundToInt()}%" } ?: "--",
-                    amount = summary.netSaved, subtitle = if (!balanceVisible) "Amount hidden" else "of $currency${formatIndian(summary.inflow)} income",
+                    title = vaultText(VaultRes.string.ui_savings_rate), status = savingsRate?.let { "${(it * 100).roundToInt()}%" } ?: "--",
+                    amount = summary.netSaved, subtitle = if (!balanceVisible) "Amount hidden" else "of $currency${formatAmount(summary.inflow)} income",
                     footLabel = "Top category", footAmount = summary.topCategory.ifBlank { "—" },
                     progress = (savingsRate ?: 0.0).toFloat().coerceIn(0f, 1f),
                     color = when {
@@ -328,7 +330,7 @@ fun StatsScreen(
 
         if (categoryRows.isNotEmpty()) item(key = "category-heading") {
             SectionHeader(
-                title = "Categories",
+                title = vaultText(VaultRes.string.ui_categories),
                 actionText = "Budgets (${budgets.size})",
                 onAction = { showCategoryBudgets = true }
             )
@@ -342,7 +344,7 @@ fun StatsScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 120.dp)) {
                         if (selected == null) {
                             StatsAmount(currency, summary.visibleTotal, fontSize = 20.sp, visible = balanceVisible, centered = true)
-                            Text(if (kind == StatsKind.EXPENSE) "spent" else "earned", color = StatsMuted, fontSize = 12.sp)
+                            Text(if (kind == StatsKind.EXPENSE) vaultText(VaultRes.string.choice_spent) else vaultText(VaultRes.string.choice_earned), color = StatsMuted, fontSize = 12.sp)
                         } else {
                             Text(selected.name, color = StatsText, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             StatsAmount(currency, selected.amount, fontSize = 18.sp, visible = balanceVisible, centered = true)
@@ -360,10 +362,10 @@ fun StatsScreen(
                             CategoryIcon(row.icon, categoryColor = row.color.toHex(), size = 44.dp)
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(row.name, color = StatsText, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                val count = if (row.count == 1) "1 transaction" else "${row.count} transactions"
+                                val count = androidx.compose.ui.res.pluralStringResource(VaultRes.plurals.ledger_rows, row.count, row.count)
                                 Text("${(row.share * 100).formatOne()}% · $count", color = StatsMuted, fontSize = 12.sp)
                                 if (balanceVisible && row.limit != null && row.limit > 0) {
-                                    Text("$currency${formatIndian(row.amount)} of $currency${formatIndian(row.limit)} budget",
+                                    Text(vaultText(VaultRes.string.display_of_budget, currency, formatAmount(row.amount), currency, formatAmount(row.limit)),
                                         color = if (row.amount > row.limit) StatsExpense else StatsMuted, fontSize = 11.sp)
                                 }
                             }
@@ -379,7 +381,7 @@ fun StatsScreen(
                                 items(entries, key = { it.id }) { tx ->
                                     Row(Modifier.fillMaxWidth().padding(start = 56.dp, top = 8.dp, bottom = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Text(tx.name, color = StatsMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                        Text(if (balanceVisible) "$currency${formatIndian(tx.amount)}" else "••••", color = accent, fontWeight = FontWeight.SemiBold)
+                                        Text(if (balanceVisible) "$currency${formatAmount(tx.amount)}" else "••••", color = accent, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                             }
@@ -391,7 +393,7 @@ fun StatsScreen(
 
         if (kind == StatsKind.EXPENSE && categoryRows.isNotEmpty()) item(key = "habits") {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(StatsCard).padding(18.dp)) {
-                Text("Spending habits", color = StatsText, style = MaterialTheme.typography.titleMedium)
+                Text(vaultText(VaultRes.string.ui_spending_habits), color = StatsText, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(16.dp))
                 HabitGrid(summary, currency, balanceVisible)
             }
@@ -438,7 +440,7 @@ fun StatsScreen(
 
     if (showWalletPicker) {
         ModalBottomSheet(onDismissRequest = { showWalletPicker = false }, containerColor = StatsCard, contentColor = StatsText) {
-            Text("Choose wallet", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            Text(vaultText(VaultRes.string.ui_choose_wallet), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             WalletChoice("All wallets", accountId == null) { accountId = null; showWalletPicker = false }
             accounts.forEach { account -> WalletChoice(account.name, accountId == account.id) { accountId = account.id; showWalletPicker = false } }
             Spacer(Modifier.height(20.dp))
@@ -509,7 +511,7 @@ private fun TrendChart(
             val y = bottom - (bottom - top) * (value / maxValue).toFloat().coerceIn(0f, 1f)
             return Offset(x, y)
         }
-        val ticks = (0..2).map { i -> if (visible) formatIndian(maxValue * (2 - i) / 2) else "•••" }
+        val ticks = (0..2).map { i -> if (visible) formatAmount(maxValue * (2 - i) / 2) else "•••" }
         val paint = android.graphics.Paint().apply {
             color = muted.toArgb()
             textSize = 10.sp.toPx()
@@ -589,7 +591,7 @@ private fun SummaryCard(
                 modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
             )
             if (status == "Set budget") {
-                Text("Choose a monthly limit", color = StatsMuted, style = MaterialTheme.typography.bodyMedium)
+                Text(vaultText(VaultRes.string.ui_choose_a_monthly_limit), color = StatsMuted, style = MaterialTheme.typography.bodyMedium)
             } else {
                 StatsAmount(currency, amount, fontSize = 20.sp, visible = visible)
                 Text(subtitle, color = StatsMuted, style = MaterialTheme.typography.bodySmall)
@@ -616,7 +618,7 @@ private fun CategoryDonut(
 ) {
     var drawDonut by remember(rows) { mutableStateOf(false) }
     LaunchedEffect(rows) { drawDonut = true }
-    val sweep by animateFloatAsState(if (drawDonut && rows.isNotEmpty()) 1f else 0f, animationSpec = tween(850), label = "donutSweep")
+    val sweep by animateFloatAsState(if (drawDonut && rows.isNotEmpty()) 1f else 0f, animationSpec = tween(850), label = vaultText(VaultRes.string.ui_donutsweep))
     Canvas(modifier.pointerInput(rows) {
         detectTapGestures { position ->
             val dx = position.x - size.width / 2f
@@ -681,7 +683,7 @@ private fun HabitCell(label: String, value: Double, subtitle: String, color: Col
             Box(Modifier.size(7.dp).clip(CircleShape).background(color))
             StatsLabel(label)
         }
-        if (countMode) Text("${value.toInt()} days", color = StatsText, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
+        if (countMode) Text(androidx.compose.ui.res.pluralStringResource(VaultRes.plurals.calendar_days, value.toInt(), value.toInt()), color = StatsText, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
         else StatsAmount(currency, value, Modifier.padding(top = 7.dp), 21.sp, visible)
         Text(subtitle, color = StatsMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
     }
@@ -707,13 +709,17 @@ private fun StatsAmount(
     }
 }
 
-private val indianNumberFormat = ThreadLocal.withInitial {
-    NumberFormat.getNumberInstance(Locale("en", "IN")).apply {
-        minimumFractionDigits = 2
-        maximumFractionDigits = 2
-    }
-}
+private val numberFormats = ThreadLocal<Pair<Locale, NumberFormat>>()
 
-private fun formatIndian(value: Double): String = indianNumberFormat.get()!!.format(value)
+private fun formatAmount(value: Double): String {
+    val locale = Locale.getDefault()
+    val formatter = numberFormats.get()?.takeIf { it.first == locale }?.second
+        ?: NumberFormat.getNumberInstance(locale).apply {
+            minimumFractionDigits = 2
+            maximumFractionDigits = 2
+            numberFormats.set(locale to this)
+        }
+    return formatter.format(value)
+}
 private fun Double.formatOne() = String.format(Locale.getDefault(), "%.1f", this)
 private fun Color.toHex(): String = String.format("#%06X", 0xFFFFFF and toArgb())

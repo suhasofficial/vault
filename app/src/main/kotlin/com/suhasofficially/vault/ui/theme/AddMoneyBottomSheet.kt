@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
 import com.suhasofficially.vault.ui.theme.*
 
 import android.widget.Toast
@@ -145,7 +146,7 @@ fun AddMoneyBottomSheet(
                     onClick = {
                         if (inputAmount <= 0) return@Button
                         viewModel.addMoneyToGoal(goal, inputAmount, null, false)
-                        Toast.makeText(context, "Added to goal ✓", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(VaultRes.string.ui_added_to_goal), Toast.LENGTH_SHORT).show()
                         onDismiss()
                     },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -164,7 +165,7 @@ fun AddMoneyBottomSheet(
                     onClick = {
                         if (inputAmount <= 0 || selectedAccountId.isEmpty()) return@Button
                         viewModel.addMoneyToGoal(goal, inputAmount, selectedAccountId, true)
-                        Toast.makeText(context, "Added to goal ✓", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(VaultRes.string.ui_added_to_goal), Toast.LENGTH_SHORT).show()
                         onDismiss()
                     },
                     modifier = Modifier.fillMaxWidth().height(56.dp),

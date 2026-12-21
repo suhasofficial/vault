@@ -22,16 +22,16 @@ interface DebtDao {
     @Delete
     suspend fun deleteDebt(debt: Debt)
 
-    @Query("SELECT SUM(amount) FROM debts WHERE type = 'lent' AND isSettled = 0")
+    @Query("SELECT SUM(remainingAmount) FROM debts WHERE type = 'lent' AND isSettled = 0")
     fun getTotalLent(): Flow<Double>
 
-    @Query("SELECT SUM(amount) FROM debts WHERE type = 'borrowed' AND isSettled = 0")
+    @Query("SELECT SUM(remainingAmount) FROM debts WHERE type = 'borrowed' AND isSettled = 0")
     fun getTotalBorrowed(): Flow<Double>
 
     @Query("SELECT SUM(paidAmount) FROM debts WHERE id = :id")
     suspend fun getTotalPaid(id: String): Double
 
-    @Query("SELECT * FROM transactions WHERE description LIKE '%' || :debtId || '%' OR name LIKE '%' || :debtId || '%'")
+    @Query("SELECT * FROM transactions WHERE debtId = :debtId ORDER BY CAST(date AS INTEGER) DESC")
     fun getPaymentHistory(debtId: String): Flow<List<VaultTransaction>>
 
     @Query("SELECT * FROM debts WHERE linkedTransactionId = :transactionId LIMIT 1")

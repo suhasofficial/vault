@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,7 +37,7 @@ fun SplashScreen() {
     ) {
         Image(
             painter = painterResource(id = R.drawable.vault_),
-            contentDescription = "App Logo",
+            contentDescription = vaultText(VaultRes.string.ui_app_logo),
             modifier = Modifier.size(240.dp)
         )
     }

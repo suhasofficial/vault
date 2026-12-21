@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -57,7 +59,7 @@ internal fun VaultPageHeader(
                 // The shared adaptive icon has a transparent safe area on every side.
                 Image(
                     painter = painterResource(R.drawable.vault_),
-                    contentDescription = "Vault logo",
+                    contentDescription = vaultText(VaultRes.string.ui_vault_logo),
                     modifier = Modifier.size(42.dp).requiredSize(90.dp)
                 )
             },

@@ -1,6 +1,10 @@
 package com.suhasofficially.vault.worker
 
-import android.app.NotificationChannel
+import androidx.work.*
+import androidx.room.withTransaction
+import com.suhasofficially.vault.data.model.*
+import java.time.*
+import java.util.concurrent.TimeUnit
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -20,96 +24,51 @@ import java.util.*
 
 class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
+    companion object {
+        fun schedule(context: Context) {
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork("PlanningDailyWorker",
+                ExistingPeriodicWorkPolicy.UPDATE, PeriodicWorkRequestBuilder<PlanningWorker>(12, TimeUnit.HOURS).build())
+        }
+    }
+
     override suspend fun doWork(): Result {
-        val database = (applicationContext as VaultApplication).database
-        val calendar = Calendar.getInstance()
-        val currentDay = calendar.get(Calendar.DAY_OF_MONTH)
-        val currentMonth = calendar.get(Calendar.MONTH) + 1 // 1-12
-        val currentTimeMillis = System.currentTimeMillis()
-        val sdf = SimpleDateFormat("yyyyMMdd", Locale.getDefault())
-        val todayStr = sdf.format(Date(currentTimeMillis))
-
-        // 0. Reset Bills on 1st of month
-        if (currentDay == 1) {
-            val allBills = database.billDao().getAllBills().first()
-            for (bill in allBills) {
-                if (bill.isPaid) {
-                    database.billDao().updateBill(bill.copy(isPaid = false))
-                }
+        val app = applicationContext as VaultApplication
+        val database = app.database
+        val prefs = app.getSharedPreferences("vault_prefs", Context.MODE_PRIVATE)
+        val today = LocalDate.now()
+        val month = YearMonth.from(today)
+        val enabled = prefs.getBoolean("is_bill_reminder_enabled", true)
+        val symbol = prefs.getString("currency_symbol", "₹")
+        for (id in database.billDao().getAllBills().first().map { it.id }) {
+            val bill = database.withTransaction {
+                val row = database.billDao().byId(id) ?: return@withTransaction null
+                if (!row.isActive) return@withTransaction null
+                val paidOn = storedDate(row.lastPaidDate)
+                val reset = row.isRecurring && row.isPaid &&
+                    (paidOn?.let { YearMonth.from(it) < month } ?: (today.dayOfMonth == 1))
+                if (reset) row.copy(isPaid = false).also { database.billDao().updateBill(it) } else row
+            } ?: continue
+            if (!enabled || bill.isPaid || storedDate(bill.lastNotified) == today) continue
+            val due = month.day(bill.dayOfMonth)
+            val early = today.plusDays(bill.reminderDaysBefore.coerceAtLeast(0).toLong())
+            val target = when {
+                due == today || bill.lastNotified == "snooze:$today" -> due
+                early == due || early == month.plusMonths(1).day(bill.dayOfMonth) -> early
+                else -> continue
+            }
+            val title = app.getString(if (target == today) R.string.bill_today else R.string.bill_soon, bill.name)
+            val body = app.getString(R.string.bill_text, symbol, bill.amount, target.toString())
+            showBillNotification(100 + id.hashCode(), id, title, body)
+            database.billDao().notified(id, today.toString())
+        }
+        if (enabled) for (loan in database.loanDao().getAllActive().first()) {
+            if (loan.reminder == true && month.day(loan.dayOfMonth) == today &&
+                today >= (storedDate(loan.startDate) ?: LocalDate.MIN) && today <= (storedDate(loan.endDate) ?: LocalDate.MAX)) {
+                app.alert(Alert.BILLS, loan.id.hashCode(), app.getString(R.string.bill_today, loan.name),
+                    app.getString(R.string.bill_text, symbol, loan.emiAmount, today.toString()))
             }
         }
-
-        // 1. Check Bills for notifications
-        val bills = database.billDao().getAllBills().first()
-        val currencySymbol = "₹"
-        
-        for (bill in bills.filter { it.isActive && !it.isPaid }) {
-            val daysLeft = bill.dayOfMonth - currentDay
-            
-            // Notification logic: Always notify on "Day of" (daysLeft == 0)
-            // Plus notify on the custom offset if one is set (daysLeft == bill.reminderDaysBefore)
-            if (daysLeft == 0 || (bill.reminderDaysBefore > 0 && daysLeft == bill.reminderDaysBefore)) {
-                val notificationId = 100 + bill.id.hashCode() + daysLeft // Unique ID per day/bill
-                
-                val title = if (daysLeft == 0) "Bill due today: ${bill.name}" else "Upcoming bill: ${bill.name}"
-                val dateStr = SimpleDateFormat("MMM dd", Locale.getDefault()).format(Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, bill.dayOfMonth) }.time)
-                val content = "${currencySymbol}${String.format(Locale.getDefault(), "%.2f", bill.amount)} due on $dateStr"
-                
-                showBillNotification(notificationId, bill.id, title, content)
-            }
-        }
-
-        // 2. Check Recurring Transactions
-        val recurring = database.recurringTransactionDao().getAll().first()
-        for (rt in recurring.filter { it.isActive }) {
-            if (rt.lastExecuted.isNotEmpty()) {
-                try {
-                    val lastDateStr = sdf.format(Date(rt.lastExecuted.toLong()))
-                    if (lastDateStr == todayStr) continue
-                } catch (e: Exception) { e.printStackTrace() }
-            }
-
-            var shouldExecute = false
-            when (rt.frequency) {
-                "daily" -> shouldExecute = true
-                "weekly" -> {
-                    val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
-                    if (dayOfWeek == rt.dayOfWeek) shouldExecute = true
-                }
-                "monthly" -> {
-                    if (currentDay == rt.dayOfMonth) shouldExecute = true
-                }
-                "yearly" -> {
-                    if (currentDay == rt.dayOfMonth && currentMonth == rt.dayOfWeek) shouldExecute = true
-                }
-            }
-
-            if (shouldExecute) {
-                val tx = VaultTransaction(
-                    id = UUID.randomUUID().toString(),
-                    name = rt.name,
-                    description = rt.note.ifEmpty { "Automated Recurring Transaction" },
-                    amount = rt.amount,
-                    type = rt.type,
-                    category = rt.category,
-                    accountId = rt.accountId,
-                    date = currentTimeMillis.toString()
-                )
-                
-                val account = database.accountDao().getById(rt.accountId)
-                if (account != null) {
-                    database.transactionDao().insert(tx)
-                    val newBalance = if (rt.type == "income") account.balance + rt.amount else account.balance - rt.amount
-                    database.accountDao().update(account.copy(balance = newBalance))
-                    database.recurringTransactionDao().update(rt.copy(lastExecuted = currentTimeMillis.toString()))
-                    
-                    showSimpleNotification(200 + rt.id.hashCode(), "Auto Transaction Added", "${rt.name} added automatically ✓")
-                }
-            }
-        }
-
-        com.suhasofficially.vault.widget.StreakWidgetProvider.requestRefresh(applicationContext)
-        return Result.success()
+        return RecurringTransactionWorker.runDue(app)
     }
 
     private fun showBillNotification(notificationId: Int, billId: String, title: String, message: String) {
@@ -117,7 +76,7 @@ class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val channelId = "planning_reminders"
         
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("OPEN_BILL_ID", billId)
         }
         val pendingIntent = PendingIntent.getActivity(context, notificationId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -136,42 +95,11 @@ class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
         val snoozePendingIntent = PendingIntent.getBroadcast(context, notificationId + 2, snoozeIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "Planning Reminders", NotificationManager.IMPORTANCE_HIGH)
-            notificationManager.createNotificationChannel(channel)
+        context.alert(Alert.BILLS, notificationId, title, message) {
+            setContentIntent(pendingIntent)
+            addAction(0, context.getString(R.string.mark_paid_action), markPaidPendingIntent)
+            addAction(0, context.getString(R.string.snooze_action), snoozePendingIntent)
+            addAction(0, context.getString(R.string.open_bill_action), pendingIntent)
         }
-
-        val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_notification_small)
-            .setContentTitle(title)
-            .setContentText(message)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .addAction(0, "Mark paid", markPaidPendingIntent)
-            .addAction(0, "Snooze 1 day", snoozePendingIntent)
-            .addAction(0, "Open bill", pendingIntent)
-
-        notificationManager.notify(notificationId, builder.build())
-    }
-
-    private fun showSimpleNotification(id: Int, title: String, message: String) {
-        val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "planning_reminders"
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "Planning Reminders", NotificationManager.IMPORTANCE_DEFAULT)
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        val notification = NotificationCompat.Builder(applicationContext, channelId)
-            .setSmallIcon(R.drawable.ic_notification_small)
-            .setContentTitle(title)
-            .setContentText(message)
-            .setAutoCancel(true)
-            .build()
-
-        notificationManager.notify(id, notification)
     }
 }

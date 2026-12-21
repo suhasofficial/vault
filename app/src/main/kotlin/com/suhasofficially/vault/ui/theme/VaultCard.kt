@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
@@ -35,9 +37,9 @@ fun VaultCard(
 @Composable
 private fun VaultCardPreview() {
     VaultCard {
-        androidx.compose.material3.Text("VAULT card", style = SectionTitle)
+        androidx.compose.material3.Text(vaultText(VaultRes.string.ui_vault_card), style = SectionTitle)
         androidx.compose.material3.Text(
-            "16dp content inset",
+            vaultText(VaultRes.string.ui_16dp_content_inset),
             style = Body,
             modifier = Modifier.padding(top = 8.dp)
         )

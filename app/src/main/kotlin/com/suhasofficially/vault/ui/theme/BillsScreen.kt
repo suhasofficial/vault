@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import androidx.compose.foundation.BorderStroke
@@ -65,7 +67,7 @@ fun BillsScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = vaultText(VaultRes.string.ui_back),
                             tint = textColor
                         )
                     }
@@ -75,7 +77,7 @@ fun BillsScreen(
                         onClick = { billToEdit = null; showAddBill = true },
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add bill", tint = currentAccent)
+                        Icon(Icons.Default.Add, contentDescription = vaultText(VaultRes.string.ui_add_bill), tint = currentAccent)
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -114,7 +116,7 @@ fun BillsScreen(
                             tint = Color.Gray.copy(alpha = 0.5f)
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("No bills added yet", color = Color.Gray)
+                        Text(vaultText(VaultRes.string.ui_no_bills_added_yet), color = Color.Gray)
                     }
                 }
             } else {
@@ -157,8 +159,8 @@ fun BillsScreen(
         showDeleteConfirm?.let { bill ->
             AlertDialog(
                 onDismissRequest = { showDeleteConfirm = null },
-                title = { Text("Delete Bill") },
-                text = { Text("Are you sure you want to delete '${bill.name}'?") },
+                title = { Text(vaultText(VaultRes.string.ui_delete_bill)) },
+                text = { Text(vaultText(VaultRes.string.display_are_you_sure_you_want_to_delete, bill.name)) },
                 confirmButton = {
                     TextButton(
                         onClick = {
@@ -166,10 +168,10 @@ fun BillsScreen(
                             showDeleteConfirm = null
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)
-                    ) { Text("Delete") }
+                    ) { Text(vaultText(VaultRes.string.ui_delete)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showDeleteConfirm = null }) { Text("Cancel") }
+                    TextButton(onClick = { showDeleteConfirm = null }) { Text(vaultText(VaultRes.string.ui_cancel)) }
                 },
                 containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White
             )
@@ -296,7 +298,7 @@ fun BillItem(
                     IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
                         Icon(
                             imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit",
+                            contentDescription = vaultText(VaultRes.string.ui_edit),
                             modifier = Modifier.size(16.dp),
                             tint = PlanningCardStyle.cardSubtitleColor(isDarkMode)
                         )
@@ -319,7 +321,7 @@ fun BillItem(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp), tint = LimeGreen)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Paid for this month", fontWeight = FontWeight.Bold)
+                        Text(vaultText(VaultRes.string.ui_paid_for_this_month), fontWeight = FontWeight.Bold)
                     }
                 }
             } else {
@@ -331,7 +333,7 @@ fun BillItem(
                     shape = PlanningCardStyle.primaryButtonShape,
                     colors = PlanningCardStyle.primaryButtonColors(accentColor)
                 ) {
-                    Text("Mark as Paid", fontWeight = FontWeight.Bold)
+                    Text(vaultText(VaultRes.string.ui_mark_as_paid), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -349,14 +351,15 @@ fun PayBillDialog(
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     var selectedAccountId by remember { mutableStateOf("") }
     val isDarkModeState by viewModel.isDarkMode.collectAsState()
+    val paymentCurrency by viewModel.currencySymbol.collectAsState()
     val currentAccent = MaterialTheme.colorScheme.primary
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Confirm Payment") },
+        title = { Text(vaultText(VaultRes.string.ui_confirm_payment)) },
         text = {
             Column {
-                Text("Select account to pay '${bill.name}' (${formatCurrency(bill.amount, "")})")
+                Text(vaultText(VaultRes.string.display_select_account_to_pay_formatcurrency_bill_amount, bill.name, formatCurrency(bill.amount, paymentCurrency).text))
                 Spacer(modifier = Modifier.height(16.dp))
                 accounts.forEach { account ->
                     Row(
@@ -372,7 +375,7 @@ fun PayBillDialog(
                             colors = RadioButtonDefaults.colors(selectedColor = currentAccent)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("${account.name} (${formatCurrency(account.balance, "")})", color = if (isDarkMode) Color.White else Color.Black)
+                        Text(vaultText(VaultRes.string.display_formatcurrency_account_balance, account.name, formatCurrency(account.balance, paymentCurrency).text), color = if (isDarkMode) Color.White else Color.Black)
                     }
                 }
             }
@@ -384,10 +387,10 @@ fun PayBillDialog(
                     containerColor = currentAccent,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 )
-            ) { Text("Add Transaction", fontWeight = FontWeight.Bold) }
+            ) { Text(vaultText(VaultRes.string.ui_add_transaction), fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = if (isDarkMode) Color.White else Color.Black) }
+            TextButton(onClick = onDismiss) { Text(vaultText(VaultRes.string.ui_cancel), color = if (isDarkMode) Color.White else Color.Black) }
         },
         containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     )

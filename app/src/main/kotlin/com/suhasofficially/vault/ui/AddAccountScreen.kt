@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -72,10 +74,10 @@ fun AddAccountScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Add Account", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+                title = { Text(vaultText(VaultRes.string.ui_add_account), fontWeight = FontWeight.Bold, fontSize = 18.sp) },
                 navigationIcon = {
                     IconButton(onClick = { if (hasChanges) showDiscardDialog = true else onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back))
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -104,7 +106,7 @@ fun AddAccountScreen(
                 AccountCard(
                     account = Account(
                         id = "preview", name = name.ifBlank { "Account name" }, type = type,
-                        balance = balance.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0,
+                        balance = cardSign(category, balance.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0),
                         icon = selectedIcon, color = selectedColor, category = category,
                         accountNumber = accountNumber, cardNumber = cardNumber,
                         validThru = validThru, cardNetwork = cardNetwork
@@ -118,7 +120,7 @@ fun AddAccountScreen(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Account Name") },
+                    label = { Text(vaultText(VaultRes.string.ui_account_name)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = accentColor,
@@ -130,7 +132,7 @@ fun AddAccountScreen(
 
                 // Wallet type also sets the account category.
                 Text(
-                    "CATEGORY",
+                    vaultText(VaultRes.string.ui_category),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                     fontWeight = FontWeight.Bold,
@@ -203,8 +205,8 @@ fun AddAccountScreen(
                 OutlinedTextField(
                     value = accountNumber,
                     onValueChange = { if (it.length <= 4) accountNumber = it },
-                    label = { Text("Card/Acc No. (Last 4 digits)") },
-                    placeholder = { Text("Ex: 1234") },
+                    label = { Text(vaultText(VaultRes.string.ui_card_acc_no_last_4_digits)) },
+                    placeholder = { Text(vaultText(VaultRes.string.ui_ex_1234)) },
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -224,7 +226,7 @@ fun AddAccountScreen(
                     OutlinedTextField(
                         value = creditLimit,
                         onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) creditLimit = it },
-                        label = { Text("Credit Limit") },
+                        label = { Text(vaultText(VaultRes.string.ui_credit_limit)) },
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -239,7 +241,7 @@ fun AddAccountScreen(
                         OutlinedTextField(
                             value = billingDate,
                             onValueChange = { if (it.isEmpty() || (it.toIntOrNull() in 1..31)) billingDate = it },
-                            label = { Text("Billing Day") },
+                            label = { Text(vaultText(VaultRes.string.ui_billing_day)) },
                             modifier = Modifier.weight(1f),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -252,7 +254,7 @@ fun AddAccountScreen(
                         OutlinedTextField(
                             value = dueDate,
                             onValueChange = { if (it.isEmpty() || (it.toIntOrNull() in 1..31)) dueDate = it },
-                            label = { Text("Due Day") },
+                            label = { Text(vaultText(VaultRes.string.ui_due_day)) },
                             modifier = Modifier.weight(1f),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -269,7 +271,7 @@ fun AddAccountScreen(
                 OutlinedTextField(
                     value = type,
                     onValueChange = { type = it },
-                    label = { Text(if (category == "Credit Card") "Type (Visa, Mastercard, etc)" else "Type (Savings, Salary, etc)") },
+                    label = { Text(if (category == "Credit Card") vaultText(VaultRes.string.choice_type_visa_mastercard_etc) else vaultText(VaultRes.string.choice_type_savings_salary_etc)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = accentColor,
@@ -282,7 +284,7 @@ fun AddAccountScreen(
                 AccountBalanceField(balance, category == "Credit Card") { balance = it }
 
                 // Select Color
-                Text("Select Color", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                Text(vaultText(VaultRes.string.ui_select_color), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -322,16 +324,17 @@ fun AddAccountScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 TextButton(onClick = { if (hasChanges) showDiscardDialog = true else onBack() }) {
-                    Text("Cancel", color = accentColor, fontWeight = FontWeight.Bold)
+                    Text(vaultText(VaultRes.string.ui_cancel), color = accentColor, fontWeight = FontWeight.Bold)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Button(
-                    enabled = name.isNotBlank() && validBalance(balance),
+                    enabled = name.isNotBlank() && validBalance(balance) && (category != "Credit Card" || creditLimit.isBlank() ||
+                        creditLimit.toDoubleOrNull()?.let { it.isFinite() && it > 0 } == true),
                     onClick = {
                         viewModel.addAccount(
                             name = name,
                             type = type,
-                            balance = balance.toDoubleOrNull() ?: 0.0,
+                            balance = cardSign(category, balance.toDoubleOrNull() ?: 0.0),
                             icon = selectedIcon,
                             color = selectedColor,
                             category = category,
@@ -343,7 +346,7 @@ fun AddAccountScreen(
                             validThru = validThru.takeIf { category !in listOf("Wallet", "Cash") && it.isNotBlank() },
                             cardNetwork = cardNetwork.takeIf { category !in listOf("Wallet", "Cash") && it != "NONE" }
                         )
-                        Toast.makeText(context, "Account added ✓", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(VaultRes.string.ui_account_added), Toast.LENGTH_SHORT).show()
                         onBack()
                     },
                     modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -354,7 +357,7 @@ fun AddAccountScreen(
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
-                        "Add Account", 
+                        vaultText(VaultRes.string.ui_add_account),
                         fontWeight = FontWeight.Bold, 
                         fontSize = 16.sp
                     )
@@ -366,12 +369,12 @@ fun AddAccountScreen(
     if (showDiscardDialog) {
         AlertDialog(
             onDismissRequest = { showDiscardDialog = false },
-            title = { Text("Discard changes?") },
+            title = { Text(vaultText(VaultRes.string.ui_discard_changes)) },
             confirmButton = {
-                TextButton(onClick = onBack) { Text("Discard", color = Color.Red) }
+                TextButton(onClick = onBack) { Text(vaultText(VaultRes.string.ui_discard), color = Color.Red) }
             },
             dismissButton = {
-                TextButton(onClick = { showDiscardDialog = false }) { Text("Keep Editing", color = accentColor) }
+                TextButton(onClick = { showDiscardDialog = false }) { Text(vaultText(VaultRes.string.ui_keep_editing), color = accentColor) }
             },
             containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
             titleContentColor = MaterialTheme.colorScheme.onSurface

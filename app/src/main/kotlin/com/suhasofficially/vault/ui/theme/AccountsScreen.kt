@@ -1,5 +1,9 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
+import com.suhasofficially.vault.data.model.reportEntry
+import com.suhasofficially.vault.data.model.spending
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
@@ -88,7 +92,7 @@ fun AccountsScreen(
     }
 
     val dayTotalExpense = remember(dayTransactions) {
-        dayTransactions.filter { it.type == "expense" }.sumOf { it.amount }
+        dayTransactions.sumOf { it.spending }
     }
 
     val relativeText = remember(clickedDateForSheet) {
@@ -133,7 +137,7 @@ fun AccountsScreen(
             item(key = "calendar") {
                 VaultPageHeader("Ledger") {
                     IconButton(onClick = { showArchiveScreen = true }) {
-                        Icon(Icons.Default.Search, "Search transactions", tint = textColor)
+                        Icon(Icons.Default.Search, vaultText(VaultRes.string.ui_search_transactions), tint = textColor)
                     }
                 }
 
@@ -208,6 +212,9 @@ fun AccountsScreen(
                                             else -> Color.Transparent
                                         }
 
+                                        val rowCount = androidx.compose.ui.res.pluralStringResource(
+                                            VaultRes.plurals.ledger_rows, dateTransactions.size, dateTransactions.size)
+                                        val billText = if (billDue) ", " + vaultText(VaultRes.string.calendar_due) else ""
                                         Box(
                                             modifier = Modifier
                                                 .weight(1f)
@@ -218,7 +225,7 @@ fun AccountsScreen(
                                                 .semantics {
                                                     selected = isSelected
                                                     contentDescription = dateForCell.format(calendarFormat) +
-                                                        ", ${dateTransactions.size} transactions" + if (billDue) ", bill due" else ""
+                                                        ", " + rowCount + billText
                                                 }
                                                 .clickable {
                                                     selectedDate = dateForCell
@@ -258,7 +265,7 @@ fun AccountsScreen(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 SectionHeader(
-                    title = "Transactions",
+                    title = vaultText(VaultRes.string.ui_transactions),
                     actionText = "See all",
                     onAction = { showArchiveScreen = true }
                 )
@@ -279,8 +286,8 @@ fun AccountsScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = currentAccent, modifier = Modifier.size(48.dp))
-                        Text("No transactions on this date", style = MaterialTheme.typography.titleSmall, color = textColor)
-                        Text("Choose another day or add a transaction.", style = MaterialTheme.typography.bodySmall, color = textSecondary)
+                        Text(vaultText(VaultRes.string.ui_no_transactions_on_this_date), style = MaterialTheme.typography.titleSmall, color = textColor)
+                        Text(vaultText(VaultRes.string.ui_choose_another_day_or_add_a_transaction), style = MaterialTheme.typography.bodySmall, color = textSecondary)
                     }
                 }
             } else {
@@ -301,12 +308,12 @@ fun AccountsScreen(
             item(key = "wallets") {
                 Spacer(modifier = Modifier.height(24.dp))
 
-                SectionHeader("Wallets", "Add wallet", onNavigateToAddAccount)
+                SectionHeader(vaultText(VaultRes.string.ui_wallets), "Add wallet", onNavigateToAddAccount)
                 Row(
                     Modifier.fillMaxWidth().clickable { viewModel.toggleBalanceVisibility() }.heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Total", style = MaterialTheme.typography.bodyMedium, color = textSecondary)
+                    Text(vaultText(VaultRes.string.ui_total), style = MaterialTheme.typography.bodyMedium, color = textSecondary)
                     Spacer(Modifier.width(8.dp))
                     FittedAmount(
                         formatCurrency(totalBalance, currencySymbol, isVisible = isBalanceVisible, decimalColor = textColor),
@@ -332,7 +339,7 @@ fun AccountsScreen(
                             .clickable { onNavigateToAddAccount() }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text("+ Add your first wallet or bank account", color = textSecondary, fontSize = 14.sp)
+                            Text(vaultText(VaultRes.string.ui_add_your_first_wallet_or_bank_account), color = textSecondary, fontSize = 14.sp)
                         }
                     }
                 } else {
@@ -378,7 +385,7 @@ fun AccountsScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Schedule,
-                                contentDescription = "Archive",
+                                contentDescription = vaultText(VaultRes.string.ui_archive),
                                 tint = currentAccent, // LimeGreen accent instead of blue
                                 modifier = Modifier.size(22.dp)
                             )
@@ -388,7 +395,7 @@ fun AccountsScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "View Transaction Archive",
+                                text = vaultText(VaultRes.string.ui_view_transaction_archive),
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 15.sp
@@ -397,7 +404,7 @@ fun AccountsScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "See all your past transactions and logs",
+                                text = vaultText(VaultRes.string.ui_see_all_your_past_transactions_and_logs),
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                                 color = textSecondary
                             )
@@ -405,7 +412,7 @@ fun AccountsScreen(
 
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "Navigate",
+                            contentDescription = vaultText(VaultRes.string.ui_navigate),
                             tint = textSecondary,
                             modifier = Modifier.size(20.dp)
                         )
@@ -464,7 +471,7 @@ fun AccountsScreen(
                     ) {
                         Icon(
                             Icons.Default.Close,
-                            contentDescription = "Close",
+                            contentDescription = vaultText(VaultRes.string.ui_close),
                             tint = textColor,
                             modifier = Modifier.size(18.dp)
                         )
@@ -475,7 +482,7 @@ fun AccountsScreen(
 
                 // TOTAL SPENT
                 Text(
-                    text = "TOTAL SPENT",
+                    text = vaultText(VaultRes.string.ui_total_spent),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
@@ -484,7 +491,7 @@ fun AccountsScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "$currencySymbol${String.format(Locale.US, "%,.2f", dayTotalExpense)}",
+                    text = "$currencySymbol${String.format(Locale.getDefault(), "%,.2f", dayTotalExpense)}",
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 28.sp
@@ -503,7 +510,7 @@ fun AccountsScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            "No transactions on this date",
+                            vaultText(VaultRes.string.ui_no_transactions_on_this_date),
                             color = textSecondary,
                             fontSize = 14.sp
                         )
@@ -525,7 +532,7 @@ fun AccountsScreen(
                                     "transfer" -> Pair(if (isDarkMode) Color(0xFF18FFFF) else LightTransfer, "")
                                     else -> Pair(if (isDarkMode) RedBalance else LightExpense, "")
                                 }
-                                val amountDisplay = "$amountPrefix$currencySymbol${String.format(Locale.US, "%,.2f", tx.amount)}"
+                                val amountDisplay = "$amountPrefix$currencySymbol${String.format(Locale.getDefault(), "%,.2f", tx.amount)}"
 
                                 Row(
                                     modifier = Modifier
@@ -635,7 +642,7 @@ fun AccountsScreen(
             transaction = transactionToDuplicate,
             initialDateMillis = System.currentTimeMillis(),
             onDismiss = { transactionToDuplicate = null },
-            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath ->
+            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal ->
                 viewModel.addTransaction(
                     name = name,
                     description = description,
@@ -648,7 +655,7 @@ fun AccountsScreen(
                     loanId = loanId,
                     debtId = debtId,
                     receiptImagePath = receiptImagePath,
-                    id = id
+                    id = id, principal = principal
                 )
                 transactionToDuplicate = null
             }
@@ -718,13 +725,13 @@ private fun LedgerMonthHeader(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onMonthChange(month.minusMonths(1)) }) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous month", Modifier.size(19.dp))
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, vaultText(VaultRes.string.ui_previous_month), Modifier.size(19.dp))
                 }
                 TextButton(onClick = onToday, contentPadding = PaddingValues(0.dp)) {
-                    Text("Today", color = colors.onSurface, style = MaterialTheme.typography.labelMedium)
+                    Text(vaultText(VaultRes.string.ui_today), color = colors.onSurface, style = MaterialTheme.typography.labelMedium)
                 }
                 IconButton(onClick = { onMonthChange(month.plusMonths(1)) }) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next month", Modifier.size(19.dp))
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, vaultText(VaultRes.string.ui_next_month), Modifier.size(19.dp))
                 }
             }
         }

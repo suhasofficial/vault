@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
@@ -68,7 +70,7 @@ fun WhatsAppReminderBottomSheet(
             
             if (debt.phoneNumber.isEmpty()) {
                 Text(
-                    text = "Send reminder via:",
+                    text = vaultText(VaultRes.string.ui_send_reminder_via),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.Gray,
                     modifier = Modifier.padding(top = 8.dp)
@@ -82,7 +84,7 @@ fun WhatsAppReminderBottomSheet(
                 onValueChange = { message = it },
                 modifier = Modifier.fillMaxWidth().height(160.dp),
                 shape = RoundedCornerShape(12.dp),
-                label = { Text("Message Preview") },
+                label = { Text(vaultText(VaultRes.string.ui_message_preview)) },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = accentColor,
                     unfocusedBorderColor = if (isDarkMode) Color.DarkGray else Color.LightGray,
@@ -115,7 +117,7 @@ fun WhatsAppReminderBottomSheet(
             ) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
                 Spacer(modifier = Modifier.width(12.dp))
-                Text("WhatsApp", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(vaultText(VaultRes.string.ui_whatsapp), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -136,7 +138,7 @@ fun WhatsAppReminderBottomSheet(
             ) {
                 Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null)
                 Spacer(modifier = Modifier.width(12.dp))
-                Text("SMS", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(vaultText(VaultRes.string.ui_sms), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }

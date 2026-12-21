@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import android.app.DatePickerDialog
@@ -102,18 +104,18 @@ fun AddGoalBottomSheet(
                 TextButton(
                     onClick = {
                         viewModel.deleteSavingsGoal(goal)
-                        Toast.makeText(context, "Goal deleted", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(VaultRes.string.ui_goal_deleted), Toast.LENGTH_SHORT).show()
                         showDeleteConfirmation = false
                         onDismiss()
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Delete", fontWeight = FontWeight.Bold)
+                    Text(vaultText(VaultRes.string.ui_delete), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirmation = false }) {
-                    Text("Cancel", color = textColor.copy(alpha = 0.6f))
+                    Text(vaultText(VaultRes.string.ui_cancel), color = textColor.copy(alpha = 0.6f))
                 }
             },
             containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
@@ -365,7 +367,7 @@ fun AddGoalBottomSheet(
                         ) {
                             Icon(
                                 Icons.Default.Delete,
-                                contentDescription = "Delete Goal",
+                                contentDescription = vaultText(VaultRes.string.ui_delete_goal),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
@@ -374,7 +376,7 @@ fun AddGoalBottomSheet(
                     Button(
                         onClick = {
                             if (name.isBlank() || targetAmount.isBlank() || selectedAccountId.isBlank()) {
-                                Toast.makeText(context, "Please fill required fields", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(VaultRes.string.ui_please_fill_required_fields), Toast.LENGTH_SHORT).show()
                                 return@Button
                             }
                             if (goal == null) {
@@ -400,7 +402,7 @@ fun AddGoalBottomSheet(
                                         note = note
                                     )
                                 )
-                                Toast.makeText(context, "Goal updated!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(VaultRes.string.ui_goal_updated), Toast.LENGTH_SHORT).show()
                             }
                             onDismiss()
                         },
@@ -422,7 +424,7 @@ fun AddGoalBottomSheet(
                             .clip(RoundedCornerShape(16.dp))
                             .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
                     ) {
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = vaultText(VaultRes.string.ui_minimize), tint = textColor)
                     }
                 }
             }

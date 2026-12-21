@@ -36,10 +36,9 @@ fun postTransactionNotification(
         intent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
-    val amount = String.format(java.util.Locale("en", "IN"), "%,.2f", transaction.amount)
-    val title = "${transaction.category} ${if (transaction.type.equals("income", true)) "Added" else "Logged"}"
-    val detail = "$currencySymbol$amount from $accountName"
-    val remaining = " · $currencySymbol${String.format(java.util.Locale("en", "IN"), "%,.2f", amountLeftThisMonth.coerceAtLeast(0.0))} left this month"
+    val title = context.getString(R.string.tx_posted, transaction.category)
+    val detail = context.getString(R.string.tx_details, currencySymbol, transaction.amount, accountName,
+        amountLeftThisMonth.coerceAtLeast(0.0))
 
     runCatching {
         manager.notify(
@@ -47,8 +46,8 @@ fun postTransactionNotification(
             NotificationCompat.Builder(context, "transaction_updates")
                 .setSmallIcon(R.drawable.ic_notification_small)
                 .setContentTitle(title)
-                .setContentText(detail + remaining)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(detail + remaining))
+                .setContentText(detail)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)

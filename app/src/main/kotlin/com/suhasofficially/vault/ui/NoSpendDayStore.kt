@@ -12,10 +12,10 @@ object NoSpendDayStore {
         storedDates(context).mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
 
     @Synchronized
-    fun markToday(context: Context, today: LocalDate = LocalDate.now()): Set<LocalDate> {
+    fun markToday(context: Context, today: LocalDate = LocalDate.now(), durable: Boolean = false): Set<LocalDate> {
         val dates = storedDates(context).toMutableSet()
         dates += today.toString()
-        save(context, dates)
+        save(context, dates, durable)
         return dates.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
     }
 
@@ -33,8 +33,9 @@ object NoSpendDayStore {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getStringSet(KEY_NO_SPEND_DAYS, emptySet())?.toSet().orEmpty()
 
-    private fun save(context: Context, dates: Set<String>) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().putStringSet(KEY_NO_SPEND_DAYS, dates.toSet()).apply()
+    private fun save(context: Context, dates: Set<String>, durable: Boolean = false) {
+        val editor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putStringSet(KEY_NO_SPEND_DAYS, dates.toSet())
+        if (durable) check(editor.commit()) else editor.apply()
     }
 }

@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,7 +48,7 @@ fun BackupScreen(viewModel: MainViewModel) {
             .padding(16.dp)
     ) {
         Text(
-            "BACKUP & RESTORE",
+            vaultText(VaultRes.string.ui_backup_restore),
             style = MaterialTheme.typography.labelSmall,
             color = accentColor,
             fontWeight = FontWeight.Bold
@@ -69,12 +71,12 @@ fun BackupScreen(viewModel: MainViewModel) {
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    "Export Data",
+                    vaultText(VaultRes.string.ui_export_data),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    "Create a .vault file to save your accounts, transactions, and categories. You can save this file to Google Drive or any other location.",
+                    vaultText(VaultRes.string.ui_create_a_vault_file_to_save_your),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 8.dp)
@@ -85,7 +87,7 @@ fun BackupScreen(viewModel: MainViewModel) {
                     colors = ButtonDefaults.buttonColors(containerColor = accentColor),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("CREATE BACKUP (.VAULT)", color = if (isDarkMode) Black else Color.White)
+                    Text(vaultText(VaultRes.string.ui_create_backup_vault), color = if (isDarkMode) Black else Color.White)
                 }
             }
         }
@@ -108,12 +110,12 @@ fun BackupScreen(viewModel: MainViewModel) {
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    "Restore Data",
+                    vaultText(VaultRes.string.ui_restore_data),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    "Select a previously exported .vault file to restore all your app data. Note: This will merge data with existing records.",
+                    vaultText(VaultRes.string.ui_select_a_previously_exported_vault_file_to),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 8.dp)
@@ -124,7 +126,7 @@ fun BackupScreen(viewModel: MainViewModel) {
                     border = BorderStroke(1.dp, accentColor),
                     shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("SELECT FILE TO RESTORE", color = accentColor)
+                    Text(vaultText(VaultRes.string.ui_select_file_to_restore), color = accentColor)
                 }
             }
         }

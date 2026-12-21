@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -21,21 +23,22 @@ internal fun toggleBalanceSign(value: String) =
 
 @Composable
 internal fun AccountBalanceField(value: String, credit: Boolean, onChange: (String) -> Unit) {
+    val changeSign = vaultText(VaultRes.string.ui_change_balance_sign)
     OutlinedTextField(
         value = value,
         onValueChange = { balanceInput(it)?.let(onChange) },
-        label = { Text(if (credit) "Outstanding balance" else "Current balance") },
+        label = { Text(if (credit) vaultText(VaultRes.string.choice_outstanding_balance) else vaultText(VaultRes.string.choice_current_balance)) },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         isError = !validBalance(value),
         supportingText = {
-            Text(if (validBalance(value)) "Use ± to change the sign." else "Enter a complete amount.")
+            Text(if (validBalance(value)) vaultText(VaultRes.string.choice_use_to_change_the_sign) else vaultText(VaultRes.string.choice_enter_a_complete_amount))
         },
         trailingIcon = {
             IconButton(
                 onClick = { onChange(toggleBalanceSign(value)) },
-                modifier = Modifier.semantics { contentDescription = "Change balance sign" }
+                modifier = Modifier.semantics { contentDescription = changeSign }
             ) { Text("±", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) }
         }
     )

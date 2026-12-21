@@ -173,8 +173,9 @@ class MainActivity : AppCompatActivity() {
         if (intent.action == Intent.ACTION_SEND) return null
         val transactionType = intent.getStringExtra(EXTRA_WIDGET_TRANSACTION_TYPE)
         val showStreaks = intent.getBooleanExtra(EXTRA_WIDGET_SHOW_STREAKS, false)
-        return if (transactionType != null || showStreaks) {
-            WidgetLaunchRequest(transactionType = transactionType, showStreaks = showStreaks)
+        val openBills = intent.hasExtra("OPEN_BILL_ID")
+        return if (transactionType != null || showStreaks || openBills) {
+            WidgetLaunchRequest(transactionType = transactionType, showStreaks = showStreaks, openBills = openBills)
         } else {
             null
         }

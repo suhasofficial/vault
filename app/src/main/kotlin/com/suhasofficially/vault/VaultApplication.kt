@@ -27,50 +27,28 @@ class VaultApplication : Application(), Configuration.Provider {
                 AppDatabase.MIGRATION_33_34,
                 AppDatabase.MIGRATION_34_35,
                 AppDatabase.MIGRATION_35_36,
-                AppDatabase.MIGRATION_36_37
+                AppDatabase.MIGRATION_36_37,
+                AppDatabase.MIGRATION_37_38
             )
-            .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
             .build()
     }
 
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannels()
+        initializeLanguage()
+        com.suhasofficially.vault.worker.registerChannels(this)
+        com.suhasofficially.vault.worker.PlanningWorker.schedule(this)
     }
 
-    private fun createNotificationChannels() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            
-            // Planning Channel
-            val planningChannel = NotificationChannel(
-                "planning_reminders",
-                "Planning Reminders",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Notifications for bills and recurring transactions"
+    internal fun initializeLanguage() {
+        // Apply the initial default only once. A later choice of system language must survive restarts.
+        val prefs = getSharedPreferences("vault_prefs", MODE_PRIVATE)
+        if (!prefs.getBoolean("language_initialized", false)) {
+            val manager = getSystemService(android.app.LocaleManager::class.java)
+            if (manager?.applicationLocales?.isEmpty == true) {
+                manager.applicationLocales = android.os.LocaleList.forLanguageTags("en")
             }
-            
-            // Daily Reminder Channel
-            val dailyChannel = NotificationChannel(
-                "daily_reminders",
-                "Daily Reminders",
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = "Daily transaction review reminders"
-            }
-            
-            val transactionChannel = NotificationChannel(
-                "transaction_updates",
-                "Transaction Updates",
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = "Confirmation notifications after saving transactions"
-            }
-
-            notificationManager.createNotificationChannel(planningChannel)
-            notificationManager.createNotificationChannel(dailyChannel)
-            notificationManager.createNotificationChannel(transactionChannel)
+            prefs.edit().putBoolean("language_initialized", true).apply()
         }
     }
 

@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,7 +55,7 @@ fun CalendarView(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = { currentMonth = currentMonth.minusMonths(1) }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous Month", tint = textColor)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = vaultText(VaultRes.string.ui_previous_month_alt), tint = textColor)
             }
             Text(
                 text = "${currentMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${currentMonth.year}",
@@ -62,7 +64,7 @@ fun CalendarView(
                 fontWeight = FontWeight.Bold
             )
             IconButton(onClick = { currentMonth = currentMonth.plusMonths(1) }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next Month", tint = textColor)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = vaultText(VaultRes.string.ui_next_month_alt), tint = textColor)
             }
         }
 
@@ -196,10 +198,10 @@ fun CalendarDayCell(
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             if (hasExpense) {
-                IndicatorLabel(text = "Expens...", color = expenseColor, isDarkMode = isDarkMode)
+                IndicatorLabel(text = vaultText(VaultRes.string.ui_expens), color = expenseColor, isDarkMode = isDarkMode)
             }
             if (hasIncome) {
-                IndicatorLabel(text = "Income...", color = incomeColor, isDarkMode = isDarkMode)
+                IndicatorLabel(text = vaultText(VaultRes.string.ui_income_alt), color = incomeColor, isDarkMode = isDarkMode)
             }
         }
     }

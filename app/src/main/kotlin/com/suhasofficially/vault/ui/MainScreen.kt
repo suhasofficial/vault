@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -72,6 +74,14 @@ fun MainScreen(
     var noSpendDates by remember(context) { mutableStateOf(NoSpendDayStore.read(context)) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    DisposableEffect(context) {
+        val prefs = context.getSharedPreferences("vault_streaks", 0)
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            noSpendDates = NoSpendDayStore.read(context)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -84,6 +94,7 @@ fun MainScreen(
     }
 
     LaunchedEffect(ledger.date) {
+        com.suhasofficially.vault.worker.RecurringTransactionWorker.checkNow(context)
         val midnight = ledger.today.plusDays(1).atStartOfDay(ledger.date.zone).toInstant()
         delay(Duration.between(Instant.now(), midnight).toMillis().coerceAtLeast(1L) + 1L)
         viewModel.refreshLedgerDate()
@@ -92,9 +103,18 @@ fun MainScreen(
         noSpendDates = NoSpendDayStore.clearDates(context, ledger.expenseDates)
         withContext(Dispatchers.IO) { StreakWidgetProvider.requestRefresh(context) }
     }
+    var currentSettingsScreen by rememberSaveable { mutableStateOf(SettingsScreenType.NONE) }
+    var showBudgetInternal by remember { mutableStateOf(false) }
+    var planningFeature by remember { mutableStateOf(PlanningFeature.MAIN) }
     LaunchedEffect(widgetLaunchRequest) {
         val request = widgetLaunchRequest ?: return@LaunchedEffect
-        selectedTab = 0
+        currentSettingsScreen = SettingsScreenType.NONE
+        showBudgetInternal = false
+        selectedTab = if (request.openBills) 3 else 0
+        if (request.openBills) {
+            planningFeature = PlanningFeature.BILLS
+            onWidgetRequestHandled()
+        }
         if (request.showStreaks) {
             showStreakDetails = true
             onWidgetRequestHandled()
@@ -114,12 +134,9 @@ fun MainScreen(
     var exceededCategory by remember { mutableStateOf<String?>(null) }
 
     // Navigation state for full-screen settings overlays
-    var currentSettingsScreen by rememberSaveable { mutableStateOf(SettingsScreenType.NONE) }
     var accountIdToEdit by rememberSaveable { mutableStateOf<String?>(null) }
     
     // Navigation state for inner screens
-    var showBudgetInternal by remember { mutableStateOf(false) }
-    var planningFeature by remember { mutableStateOf(PlanningFeature.MAIN) }
 
     LaunchedEffect(Unit) {
         viewModel.budgetExceededEvent.collectLatest { category ->
@@ -156,14 +173,12 @@ fun MainScreen(
     // Determine if bottom bar should be visible (hidden when in settings screens)
     val showBottomBar = currentSettingsScreen == SettingsScreenType.NONE
 
-    val navItems = remember {
-        listOf(
-            VaultBottomNavItem("Home", Icons.Default.Home),
-            VaultBottomNavItem("Ledger", Icons.Default.AccountBalanceWallet),
-            VaultBottomNavItem("Stats", Icons.Default.PieChart),
-            VaultBottomNavItem("Plan", Icons.Default.TrackChanges)
+    val navItems = listOf(
+            VaultBottomNavItem(vaultText(VaultRes.string.ui_home), Icons.Default.Home),
+            VaultBottomNavItem(vaultText(VaultRes.string.ui_ledger), Icons.Default.AccountBalanceWallet),
+            VaultBottomNavItem(vaultText(VaultRes.string.ui_stats), Icons.Default.PieChart),
+            VaultBottomNavItem(vaultText(VaultRes.string.ui_plan), Icons.Default.TrackChanges)
         )
-    }
     var planRootKey by remember { mutableIntStateOf(0) }
 
     Box(Modifier.fillMaxSize()) {
@@ -186,11 +201,11 @@ fun MainScreen(
                             val selected = selectedTab == index
                             val tint by animateColorAsState(
                                 if (selected) colors.onPrimary else colors.onSurface,
-                                label = "Navigation content"
+                                label = vaultText(VaultRes.string.ui_navigation_content)
                             )
                             val fill by animateColorAsState(
                                 if (selected) colors.primary else Color.Transparent,
-                                label = "Navigation background"
+                                label = vaultText(VaultRes.string.ui_navigation_background)
                             )
                             Column(
                                 modifier = Modifier.weight(1f).clip(CircleShape)

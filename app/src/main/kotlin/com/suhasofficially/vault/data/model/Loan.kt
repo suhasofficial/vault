@@ -18,5 +18,8 @@ data class Loan(
     val type: String, // home/car/personal/education/other
     val accountId: String,
     val isActive: Boolean,
-    val note: String
+    val note: String,
+    val direction: String? = null,
+    val interestMethod: String? = null,
+    val reminder: Boolean? = null
 )

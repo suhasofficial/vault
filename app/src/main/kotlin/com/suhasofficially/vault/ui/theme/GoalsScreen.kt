@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -80,14 +82,14 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = vaultText(VaultRes.string.ui_back),
                             tint = textColor
                         )
                     }
                 },
                 actions = {
                     IconButton(onClick = { showAddSheet = true }, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.Add, contentDescription = "Add goal", tint = accentColor)
+                        Icon(Icons.Default.Add, contentDescription = vaultText(VaultRes.string.ui_add_goal), tint = accentColor)
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -208,7 +210,7 @@ fun GoalsSummaryCard(
     val animatedOverallProgress by animateFloatAsState(
         targetValue = overallProgress.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 1000),
-        label = "overallGoalProgress"
+        label = vaultText(VaultRes.string.ui_overallgoalprogress)
     )
 
     Card(
@@ -271,7 +273,7 @@ fun GoalCard(
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
         animationSpec = tween(durationMillis = 1000),
-        label = "goalCardProgress"
+        label = vaultText(VaultRes.string.ui_goalcardprogress)
     )
     
     val progressColor = when {
@@ -336,7 +338,7 @@ fun GoalCard(
                 IconButton(onClick = onEdit) {
                     Icon(
                         Icons.Default.Edit,
-                        contentDescription = "Edit",
+                        contentDescription = vaultText(VaultRes.string.ui_edit),
                         tint = if (isDarkMode) TextSecondary else LightTextSecondary,
                         modifier = Modifier.size(18.dp)
                     )

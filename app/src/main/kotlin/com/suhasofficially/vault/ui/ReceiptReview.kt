@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -32,10 +34,10 @@ internal fun ReceiptReview(inbox: ReceiptInbox, viewModel: MainViewModel) {
             text = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     CircularProgressIndicator(Modifier.size(24.dp))
-                    Text("Reading your receipt…")
+                    Text(vaultText(VaultRes.string.ui_reading_your_receipt))
                 }
             },
-            confirmButton = { TextButton(onClick = inbox::dismiss) { Text("Cancel") } }
+            confirmButton = { TextButton(onClick = inbox::dismiss) { Text(vaultText(VaultRes.string.ui_cancel)) } }
         )
         return
     }
@@ -49,10 +51,10 @@ internal fun ReceiptReview(inbox: ReceiptInbox, viewModel: MainViewModel) {
             initialDateMillis = draft.fields.dateMillis,
             saving = inbox.saving,
             onDismiss = inbox::dismiss,
-            onAdd = { id, name, note, amount, type, category, account, date, goal, loan, debt, path ->
+            onAdd = { id, name, note, amount, type, category, account, date, goal, loan, debt, path, principal ->
                 inbox.confirm(draft, path) { attachment ->
                     viewModel.addTransaction(name, note, amount, type, category, account, date,
-                        linkedGoalId = goal, loanId = loan, debtId = debt, receiptImagePath = attachment, id = id)
+                        linkedGoalId = goal, loanId = loan, debtId = debt, receiptImagePath = attachment, id = id, principal = principal)
                 }
             }
         )

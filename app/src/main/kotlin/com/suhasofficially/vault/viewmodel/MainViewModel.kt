@@ -1,5 +1,10 @@
 package com.suhasofficially.vault.viewmodel
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.room.withTransaction
+import com.suhasofficially.vault.worker.backupResult
+import com.suhasofficially.vault.data.LedgerWriter
+import com.suhasofficially.vault.R
 import android.app.Application
 import android.content.Context
 import android.net.Uri
@@ -396,40 +401,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         prefs.edit().putBoolean("is_notification_vibrate_enabled", enabled).apply()
     }
 
-    private fun scheduleDailyReminder() {
-        val isEnabled = _isDailyReminderEnabled.value
-        val time = _reminderTime.value
-        
-        WorkManager.getInstance(getApplication()).cancelUniqueWork("DailyReminderWorker")
-        
-        if (!isEnabled) return
-
-        val parts = time.split(":")
-        val hour = parts[0].toInt()
-        val minute = parts[1].toInt()
-
-        val calendar = Calendar.getInstance()
-        val now = calendar.timeInMillis
-        calendar.set(Calendar.HOUR_OF_DAY, hour)
-        calendar.set(Calendar.MINUTE, minute)
-        calendar.set(Calendar.SECOND, 0)
-        
-        if (calendar.timeInMillis <= now) {
-            calendar.add(Calendar.DAY_OF_YEAR, 1)
-        }
-        
-        val initialDelay = calendar.timeInMillis - now
-
-        val workRequest = PeriodicWorkRequestBuilder<DailyReminderWorker>(24, TimeUnit.HOURS)
-            .setInitialDelay(initialDelay, TimeUnit.MILLISECONDS)
-            .build()
-
-        WorkManager.getInstance(getApplication()).enqueueUniquePeriodicWork(
-            "DailyReminderWorker",
-            ExistingPeriodicWorkPolicy.REPLACE,
-            workRequest
-        )
-    }
+    private fun scheduleDailyReminder(replace: Boolean = true) =
+        com.suhasofficially.vault.worker.scheduleDaily(getApplication(), replace)
 
     // ⚠️ BUDGET WARNING EVENT
     private val _budgetExceededEvent = MutableSharedFlow<String>()
@@ -464,7 +437,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
-        scheduleDailyReminder() // Initialize scheduling on startup
+        scheduleDailyReminder(false) // Initialize scheduling on startup
     }
 
     fun addCategory(name: String, icon: String, type: String, color: String = "#FE752F") {
@@ -503,15 +476,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun updateAccount(account: Account) {
-        viewModelScope.launch(Dispatchers.IO) {
-            db.accountDao().update(account)
+    fun updateAccount(account: Account, originalBalance: Double = account.balance) = writeLedger {
+        db.withTransaction {
+            val current = requireNotNull(db.accountDao().getById(account.id))
+            require(current.balance == originalBalance || account.balance == originalBalance)
+            db.accountDao().update(account.copy(balance = if (account.balance == originalBalance) current.balance else account.balance))
         }
     }
 
-    fun deleteAccount(account: Account) {
-        viewModelScope.launch(Dispatchers.IO) {
-            db.transactionDao().deleteByAccountId(account.id)
+    fun deleteAccount(account: Account) = writeLedger {
+        db.withTransaction {
+            require(!db.transactionDao().hasPairedTransfers(account.id))
             db.accountDao().delete(account)
         }
     }
@@ -534,125 +509,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
 
-    fun addTransaction(name: String, description: String, amount: Double, type: String, category: String, accountId: String, date: String, linkedGoalId: String? = null, loanId: String? = null, debtId: String? = null, receiptImagePath: String? = null, id: String? = null) {
-        val txId = id ?: UUID.randomUUID().toString()
+    private val writer by lazy { LedgerWriter(db) }
+
+    private fun writeLedger(block: suspend () -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
-            var savedTransaction: VaultTransaction? = null
-            if (type == "transfer") {
-                val parts = accountId.split("->")
-                if (parts.size == 2) {
-                    val fromId = parts[0]
-                    val toId = parts[1]
-                    if (!canTransfer(fromId, toId)) return@launch
-                    val fromAcc = db.accountDao().getById(fromId)
-                    val toAcc = db.accountDao().getById(toId)
-                    if (fromAcc != null && toAcc != null) {
-                        val fromTx = VaultTransaction(id = UUID.randomUUID().toString(), name = "Transfer to ${toAcc.name}", description = description, amount = amount, type = "expense", category = "Transfer", accountId = fromId, date = date, receiptImagePath = receiptImagePath)
-                        val toTx = VaultTransaction(id = UUID.randomUUID().toString(), name = "Transfer from ${fromAcc.name}", description = description, amount = amount, type = "income", category = "Transfer", accountId = toId, date = date, receiptImagePath = receiptImagePath)
-                        db.transactionDao().insert(fromTx)
-                        db.transactionDao().insert(toTx)
-                        db.accountDao().update(fromAcc.copy(balance = fromAcc.balance - amount))
-                        db.accountDao().update(toAcc.copy(balance = toAcc.balance + amount))
-                        savedTransaction = fromTx
-                    }
-                }
-            } else {
-                val acc = db.accountDao().getById(accountId) ?: return@launch
-                val tx = VaultTransaction(id = txId, name = name, description = description, amount = amount, type = type, category = category, accountId = accountId, date = date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId, receiptImagePath = receiptImagePath)
-                db.transactionDao().insert(tx)
-                savedTransaction = tx
-                val updatedBalance = if (type == "income") acc.balance + amount else acc.balance - amount
-                db.accountDao().update(acc.copy(balance = updatedBalance))
-
-                if (type == "expense") {
-                    val budget = db.budgetDao().getByCategory(category)
-                    if (budget != null) {
-                        val categorySpent = (db.transactionDao().getTotalSpentByCategory(category) ?: 0.0) + amount
-                        if (categorySpent > budget.limit) {
-                            _budgetExceededEvent.emit(category)
-                        }
-                    }
-                }
-                
-                debtId?.let { debtIdVal ->
-                    db.debtDao().getDebtById(debtIdVal)?.let { debt ->
-                        val newPaidAmount = debt.paidAmount + amount
-                        val newRemainingAmount = (debt.remainingAmount - amount).coerceAtLeast(0.0)
-                        val isFullyPaid = newRemainingAmount <= 0
-                        db.debtDao().updateDebt(debt.copy(
-                            paidAmount = newPaidAmount,
-                            remainingAmount = newRemainingAmount,
-                            isSettled = if (isFullyPaid) true else debt.isSettled,
-                            settledDate = if (isFullyPaid) System.currentTimeMillis().toString() else debt.settledDate
-                        ))
-                    }
-                }
-
-                loanId?.let { loanIdVal ->
-                    db.loanDao().getById(loanIdVal)?.let { loan ->
-                        val newRemaining = (loan.remainingAmount - amount).coerceAtLeast(0.0)
-                        db.loanDao().update(loan.copy(
-                            remainingAmount = newRemaining,
-                            isActive = newRemaining > 0
-                        ))
-                    }
-                }
-            }
-            savedTransaction?.let { _transactionSavedEvent.emit(it) }
-        }
-    }
-
-    fun updateTransaction(tx: VaultTransaction) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val oldTx = db.transactionDao().getById(tx.id) ?: return@launch
-            val oldAcc = db.accountDao().getById(oldTx.accountId) ?: return@launch
-            val revertedBalance = if (oldTx.type == "income") oldAcc.balance - oldTx.amount else oldAcc.balance + oldTx.amount
-            db.accountDao().update(oldAcc.copy(balance = revertedBalance))
-            val newAcc = db.accountDao().getById(tx.accountId) ?: return@launch
-            val updatedBalance = if (tx.type == "income") newAcc.balance + tx.amount else newAcc.balance - tx.amount
-            db.accountDao().update(newAcc.copy(balance = updatedBalance))
-            db.transactionDao().update(tx)
-        }
-    }
-
-    fun deleteTransaction(tx: VaultTransaction) {
-        viewModelScope.launch(Dispatchers.IO) {
-            db.transactionDao().delete(tx)
-            val acc = db.accountDao().getById(tx.accountId) ?: return@launch
-            val updatedBalance = if (tx.type == "income") acc.balance - tx.amount else acc.balance + tx.amount
-            db.accountDao().update(acc.copy(balance = updatedBalance))
-            
-            tx.linkedGoalId?.let { goalId ->
-                db.savingsGoalDao().getById(goalId)?.let { goal ->
-                    val newGoalAmount = (goal.currentAmount - tx.amount).coerceAtLeast(0.0)
-                    db.savingsGoalDao().update(goal.copy(currentAmount = newGoalAmount, isCompleted = newGoalAmount >= goal.targetAmount))
-                }
-            }
-
-            tx.debtId?.let { debtId ->
-                db.debtDao().getDebtById(debtId)?.let { debt ->
-                    val newPaidAmount = (debt.paidAmount - tx.amount).coerceAtLeast(0.0)
-                    val newRemainingAmount = debt.remainingAmount + tx.amount
-                    db.debtDao().updateDebt(debt.copy(
-                        paidAmount = newPaidAmount,
-                        remainingAmount = newRemainingAmount,
-                        isSettled = false,
-                        settledDate = if (newRemainingAmount > 0) "" else debt.settledDate
-                    ))
-                }
-            }
-
-            tx.loanId?.let { loanId ->
-                db.loanDao().getById(loanId)?.let { loan ->
-                    val newRemaining = loan.remainingAmount + tx.amount
-                    db.loanDao().update(loan.copy(
-                        remainingAmount = newRemaining,
-                        isActive = true
-                    ))
+            try { block() }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(getApplication<Application>(), R.string.post_failed, android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         }
     }
+
+    fun addTransaction(name: String, description: String, amount: Double, type: String, category: String,
+        accountId: String, date: String, linkedGoalId: String? = null, loanId: String? = null, debtId: String? = null,
+        receiptImagePath: String? = null, id: String? = null, principal: Double? = null) = writeLedger {
+        val from = if (type == "transfer") accountId.substringBefore("->") else accountId
+        val to = if (type == "transfer") accountId.substringAfter("->", "") else null
+        val saved = writer.post(VaultTransaction(id ?: UUID.randomUUID().toString(), name, description,
+            amount, type, category, from, date, linkedGoalId, loanId, debtId, receiptImagePath,
+            principalPaid = if (loanId != null) principal else null), to) ?: return@writeLedger
+        _transactionSavedEvent.emit(saved)
+        if (saved.spending > 0) {
+            val budget = db.budgetDao().getByCategory(category) ?: return@writeLedger
+            val cycle = com.suhasofficially.vault.ui.getBudgetCycleInfo(_budgetCycleStartDay.value)
+            if ((date.toLongOrNull() ?: 0) in cycle.startMillis..cycle.endMillis) {
+                val spent = db.transactionDao().between(cycle.startMillis, cycle.endMillis + 1)
+                    .filter { it.category == category }.sumOf { it.spending }
+                if (spent > budget.limit) _budgetExceededEvent.emit(category)
+            }
+        }
+    }
+
+    fun updateTransaction(tx: VaultTransaction) = writeLedger { writer.change(tx.id, tx) }
+    fun deleteTransaction(tx: VaultTransaction) = writeLedger { writer.change(tx.id, null) }
 
     fun getTransactionsForDebt(debtId: String): Flow<List<VaultTransaction>> {
         return db.transactionDao().getByDebtId(debtId)
@@ -672,8 +564,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateTransactionReceipt(tx: VaultTransaction, newReceiptPath: String?) {
         viewModelScope.launch(Dispatchers.IO) {
-            val updatedTx = tx.copy(receiptImagePath = newReceiptPath)
-            db.transactionDao().update(updatedTx)
+            db.transactionDao().setReceipt(tx.id, newReceiptPath)
         }
     }
 
@@ -695,11 +586,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             date = dateMillis.toString(),
             refundOfTransactionId = originalTx.id
         )
-        viewModelScope.launch(Dispatchers.IO) {
-            val acc = db.accountDao().getById(targetAccountId) ?: return@launch
-            db.transactionDao().insert(refundTx)
-            db.accountDao().update(acc.copy(balance = acc.balance + refundAmount))
-        }
+        writeLedger { writer.post(refundTx) }
         return refundTx
     }
 
@@ -761,25 +648,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             isPassThrough = true
         )
 
-        viewModelScope.launch(Dispatchers.IO) {
-            val acc = db.accountDao().getById(targetAccountId)
-            db.transactionDao().insert(passThroughTx)
-            if (acc != null) {
-                val newBalance = if (txType == "income") acc.balance + settleAmount else acc.balance - settleAmount
-                db.accountDao().update(acc.copy(balance = newBalance))
-            }
-
-            val newPaidAmount = debt.paidAmount + settleAmount
-            val newRemaining = (debt.remainingAmount - settleAmount).coerceAtLeast(0.0)
-            val isSettled = newRemaining <= 0.0
-            val updatedDebt = debt.copy(
-                paidAmount = newPaidAmount,
-                remainingAmount = newRemaining,
-                isSettled = isSettled,
-                settledDate = if (isSettled) dateMillis.toString() else debt.settledDate
-            )
-            db.debtDao().updateDebt(updatedDebt)
-        }
+        writeLedger { writer.post(passThroughTx) }
         return passThroughTx
     }
 
@@ -805,26 +674,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { db.billDao().deleteBill(bill) }
     }
 
-    fun markBillAsPaid(bill: Bill, accountId: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val nowStr = System.currentTimeMillis().toString()
-            addTransaction(
-                name = "Bill: ${bill.name}",
-                description = bill.description,
-                amount = bill.amount,
-                type = "expense",
-                category = bill.category,
-                accountId = accountId,
-                date = nowStr,
-                receiptImagePath = bill.billImagePath
-            )
-            val updatedBill = bill.copy(
-                isPaid = true,
-                lastPaidDate = nowStr,
-                isActive = if (!bill.isRecurring) false else bill.isActive
-            )
-            db.billDao().updateBill(updatedBill)
+    fun markBillAsPaid(bill: Bill, accountId: String) = writeLedger {
+        val saved = db.withTransaction {
+            val current = db.billDao().getAllBills().first().find { it.id == bill.id } ?: return@withTransaction null
+            if (current.isPaid) return@withTransaction null
+            val now = System.currentTimeMillis().toString()
+            val tx = writer.post(VaultTransaction(UUID.randomUUID().toString(), current.name, current.description,
+                current.amount, "expense", current.category, accountId, now, receiptImagePath = current.billImagePath))
+            db.billDao().updateBill(current.copy(isPaid = true, lastPaidDate = now, isActive = current.isRecurring))
+            tx
         }
+        saved?.let { _transactionSavedEvent.emit(it) }
     }
 
     fun toggleBillPaidStatus(bill: Bill) {
@@ -842,39 +702,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // 🔄 RECURRING TRANSACTIONS
-    fun addRecurringTransaction(name: String, amount: Double, type: String, category: String, accountId: String, frequency: String, dayOfMonth: Int, dayOfWeek: Int, startDate: String, note: String = "") {
-        viewModelScope.launch(Dispatchers.IO) {
-            val rt = RecurringTransaction(UUID.randomUUID().toString(), name, amount, type, category, accountId, frequency, dayOfMonth, dayOfWeek, startDate, "", true, note)
-            db.recurringTransactionDao().insert(rt)
+    fun saveRule(rule: RecurringTransaction, creating: Boolean) = writeLedger {
+        db.withTransaction {
+            val dao = db.recurringTransactionDao()
+            val old = dao.getById(rule.id)
+            if (creating) {
+                require(old == null)
+                dao.insert(rule)
+            } else {
+                requireNotNull(old)
+                val changed = old.frequency != rule.frequency || old.dayOfWeek != rule.dayOfWeek || old.startDate != rule.startDate ||
+                    old.intervalUnit != rule.intervalUnit || old.intervalCount != rule.intervalCount
+                dao.update(rule.copy(lastExecuted = old.lastExecuted, lastOccurrence = old.lastOccurrence,
+                    resumeFrom = if (changed || !old.isActive && rule.isActive) java.time.LocalDate.now().toString() else old.resumeFrom))
+            }
         }
+        com.suhasofficially.vault.worker.RecurringTransactionWorker.checkNow(getApplication())
     }
 
-    fun updateRecurringTransaction(rt: RecurringTransaction) {
-        viewModelScope.launch(Dispatchers.IO) { db.recurringTransactionDao().update(rt) }
-    }
+    fun updateRecurringTransaction(rt: RecurringTransaction) = saveRule(rt, false)
+    fun deleteRecurringTransaction(rt: RecurringTransaction) = writeLedger { db.recurringTransactionDao().delete(rt) }
+    fun toggleRecurringTransaction(rt: RecurringTransaction) = saveRule(rt.copy(isActive = !rt.isActive), false)
 
-    fun deleteRecurringTransaction(rt: RecurringTransaction) {
-        viewModelScope.launch(Dispatchers.IO) { db.recurringTransactionDao().delete(rt) }
-    }
-
-    fun toggleRecurringTransaction(rt: RecurringTransaction) {
-        viewModelScope.launch(Dispatchers.IO) {
-            db.recurringTransactionDao().update(rt.copy(isActive = !rt.isActive))
-        }
-    }
-
-    fun executeRecurringTransaction(rt: RecurringTransaction) {
-        viewModelScope.launch(Dispatchers.IO) {
-            addTransaction(
-                name = rt.name,
-                description = rt.note.ifEmpty { "Manual execution of recurring transaction" },
-                amount = rt.amount,
-                type = rt.type,
-                category = rt.category,
-                accountId = rt.accountId,
-                date = System.currentTimeMillis().toString()
-            )
-            db.recurringTransactionDao().update(rt.copy(lastExecuted = System.currentTimeMillis().toString()))
+    fun executeRecurringTransaction(rt: RecurringTransaction) = writeLedger {
+        val zone = java.time.ZoneId.systemDefault()
+        val saved = writer.runOne(rt.id, java.time.LocalDate.now(zone), zone, true)
+        withContext(Dispatchers.Main) {
+            android.widget.Toast.makeText(getApplication<Application>(), if (saved) R.string.executed_ok else R.string.not_due,
+                android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -922,14 +777,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // 🤝 DEBT TRACKER
-    fun insertDebt(debt: Debt) {
-        viewModelScope.launch(Dispatchers.IO) {
+    fun insertDebt(debt: Debt) = writeLedger {
+        db.withTransaction {
+            require(debt.amount.isFinite() && debt.amount > 0)
             db.debtDao().insertDebt(debt)
         }
     }
 
-    fun updateDebt(debt: Debt) {
-        viewModelScope.launch(Dispatchers.IO) { db.debtDao().updateDebt(debt) }
+    fun updateDebt(debt: Debt) = writeLedger {
+        db.withTransaction {
+            val old = requireNotNull(db.debtDao().getDebtById(debt.id))
+            require(debt.amount >= old.paidAmount && (old.paidAmount == 0.0 || debt.type == old.type))
+            val left = money(debt.amount - old.paidAmount)
+            db.debtDao().updateDebt(debt.copy(paidAmount = old.paidAmount, remainingAmount = left,
+                isSettled = left == 0.0, settledDate = if (left == 0.0) old.settledDate else ""))
+        }
     }
 
     fun deleteDebt(debt: Debt) {
@@ -954,8 +816,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun settleDebt(debt: Debt, addTransaction: Boolean, accountId: String) {
-        viewModelScope.launch(Dispatchers.IO) {
+    fun settleDebt(debt: Debt, addTransaction: Boolean, accountId: String) = writeLedger {
+        db.withTransaction {
+            require(db.debtDao().getDebtById(debt.id) == debt && !debt.isSettled)
             if (addTransaction) {
                 val txType = if (debt.type == "lent") "income" else "expense"
                 val txName = if (debt.type == "lent") "Debt Settled: ${debt.personName}" else "Debt Paid: ${debt.personName}"
@@ -988,34 +851,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // 🏦 LOANS
-    fun addLoan(name: String, bank: String, total: Double, remaining: Double, emi: Double, rate: Double, start: String, end: String, day: Int, type: String, accId: String, note: String, reminder: Boolean) {
+    fun addLoan(name: String, bank: String, total: Double, remaining: Double, emi: Double, rate: Double, start: String, end: String, day: Int, type: String, accId: String, note: String, reminder: Boolean, direction: String = "borrowed", method: String = "MANUAL") {
         viewModelScope.launch(Dispatchers.IO) {
-            val loan = Loan(UUID.randomUUID().toString(), name, bank, total, remaining, emi, rate, start, end, day, type, accId, true, note)
+            val loan = Loan(UUID.randomUUID().toString(), name, bank, total, remaining, emi, rate, start, end, day, type, accId, remaining > 0, note, direction, method, reminder)
             db.loanDao().insert(loan)
         }
     }
 
-    fun updateLoan(loan: Loan) {
-        viewModelScope.launch(Dispatchers.IO) { db.loanDao().update(loan) }
+    fun updateLoan(loan: Loan, previous: Loan) = writeLedger {
+        db.withTransaction {
+            val original = requireNotNull(db.loanDao().getById(loan.id))
+            require(original == previous && original.receiving == loan.receiving)
+            require(loan.remainingAmount in 0.0..loan.totalAmount)
+            db.loanDao().update(loan)
+        }
     }
 
     fun deleteLoan(loan: Loan) {
         viewModelScope.launch(Dispatchers.IO) { db.loanDao().delete(loan) }
     }
 
-    fun recordLoanPayment(loan: Loan, amount: Double, accountId: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            addTransaction(
-                name = "Loan EMI: ${loan.name}",
-                description = "Repayment for ${loan.bankName}",
-                amount = amount,
-                type = "expense",
-                category = "Debt",
-                accountId = accountId,
-                date = System.currentTimeMillis().toString(),
-                loanId = loan.id
-            )
-        }
+    fun recordLoanPayment(loan: Loan, amount: Double, accountId: String, interest: Double) {
+        addTransaction(loan.name, loan.bankName, amount, loan.repaymentType, "Loan", accountId,
+            System.currentTimeMillis().toString(), loanId = loan.id, principal = money(amount - interest))
     }
 
     // 📤 BACKUP DATA
@@ -1025,18 +883,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val stream = requireNotNull(context.contentResolver.openOutputStream(uri))
                 stream.use { writeZipBackupToStream(it, context) }
                 withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, "Backup saved ✓", android.widget.Toast.LENGTH_SHORT).show()
+                    context.backupResult(false, true)
+                    android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_backup_saved), android.widget.Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, "Backup failed. Check the destination and available storage.", android.widget.Toast.LENGTH_LONG).show()
+                    context.backupResult(false, false)
+                    android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_backup_failed_check_the_destination_and_available), android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         }
     }
 
     suspend fun getBackupData(): String {
-        return withContext(Dispatchers.IO) {
+        return db.withTransaction {
             val accList = db.accountDao().getAll().first()
             val txList = db.transactionDao().getAll().first()
             val catList = db.categoryDao().getAll().first()
@@ -1048,7 +908,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val loanList = db.loanDao().getAll().first()
 
             val backupJson = JSONObject().apply {
-                put("vault_backup_version", 3) // Version 3 adds billImagePath
+                put("vault_backup_version", 4)
                 
                 put("profile", JSONObject().apply {
                     put("name", _userName.value)
@@ -1082,6 +942,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("creditLimit", acc.creditLimit ?: 0.0)
                             put("billingDate", acc.billingDate ?: 0)
                             put("dueDate", acc.dueDate ?: 0)
+                            put("statementDate", acc.statementDate ?: JSONObject.NULL)
+                            put("statementDue", acc.statementDue ?: JSONObject.NULL)
+                            put("statementTotal", acc.statementTotal ?: JSONObject.NULL)
+                            put("minimumDue", acc.minimumDue ?: JSONObject.NULL)
+                            put("cardNumber", acc.cardNumber ?: JSONObject.NULL)
+                            put("validThru", acc.validThru ?: JSONObject.NULL)
+                            put("cardNetwork", acc.cardNetwork ?: JSONObject.NULL)
                         })
                     }
                 })
@@ -1096,6 +963,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("loanId", tx.loanId ?: JSONObject.NULL)
                             put("debtId", tx.debtId ?: JSONObject.NULL)
                             put("receiptImagePath", tx.receiptImagePath ?: JSONObject.NULL)
+                            put("pairId", tx.pairId ?: JSONObject.NULL)
+                            put("principalPaid", tx.principalPaid ?: JSONObject.NULL)
+                            put("recurringId", tx.recurringId ?: JSONObject.NULL)
+                            put("historyOnly", tx.historyOnly ?: JSONObject.NULL)
+                            put("refundOfTransactionId", tx.refundOfTransactionId ?: JSONObject.NULL)
+                            put("isPassThrough", tx.isPassThrough ?: JSONObject.NULL)
                         })
                     }
                 })
@@ -1137,6 +1010,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("frequency", rt.frequency); put("dayOfMonth", rt.dayOfMonth); put("dayOfWeek", rt.dayOfWeek)
                             put("startDate", rt.startDate); put("lastExecuted", rt.lastExecuted)
                             put("isActive", rt.isActive); put("note", rt.note)
+                            put("destinationId", rt.destinationId ?: JSONObject.NULL)
+                            put("endDate", rt.endDate ?: JSONObject.NULL)
+                            put("intervalCount", rt.intervalCount ?: JSONObject.NULL)
+                            put("intervalUnit", rt.intervalUnit ?: JSONObject.NULL)
+                            put("iconId", rt.iconId ?: JSONObject.NULL)
+                            put("lastOccurrence", rt.lastOccurrence ?: JSONObject.NULL)
+                            put("resumeFrom", rt.resumeFrom ?: JSONObject.NULL)
                         })
                     }
                 })
@@ -1162,6 +1042,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("isBank", debt.isBank); put("principalAmount", debt.principalAmount)
                             put("paidAmount", debt.paidAmount); put("remainingAmount", debt.remainingAmount)
                             put("notes", debt.notes); put("phoneNumber", debt.phoneNumber ?: "")
+                            put("linkedTransactionId", debt.linkedTransactionId ?: JSONObject.NULL)
                         })
                     }
                 })
@@ -1175,6 +1056,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("startDate", loan.startDate); put("endDate", loan.endDate)
                             put("dayOfMonth", loan.dayOfMonth); put("type", loan.type)
                             put("accountId", loan.accountId); put("isActive", loan.isActive); put("note", loan.note)
+                            put("direction", loan.direction ?: JSONObject.NULL)
+                            put("interestMethod", loan.interestMethod ?: JSONObject.NULL)
+                            put("reminder", loan.reminder ?: JSONObject.NULL)
                         })
                     }
                 })
@@ -1189,84 +1073,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun restoreData(uri: Uri, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
+            val imported = mutableMapOf<String, File>()
+            var committed = false
             try {
                 val inputStream = requireNotNull(context.contentResolver.openInputStream(uri)) { "Could not open this backup" }
-                val zipIn = ZipInputStream(inputStream)
-                var entry = zipIn.getNextEntry()
                 var jsonString: String? = null
                 val receiptsDir = File(context.filesDir, "receipts")
                 if (!receiptsDir.exists()) receiptsDir.mkdirs()
 
-                if (entry != null) {
-                    // ZIP Backup
+                ZipInputStream(inputStream).use { zip ->
+                    var entry = zip.nextEntry
+                    if (entry == null) {
+                        jsonString = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    }
                     while (entry != null) {
                         if (entry.name == "backup_data.json") {
-                            jsonString = zipIn.bufferedReader().readText()
-                        } else if (entry.name.startsWith("receipts/")) {
+                            jsonString = zip.readBytes().decodeToString()
+                        } else if (!entry.isDirectory && entry.name.startsWith("receipts/")) {
                             val fileName = entry.name.substringAfterLast("/")
-                            if (fileName.isNotEmpty()) {
-                                val destFile = File(receiptsDir, fileName)
-                                FileOutputStream(destFile).use { out ->
-                                    zipIn.copyTo(out)
-                                }
-                            }
+                            require(fileName !in listOf("", ".", "..") && fileName !in imported)
+                            val dest = File(receiptsDir, UUID.randomUUID().toString() + "." +
+                                fileName.substringAfterLast('.', "bin").takeLast(12))
+                            imported[fileName] = dest
+                            dest.outputStream().use { zip.copyTo(it) }
                         }
-                        zipIn.closeEntry()
-                        entry = zipIn.getNextEntry()
+                        zip.closeEntry()
+                        entry = zip.nextEntry
                     }
-                } else {
-                    // Legacy JSON Backup
-                    inputStream.close()
-                    jsonString = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                 }
 
                 if (jsonString == null) error("Missing Vault backup data")
                 run {
-                    val json = JSONObject(jsonString)
+                    val json = JSONObject(requireNotNull(jsonString))
                     val version = json.optInt("vault_backup_version", 1)
 
-                    json.optJSONObject("profile")?.let { p ->
-                        withContext(Dispatchers.Main) {
-                            updateProfile(p.optString("name", "User"), p.optString("photo", ""))
-                        }
-                    }
-
-                    json.optJSONObject("settings")?.let { s ->
-                        withContext(Dispatchers.Main) {
-                            _currencySymbol.value = s.optString("currency_symbol", "₹")
-                            _isDarkMode.value = s.optBoolean("is_dark_mode", true)
-                            _accentColor.value = Color(s.optInt("accent_color", LimeGreen.toArgb()))
-                            _isBalanceVisible.value = s.optBoolean("is_balance_visible", true)
-                            _isBiometricEnabled.value = s.optBoolean("is_biometric_enabled", false)
-                            _searchViewMode.value = s.optString("search_view_mode", "List")
-                            
-                            val modeStr = s.optString("theme_mode", ThemeMode.SYSTEM.name)
-                            _themeMode.value = ThemeMode.valueOf(modeStr)
-
-                            s.optJSONObject("selected_currency")?.let { c ->
-                                val curr = Currency(
-                                    c.optString("code", "INR"),
-                                    c.optString("name", "Indian Rupee"),
-                                    c.optString("symbol", "₹"),
-                                    c.optString("flag", "🇮🇳")
-                                )
-                                _selectedCurrency.value = curr
-                                _currencySymbol.value = curr.symbol
-                                prefs.edit().putString("selected_currency", c.toString()).apply()
-                            }
-                            
-                            prefs.edit()
-                                .putString("currency_symbol", _currencySymbol.value)
-                                .putBoolean("is_dark_mode", _isDarkMode.value)
-                                .putInt("accent_color", _accentColor.value.toArgb())
-                                .putBoolean("is_balance_visible", _isBalanceVisible.value)
-                                .putBoolean("is_biometric_enabled", _isBiometricEnabled.value)
-                                .putString("theme_mode", _themeMode.value.name)
-                                .putString("search_view_mode", _searchViewMode.value)
-                                .apply()
-                        }
-                    }
-
+                    require(version in 1..4 && json.has("accounts") && json.has("transactions"))
+                    db.withTransaction {
                     val accArray = json.optJSONArray("accounts") ?: JSONArray()
                     for (i in 0 until accArray.length()) {
                         val obj = accArray.getJSONObject(i)
@@ -1276,9 +1118,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             icon = obj.optString("icon"), color = obj.optString("color", "#6B7335"),
                             category = obj.optString("category", "Bank Account"),
                             accountNumber = obj.optString("accountNumber").takeIf { it.isNotEmpty() },
-                            creditLimit = if (obj.has("creditLimit")) obj.optDouble("creditLimit") else null,
-                            billingDate = if (obj.has("billingDate")) obj.optInt("billingDate") else null,
-                            dueDate = if (obj.has("dueDate")) obj.optInt("dueDate") else null
+                            creditLimit = obj.optDouble("creditLimit").takeIf { it > 0 && it.isFinite() },
+                            billingDate = obj.optInt("billingDate").takeIf { it in 1..31 },
+                            dueDate = obj.optInt("dueDate").takeIf { it in 1..31 },
+                            statementDate = if (obj.isNull("statementDate")) null else obj.getString("statementDate"),
+                            statementDue = if (obj.isNull("statementDue")) null else obj.getString("statementDue"),
+                            statementTotal = if (obj.isNull("statementTotal")) null else obj.getDouble("statementTotal"),
+                            minimumDue = if (obj.isNull("minimumDue")) null else obj.getDouble("minimumDue"),
+                            cardNumber = if (obj.isNull("cardNumber")) null else obj.getString("cardNumber"),
+                            validThru = if (obj.isNull("validThru")) null else obj.getString("validThru"),
+                            cardNetwork = if (obj.isNull("cardNetwork")) null else obj.getString("cardNetwork")
                         ))
                     }
 
@@ -1287,10 +1136,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val obj = txArray.getJSONObject(i)
                         val oldPath = obj.optString("receiptImagePath", null).takeIf { it != "null" }
                         val restoredPath = if (oldPath != null) {
-                            File(receiptsDir, oldPath.substringAfterLast("/")).absolutePath
+                            imported[oldPath.substringAfterLast("/")]?.absolutePath
                         } else null
 
-                        db.transactionDao().insert(VaultTransaction(
+                        db.transactionDao().restore(VaultTransaction(
                             id = obj.optString("id"), name = obj.optString("name"),
                             description = obj.optString("description", ""),
                             amount = obj.optDouble("amount", 0.0), type = obj.optString("type"),
@@ -1299,7 +1148,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             linkedGoalId = obj.optString("linkedGoalId", null).takeIf { it != "null" },
                             loanId = obj.optString("loanId", null).takeIf { it != "null" },
                             debtId = obj.optString("debtId", null).takeIf { it != "null" },
-                            receiptImagePath = restoredPath
+                            receiptImagePath = restoredPath,
+                            pairId = if (obj.isNull("pairId")) null else obj.getString("pairId"),
+                            principalPaid = if (obj.isNull("principalPaid")) null else obj.getDouble("principalPaid"),
+                            recurringId = if (obj.isNull("recurringId")) null else obj.getString("recurringId"),
+                            historyOnly = if (obj.isNull("historyOnly")) null else obj.getBoolean("historyOnly"),
+                            refundOfTransactionId = if (obj.isNull("refundOfTransactionId")) null else obj.getString("refundOfTransactionId"),
+                            isPassThrough = obj.optBoolean("isPassThrough", false)
                         ))
                     }
 
@@ -1328,7 +1183,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 val o = arr.getJSONObject(i)
                                 val oldBillPath = o.optString("billImagePath", null).takeIf { it != "null" }
                                 val restoredBillPath = if (oldBillPath != null) {
-                                    File(receiptsDir, oldBillPath.substringAfterLast("/")).absolutePath
+                                    imported[oldBillPath.substringAfterLast("/")]?.absolutePath
                                 } else null
 
                                 db.billDao().insertBill(Bill(
@@ -1350,7 +1205,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                     o.optString("type"), o.optString("category"), o.optString("accountId"),
                                     o.optString("frequency"), o.optInt("dayOfMonth"), o.optInt("dayOfWeek"),
                                     o.optString("startDate"), o.optString("lastExecuted"),
-                                    o.optBoolean("isActive"), o.optString("note")
+                                    o.optBoolean("isActive"), o.optString("note"),
+                                    destinationId = if (o.isNull("destinationId")) null else o.getString("destinationId"),
+                                    endDate = if (o.isNull("endDate")) null else o.getString("endDate"),
+                                    intervalCount = if (o.isNull("intervalCount")) null else o.getInt("intervalCount"),
+                                    intervalUnit = if (o.isNull("intervalUnit")) null else o.getString("intervalUnit"),
+                                    iconId = if (o.isNull("iconId")) null else o.getString("iconId"),
+                                    lastOccurrence = if (o.isNull("lastOccurrence")) null else o.getString("lastOccurrence"),
+                                    resumeFrom = if (o.isNull("resumeFrom")) null else o.getString("resumeFrom")
                                 ))
                             }
                         }
@@ -1377,7 +1239,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                     o.optBoolean("isSettled"), o.optString("settledDate"),
                                     o.optBoolean("isBank"), o.optString("phoneNumber"),
                                     o.optDouble("principalAmount"), o.optDouble("paidAmount"),
-                                    o.optDouble("remainingAmount"), o.optString("notes")
+                                    o.optDouble("remainingAmount"), o.optString("notes"),
+                                    linkedTransactionId = if (o.isNull("linkedTransactionId")) null else o.getString("linkedTransactionId")
                                 ))
                             }
                         }
@@ -1391,21 +1254,72 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                     o.optDouble("emiAmount"), o.optDouble("interestRate"),
                                     o.optString("startDate"), o.optString("endDate"),
                                     o.optInt("dayOfMonth"), o.optString("type"),
-                                    o.optString("accountId"), o.optBoolean("isActive"), o.optString("note")
+                                    o.optString("accountId"), o.optBoolean("isActive"), o.optString("note"),
+                                    direction = if (o.isNull("direction")) null else o.getString("direction"),
+                                    interestMethod = if (o.isNull("interestMethod")) null else o.getString("interestMethod"),
+                                    reminder = if (o.isNull("reminder")) null else o.getBoolean("reminder")
                                 ))
                             }
                         }
                     }
 
+                    }
+                    committed = true
+                    json.optJSONObject("profile")?.let { p ->
+                        withContext(Dispatchers.Main) {
+                            updateProfile(p.optString("name", "User"), p.optString("photo", ""))
+                        }
+                    }
+
+                    json.optJSONObject("settings")?.let { s ->
+                        withContext(Dispatchers.Main) {
+                            _currencySymbol.value = s.optString("currency_symbol", "₹")
+                            _isDarkMode.value = s.optBoolean("is_dark_mode", true)
+                            _accentColor.value = Color(s.optInt("accent_color", LimeGreen.toArgb()))
+                            _isBalanceVisible.value = s.optBoolean("is_balance_visible", true)
+                            _isBiometricEnabled.value = s.optBoolean("is_biometric_enabled", false)
+                            _searchViewMode.value = s.optString("search_view_mode", "List")
+
+                            val modeStr = s.optString("theme_mode", ThemeMode.SYSTEM.name)
+                            _themeMode.value = ThemeMode.entries.find { it.name == modeStr } ?: ThemeMode.SYSTEM
+
+                            s.optJSONObject("selected_currency")?.let { c ->
+                                val curr = Currency(
+                                    c.optString("code", "INR"),
+                                    c.optString("name", "Indian Rupee"),
+                                    c.optString("symbol", "₹"),
+                                    c.optString("flag", "🇮🇳")
+                                )
+                                _selectedCurrency.value = curr
+                                _currencySymbol.value = curr.symbol
+                                prefs.edit().putString("selected_currency", c.toString()).apply()
+                            }
+
+                            prefs.edit()
+                                .putString("currency_symbol", _currencySymbol.value)
+                                .putBoolean("is_dark_mode", _isDarkMode.value)
+                                .putInt("accent_color", _accentColor.value.toArgb())
+                                .putBoolean("is_balance_visible", _isBalanceVisible.value)
+                                .putBoolean("is_biometric_enabled", _isBiometricEnabled.value)
+                                .putString("theme_mode", _themeMode.value.name)
+                                .putString("search_view_mode", _searchViewMode.value)
+                                .apply()
+                        }
+                    }
+
                     withContext(Dispatchers.Main) {
-                        android.widget.Toast.makeText(context, "Data restored successfully ✓", android.widget.Toast.LENGTH_SHORT).show()
+                        context.backupResult(true, true)
+                        android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_data_restored_successfully), android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (e: Exception) { 
                 e.printStackTrace() 
                 withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, "Restore failed: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+                    context.backupResult(true, false)
+                    android.widget.Toast.makeText(context, R.string.restore_failure, android.widget.Toast.LENGTH_LONG).show()
                 }
+            } finally {
+                if (!committed) imported.values.forEach { it.delete() }
             }
         }
     }
@@ -1459,7 +1373,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     it.write(csvContent.toString().toByteArray())
                 }
                 withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, "CSV exported ✓", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_csv_exported), android.widget.Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) { e.printStackTrace() }
         }
@@ -1471,7 +1385,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val inputStream = context.contentResolver.openInputStream(uri)
                 if (inputStream == null) {
                     withContext(Dispatchers.Main) {
-                        android.widget.Toast.makeText(context, "Failed to open CSV file", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_failed_to_open_csv_file), android.widget.Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
@@ -1480,7 +1394,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 if (lines.isEmpty()) {
                     withContext(Dispatchers.Main) {
-                        android.widget.Toast.makeText(context, "CSV file is empty", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_csv_file_is_empty), android.widget.Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
@@ -1501,7 +1415,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val dataLines = lines.filter { !it.startsWith("#") && it.isNotBlank() }
                 if (dataLines.size <= 1) {
                     withContext(Dispatchers.Main) {
-                        android.widget.Toast.makeText(context, "No transaction records found in CSV", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_no_transaction_records_found_in_csv), android.widget.Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
@@ -1510,7 +1424,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val defaultAccount = accList.firstOrNull()
                 if (defaultAccount == null) {
                     withContext(Dispatchers.Main) {
-                        android.widget.Toast.makeText(context, "Please create an account first before importing CSV", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_please_create_an_account_first_before_importing), android.widget.Toast.LENGTH_SHORT).show()
                     }
                     return@launch
                 }
@@ -1547,7 +1461,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                     type = if (typeVal.contains("income")) "income" else if (typeVal.contains("transfer")) "transfer" else "expense",
                                     category = catVal.ifBlank { "General" },
                                     accountId = matchedAccount.id,
-                                    date = dateMillis
+                                    date = dateMillis, historyOnly = true
                                 )
                             )
                         }
@@ -1565,7 +1479,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 } else {
                     withContext(Dispatchers.Main) {
-                        android.widget.Toast.makeText(context, "No valid transactions found in file", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_no_valid_transactions_found_in_file), android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
 

@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import android.widget.Toast
@@ -77,7 +79,7 @@ fun DebtDetailScreen(
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
         animationSpec = tween(durationMillis = 1000),
-        label = "debtProgress"
+        label = vaultText(VaultRes.string.ui_debtprogress)
     )
 
     Scaffold(
@@ -87,12 +89,12 @@ fun DebtDetailScreen(
                 title = {},
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back), tint = if (isDarkMode) Color.White else Color.Black)
                     }
                 },
                 actions = {
                     IconButton(onClick = { showDeleteDialog = true }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
+                        Icon(Icons.Default.Delete, contentDescription = vaultText(VaultRes.string.ui_delete), tint = Color.Red)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
@@ -105,7 +107,7 @@ fun DebtDetailScreen(
                 contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                 shape = RoundedCornerShape(16.dp),
                 icon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                text = { Text("Edit", fontWeight = FontWeight.Bold) },
+                text = { Text(vaultText(VaultRes.string.ui_edit), fontWeight = FontWeight.Bold) },
                 modifier = Modifier.padding(bottom = BottomNavigationFabClearance)
             )
         }
@@ -157,7 +159,7 @@ fun DebtDetailScreen(
                         )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
-                    DetailDaysBadge(debt.dueDate, isDarkMode)
+                    if (!debt.isSettled) DetailDaysBadge(debt.dueDate, isDarkMode)
                 }
             }
 
@@ -165,7 +167,7 @@ fun DebtDetailScreen(
 
             Column {
                 Text(
-                    if (debt.type == "lent") "Total Amount Lent" else "Total Amount Borrowed",
+                    stringResource(if (debt.type == "lent") R.string.total_lent_label else R.string.total_borrowed_label),
                     style = MaterialTheme.typography.labelLarge,
                     color = Color.Gray
                 )
@@ -365,13 +367,13 @@ fun DebtDetailScreen(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Delete Debt") },
-            text = { Text("Are you sure you want to delete this debt record? This action cannot be undone.") },
+            title = { Text(vaultText(VaultRes.string.ui_delete_debt)) },
+            text = { Text(vaultText(VaultRes.string.ui_are_you_sure_you_want_to_delete)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         viewModel.deleteDebt(debt)
-                        Toast.makeText(context, "Debt deleted ✓", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(VaultRes.string.ui_debt_deleted), Toast.LENGTH_SHORT).show()
                         showDeleteDialog = false
                         onBack()
                     },
@@ -428,7 +430,7 @@ fun DebtDetailScreen(
             confirmButton = {
                 TextButton(onClick = { 
                     viewModel.settleDebt(debt, true, selectedAccId)
-                    Toast.makeText(context, "Debt settled ✓", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(VaultRes.string.ui_debt_settled), Toast.LENGTH_SHORT).show()
                     showSettleDialog = false
                 }) { Text(stringResource(R.string.debt_action_confirm), color = accentColor, fontWeight = FontWeight.Bold) }
             },
@@ -446,13 +448,13 @@ fun DebtDetailScreen(
         
         AlertDialog(
             onDismissRequest = { showAddPaymentDialog = false },
-            title = { Text("Add Payment") },
+            title = { Text(vaultText(VaultRes.string.ui_add_payment)) },
             text = {
                 Column {
                     OutlinedTextField(
                         value = amount,
                         onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it },
-                        label = { Text("Amount") },
+                        label = { Text(vaultText(VaultRes.string.ui_amount)) },
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         shape = RoundedCornerShape(12.dp),
@@ -467,7 +469,7 @@ fun DebtDetailScreen(
                     OutlinedTextField(
                         value = note,
                         onValueChange = { note = it },
-                        label = { Text("Note (Optional)") },
+                        label = { Text(vaultText(VaultRes.string.ui_note_optional)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -478,7 +480,7 @@ fun DebtDetailScreen(
                         )
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("Select Account:", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                    Text(vaultText(VaultRes.string.ui_select_account), style = MaterialTheme.typography.labelMedium, color = Color.Gray)
                     Spacer(modifier = Modifier.height(8.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         accounts.forEach { acc ->
@@ -513,15 +515,15 @@ fun DebtDetailScreen(
             },
             confirmButton = {
                 TextButton(
+                    enabled = selectedAccId.isNotBlank() && amount.toDoubleOrNull()?.let { it > 0 && it <= debt.remainingAmount } == true,
                     onClick = {
                         val amt = amount.toDoubleOrNull() ?: 0.0
-                        if (amt > 0) {
+                        if (amt > 0 && amt <= debt.remainingAmount && selectedAccId.isNotBlank()) {
                             viewModel.addDebtPayment(debt, amt, selectedAccId, note)
-                            Toast.makeText(context, "Payment added ✓", Toast.LENGTH_SHORT).show()
                             showAddPaymentDialog = false
                         }
                     }
-                ) { Text("ADD", color = accentColor, fontWeight = FontWeight.Bold) }
+                ) { Text(vaultText(VaultRes.string.ui_add), color = accentColor, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { showAddPaymentDialog = false }) { Text(stringResource(R.string.debt_action_cancel), color = if (isDarkMode) Color.White else Color.Black) }
@@ -608,7 +610,7 @@ fun PaymentHistoryItem(tx: VaultTransaction, accountName: String, currencySymbol
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
-                        "Debt Payment",
+                        vaultText(VaultRes.string.ui_debt_payment),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = accentColor,
@@ -624,22 +626,9 @@ fun PaymentHistoryItem(tx: VaultTransaction, accountName: String, currencySymbol
 fun DetailDaysBadge(dueDate: String, isDarkMode: Boolean) {
     if (dueDate.isEmpty()) return
 
-    val daysLeft = try {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-        val date = sdf.parse(dueDate)
-        val now = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.time
-        
-        val diff = (date?.time ?: 0L) - now.time
-        (diff / (1000 * 60 * 60 * 24)).toInt()
-    } catch (e: Exception) {
-        0
-    }
-    
+    val due = com.suhasofficially.vault.data.model.storedDate(dueDate) ?: return
+    val daysLeft = java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(), due).toInt()
+
     val color = when {
         daysLeft < 0 -> Color.Red
         daysLeft <= 7 -> Color(0xFFFFA000)

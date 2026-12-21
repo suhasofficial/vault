@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.Context
@@ -316,7 +318,7 @@ fun StreakDetailsDialog(
                 // Top Profile Header
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close streaks", tint = text)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_close_streaks), tint = text)
                     }
                     if (userPhoto.isNotBlank()) {
                         AsyncImage(userPhoto, "Profile photo", Modifier.size(42.dp).clip(CircleShape), contentScale = ContentScale.Crop)
@@ -327,7 +329,7 @@ fun StreakDetailsDialog(
                     }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(userName.ifBlank { "Profile" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = text)
-                        Text("Title: $levelName", style = MaterialTheme.typography.bodySmall, color = muted, fontWeight = FontWeight.Medium)
+                        Text(vaultText(VaultRes.string.display_title, levelName), style = MaterialTheme.typography.bodySmall, color = muted, fontWeight = FontWeight.Medium)
                     }
                     IconButton(onClick = {
                         scope.launch {
@@ -344,11 +346,11 @@ fun StreakDetailsDialog(
                                 }
                                 context.startActivity(Intent.createChooser(sendIntent, "Share your VAULT streak"))
                             }.onFailure {
-                                Toast.makeText(context, "Couldn't create the streak image", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(VaultRes.string.ui_couldn_t_create_the_streak_image), Toast.LENGTH_SHORT).show()
                             }
                         }
                     }) {
-                        Icon(Icons.Default.Share, contentDescription = "Share streak card", tint = text)
+                        Icon(Icons.Default.Share, contentDescription = vaultText(VaultRes.string.ui_share_streak_card), tint = text)
                     }
                 }
 
@@ -393,7 +395,7 @@ fun StreakDetailsDialog(
                         Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Savings, null, tint = NoSpendOrange, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Mark no-spend today", color = text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                            Text(vaultText(VaultRes.string.ui_mark_no_spend_today), color = text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                         }
                     }
                     Spacer(Modifier.height(22.dp))
@@ -411,8 +413,8 @@ fun StreakDetailsDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Year Map", color = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text("Last 26 weeks", color = muted, style = MaterialTheme.typography.bodySmall)
+                            Text(vaultText(VaultRes.string.ui_year_map), color = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(vaultText(VaultRes.string.ui_last_26_weeks), color = muted, style = MaterialTheme.typography.bodySmall)
                         }
                         Spacer(Modifier.height(14.dp))
                         ActivityGrid(summary)
@@ -425,17 +427,17 @@ fun StreakDetailsDialog(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(10.dp).background(loggedLevelColor(2), RoundedCornerShape(3.dp)))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Logged", color = muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                Text(vaultText(VaultRes.string.ui_logged), color = muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(10.dp).background(NoSpendOrange, RoundedCornerShape(3.dp)))
                                 Spacer(Modifier.width(6.dp))
-                                Text("No-spend", color = muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                Text(vaultText(VaultRes.string.ui_no_spend), color = muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(10.dp).background(MissedDayColor, RoundedCornerShape(3.dp)))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Missed", color = muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                Text(vaultText(VaultRes.string.ui_missed), color = muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                             }
                         }
                     }
@@ -449,8 +451,8 @@ fun StreakDetailsDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Trophy Shelf", color = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("$unlockedCount of ${achievements.size}", color = muted, style = MaterialTheme.typography.bodySmall)
+                    Text(vaultText(VaultRes.string.ui_trophy_shelf), color = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(vaultText(VaultRes.string.display_of, unlockedCount, achievements.size), color = muted, style = MaterialTheme.typography.bodySmall)
                 }
                 Spacer(Modifier.height(12.dp))
 
@@ -496,7 +498,7 @@ fun StreakDetailsDialog(
                             Spacer(Modifier.height(10.dp))
                             if (item.unlocked) {
                                 Text(
-                                    "✓ Unlocked",
+                                    vaultText(VaultRes.string.ui_unlocked),
                                     color = item.color,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
@@ -550,11 +552,11 @@ private fun EvolutionSection(currentStreak: Int) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Evolution", color = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(vaultText(VaultRes.string.ui_evolution), color = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (nextMilestone != null) {
-                Text("${remainingDays}d to ${nextMilestone.second}", color = NoSpendOrange, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                Text(vaultText(VaultRes.string.display_d_to, remainingDays, nextMilestone.second), color = NoSpendOrange, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
             } else {
-                Text("Max Level Unlocked! 🔥", color = NoSpendOrange, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                Text(vaultText(VaultRes.string.ui_max_level_unlocked), color = NoSpendOrange, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
             }
         }
 

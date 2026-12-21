@@ -18,5 +18,9 @@ data class Account(
     val dueDate: Int? = null,     // Day of month (1-31)
     val cardNumber: String? = null,
     val validThru: String? = null,
-    val cardNetwork: String? = null
+    val cardNetwork: String? = null,
+    val statementDate: String? = null,
+    val statementDue: String? = null,
+    val statementTotal: Double? = null,
+    val minimumDue: Double? = null
 )

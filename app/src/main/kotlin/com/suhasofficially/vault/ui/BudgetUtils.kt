@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.data.model.reportEntry
+import com.suhasofficially.vault.data.model.spending
 import com.suhasofficially.vault.data.model.Bill
 import com.suhasofficially.vault.data.model.Budget
 import com.suhasofficially.vault.data.model.VaultTransaction
@@ -85,7 +87,7 @@ fun calculateBudgetSummary(
 }
 
 private fun List<VaultTransaction>.cycleExpenses(cycleInfo: BudgetCycleInfo) =
-    filter {
+    mapNotNull { it.reportEntry() }.filter {
         val txDate = it.date.toLongOrNull() ?: 0L
         it.type.equals("expense", ignoreCase = true) && txDate in cycleInfo.startMillis..cycleInfo.endMillis
     }

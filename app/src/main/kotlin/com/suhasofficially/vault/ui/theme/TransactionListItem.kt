@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -117,7 +119,7 @@ fun TransactionListItem(
                     ) {
                         Icon(
                             imageVector = Icons.Default.PhotoCamera,
-                            contentDescription = "Receipt Attached",
+                            contentDescription = vaultText(VaultRes.string.ui_receipt_attached_alt),
                             tint = accentColor,
                             modifier = Modifier.size(12.dp)
                         )

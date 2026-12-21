@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import android.Manifest
@@ -114,7 +116,7 @@ fun AddDebtScreen(
             val intent = Intent(Intent.ACTION_PICK, ContactsContract.Contacts.CONTENT_URI)
             contactPickerLauncher.launch(intent)
         } else {
-            Toast.makeText(context, "Contact permission denied. You can type the name manually.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(VaultRes.string.ui_contact_permission_denied_you_can_type_the), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -162,7 +164,7 @@ fun AddDebtScreen(
                         viewModel.deleteDebt(editingDebt)
                         onBack()
                     }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
+                        Icon(Icons.Default.Delete, contentDescription = vaultText(VaultRes.string.ui_delete), tint = Color.Red)
                     }
                 }
             }
@@ -230,7 +232,7 @@ fun AddDebtScreen(
                             personName = ""
                             phoneNumber = ""
                         }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear", tint = Color.Gray)
+                            Icon(Icons.Default.Close, contentDescription = vaultText(VaultRes.string.ui_clear), tint = Color.Gray)
                         }
                     } else {
                         Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = Color.Gray)
@@ -339,7 +341,7 @@ fun AddDebtScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = currentAccent) },
-                        placeholder = { Text("None", color = Color.Gray) },
+                        placeholder = { Text(vaultText(VaultRes.string.ui_none), color = Color.Gray) },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = currentAccent,
                             focusedLabelColor = currentAccent,
@@ -352,13 +354,13 @@ fun AddDebtScreen(
 
                 if (showStartDatePicker) {
                     DatePickerModal(
-                        onDateSelected = { it?.let { startDate = it } },
+                        onDateSelected = { it?.let { startDate = java.time.LocalDate.ofEpochDay(it / 86400000L).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() } },
                         onDismiss = { showStartDatePicker = false }
                     )
                 }
                 if (showDueDatePicker) {
                     DatePickerModal(
-                        onDateSelected = { it?.let { dueDate = it.toString() } },
+                        onDateSelected = { it?.let { dueDate = java.time.LocalDate.ofEpochDay(it / 86400000L).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli().toString() } },
                         onDismiss = { showDueDatePicker = false }
                     )
                 }
@@ -428,6 +430,9 @@ fun AddDebtScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Button(
+                    enabled = personName.isNotBlank() && amount.toDoubleOrNull()?.let {
+                        it.isFinite() && it > 0 && it >= (editingDebt?.paidAmount ?: 0.0)
+                    } == true && (editingDebt == null || editingDebt.paidAmount == 0.0 || type == editingDebt.type),
                     onClick = {
                         if (personName.isNotEmpty() && amount.isNotEmpty()) {
                             val amt = amount.toDoubleOrNull() ?: 0.0
@@ -486,7 +491,7 @@ fun AddDebtScreen(
                         .clip(RoundedCornerShape(16.dp))
                         .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
                 ) {
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Back", tint = textColor)
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = vaultText(VaultRes.string.ui_back), tint = textColor)
                 }
             }
         }

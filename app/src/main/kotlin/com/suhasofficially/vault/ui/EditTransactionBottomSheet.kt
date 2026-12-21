@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -106,7 +108,7 @@ fun EditTransactionBottomSheet(
             tempCameraUri = uri
             cameraLauncher.launch(uri)
         } else {
-            Toast.makeText(context, "Camera permission is required to take receipt photos. Please enable it in Settings.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(VaultRes.string.ui_camera_permission_is_required_to_take_receipt), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -151,7 +153,7 @@ fun EditTransactionBottomSheet(
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    "Edit Transaction",
+                    vaultText(VaultRes.string.ui_edit_transaction),
                     style = MaterialTheme.typography.titleLarge,
                     color = if (isDarkMode) Color.White else Color.Black,
                     fontWeight = FontWeight.Bold,
@@ -192,7 +194,8 @@ fun EditTransactionBottomSheet(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("What is this for?") },
+                    keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
+                    label = { Text(vaultText(VaultRes.string.ui_what_is_this_for)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = accentColor,
@@ -209,7 +212,7 @@ fun EditTransactionBottomSheet(
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) amount = it },
-                    label = { Text("Amount") },
+                    label = { Text(vaultText(VaultRes.string.ui_amount)) },
                     prefix = { Text("$currencySymbol ", color = accentColor) },
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -228,7 +231,8 @@ fun EditTransactionBottomSheet(
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("Notes (optional)") },
+                    keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
+                    label = { Text(vaultText(VaultRes.string.ui_notes_optional)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = accentColor,
@@ -287,10 +291,10 @@ fun EditTransactionBottomSheet(
                                 calendar.set(Calendar.MINUTE, timeCalendar.get(Calendar.MINUTE))
                                 dateMillis = calendar.timeInMillis
                                 showDatePicker = false
-                            }) { Text("OK") }
+                            }) { Text(vaultText(VaultRes.string.ui_ok)) }
                         },
                         dismissButton = {
-                            TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                            TextButton(onClick = { showDatePicker = false }) { Text(vaultText(VaultRes.string.ui_cancel)) }
                         }
                     ) {
                         DatePicker(state = datePickerState)
@@ -313,10 +317,10 @@ fun EditTransactionBottomSheet(
                                 finalCalendar.set(Calendar.MINUTE, timePickerState.minute)
                                 dateMillis = finalCalendar.timeInMillis
                                 showTimePicker = false
-                            }) { Text("OK") }
+                            }) { Text(vaultText(VaultRes.string.ui_ok)) }
                         },
                         dismissButton = {
-                            TextButton(onClick = { showTimePicker = false }) { Text("Cancel") }
+                            TextButton(onClick = { showTimePicker = false }) { Text(vaultText(VaultRes.string.ui_cancel)) }
                         },
                         text = { TimePicker(state = timePickerState) }
                     )
@@ -325,7 +329,7 @@ fun EditTransactionBottomSheet(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Account Selection
-                SectionHeader("ACCOUNT", isDarkMode = isDarkMode)
+                SectionHeader(vaultText(VaultRes.string.ui_account), isDarkMode = isDarkMode)
                 LazyRow(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -343,7 +347,7 @@ fun EditTransactionBottomSheet(
 
                 // Category Selection
                 if (type != "transfer") {
-                    SectionHeader("CATEGORY", isDarkMode = isDarkMode)
+                    SectionHeader(vaultText(VaultRes.string.ui_category), isDarkMode = isDarkMode)
                     LazyRow(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -362,7 +366,7 @@ fun EditTransactionBottomSheet(
                     // Debt Link
                     ExpandableSection(
                         icon = Icons.Default.Handshake,
-                        title = "Linked Debt",
+                        title = vaultText(VaultRes.string.ui_linked_debt),
                         subtitle = selectedDebt?.personName ?: "None",
                         isExpanded = debtExpanded,
                         isDarkMode = isDarkMode,
@@ -381,7 +385,7 @@ fun EditTransactionBottomSheet(
                                     color = if (selectedDebt == null) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
                                     border = BorderStroke(1.dp, if (selectedDebt == null) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)))
                                 ) {
-                                    Text("None", color = if (isDarkMode) Color.White else Color.Black, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                                    Text(vaultText(VaultRes.string.ui_none), color = if (isDarkMode) Color.White else Color.Black, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
                                 }
                             }
                             items(activeDebts) { d ->
@@ -403,7 +407,7 @@ fun EditTransactionBottomSheet(
                         Spacer(modifier = Modifier.height(16.dp))
                         ExpandableSection(
                             icon = Icons.Default.AccountBalance,
-                            title = "Linked Loan",
+                            title = vaultText(VaultRes.string.ui_linked_loan),
                             subtitle = selectedLoan?.name ?: "None",
                             isExpanded = loanExpanded,
                             isDarkMode = isDarkMode,
@@ -422,7 +426,7 @@ fun EditTransactionBottomSheet(
                                         color = if (selectedLoan == null) accentColor.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
                                         border = BorderStroke(1.dp, if (selectedLoan == null) accentColor else (if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.05f)))
                                     ) {
-                                        Text("None", color = if (isDarkMode) Color.White else Color.Black, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                                        Text(vaultText(VaultRes.string.ui_none), color = if (isDarkMode) Color.White else Color.Black, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
                                     }
                                 }
                                 items(activeLoans) { l ->
@@ -458,14 +462,14 @@ fun EditTransactionBottomSheet(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // RECEIPT SECTION
-                SectionHeader("RECEIPT", isDarkMode)
+                SectionHeader(vaultText(VaultRes.string.ui_receipt), isDarkMode)
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     ReceiptOptionButton(
                         icon = Icons.Default.PhotoCamera,
-                        label = "Camera",
+                        label = vaultText(VaultRes.string.ui_camera),
                         accentColor = accentColor,
                         modifier = Modifier.weight(1f),
                         onClick = {
@@ -481,14 +485,14 @@ fun EditTransactionBottomSheet(
                     )
                     ReceiptOptionButton(
                         icon = Icons.Default.Image,
-                        label = "Gallery",
+                        label = vaultText(VaultRes.string.ui_gallery),
                         accentColor = accentColor,
                         modifier = Modifier.weight(1f),
                         onClick = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                     )
                     ReceiptOptionButton(
                         icon = Icons.Default.Description,
-                        label = "File",
+                        label = vaultText(VaultRes.string.ui_file),
                         accentColor = accentColor,
                         modifier = Modifier.weight(1f),
                         onClick = { fileLauncher.launch("*/*") }
@@ -505,7 +509,7 @@ fun EditTransactionBottomSheet(
                     ) {
                         Image(
                             painter = rememberAsyncImagePainter(receiptImagePath),
-                            contentDescription = "Receipt Preview",
+                            contentDescription = vaultText(VaultRes.string.ui_receipt_preview),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
@@ -517,10 +521,10 @@ fun EditTransactionBottomSheet(
                                 .size(20.dp)
                                 .background(Color.Black.copy(alpha = 0.6f), CircleShape)
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "Remove", tint = Color.White, modifier = Modifier.size(12.dp))
+                            Icon(Icons.Default.Close, contentDescription = vaultText(VaultRes.string.ui_remove), tint = Color.White, modifier = Modifier.size(12.dp))
                         }
                     }
-                    Text("Receipt attached ✓", color = Color(0xFF4CAF50), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    Text(vaultText(VaultRes.string.ui_receipt_attached), color = Color(0xFF4CAF50), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 }
 
                 Spacer(modifier = Modifier.height(32.dp))
@@ -553,7 +557,7 @@ fun EditTransactionBottomSheet(
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = accentColor)
             ) {
-                Text("Save Changes", fontWeight = FontWeight.Bold, color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White, fontSize = 16.sp)
+                Text(vaultText(VaultRes.string.ui_save_changes), fontWeight = FontWeight.Bold, color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White, fontSize = 16.sp)
             }
         }
     }

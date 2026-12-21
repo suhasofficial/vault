@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.receipt
 
+import com.suhasofficially.vault.R as VaultRes
 import android.app.Application
 import android.content.Intent
 import android.widget.Toast
@@ -73,7 +74,7 @@ internal class ReceiptInbox(application: Application) : AndroidViewModel(applica
             }
             if (path != null && saved == null) {
                 saving = false
-                Toast.makeText(context, "Couldn't keep the receipt. Replace or remove it to continue.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(VaultRes.string.ui_couldn_t_keep_the_receipt_replace_or), Toast.LENGTH_LONG).show()
                 return@launch
             }
             add(saved)

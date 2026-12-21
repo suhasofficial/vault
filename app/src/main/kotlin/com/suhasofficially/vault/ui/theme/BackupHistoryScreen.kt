@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import android.content.Intent
@@ -71,10 +73,10 @@ fun BackupHistoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Backup History", color = if (isDarkMode) Color.White else Color.Black) },
+                title = { Text(vaultText(VaultRes.string.ui_backup_history), color = if (isDarkMode) Color.White else Color.Black) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (isDarkMode) Color.White else Color.Black)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back), tint = if (isDarkMode) Color.White else Color.Black)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
@@ -94,8 +96,8 @@ fun BackupHistoryScreen(
             ) {
                 Icon(Icons.Default.Inventory, contentDescription = null, modifier = Modifier.size(64.dp), tint = Color.Gray.copy(alpha = 0.3f))
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("No backup history yet", style = MaterialTheme.typography.titleMedium, color = Color.Gray)
-                Text("Create your first backup from the previous screen", style = MaterialTheme.typography.bodySmall, color = Color.Gray.copy(alpha = 0.6f))
+                Text(vaultText(VaultRes.string.ui_no_backup_history_yet), style = MaterialTheme.typography.titleMedium, color = Color.Gray)
+                Text(vaultText(VaultRes.string.ui_create_your_first_backup_from_the_previous), style = MaterialTheme.typography.bodySmall, color = Color.Gray.copy(alpha = 0.6f))
             }
         } else {
             LazyColumn(
@@ -172,7 +174,7 @@ fun BackupHistoryItem(
                 ) {
                     Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Restore", fontSize = 12.sp)
+                    Text(vaultText(VaultRes.string.ui_restore), fontSize = 12.sp)
                 }
                 OutlinedButton(
                     onClick = onShare,
@@ -182,7 +184,7 @@ fun BackupHistoryItem(
                 ) {
                     Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Share", fontSize = 12.sp)
+                    Text(vaultText(VaultRes.string.ui_share), fontSize = 12.sp)
                 }
                 OutlinedButton(
                     onClick = onDelete,
@@ -194,7 +196,7 @@ fun BackupHistoryItem(
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Delete", fontSize = 12.sp)
+                    Text(vaultText(VaultRes.string.ui_delete), fontSize = 12.sp)
                 }
             }
         }

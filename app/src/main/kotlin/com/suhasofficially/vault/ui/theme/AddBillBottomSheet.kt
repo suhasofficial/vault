@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import android.net.Uri
@@ -57,7 +59,8 @@ fun AddBillBottomSheet(
     var dayOfMonth by remember { mutableIntStateOf(bill?.dayOfMonth ?: 1) }
     var isRecurring by remember { mutableStateOf(bill?.isRecurring ?: true) }
     var isActive by remember { mutableStateOf(bill?.isActive ?: true) }
-    var reminderDaysBefore by remember { mutableIntStateOf(bill?.reminderDaysBefore ?: 0) }
+    val defaultOffset by viewModel.defaultReminderOffset.collectAsState()
+    var reminderDaysBefore by remember { mutableIntStateOf(bill?.reminderDaysBefore ?: defaultOffset) }
     var billImagePath by remember { mutableStateOf(bill?.billImagePath) }
     
     var showCustomReminderDialog by remember { mutableStateOf(false) }
@@ -198,7 +201,7 @@ fun AddBillBottomSheet(
                     Spacer(modifier = Modifier.height(24.dp))
 
                     // Document/Photo Attachment Section
-                    Text("ATTACHMENT", style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+                    Text(vaultText(VaultRes.string.ui_attachment), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
                     Spacer(modifier = Modifier.height(8.dp))
                     
                     if (billImagePath != null) {
@@ -217,12 +220,12 @@ fun AddBillBottomSheet(
                                     verticalArrangement = Arrangement.Center
                                 ) {
                                     Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.Red, modifier = Modifier.size(48.dp))
-                                    Text("PDF Document attached", style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.6f))
+                                    Text(vaultText(VaultRes.string.ui_pdf_document_attached), style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.6f))
                                 }
                             } else {
                                 AsyncImage(
                                     model = billImagePath,
-                                    contentDescription = "Bill Attachment",
+                                    contentDescription = vaultText(VaultRes.string.ui_bill_attachment),
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop
                                 )
@@ -236,7 +239,7 @@ fun AddBillBottomSheet(
                                     .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                                     .size(32.dp)
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "Remove", tint = Color.White, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Close, contentDescription = vaultText(VaultRes.string.ui_remove), tint = Color.White, modifier = Modifier.size(16.dp))
                             }
                         }
                     } else {
@@ -248,7 +251,7 @@ fun AddBillBottomSheet(
                         ) {
                             Icon(Icons.Default.AttachFile, contentDescription = null, tint = currentAccent)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Attach Bill Document / Photo", color = currentAccent)
+                            Text(vaultText(VaultRes.string.ui_attach_bill_document_photo), color = currentAccent)
                         }
                     }
 
@@ -347,7 +350,7 @@ fun AddBillBottomSheet(
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(Color.Red.copy(alpha = 0.1f))
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
+                            Icon(Icons.Default.Delete, contentDescription = vaultText(VaultRes.string.ui_delete), tint = Color.Red)
                         }
                     }
 
@@ -363,14 +366,14 @@ fun AddBillBottomSheet(
                                         reminderDaysBefore = reminderDaysBefore,
                                         billImagePath = billImagePath
                                     ))
-                                    Toast.makeText(context, "Bill updated", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(VaultRes.string.ui_bill_updated), Toast.LENGTH_SHORT).show()
                                 } else {
                                     viewModel.addBill(name, "", amt, selectedCategory, dayOfMonth, "09:00", isRecurring, isActive, reminderDaysBefore = reminderDaysBefore, billImagePath = billImagePath)
-                                    Toast.makeText(context, "Reminder set! ✅", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(VaultRes.string.ui_reminder_set), Toast.LENGTH_SHORT).show()
                                 }
                                 onDismiss()
                             } else {
-                                Toast.makeText(context, "Please enter name and amount", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(VaultRes.string.ui_please_enter_name_and_amount), Toast.LENGTH_SHORT).show()
                             }
                         },
                         modifier = Modifier
@@ -391,7 +394,7 @@ fun AddBillBottomSheet(
                             .clip(RoundedCornerShape(16.dp))
                             .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
                     ) {
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = textColor)
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = vaultText(VaultRes.string.ui_minimize), tint = textColor)
                     }
                 }
             }
@@ -411,12 +414,12 @@ fun AddBillBottomSheet(
                         onDismiss()
                     }
                 ) {
-                    Text("Delete", color = Color.Red, fontWeight = FontWeight.Bold)
+                    Text(vaultText(VaultRes.string.ui_delete), color = Color.Red, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteWarning = false }) {
-                    Text("Cancel")
+                    Text(vaultText(VaultRes.string.ui_cancel))
                 }
             },
             containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
@@ -458,14 +461,14 @@ fun AddBillBottomSheet(
                         horizontalArrangement = Arrangement.End
                     ) {
                         TextButton(onClick = { showCustomReminderDialog = false }) {
-                            Text("Cancel", color = currentAccent)
+                            Text(vaultText(VaultRes.string.ui_cancel), color = currentAccent)
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         TextButton(onClick = {
                             reminderDaysBefore = customInput.toIntOrNull() ?: 0
                             showCustomReminderDialog = false
                         }) {
-                            Text("OK", color = currentAccent, fontWeight = FontWeight.Bold)
+                            Text(vaultText(VaultRes.string.ui_ok), color = currentAccent, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

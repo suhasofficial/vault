@@ -19,7 +19,7 @@ import com.suhasofficially.vault.data.model.*
         Debt::class,
         Loan::class
     ],
-    version = 37,
+    version = 38,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -34,6 +34,29 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun loanDao(): LoanDao
 
     companion object {
+        val MIGRATION_37_38 = object : Migration(37, 38) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE Account ADD COLUMN statementDate TEXT")
+                db.execSQL("ALTER TABLE Account ADD COLUMN statementDue TEXT")
+                db.execSQL("ALTER TABLE Account ADD COLUMN statementTotal REAL")
+                db.execSQL("ALTER TABLE Account ADD COLUMN minimumDue REAL")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN pairId TEXT")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN principalPaid REAL")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN recurringId TEXT")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN historyOnly INTEGER")
+                db.execSQL("ALTER TABLE recurring_transactions ADD COLUMN destinationId TEXT")
+                db.execSQL("ALTER TABLE recurring_transactions ADD COLUMN endDate TEXT")
+                db.execSQL("ALTER TABLE recurring_transactions ADD COLUMN intervalCount INTEGER")
+                db.execSQL("ALTER TABLE recurring_transactions ADD COLUMN intervalUnit TEXT")
+                db.execSQL("ALTER TABLE recurring_transactions ADD COLUMN iconId TEXT")
+                db.execSQL("ALTER TABLE recurring_transactions ADD COLUMN lastOccurrence TEXT")
+                db.execSQL("ALTER TABLE recurring_transactions ADD COLUMN resumeFrom TEXT")
+                db.execSQL("ALTER TABLE loans ADD COLUMN direction TEXT")
+                db.execSQL("ALTER TABLE loans ADD COLUMN interestMethod TEXT")
+                db.execSQL("ALTER TABLE loans ADD COLUMN reminder INTEGER")
+            }
+        }
+
         val MIGRATION_21_22 = object : Migration(21, 22) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE debts ADD COLUMN principalAmount REAL NOT NULL DEFAULT 0.0")

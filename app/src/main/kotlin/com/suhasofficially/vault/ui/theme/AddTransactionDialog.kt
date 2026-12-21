@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import android.Manifest
@@ -68,7 +70,7 @@ internal fun AddTransactionDialog(
     receiptDraft: ReceiptDraft? = null,
     saving: Boolean = false,
     onDismiss: () -> Unit,
-    onAdd: (String, String, String, Double, String, String, String, String, String?, String?, String?, String?) -> Unit
+    onAdd: (String, String, String, Double, String, String, String, String, String?, String?, String?, String?, Double?) -> Unit
 ) {
     val context = LocalContext.current
     val isDarkMode by viewModel.isDarkMode.collectAsState()
@@ -82,6 +84,7 @@ internal fun AddTransactionDialog(
 
     // Generate/Use stable ID for transaction
     val transactionId = rememberSaveable { transaction?.id ?: receiptDraft?.id ?: UUID.randomUUID().toString() }
+    val currencySymbol by viewModel.currencySymbol.collectAsState()
     val imported = receiptDraft?.fields
 
     var name by rememberSaveable { mutableStateOf(transaction?.name ?: imported?.name.orEmpty()) }
@@ -113,7 +116,8 @@ internal fun AddTransactionDialog(
     var debtTab by remember { mutableIntStateOf(0) } // 0 for I Lent, 1 for I Borrowed
 
     val loans by viewModel.loans.collectAsState()
-    val activeLoans = loans.filter { it.isActive }
+    val activeLoans = loans.filter { it.isActive && it.repaymentType == type }
+    var interest by rememberSaveable { mutableStateOf("") }
     var selectedLoan by remember { mutableStateOf<Loan?>(null) }
     var loanExpanded by remember { mutableStateOf(false) }
 
@@ -135,7 +139,7 @@ internal fun AddTransactionDialog(
             tempCameraUri = uri
             cameraLauncher.launch(uri)
         } else {
-            Toast.makeText(context, "Camera permission is required to take receipt photos. Please enable it in Settings.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(VaultRes.string.ui_camera_permission_is_required_to_take_receipt), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -196,10 +200,10 @@ internal fun AddTransactionDialog(
                     calendar.set(Calendar.MINUTE, timeCalendar.get(Calendar.MINUTE))
                     dateMillis = calendar.timeInMillis
                     showDatePicker = false
-                }) { Text("OK", color = currentAccent) }
+                }) { Text(vaultText(VaultRes.string.ui_ok), color = currentAccent) }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancel", color = textColor.copy(alpha = 0.6f)) }
+                TextButton(onClick = { showDatePicker = false }) { Text(vaultText(VaultRes.string.ui_cancel), color = textColor.copy(alpha = 0.6f)) }
             },
             colors = DatePickerDefaults.colors(
                 containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White
@@ -225,10 +229,10 @@ internal fun AddTransactionDialog(
                     finalCalendar.set(Calendar.MINUTE, timePickerState.minute)
                     dateMillis = finalCalendar.timeInMillis
                     showTimePicker = false
-                }) { Text("OK", color = currentAccent) }
+                }) { Text(vaultText(VaultRes.string.ui_ok), color = currentAccent) }
             },
             dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) { Text("Cancel", color = textColor.copy(alpha = 0.6f)) }
+                TextButton(onClick = { showTimePicker = false }) { Text(vaultText(VaultRes.string.ui_cancel), color = textColor.copy(alpha = 0.6f)) }
             },
             containerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
             text = {
@@ -307,7 +311,7 @@ internal fun AddTransactionDialog(
                                     "income" -> MaterialTheme.colorScheme.incomeColor
                                     else -> MaterialTheme.colorScheme.transferColor
                                 }
-                            ) { type = types[it] }
+                            ) { type = types[it]; selectedDebt = null; selectedLoan = null }
                             Spacer(modifier = Modifier.height(16.dp))
 
                             if (receiptDraft != null) {
@@ -323,7 +327,7 @@ internal fun AddTransactionDialog(
                                     Text(message, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                                     receiptImagePath?.let { path ->
                                         TextButton(onClick = { ReceiptImageManager.openFile(context, path) }) {
-                                            Text("View receipt")
+                                            Text(vaultText(VaultRes.string.ui_view_receipt))
                                         }
                                     }
                                 }
@@ -345,7 +349,7 @@ internal fun AddTransactionDialog(
                                     modifier = Modifier.fillMaxWidth(),
                                     accentColor = currentAccent,
                                     placeholder = {
-                                        Text("What is this for?", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleLarge)
+                                        Text(vaultText(VaultRes.string.ui_what_is_this_for), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleLarge)
                                     }
                                 )
                             }
@@ -391,7 +395,7 @@ internal fun AddTransactionDialog(
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(inputBgColor)
                                 ) {
-                                    Icon(Icons.Default.Calculate, contentDescription = "Calculator", tint = currentAccent)
+                                    Icon(Icons.Default.Calculate, contentDescription = vaultText(VaultRes.string.ui_calculator), tint = currentAccent)
                                 }
                             }
 
@@ -412,7 +416,7 @@ internal fun AddTransactionDialog(
                                     modifier = Modifier.fillMaxWidth(),
                                     accentColor = currentAccent,
                                     placeholder = {
-                                        Text("Add a note (optional)", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                                        Text(vaultText(VaultRes.string.ui_add_a_note_optional), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                                     }
                                 )
                             }
@@ -477,10 +481,10 @@ internal fun AddTransactionDialog(
 
                             if (type == "transfer") {
                                 Spacer(modifier = Modifier.height(12.dp))
-                                SectionHeader("TO ACCOUNT", isDarkMode)
+                                SectionHeader(vaultText(VaultRes.string.ui_to_account), isDarkMode)
                                 if (destinations.isEmpty()) {
                                     Text(
-                                        "Add a second wallet in Ledger to transfer money between accounts.",
+                                        vaultText(VaultRes.string.ui_add_a_second_wallet_in_ledger_to),
                                         Modifier.padding(vertical = 8.dp),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -524,7 +528,7 @@ internal fun AddTransactionDialog(
                                 // DEBT SECTION
                                 ExpandableSection(
                                     icon = Icons.Default.Handshake,
-                                    title = "Debt",
+                                    title = vaultText(VaultRes.string.ui_debt),
                                     subtitle = selectedDebt?.personName ?: "Select Debt",
                                     isExpanded = debtExpanded,
                                     isDarkMode = isDarkMode,
@@ -569,7 +573,7 @@ internal fun AddTransactionDialog(
                                         ) {
                                             displayedDebts.forEach { debt ->
                                                 Surface(
-                                                    onClick = { selectedDebt = debt },
+                                                    onClick = { selectedDebt = debt; selectedLoan = null },
                                                     shape = RoundedCornerShape(12.dp),
                                                     color = if (selectedDebt?.id == debt.id) currentAccent.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
                                                     border = BorderStroke(1.dp, if (selectedDebt?.id == debt.id) currentAccent else dividerColor)
@@ -625,10 +629,10 @@ internal fun AddTransactionDialog(
                                     }
                                 }
 
-                                if (type == "expense") {
+                                if (type != "transfer") {
                                     ExpandableSection(
                                         icon = Icons.Default.AccountBalance,
-                                        title = "Loan",
+                                        title = vaultText(VaultRes.string.ui_loan),
                                         subtitle = selectedLoan?.name ?: "Select Loan",
                                         isExpanded = loanExpanded,
                                         isDarkMode = isDarkMode,
@@ -648,6 +652,8 @@ internal fun AddTransactionDialog(
                                                     Surface(
                                                         onClick = { 
                                                             selectedLoan = loan
+                                                            selectedDebt = null
+                                                            interest = if (loan.interestRate == 0.0) "0" else ""
                                                             amount = loan.emiAmount.toString()
                                                         },
                                                         shape = RoundedCornerShape(12.dp),
@@ -688,15 +694,29 @@ internal fun AddTransactionDialog(
 
                             Spacer(modifier = Modifier.height(24.dp))
 
+                            selectedLoan?.let { linked ->
+                                val split = interest.toDoubleOrNull()
+                                val total = amount.toDoubleOrNull() ?: 0.0
+                                OutlinedTextField(value = interest, onValueChange = { interest = it.replace(',', '.') },
+                                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                                    label = { Text(androidx.compose.ui.res.stringResource(com.suhasofficially.vault.R.string.loan_interest_part)) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    supportingText = {
+                                        Text(if (split == null || split !in 0.0..total || money(total - split) > linked.remainingAmount)
+                                            androidx.compose.ui.res.stringResource(com.suhasofficially.vault.R.string.check_split)
+                                        else androidx.compose.ui.res.stringResource(com.suhasofficially.vault.R.string.loan_principal_part,
+                                            currencySymbol, total - split))
+                                    })
+                            }
                             // RECEIPT SECTION
-                            SectionHeader("RECEIPT", isDarkMode, color = currentAccent)
+                            SectionHeader(vaultText(VaultRes.string.ui_receipt), isDarkMode, color = currentAccent)
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 ReceiptOptionButton(
                                     icon = Icons.Default.PhotoCamera,
-                                    label = "Camera",
+                                    label = vaultText(VaultRes.string.ui_camera),
                                     accentColor = currentAccent,
                                     modifier = Modifier.weight(1f),
                                     onClick = {
@@ -712,14 +732,14 @@ internal fun AddTransactionDialog(
                                 )
                                 ReceiptOptionButton(
                                     icon = Icons.Default.Image,
-                                    label = "Gallery",
+                                    label = vaultText(VaultRes.string.ui_gallery),
                                     accentColor = currentAccent,
                                     modifier = Modifier.weight(1f),
                                     onClick = { galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                                 )
                                 ReceiptOptionButton(
                                     icon = Icons.Default.Description,
-                                    label = "File",
+                                    label = vaultText(VaultRes.string.ui_file),
                                     accentColor = currentAccent,
                                     modifier = Modifier.weight(1f),
                                     onClick = { fileLauncher.launch(arrayOf("image/*", "application/pdf")) }
@@ -739,12 +759,12 @@ internal fun AddTransactionDialog(
                                             modifier = Modifier.fillMaxSize().background(Color.DarkGray),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(Icons.Default.PictureAsPdf, contentDescription = "PDF Receipt", tint = Color.White)
+                                            Icon(Icons.Default.PictureAsPdf, contentDescription = vaultText(VaultRes.string.ui_pdf_receipt), tint = Color.White)
                                         }
                                     } else {
                                         Image(
                                             painter = rememberAsyncImagePainter(receiptImagePath),
-                                            contentDescription = "Receipt Preview",
+                                            contentDescription = vaultText(VaultRes.string.ui_receipt_preview),
                                             modifier = Modifier.fillMaxSize(),
                                             contentScale = ContentScale.Crop
                                         )
@@ -757,7 +777,7 @@ internal fun AddTransactionDialog(
                                             .size(20.dp)
                                             .background(Color.Black.copy(alpha = 0.6f), CircleShape)
                                     ) {
-                                        Icon(Icons.Default.Close, contentDescription = "Remove", tint = Color.White, modifier = Modifier.size(12.dp))
+                                        Icon(Icons.Default.Close, contentDescription = vaultText(VaultRes.string.ui_remove), tint = Color.White, modifier = Modifier.size(12.dp))
                                     }
                                 }
                                 Text(
@@ -783,7 +803,12 @@ internal fun AddTransactionDialog(
                         val amountVal = amount.replace(",", ".").toDoubleOrNull() ?: 0.0
                         val hasCategory = imported == null || type == "transfer" || filteredCategories.isEmpty() ||
                             selectedCategory != null || selectedDebt != null || selectedLoan != null
-                        val isSaveEnabled = !saving && name.isNotBlank() && amountVal.isFinite() && amountVal > 0 &&
+                        val interestAmount = interest.toDoubleOrNull()
+                        val validLoan = selectedLoan?.let { loan -> loan.repaymentType == type &&
+                            interestAmount != null && interestAmount in 0.0..amountVal &&
+                            money(amountVal - interestAmount) <= loan.remainingAmount } ?: true
+                        val validDebt = selectedDebt?.let { it.repaymentType == type && amountVal <= it.remainingAmount } ?: true
+                        val isSaveEnabled = validLoan && validDebt && !saving && name.isNotBlank() && amountVal.isFinite() && amountVal > 0 &&
                             hasCategory && accounts.any { it.id == selectedAccountId } &&
                             (type != "transfer" || (canTransfer(selectedAccountId, targetAccountId) &&
                                 destinations.any { it.id == targetAccountId }))
@@ -792,10 +817,10 @@ internal fun AddTransactionDialog(
                             onClick = {
                                 if (isSaveEnabled) {
                                     if (type == "transfer") {
-                                        onAdd(transactionId, name.ifEmpty { "Transfer" }, description, amountVal, "transfer", "Transfer", "$selectedAccountId->$targetAccountId", dateMillis.toString(), null, null, null, receiptImagePath)
+                                        onAdd(transactionId, name.ifEmpty { "Transfer" }, description, amountVal, "transfer", "Transfer", "$selectedAccountId->$targetAccountId", dateMillis.toString(), null, null, null, receiptImagePath, null)
                                     } else {
                                         val finalCategory = if (selectedDebt != null) "Debt" else if (selectedLoan != null) "Loan" else (selectedCategory?.name ?: "Other")
-                                        onAdd(transactionId, name, description, amountVal, type, finalCategory, selectedAccountId, dateMillis.toString(), null, selectedLoan?.id, selectedDebt?.id, receiptImagePath)
+                                        onAdd(transactionId, name, description, amountVal, type, finalCategory, selectedAccountId, dateMillis.toString(), null, selectedLoan?.id, selectedDebt?.id, receiptImagePath, interestAmount?.let { money(amountVal - it) })
                                     }
                                 }
                             },
@@ -814,7 +839,7 @@ internal fun AddTransactionDialog(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(if (transaction != null) "Update transaction" else "Add transaction", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Text(if (transaction != null) vaultText(VaultRes.string.choice_update_transaction) else vaultText(VaultRes.string.choice_add_transaction), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             }
                         }
                         
@@ -883,7 +908,7 @@ fun ExpandableSection(
     onToggle: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    val rotation by animateFloatAsState(if (isExpanded) 180f else 0f, label = "rotation")
+    val rotation by animateFloatAsState(if (isExpanded) 180f else 0f, label = vaultText(VaultRes.string.ui_rotation))
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val secondaryTextColor = if (isDarkMode) Color.White.copy(alpha = 0.4f) else LightTextSecondary
     
@@ -941,7 +966,7 @@ fun DebtLoanPreview(
                 Text(title, color = textColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(onClick = onClear, modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "Clear", tint = secondaryTextColor.copy(alpha = 0.5f), modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Close, contentDescription = vaultText(VaultRes.string.ui_clear), tint = secondaryTextColor.copy(alpha = 0.5f), modifier = Modifier.size(16.dp))
                 }
             }
             details.forEach { detail ->
@@ -972,12 +997,12 @@ fun SimpleCalculatorDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier.fillMaxWidth(0.9f),
         confirmButton = {
-            TextButton(onClick = { onConfirm(liveResult) }) { Text("OK", color = accentColor) }
+            TextButton(onClick = { onConfirm(liveResult) }) { Text(vaultText(VaultRes.string.ui_ok), color = accentColor) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = textColor.copy(alpha = 0.6f)) }
+            TextButton(onClick = onDismiss) { Text(vaultText(VaultRes.string.ui_cancel), color = textColor.copy(alpha = 0.6f)) }
         },
-        title = { Text("Calculator", color = textColor) },
+        title = { Text(vaultText(VaultRes.string.ui_calculator), color = textColor) },
         containerColor = backgroundColor,
         text = {
             Column {
@@ -1010,7 +1035,7 @@ fun SimpleCalculatorDialog(
                                 shape = RoundedCornerShape(8.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = if (isDarkMode) Color.White.copy(alpha = 0.1f) else Color(0xFFF3F4F6), contentColor = textColor),
                                 contentPadding = PaddingValues(0.dp)
-                            ) { Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Backspace", modifier = Modifier.size(24.dp)) }
+                            ) { Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = vaultText(VaultRes.string.ui_backspace), modifier = Modifier.size(24.dp)) }
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -1050,7 +1075,7 @@ fun CustomBasicTextField(
     modifier: Modifier = Modifier,
     accentColor: Color,
     textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
     placeholder: @Composable (() -> Unit)? = null
 ) {
     androidx.compose.foundation.text.BasicTextField(

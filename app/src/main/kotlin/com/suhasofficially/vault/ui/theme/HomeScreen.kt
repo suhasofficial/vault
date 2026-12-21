@@ -1,5 +1,9 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
+import com.suhasofficially.vault.data.model.reportEntry
+import com.suhasofficially.vault.data.model.spending
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhasofficially.vault.ui.theme.*
 
@@ -166,10 +170,11 @@ fun HomeScreen(
                 Box(Modifier.padding(horizontal = 16.dp)) {
                     VaultPageHeader("", showLogo = true) {
                         val days = streakDays
+                        val streakDescription = vaultText(VaultRes.string.display_view_streak_days, days)
                         Box(
                             Modifier.heightIn(min = 48.dp).clip(CircleShape)
                                 .clickable(role = Role.Button) { showStreakDetails = true }
-                                .semantics { contentDescription = "View streak, $days days" },
+                                .semantics { contentDescription = streakDescription },
                             contentAlignment = Alignment.Center
                         ) {
                             Row(
@@ -194,11 +199,11 @@ fun HomeScreen(
                             ) {
                                 if (userPhoto.isNotEmpty()) {
                                     AsyncImage(
-                                        model = userPhoto, contentDescription = "Profile and settings",
+                                        model = userPhoto, contentDescription = vaultText(VaultRes.string.ui_profile_and_settings),
                                         modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
                                     )
                                 } else {
-                                    Icon(Icons.Default.Person, "Profile and settings", tint = MaterialTheme.colorScheme.onPrimary)
+                                    Icon(Icons.Default.Person, vaultText(VaultRes.string.ui_profile_and_settings), tint = MaterialTheme.colorScheme.onPrimary)
                                 }
                             }
                         }
@@ -216,7 +221,7 @@ fun HomeScreen(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.padding(bottom = BottomNavigationFabClearance, end = 8.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Transaction")
+                    Icon(Icons.Default.Add, contentDescription = vaultText(VaultRes.string.ui_add_transaction))
                 }
             }
         ) { paddingValues ->
@@ -231,7 +236,7 @@ fun HomeScreen(
                 item(key = "balance") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "NET WORTH", Modifier.weight(1f), color = secondaryText,
+                            vaultText(VaultRes.string.ui_net_worth), Modifier.weight(1f), color = secondaryText,
                             style = MaterialTheme.typography.labelMedium, letterSpacing = 1.2.sp
                         )
                         IconButton(
@@ -419,7 +424,7 @@ fun HomeScreen(
                                 )
                             }
                             if (!isMarkedNoSpend && !hasExpenseToday) {
-                                Text("Mark", color = noSpendAccent, style = MaterialTheme.typography.labelMedium)
+                                Text(vaultText(VaultRes.string.ui_mark), color = noSpendAccent, style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
@@ -496,8 +501,8 @@ fun HomeScreen(
             accounts = accounts,
             initialType = txTypeForDialog,
             onDismiss = { showTxDialog = false },
-            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath ->
-                viewModel.addTransaction(name, description, amount, type, category, accId, date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId, receiptImagePath = receiptImagePath, id = id)
+            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal ->
+                viewModel.addTransaction(name, description, amount, type, category, accId, date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId, receiptImagePath = receiptImagePath, id = id, principal = principal)
                 showTxDialog = false
             }
         )
@@ -516,7 +521,7 @@ fun HomeScreen(
             onDismiss = { selectedTransaction = null },
             onDelete = {
                 viewModel.deleteTransaction(it)
-                Toast.makeText(context, "Transaction deleted", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(VaultRes.string.ui_transaction_deleted), Toast.LENGTH_SHORT).show()
                 selectedTransaction = null
             },
             onEdit = {
@@ -549,7 +554,7 @@ fun HomeScreen(
             transaction = transactionToDuplicate,
             initialDateMillis = System.currentTimeMillis(),
             onDismiss = { transactionToDuplicate = null },
-            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath ->
+            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal ->
                 viewModel.addTransaction(
                     name = name,
                     description = description,
@@ -562,10 +567,10 @@ fun HomeScreen(
                     loanId = loanId,
                     debtId = debtId,
                     receiptImagePath = receiptImagePath,
-                    id = id
+                    id = id, principal = principal
                 )
                 transactionToDuplicate = null
-                Toast.makeText(context, "Transaction duplicated ✓", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(VaultRes.string.ui_transaction_duplicated), Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -580,7 +585,7 @@ fun HomeScreen(
             },
             onSave = { updatedTx ->
                 viewModel.updateTransaction(updatedTx)
-                Toast.makeText(context, "Transaction updated ✓", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(VaultRes.string.ui_transaction_updated), Toast.LENGTH_SHORT).show()
                 showEditTxSheet = false
                 transactionToEdit = null
             }
@@ -683,10 +688,10 @@ fun ManageProfileScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Manage profile", style = MaterialTheme.typography.titleLarge, color = textColor) },
+                title = { Text(vaultText(VaultRes.string.ui_manage_profile), style = MaterialTheme.typography.titleLarge, color = textColor) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back), tint = textColor)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
@@ -717,7 +722,7 @@ fun ManageProfileScreen(
                     if (userPhoto.isNotEmpty()) {
                         AsyncImage(
                             model = userPhoto,
-                            contentDescription = "Profile",
+                            contentDescription = vaultText(VaultRes.string.ui_profile),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
@@ -746,18 +751,18 @@ fun ManageProfileScreen(
                         containerColor = if (isDarkMode) VaultSurfaceElevated else Color.Transparent
                     )
                 ) {
-                    Text("Manage your profile", color = textColor)
+                    Text(vaultText(VaultRes.string.ui_manage_your_profile), color = textColor)
                 }
                 Spacer(modifier = Modifier.height(32.dp))
 
                 BeginnerGuideLink()
                 Spacer(Modifier.height(16.dp))
-                SettingsSection(title = "Preferences and tools", accentColor = currentAccent) {
-                    SettingsDetailItemInGroup(Icons.Default.Category, "Categories", "Manage income and expense categories", onClick = onCategoriesClick)
+                SettingsSection(title = vaultText(VaultRes.string.ui_preferences_and_tools), accentColor = currentAccent) {
+                    SettingsDetailItemInGroup(Icons.Default.Category, vaultText(VaultRes.string.display_categories), vaultText(VaultRes.string.display_manage_income_and_expense_categories), onClick = onCategoriesClick)
                     SettingsDivider()
-                    SettingsDetailItemInGroup(Icons.Default.Palette, "Personalisation", "Themes and colors", onClick = onPersonalisationClick)
+                    SettingsDetailItemInGroup(Icons.Default.Palette, vaultText(VaultRes.string.display_personalisation), vaultText(VaultRes.string.display_themes_and_colors), onClick = onPersonalisationClick)
                     SettingsDivider()
-                    SettingsDetailItemInGroup(Icons.Default.Notifications, "Notifications & Reminders", "Daily review and bill alerts", onClick = onNotificationsClick)
+                    SettingsDetailItemInGroup(Icons.Default.Notifications, vaultText(VaultRes.string.display_notifications_reminders), vaultText(VaultRes.string.display_daily_review_and_bill_alerts), onClick = onNotificationsClick)
                     SettingsDivider()
                     Row(
                         modifier = Modifier
@@ -770,8 +775,8 @@ fun ManageProfileScreen(
                             Icon(Icons.Default.Lock, contentDescription = null, tint = textColor.copy(alpha = 0.7f))
                             Spacer(modifier = Modifier.width(16.dp))
                             Column {
-                                Text("App Lock", color = textColor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                Text("Biometric & Device Lock", style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.5f))
+                                Text(vaultText(VaultRes.string.ui_app_lock), color = textColor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                Text(vaultText(VaultRes.string.ui_biometric_device_lock), style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.5f))
                             }
                         }
                         Switch(
@@ -781,19 +786,21 @@ fun ManageProfileScreen(
                         )
                     }
                     SettingsDivider()
-                    SettingsDetailItemInGroup(Icons.Default.Backup, "Backup & Restore", "Import or export your data", onClick = onBackupClick)
+                    SettingsDetailItemInGroup(Icons.Default.Backup, vaultText(VaultRes.string.display_backup_restore), vaultText(VaultRes.string.display_import_or_export_your_data), onClick = onBackupClick)
                     SettingsDivider()
-                    SettingsDetailItemInGroup(Icons.Default.Language, "Currency", "Change currency symbol", onClick = onCurrencyClick)
+                    SettingsDetailItemInGroup(Icons.Default.Language, vaultText(VaultRes.string.display_currency), vaultText(VaultRes.string.display_change_currency_symbol), onClick = onCurrencyClick)
+                    SettingsDivider()
+                    LanguagePreference()
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                SettingsSection(title = "Support and sharing", accentColor = currentAccent) {
+                SettingsSection(title = vaultText(VaultRes.string.ui_support_and_sharing), accentColor = currentAccent) {
                     DocumentLink(VaultDocument.PRIVACY, Icons.Default.Shield, "How Vault handles your data")
                     SettingsDivider()
-                    SettingsDetailItemInGroup(Icons.Default.Feedback, "Feedback & Beta", "Send us your feedback", onClick = onFeedbackClick)
+                    SettingsDetailItemInGroup(Icons.Default.Feedback, vaultText(VaultRes.string.display_feedback_beta), vaultText(VaultRes.string.display_send_us_your_feedback), onClick = onFeedbackClick)
                     SettingsDivider()
-                    SettingsDetailItemInGroup(Icons.Default.Share, "Share Vault", "Spread the word", onClick = onShareClick)
+                    SettingsDetailItemInGroup(Icons.Default.Share, vaultText(VaultRes.string.display_share_vault), vaultText(VaultRes.string.display_spread_the_word), onClick = onShareClick)
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -819,7 +826,7 @@ private fun BeginnerGuideLink() {
 
 @Composable
 private fun AboutVault(accentColor: Color) {
-    SettingsSection(title = "About Vault", accentColor = accentColor) {
+    SettingsSection(title = vaultText(VaultRes.string.ui_about_vault), accentColor = accentColor) {
         DocumentLink(VaultDocument.CHANGELOG, Icons.AutoMirrored.Filled.EventNote, "What’s new in Vault")
         SettingsDivider()
         SettingsDetailSimpleItem(Icons.Default.Info, "Version", BuildConfig.VERSION_NAME)
@@ -842,18 +849,18 @@ fun DeveloperInfo(accentColor: Color) {
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            "Vault",
+            vaultText(VaultRes.string.ui_vault_alt),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = textColor
         )
         Text(
-            "Designed and Developed by",
+            vaultText(VaultRes.string.ui_designed_and_developed_by),
             style = MaterialTheme.typography.bodyMedium,
             color = textColor.copy(alpha = 0.6f)
         )
         Text(
-            "Suhas Kuthnikar",
+            vaultText(VaultRes.string.ui_suhas_kuthnikar),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Bold,
             color = textColor
@@ -891,15 +898,15 @@ fun ProfileEditScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Edit Profile", color = textColor) },
+                title = { Text(vaultText(VaultRes.string.ui_edit_profile), color = textColor) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back), tint = textColor)
                     }
                 },
                 actions = {
                     TextButton(onClick = { onSave(name, photoUri) }) {
-                        Text("SAVE", fontWeight = FontWeight.Bold, color = currentAccent)
+                        Text(vaultText(VaultRes.string.ui_save_alt), fontWeight = FontWeight.Bold, color = currentAccent)
                     }
                 }
             )
@@ -920,7 +927,7 @@ fun ProfileEditScreen(
                 if (photoUri.isNotEmpty()) {
                     AsyncImage(
                         model = photoUri,
-                        contentDescription = "Profile",
+                        contentDescription = vaultText(VaultRes.string.ui_profile),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -933,14 +940,14 @@ fun ProfileEditScreen(
                     )
                 }
             }
-            Text("Tap to change photo", fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 8.dp))
+            Text(vaultText(VaultRes.string.ui_tap_to_change_photo), fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 8.dp))
 
             Spacer(modifier = Modifier.height(32.dp))
 
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Name") },
+                label = { Text(vaultText(VaultRes.string.ui_name)) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = currentAccent,
@@ -993,10 +1000,10 @@ fun SettingsDetailsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Settings", style = MaterialTheme.typography.titleLarge, color = textColor) },
+                title = { Text(vaultText(VaultRes.string.ui_settings), style = MaterialTheme.typography.titleLarge, color = textColor) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back), tint = textColor)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
@@ -1012,10 +1019,10 @@ fun SettingsDetailsScreen(
             // Group 1: Preferences & Tools
             BeginnerGuideLink()
             Spacer(Modifier.height(16.dp))
-            SettingsSection(title = "Preferences and tools", accentColor = currentAccent) {
-                SettingsDetailItemInGroup(Icons.Default.Palette, "Personalisation", "Themes and colors", onClick = onPersonalisationClick)
+            SettingsSection(title = vaultText(VaultRes.string.ui_preferences_and_tools), accentColor = currentAccent) {
+                SettingsDetailItemInGroup(Icons.Default.Palette, vaultText(VaultRes.string.display_personalisation), vaultText(VaultRes.string.display_themes_and_colors), onClick = onPersonalisationClick)
                 SettingsDivider()
-                SettingsDetailItemInGroup(Icons.Default.Notifications, "Notifications & Reminders", "Daily review and bill alerts", onClick = onNotificationsClick)
+                SettingsDetailItemInGroup(Icons.Default.Notifications, vaultText(VaultRes.string.display_notifications_reminders), vaultText(VaultRes.string.display_daily_review_and_bill_alerts), onClick = onNotificationsClick)
                 SettingsDivider()
 
                 // App Lock Row in Group
@@ -1030,8 +1037,8 @@ fun SettingsDetailsScreen(
                         Icon(Icons.Default.Lock, contentDescription = null, tint = textColor.copy(alpha = 0.7f))
                         Spacer(modifier = Modifier.width(16.dp))
                         Column {
-                            Text("App Lock", color = textColor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text("Biometric & Device Lock", style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.4f))
+                            Text(vaultText(VaultRes.string.ui_app_lock), color = textColor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                            Text(vaultText(VaultRes.string.ui_biometric_device_lock), style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.4f))
                         }
                     }
                     Switch(
@@ -1046,20 +1053,22 @@ fun SettingsDetailsScreen(
                     )
                 }
                 SettingsDivider()
-                SettingsDetailItemInGroup(Icons.Default.Backup, "Backup & Restore", "Import or export your data", onClick = onBackupClick)
+                SettingsDetailItemInGroup(Icons.Default.Backup, vaultText(VaultRes.string.display_backup_restore), vaultText(VaultRes.string.display_import_or_export_your_data), onClick = onBackupClick)
                 SettingsDivider()
-                SettingsDetailItemInGroup(Icons.Default.Language, "Currency", "Change currency symbol", onClick = onCurrencyClick)
+                SettingsDetailItemInGroup(Icons.Default.Language, vaultText(VaultRes.string.display_currency), vaultText(VaultRes.string.display_change_currency_symbol), onClick = onCurrencyClick)
+                    SettingsDivider()
+                    LanguagePreference()
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // Group 2: Support & Sharing
-            SettingsSection(title = "Support and sharing", accentColor = currentAccent) {
+            SettingsSection(title = vaultText(VaultRes.string.ui_support_and_sharing), accentColor = currentAccent) {
                 DocumentLink(VaultDocument.PRIVACY, Icons.Default.Shield, "How Vault handles your data")
                 SettingsDivider()
-                SettingsDetailItemInGroup(Icons.Default.Feedback, "Feedback & Beta", "Send us your feedback!", onClick = onFeedbackClick)
+                SettingsDetailItemInGroup(Icons.Default.Feedback, vaultText(VaultRes.string.display_feedback_beta), vaultText(VaultRes.string.display_send_us_your_feedback_alt), onClick = onFeedbackClick)
                 SettingsDivider()
-                SettingsDetailItemInGroup(Icons.Default.Share, "Share Vault", "Spread the word", onClick = {})
+                SettingsDetailItemInGroup(Icons.Default.Share, vaultText(VaultRes.string.display_share_vault), vaultText(VaultRes.string.display_spread_the_word), onClick = {})
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -1141,16 +1150,14 @@ fun NotificationsSettingsScreen(
     val reminderTime by viewModel.reminderTime.collectAsState()
     val isBillReminderEnabled by viewModel.isBillReminderEnabled.collectAsState()
     val defaultReminderOffset by viewModel.defaultReminderOffset.collectAsState()
-    val isNotificationSoundEnabled by viewModel.isNotificationSoundEnabled.collectAsState()
-    val isNotificationVibrateEnabled by viewModel.isNotificationVibrateEnabled.collectAsState()
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Notifications", color = textColor) },
+                title = { Text(vaultText(VaultRes.string.ui_notifications), color = textColor) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back), tint = textColor)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
@@ -1179,8 +1186,8 @@ fun NotificationsSettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Daily transaction reminder", color = textColor, style = MaterialTheme.typography.bodyLarge)
-                            Text("Get a reminder every day to review or record your transactions.", color = textColor.copy(alpha = 0.5f), style = MaterialTheme.typography.bodySmall)
+                            Text(vaultText(VaultRes.string.ui_daily_transaction_reminder), color = textColor, style = MaterialTheme.typography.bodyLarge)
+                            Text(vaultText(VaultRes.string.ui_get_a_reminder_every_day_to_review), color = textColor.copy(alpha = 0.5f), style = MaterialTheme.typography.bodySmall)
                         }
                         Switch(
                             checked = isDailyReminderEnabled,
@@ -1197,7 +1204,7 @@ fun NotificationsSettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Reminder time", color = textColor, style = MaterialTheme.typography.bodyLarge)
+                        Text(vaultText(VaultRes.string.ui_reminder_time), color = textColor, style = MaterialTheme.typography.bodyLarge)
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
@@ -1223,8 +1230,8 @@ fun NotificationsSettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Bill reminders", color = textColor, style = MaterialTheme.typography.bodyLarge)
-                            Text("Get notified before bills are due.", color = textColor.copy(alpha = 0.5f), style = MaterialTheme.typography.bodySmall)
+                            Text(vaultText(VaultRes.string.ui_bill_reminders), color = textColor, style = MaterialTheme.typography.bodyLarge)
+                            Text(vaultText(VaultRes.string.ui_get_notified_before_bills_are_due), color = textColor.copy(alpha = 0.5f), style = MaterialTheme.typography.bodySmall)
                         }
                         Switch(
                             checked = isBillReminderEnabled,
@@ -1235,14 +1242,17 @@ fun NotificationsSettingsScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Text("Default reminder offsets", color = textColor.copy(alpha = 0.4f), style = MaterialTheme.typography.labelSmall)
+                    Text(vaultText(VaultRes.string.ui_default_reminder_offsets), color = textColor.copy(alpha = 0.4f), style = MaterialTheme.typography.labelSmall)
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        val offsets = listOf("Day-of" to 0, "1 day before" to 1, "3 days before" to 3, "7 days before" to 7)
+                        val offsets = listOf(0, 1, 3, 7).map { days ->
+                            (if (days == 0) stringResource(VaultRes.string.same_day)
+                            else androidx.compose.ui.res.pluralStringResource(VaultRes.plurals.days_before, days, days)) to days
+                        }
                         offsets.forEach { (label, value) ->
                             val isSelected = defaultReminderOffset == value
                             Box(
@@ -1266,35 +1276,7 @@ fun NotificationsSettingsScreen(
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 20.dp), color = textColor.copy(alpha = 0.1f))
 
-                    // Sound
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Sound", color = textColor, style = MaterialTheme.typography.bodyLarge)
-                        Switch(
-                            checked = isNotificationSoundEnabled,
-                            onCheckedChange = { viewModel.setNotificationSoundEnabled(it) },
-                            colors = SwitchDefaults.colors(checkedTrackColor = currentAccent)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    // Vibrate
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Vibrate", color = textColor, style = MaterialTheme.typography.bodyLarge)
-                        Switch(
-                            checked = isNotificationVibrateEnabled,
-                            onCheckedChange = { viewModel.setNotificationVibrateEnabled(it) },
-                            colors = SwitchDefaults.colors(checkedTrackColor = currentAccent)
-                        )
-                    }
+                    NotificationControls()
                 }
             }
         }
@@ -1397,10 +1379,10 @@ fun PersonalisationScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Personalisation", color = textColor) },
+                title = { Text(vaultText(VaultRes.string.ui_personalisation), color = textColor) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back), tint = textColor)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
@@ -1408,7 +1390,7 @@ fun PersonalisationScreen(
         }
     ) { paddingValues ->
         Column(modifier = Modifier.padding(paddingValues).padding(16.dp)) {
-            Text("THEME", style = MaterialTheme.typography.labelSmall, color = currentAccent)
+            Text(vaultText(VaultRes.string.ui_theme), style = MaterialTheme.typography.labelSmall, color = currentAccent)
             Spacer(modifier = Modifier.height(16.dp))
 
             Row(
@@ -1420,21 +1402,21 @@ fun PersonalisationScreen(
             ) {
                 ThemeOptionItem(
                     icon = Icons.Default.Smartphone,
-                    label = "Follow System",
+                    label = vaultText(VaultRes.string.ui_follow_system),
                     isSelected = themeMode == ThemeMode.SYSTEM,
                     modifier = Modifier.weight(1f),
                     onClick = { viewModel.setThemeMode(ThemeMode.SYSTEM) }
                 )
                 ThemeOptionItem(
                     icon = Icons.Default.WbSunny,
-                    label = "Light",
+                    label = vaultText(VaultRes.string.ui_light),
                     isSelected = themeMode == ThemeMode.LIGHT,
                     modifier = Modifier.weight(1f),
                     onClick = { viewModel.setThemeMode(ThemeMode.LIGHT) }
                 )
                 ThemeOptionItem(
                     icon = Icons.Default.Brightness2,
-                    label = "Dark",
+                    label = vaultText(VaultRes.string.ui_dark),
                     isSelected = themeMode == ThemeMode.DARK,
                     modifier = Modifier.weight(1f),
                     onClick = { viewModel.setThemeMode(ThemeMode.DARK) }
@@ -1443,7 +1425,7 @@ fun PersonalisationScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            Text("ACCENT COLOR", style = MaterialTheme.typography.labelSmall, color = currentAccent)
+            Text(vaultText(VaultRes.string.ui_accent_color_alt), style = MaterialTheme.typography.labelSmall, color = currentAccent)
             Spacer(modifier = Modifier.height(16.dp))
 
             Column(
@@ -1520,10 +1502,11 @@ fun ThemeOptionItem(
 @Composable
 private fun CardPosition(index: Int, count: Int) {
     val current = index.coerceIn(0, count - 1) + 1
+    val positionText = vaultText(VaultRes.string.display_account_of, current, count)
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.padding(top = 10.dp).semantics {
-            contentDescription = "Account $current of $count"
+            contentDescription = positionText
         },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1580,7 +1563,7 @@ private fun OverviewHeader(period: String, onPeriodChange: (String) -> Unit, onC
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "OVERVIEW", Modifier.weight(1f, fill = false), color = colors.onSurfaceVariant,
+                vaultText(VaultRes.string.ui_overview), Modifier.weight(1f, fill = false), color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium, letterSpacing = 1.sp
             )
             VaultChevron()
@@ -1650,7 +1633,7 @@ fun AddAccountCard(onClick: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                "Add",
+                vaultText(VaultRes.string.ui_add_alt),
                 style = MaterialTheme.typography.labelSmall,
                 color = textColor.copy(alpha = 0.6f)
             )
@@ -1734,7 +1717,7 @@ internal fun SpendingOverviewCard(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Total spent",
+                        vaultText(VaultRes.string.ui_total_spent_alt),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
@@ -1749,7 +1732,7 @@ internal fun SpendingOverviewCard(
 
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                     Text(
-                        "Total income",
+                        vaultText(VaultRes.string.ui_total_income),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
@@ -1784,8 +1767,8 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
                 val end = Calendar.getInstance().apply { time = date.time; set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999) }.timeInMillis
 
                 val dayTxs = transactions.filter { (it.date.toLongOrNull() ?: 0L) in start..end }
-                incomeEntries.add(Entry((6 - i).toFloat(), dayTxs.filter { it.type == "income" }.sumOf { it.amount }.toFloat()))
-                expenseEntries.add(Entry((6 - i).toFloat(), dayTxs.filter { it.type == "expense" }.sumOf { it.amount }.toFloat()))
+                incomeEntries.add(Entry((6 - i).toFloat(), dayTxs.mapNotNull { it.reportEntry() }.filter { it.type == "income" }.sumOf { it.amount }.toFloat()))
+                expenseEntries.add(Entry((6 - i).toFloat(), dayTxs.mapNotNull { it.reportEntry() }.filter { it.type == "expense" }.sumOf { it.amount }.toFloat()))
             }
         }
         "M" -> {
@@ -1804,8 +1787,8 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
                 }.timeInMillis
 
                 val weekTxs = transactions.filter { (it.date.toLongOrNull() ?: 0L) in start..end }
-                incomeEntries.add(Entry(i.toFloat(), weekTxs.filter { it.type == "income" }.sumOf { it.amount }.toFloat()))
-                expenseEntries.add(Entry(i.toFloat(), weekTxs.filter { it.type == "expense" }.sumOf { it.amount }.toFloat()))
+                incomeEntries.add(Entry(i.toFloat(), weekTxs.mapNotNull { it.reportEntry() }.filter { it.type == "income" }.sumOf { it.amount }.toFloat()))
+                expenseEntries.add(Entry(i.toFloat(), weekTxs.mapNotNull { it.reportEntry() }.filter { it.type == "expense" }.sumOf { it.amount }.toFloat()))
             }
         }
         "Y" -> {
@@ -1827,8 +1810,8 @@ fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boole
                 }.timeInMillis
 
                 val monthTxs = transactions.filter { (it.date.toLongOrNull() ?: 0L) in start..end }
-                incomeEntries.add(Entry((11 - i).toFloat(), monthTxs.filter { it.type == "income" }.sumOf { it.amount }.toFloat()))
-                expenseEntries.add(Entry((11 - i).toFloat(), monthTxs.filter { it.type == "expense" }.sumOf { it.amount }.toFloat()))
+                incomeEntries.add(Entry((11 - i).toFloat(), monthTxs.mapNotNull { it.reportEntry() }.filter { it.type == "income" }.sumOf { it.amount }.toFloat()))
+                expenseEntries.add(Entry((11 - i).toFloat(), monthTxs.mapNotNull { it.reportEntry() }.filter { it.type == "expense" }.sumOf { it.amount }.toFloat()))
             }
         }
     }

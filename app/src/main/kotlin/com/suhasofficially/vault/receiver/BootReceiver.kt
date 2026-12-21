@@ -11,16 +11,8 @@ import java.util.concurrent.TimeUnit
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            val workRequest = PeriodicWorkRequestBuilder<PlanningWorker>(24, TimeUnit.HOURS)
-                .setInitialDelay(1, TimeUnit.HOURS) // Start after an hour to avoid boot congestion
-                .build()
-
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                "PlanningDailyWorker",
-                ExistingPeriodicWorkPolicy.KEEP,
-                workRequest
-            )
-        }
+        com.suhasofficially.vault.worker.scheduleDaily(context, replace = true)
+        PlanningWorker.schedule(context)
+        com.suhasofficially.vault.worker.RecurringTransactionWorker.checkNow(context)
     }
 }

@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -71,14 +73,14 @@ fun FullScreenReceiptViewer(
                     onClick = onDismiss,
                     modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape)
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back), tint = Color.White)
                 }
 
                 IconButton(
                     onClick = { shareReceipt(context, imagePath) },
                     modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape)
                 ) {
-                    Icon(Icons.Default.Share, contentDescription = "Share", tint = accentColor)
+                    Icon(Icons.Default.Share, contentDescription = vaultText(VaultRes.string.ui_share), tint = accentColor)
                 }
             }
         }
@@ -92,7 +94,7 @@ private fun ImageFullScreenContent(imagePath: String) {
 
     AsyncImage(
         model = imagePath,
-        contentDescription = "Full Receipt",
+        contentDescription = vaultText(VaultRes.string.ui_full_receipt),
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer(
@@ -147,7 +149,7 @@ private fun PdfFullScreenContent(path: String) {
 
     if (bitmaps.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Could not load PDF", color = Color.White)
+            Text(vaultText(VaultRes.string.ui_could_not_load_pdf), color = Color.White)
         }
     } else {
         LazyColumn(
@@ -158,7 +160,7 @@ private fun PdfFullScreenContent(path: String) {
             items(bitmaps.size) { index ->
                 Image(
                     bitmap = bitmaps[index].asImageBitmap(),
-                    contentDescription = "Page ${index + 1}",
+                    contentDescription = vaultText(VaultRes.string.display_page, index + 1),
                     modifier = Modifier.fillMaxWidth(),
                     contentScale = ContentScale.Fit
                 )

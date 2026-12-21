@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -46,14 +48,14 @@ fun LockScreen(
             Spacer(modifier = Modifier.height(24.dp))
             
             Text(
-                text = "Vault is Locked",
+                text = vaultText(VaultRes.string.ui_vault_is_locked),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             
             Text(
-                text = "Use biometric or device lock to continue",
+                text = vaultText(VaultRes.string.ui_use_biometric_or_device_lock_to_continue),
                 fontSize = 14.sp,
                 color = Color.White.copy(alpha = 0.6f),
                 modifier = Modifier.padding(top = 8.dp)
@@ -68,7 +70,7 @@ fun LockScreen(
                 modifier = Modifier.height(56.dp).padding(horizontal = 32.dp)
             ) {
                 Text(
-                    "UNLOCK VAULT",
+                    vaultText(VaultRes.string.ui_unlock_vault),
                     fontWeight = FontWeight.Bold,
                     color = Color.Black
                 )

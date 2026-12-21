@@ -42,7 +42,7 @@ fun AddLoanBottomSheet(
     accentColor: Color,
     loanToEdit: Loan? = null,
     onDismiss: () -> Unit,
-    onSave: (String, String, Double, Double, Double, Double, String, String, Int, String, String, String, Boolean) -> Unit,
+    onSave: (String, String, Double, Double, Double, Double, String, String, Int, String, String, String, Boolean, String, String) -> Unit,
     onUpdate: (Loan) -> Unit = {}
 ) {
     val displayAccentColor = if (accentColor == LimeGreen) DarkLimeGreen else accentColor
@@ -59,7 +59,10 @@ fun AddLoanBottomSheet(
     var dayOfMonth by remember { mutableStateOf(loanToEdit?.dayOfMonth?.toString() ?: "5") }
     var selectedAccountId by remember { mutableStateOf(loanToEdit?.accountId ?: (accounts.firstOrNull()?.id ?: "")) }
     var note by remember { mutableStateOf(loanToEdit?.note ?: "") }
-    var createReminder by remember { mutableStateOf(true) }
+    var createReminder by remember { mutableStateOf(loanToEdit?.reminder ?: true) }
+    var direction by remember { mutableStateOf(loanToEdit?.direction ?: "borrowed") }
+    var method by remember { mutableStateOf(loanToEdit?.interestMethod ?: if (loanToEdit == null) "REDUCING" else "MANUAL") }
+    val terms = loanTerms(totalAmount, remainingAmount, interestRate, startDate, endDate, dayOfMonth)
 
     var showStartDatePicker by remember { mutableStateOf(false) }
     var showEndDatePicker by remember { mutableStateOf(false) }
@@ -329,6 +332,8 @@ fun AddLoanBottomSheet(
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
+                    LoanChoices(direction, method, loanToEdit == null, terms,
+                        { direction = it }, { method = it }, { emiAmount = it })
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = createReminder, onCheckedChange = { createReminder = it }, colors = CheckboxDefaults.colors(checkedColor = displayAccentColor))
                         Text(stringResource(R.string.loan_reminder_label), style = MaterialTheme.typography.bodyMedium, color = textColor)
@@ -344,8 +349,9 @@ fun AddLoanBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Button(
+                        enabled = name.isNotBlank() && terms != null && emiAmount.toDoubleOrNull()?.let { it.isFinite() && it > 0 } == true,
                         onClick = {
-                            if (name.isNotEmpty() && totalAmount.isNotEmpty() && emiAmount.isNotEmpty()) {
+                            if (name.isNotBlank() && terms != null) {
                                 val tAmount = totalAmount.toDoubleOrNull() ?: 0.0
                                 val rAmount = remainingAmount.toDoubleOrNull() ?: tAmount
                                 val eAmount = emiAmount.toDoubleOrNull() ?: 0.0
@@ -366,12 +372,13 @@ fun AddLoanBottomSheet(
                                         type = type,
                                         accountId = selectedAccountId,
                                         note = note,
+                                        direction = direction, interestMethod = method, reminder = createReminder,
                                         isActive = rAmount > 0
                                     ))
                                 } else {
                                     onSave(
                                         name, bankName, tAmount, rAmount, eAmount, iRate,
-                                        startDate, endDate, dMonth, type, selectedAccountId, note, createReminder
+                                        startDate, endDate, dMonth, type, selectedAccountId, note, createReminder, direction, method
                                     )
                                 }
                             }
@@ -403,13 +410,13 @@ fun AddLoanBottomSheet(
 
                 if (showStartDatePicker) {
                     DatePickerModal(
-                        onDateSelected = { it?.let { startDate = sdf.format(Date(it)) } },
+                        onDateSelected = { it?.let { startDate = java.time.LocalDate.ofEpochDay(it / 86400000L).toString() } },
                         onDismiss = { showStartDatePicker = false }
                     )
                 }
                 if (showEndDatePicker) {
                     DatePickerModal(
-                        onDateSelected = { it?.let { endDate = sdf.format(Date(it)) } },
+                        onDateSelected = { it?.let { endDate = java.time.LocalDate.ofEpochDay(it / 86400000L).toString() } },
                         onDismiss = { showEndDatePicker = false }
                     )
                 }

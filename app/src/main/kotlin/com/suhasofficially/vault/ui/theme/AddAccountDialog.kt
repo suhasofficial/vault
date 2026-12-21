@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import androidx.compose.foundation.background
@@ -79,23 +81,23 @@ fun AddAccountDialog(
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
-                Text(if (account == null) "Add" else "Update")
+                Text(if (account == null) vaultText(VaultRes.string.choice_add) else vaultText(VaultRes.string.choice_update))
             }
         },
         dismissButton = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (account != null && onDelete != null) {
                     IconButton(onClick = onDelete) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = RedBalance)
+                        Icon(Icons.Default.Delete, contentDescription = vaultText(VaultRes.string.ui_delete), tint = RedBalance)
                     }
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("Cancel", color = accentColor)
+                    Text(vaultText(VaultRes.string.ui_cancel), color = accentColor)
                 }
             }
         },
         title = {
-            Text(if (account == null) "New Account" else "Edit Account", color = textColor)
+            Text(if (account == null) vaultText(VaultRes.string.choice_new_account) else vaultText(VaultRes.string.choice_edit_account), color = textColor)
         },
         text = {
             Column(
@@ -105,7 +107,7 @@ fun AddAccountDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Account Name") },
+                    label = { Text(vaultText(VaultRes.string.ui_account_name)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = accentColor,
@@ -123,7 +125,7 @@ fun AddAccountDialog(
                         value = category,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Category") },
+                        label = { Text(vaultText(VaultRes.string.ui_category_alt)) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                         modifier = Modifier.menuAnchor().fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -153,7 +155,7 @@ fun AddAccountDialog(
                     OutlinedTextField(
                         value = accountNumber,
                         onValueChange = { accountNumber = it },
-                        label = { Text("Account Number") },
+                        label = { Text(vaultText(VaultRes.string.ui_account_number)) },
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -169,7 +171,7 @@ fun AddAccountDialog(
                     OutlinedTextField(
                         value = creditLimit,
                         onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) creditLimit = it },
-                        label = { Text("Credit Limit") },
+                        label = { Text(vaultText(VaultRes.string.ui_credit_limit)) },
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -184,7 +186,7 @@ fun AddAccountDialog(
                         OutlinedTextField(
                             value = billingDate,
                             onValueChange = { if (it.isEmpty() || (it.toIntOrNull() in 1..31)) billingDate = it },
-                            label = { Text("Billing Day") },
+                            label = { Text(vaultText(VaultRes.string.ui_billing_day)) },
                             modifier = Modifier.weight(1f),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -197,7 +199,7 @@ fun AddAccountDialog(
                         OutlinedTextField(
                             value = dueDate,
                             onValueChange = { if (it.isEmpty() || (it.toIntOrNull() in 1..31)) dueDate = it },
-                            label = { Text("Due Day") },
+                            label = { Text(vaultText(VaultRes.string.ui_due_day)) },
                             modifier = Modifier.weight(1f),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -213,7 +215,7 @@ fun AddAccountDialog(
                 OutlinedTextField(
                     value = type,
                     onValueChange = { type = it },
-                    label = { Text(if (category == "Credit Card") "Type (Visa, Mastercard, etc)" else "Type (Savings, Salary, etc)") },
+                    label = { Text(if (category == "Credit Card") vaultText(VaultRes.string.choice_type_visa_mastercard_etc) else vaultText(VaultRes.string.choice_type_savings_salary_etc)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = accentColor,
@@ -230,7 +232,7 @@ fun AddAccountDialog(
                             balance = it 
                         }
                     },
-                    label = { Text(if (category == "Credit Card") "Outstanding Balance" else "Current Balance") },
+                    label = { Text(if (category == "Credit Card") vaultText(VaultRes.string.choice_outstanding_balance_alt) else vaultText(VaultRes.string.choice_current_balance_alt)) },
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -241,7 +243,7 @@ fun AddAccountDialog(
                     )
                 )
 
-                Text("Select Icon", style = MaterialTheme.typography.labelSmall, color = textColor.copy(alpha = 0.6f))
+                Text(vaultText(VaultRes.string.ui_select_icon_alt), style = MaterialTheme.typography.labelSmall, color = textColor.copy(alpha = 0.6f))
                 Box(
                     modifier = Modifier
                         .size(60.dp)
@@ -258,7 +260,7 @@ fun AddAccountDialog(
                     )
                 }
 
-                Text("Select Color", style = MaterialTheme.typography.labelSmall, color = textColor.copy(alpha = 0.6f))
+                Text(vaultText(VaultRes.string.ui_select_color), style = MaterialTheme.typography.labelSmall, color = textColor.copy(alpha = 0.6f))
                 androidx.compose.foundation.layout.FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),

@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.ui.theme.*
 
 import android.widget.Toast
@@ -60,7 +62,7 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = vaultText(VaultRes.string.ui_back),
                             tint = textColor
                         )
                     }
@@ -70,7 +72,7 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                         onClick = { selectedRt = null; showAddBottomSheet = true },
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add recurring transaction", tint = currentAccent)
+                        Icon(Icons.Default.Add, contentDescription = vaultText(VaultRes.string.ui_add_recurring_transaction), tint = currentAccent)
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -110,7 +112,7 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            "No recurring entries yet",
+                            vaultText(VaultRes.string.ui_no_recurring_entries_yet),
                             color = if (isDarkMode) Color.Gray else Color.DarkGray,
                             style = MaterialTheme.typography.bodyLarge
                         )
@@ -124,7 +126,7 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 ) {
                     items(recurringTransactions) { rt ->
                         RecurringItem(
-                            rt = rt,
+                            rt = rt, currency = viewModel.currencySymbol.collectAsState().value,
                             isDarkMode = isDarkMode,
                             accentColor = currentAccent,
                             onEdit = {
@@ -140,7 +142,7 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         }
 
         if (showAddBottomSheet) {
-            AddRecurringBottomSheet(
+            RecurringEditor(
                 viewModel = viewModel,
                 rt = selectedRt,
                 onDismiss = { showAddBottomSheet = false }
@@ -152,6 +154,7 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
 @Composable
 fun RecurringItem(
     rt: RecurringTransaction,
+    currency: String,
     isDarkMode: Boolean,
     accentColor: Color,
     onEdit: () -> Unit,
@@ -188,7 +191,7 @@ fun RecurringItem(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = if (rt.type == "expense") Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                            imageVector = rt.iconId?.let { IconMapper.getIconById(it) } ?: Icons.Default.Repeat,
                             contentDescription = null,
                             tint = accentColor,
                             modifier = Modifier.size(20.dp)
@@ -211,10 +214,10 @@ fun RecurringItem(
                 }
                 Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(end = 16.dp)) {
                     Text(
-                        text = "${if (rt.type == "expense") "-" else "+"}${rt.amount}",
+                        text = formatCurrency(rt.amount, currency, when (rt.type) { "expense" -> "−"; "income" -> "+"; else -> "" }),
                         fontSize = PlanningCardStyle.amountSize,
                         fontWeight = PlanningCardStyle.amountWeight,
-                        color = if (rt.type == "expense") Color(0xFFE57373) else Color(0xFF81C784)
+                        color = when (rt.type) { "expense" -> Color(0xFFE57373); "income" -> Color(0xFF81C784); else -> accentColor }
                     )
                     Switch(
                         checked = rt.isActive,
@@ -244,7 +247,7 @@ fun RecurringItem(
                         Icon(Icons.Default.Repeat, contentDescription = null, modifier = Modifier.size(14.dp), tint = PlanningCardStyle.cardSubtitleColor(isDarkMode))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Every ${getFrequencyText(rt)}",
+                            text = cycleName(rt),
                             fontSize = PlanningCardStyle.cardSubtitleSize,
                             color = PlanningCardStyle.cardSubtitleColor(isDarkMode)
                         )
@@ -253,7 +256,7 @@ fun RecurringItem(
                         Icon(Icons.Default.Event, contentDescription = null, modifier = Modifier.size(14.dp), tint = PlanningCardStyle.cardSubtitleColor(isDarkMode))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Next: ${getNextExecutionDate(rt)}",
+                            text = nextLabel(rt),
                             fontSize = PlanningCardStyle.cardSubtitleSize,
                             color = PlanningCardStyle.cardSubtitleColor(isDarkMode)
                         )
@@ -261,8 +264,8 @@ fun RecurringItem(
                 }
 
                 Row {
-                    IconButton(onClick = { showExecuteConfirm = true }) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = "Run Now", tint = accentColor, modifier = Modifier.size(20.dp))
+                    IconButton(enabled = rt.isActive, onClick = { showExecuteConfirm = true }) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.rule_run), tint = accentColor, modifier = Modifier.size(20.dp))
                     }
                 }
             }
@@ -272,69 +275,21 @@ fun RecurringItem(
     if (showExecuteConfirm) {
         AlertDialog(
             onDismissRequest = { showExecuteConfirm = false },
-            title = { Text("Run Entry Now?", color = PlanningCardStyle.cardTitleColor(isDarkMode)) },
-            text = { Text("This will manually record this transaction for today.") },
+            title = { Text(stringResource(R.string.recurring_run_now_title), color = PlanningCardStyle.cardTitleColor(isDarkMode)) },
+            text = { Text(stringResource(R.string.rule_run_info)) },
             confirmButton = {
                 TextButton(onClick = {
                     onExecute()
                     showExecuteConfirm = false
-                    Toast.makeText(context, "Executed successfully!", Toast.LENGTH_SHORT).show()
-                }) { Text("Run", color = accentColor, fontWeight = FontWeight.Bold) }
+
+                }) { Text(stringResource(R.string.rule_run), color = accentColor, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showExecuteConfirm = false }) { Text("Cancel", color = PlanningCardStyle.cardTitleColor(isDarkMode)) }
+                TextButton(onClick = { showExecuteConfirm = false }) { Text(vaultText(VaultRes.string.ui_cancel), color = PlanningCardStyle.cardTitleColor(isDarkMode)) }
             },
             containerColor = PlanningCardStyle.cardBackground(isDarkMode)
         )
     }
-}
-
-fun getFrequencyText(rt: RecurringTransaction): String {
-    return when (rt.frequency) {
-        "daily" -> "Day"
-        "weekly" -> {
-            val days = listOf("", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
-            "Week on ${days.getOrElse(rt.dayOfWeek) { "" }}"
-        }
-        "monthly" -> "Month on ${rt.dayOfMonth}${VaultDateUtils.getDaySuffix(rt.dayOfMonth)}"
-        "yearly" -> {
-             val months = listOf("", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-             "${months.getOrElse(rt.dayOfWeek) { "" }} ${rt.dayOfMonth}"
-        }
-        else -> rt.frequency
-    }
-}
-
-fun getNextExecutionDate(rt: RecurringTransaction): String {
-    val cal = Calendar.getInstance()
-    val sdf = SimpleDateFormat("dd MMM, yyyy", Locale.getDefault())
-
-    when (rt.frequency) {
-        "daily" -> cal.add(Calendar.DAY_OF_YEAR, 1)
-        "weekly" -> {
-            while (cal.get(Calendar.DAY_OF_WEEK) != rt.dayOfWeek) {
-                cal.add(Calendar.DAY_OF_YEAR, 1)
-            }
-            // If it's today and already passed or just for clarity, showing next week if today
-            if (cal.timeInMillis <= System.currentTimeMillis()) cal.add(Calendar.WEEK_OF_YEAR, 1)
-        }
-        "monthly" -> {
-            if (cal.getActualMaximum(Calendar.DAY_OF_MONTH) < rt.dayOfMonth) {
-                cal.set(Calendar.DAY_OF_MONTH, cal.getActualMaximum(Calendar.DAY_OF_MONTH))
-            } else {
-                if (cal.get(Calendar.DAY_OF_MONTH) >= rt.dayOfMonth) {
-                    cal.add(Calendar.MONTH, 1)
-                }
-                cal.set(Calendar.DAY_OF_MONTH, rt.dayOfMonth)
-            }
-        }
-        "yearly" -> {
-            cal.set(Calendar.MONTH, rt.dayOfWeek - 1)
-            cal.set(Calendar.DAY_OF_MONTH, rt.dayOfMonth)
-            if (cal.timeInMillis <= System.currentTimeMillis()) cal.add(Calendar.YEAR, 1)
-        }
-    }
-    return sdf.format(cal.time)
 }
 
 private fun Modifier.scale(scale: Float): Modifier = this.then(

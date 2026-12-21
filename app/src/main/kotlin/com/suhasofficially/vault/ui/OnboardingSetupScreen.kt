@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -92,14 +94,14 @@ fun OnboardingSetupScreen(
                 IconButton(onClick = {
                     if (currentStep > 1) currentStep-- else onBackToSlides()
                 }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = textColor)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back), tint = textColor)
                 }
                 
                 Spacer(modifier = Modifier.width(8.dp))
                 
                 Column {
                     Text(
-                        text = "Setting up",
+                        text = vaultText(VaultRes.string.ui_setting_up),
                         color = secondaryTextColor,
                         fontSize = 12.sp
                     )
@@ -125,7 +127,7 @@ fun OnboardingSetupScreen(
                             (slideInHorizontally { -it } + fadeIn()).togetherWith(slideOutHorizontally { it } + fadeOut())
                         }
                     },
-                    label = "stepTransition"
+                    label = vaultText(VaultRes.string.ui_steptransition)
                 ) { step ->
                     when (step) {
                         1 -> SetupStepName(
@@ -205,7 +207,7 @@ fun SetupStepName(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "VAULT",
+                text = vaultText(VaultRes.string.ui_vault),
                 color = accentColor,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -235,14 +237,14 @@ fun SetupStepName(
                     if (photoUri.isNotEmpty()) {
                         AsyncImage(
                             model = photoUri,
-                            contentDescription = "Profile Photo",
+                            contentDescription = vaultText(VaultRes.string.ui_profile_photo),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Default.Person,
-                            contentDescription = "Add Photo",
+                            contentDescription = vaultText(VaultRes.string.ui_add_photo),
                             modifier = Modifier.size(48.dp),
                             tint = accentColor.copy(alpha = 0.5f)
                         )
@@ -279,14 +281,14 @@ fun SetupStepName(
             Spacer(modifier = Modifier.height(32.dp))
 
             Text(
-                text = "What should we call you?",
+                text = vaultText(VaultRes.string.ui_what_should_we_call_you),
                 color = textColor,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold
             )
             
             Text(
-                text = "This helps us personalize your experience",
+                text = vaultText(VaultRes.string.ui_this_helps_us_personalize_your_experience),
                 color = secondaryTextColor,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(top = 8.dp)
@@ -298,7 +300,7 @@ fun SetupStepName(
                 value = name,
                 onValueChange = { onNameChange(it) },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Enter your name", color = secondaryTextColor) },
+                placeholder = { Text(vaultText(VaultRes.string.ui_enter_your_name), color = secondaryTextColor) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -318,7 +320,7 @@ fun SetupStepName(
 
         val interactionSource = remember { MutableInteractionSource() }
         val isPressed by interactionSource.collectIsPressedAsState()
-        val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = "buttonScale")
+        val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = vaultText(VaultRes.string.ui_buttonscale))
 
         Button(
             onClick = onNext,
@@ -365,14 +367,14 @@ fun SetupStepPrivacy(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "Your Data, Your Control",
+                text = vaultText(VaultRes.string.ui_your_data_your_control),
                 color = textColor,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold
             )
             
             Text(
-                text = "Vault saves records on your device. Android backup and files you share may create other copies.",
+                text = vaultText(VaultRes.string.ui_vault_saves_records_on_your_device_android),
                 color = secondaryTextColor,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(top = 8.dp)
@@ -403,7 +405,7 @@ fun SetupStepPrivacy(
 
         val interactionSource = remember { MutableInteractionSource() }
         val isPressed by interactionSource.collectIsPressedAsState()
-        val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = "buttonScale")
+        val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = vaultText(VaultRes.string.ui_buttonscale))
 
         Button(
             onClick = onNext,
@@ -420,7 +422,7 @@ fun SetupStepPrivacy(
             interactionSource = interactionSource
         ) {
             Text(
-                "I Agree",
+                vaultText(VaultRes.string.ui_i_agree),
                 color = if (allChecked) (if (accentColor.luminance() > 0.5f) Color.Black else Color.White) else textColor.copy(alpha = 0.5f),
                 fontWeight = FontWeight.Bold
             )
@@ -439,7 +441,7 @@ fun PrivacyItem(
     val checkScale by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "checkScale"
+        label = vaultText(VaultRes.string.ui_checkscale)
     )
 
     Row(
@@ -509,14 +511,14 @@ fun SetupStepCurrency(
 
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
-            text = "Select Your Currency",
+            text = vaultText(VaultRes.string.ui_select_your_currency),
             color = textColor,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold
         )
         
         Text(
-            text = "Choose your preferred currency for transactions",
+            text = vaultText(VaultRes.string.ui_choose_your_preferred_currency_for_transactions),
             color = secondaryTextColor,
             fontSize = 14.sp,
             modifier = Modifier.padding(top = 8.dp)
@@ -528,7 +530,7 @@ fun SetupStepCurrency(
             value = searchQuery,
             onValueChange = { searchQuery = it },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search currency...", color = secondaryTextColor) },
+            placeholder = { Text(vaultText(VaultRes.string.ui_search_currency), color = secondaryTextColor) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = secondaryTextColor) },
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
@@ -550,7 +552,7 @@ fun SetupStepCurrency(
             if (searchQuery.isEmpty()) {
                 item {
                     Text(
-                        "POPULAR",
+                        vaultText(VaultRes.string.ui_popular),
                         style = MaterialTheme.typography.labelSmall,
                         color = accentColor,
                         modifier = Modifier.padding(vertical = 8.dp)
@@ -569,7 +571,7 @@ fun SetupStepCurrency(
                 }
                 item {
                     Text(
-                        "ALL CURRENCIES",
+                        vaultText(VaultRes.string.ui_all_currencies),
                         style = MaterialTheme.typography.labelSmall,
                         color = accentColor,
                         modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)
@@ -594,7 +596,7 @@ fun SetupStepCurrency(
 
         val interactionSource = remember { MutableInteractionSource() }
         val isPressed by interactionSource.collectIsPressedAsState()
-        val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = "buttonScale")
+        val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = vaultText(VaultRes.string.ui_buttonscale))
 
         Button(
             onClick = onFinish,

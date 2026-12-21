@@ -6,6 +6,24 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TransactionDao {
+    @Query("UPDATE transactions SET receiptImagePath = :path WHERE id = :id")
+    suspend fun setReceipt(id: String, path: String?)
+
+    @Upsert
+    suspend fun restore(row: VaultTransaction)
+
+    @Query("SELECT * FROM transactions WHERE pairId = :pair AND id != :id LIMIT 1")
+    suspend fun partner(pair: String, id: String): VaultTransaction?
+
+    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM transactions WHERE refundOfTransactionId = :id AND id != :exceptId")
+    suspend fun refunded(id: String, exceptId: String): Double
+
+    @Query("SELECT * FROM transactions WHERE CAST(date AS INTEGER) >= :start AND CAST(date AS INTEGER) < :end")
+    suspend fun between(start: Long, end: Long): List<VaultTransaction>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM transactions WHERE accountId = :id AND pairId IS NOT NULL)")
+    suspend fun hasPairedTransfers(id: String): Boolean
+
 
     @Query("SELECT * FROM transactions")
     fun getAll(): Flow<List<VaultTransaction>>

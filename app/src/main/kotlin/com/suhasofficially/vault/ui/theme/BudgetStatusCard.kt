@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -135,7 +137,7 @@ internal fun BudgetStatusCard(
                         val animatedMonthlyPercent by animateFloatAsState(
                             targetValue = if (animationPlayed) totalPercent else 0f,
                             animationSpec = if (animateOnThisVisit) tween(800) else snap(),
-                            label = "monthlyPercent"
+                            label = vaultText(VaultRes.string.ui_monthlypercent)
                         )
 
                         Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
@@ -330,7 +332,7 @@ private fun CategoryBudgetRow(
             val animatedPercent by animateFloatAsState(
                 targetValue = if (animationPlayed) info.percent else 0f,
                 animationSpec = if (animateOnThisVisit) tween(800) else snap(),
-                label = "categoryPercent"
+                label = vaultText(VaultRes.string.ui_categorypercent)
             )
 
             val barColor = when {

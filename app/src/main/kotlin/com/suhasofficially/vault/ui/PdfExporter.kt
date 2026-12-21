@@ -1,7 +1,10 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
 import android.content.ContentValues
 import android.content.Context
+import com.suhasofficially.vault.R
+import com.suhasofficially.vault.data.model.reportEntry
 import android.graphics.Canvas
 import android.graphics.Color as AndroidColor
 import android.graphics.Paint
@@ -47,19 +50,19 @@ object PdfExporter {
         titlePaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         titlePaint.textSize = 18f
         titlePaint.color = AndroidColor.BLACK
-        canvas.drawText("Vault Transaction Report", MARGIN, yPosition, titlePaint)
+        canvas.drawText(context.getString(R.string.pdf_title), MARGIN, yPosition, titlePaint)
         yPosition += 25f
 
         val sdf = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
         paint.textSize = 9f
         paint.color = AndroidColor.BLACK
-        canvas.drawText("Generated on: ${sdf.format(Date())}", MARGIN, yPosition, paint)
+        canvas.drawText(context.getString(R.string.pdf_generated, sdf.format(Date())), MARGIN, yPosition, paint)
         yPosition += 12f
-        canvas.drawText("Total Transactions: ${sortedTransactions.size}", MARGIN, yPosition, paint)
+        canvas.drawText(context.resources.getQuantityString(R.plurals.ledger_rows, sortedTransactions.size, sortedTransactions.size), MARGIN, yPosition, paint)
         yPosition += 25f
 
         // Table Headers
-        yPosition = drawTableHeader(canvas, yPosition, paint)
+        yPosition = drawTableHeader(context, canvas, yPosition, paint)
 
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         paint.textSize = 9f
@@ -73,7 +76,7 @@ object PdfExporter {
                 canvas = myPage.canvas
                 canvas.drawColor(AndroidColor.WHITE)
                 yPosition = 40f
-                yPosition = drawTableHeader(canvas, yPosition, paint)
+                yPosition = drawTableHeader(context, canvas, yPosition, paint)
                 paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
                 paint.textSize = 9f
             }
@@ -100,7 +103,7 @@ object PdfExporter {
             yPosition += 30f
         }
 
-        drawSummarySection(canvas, yPosition, sortedTransactions, currencySymbol)
+        drawSummarySection(context, canvas, yPosition, sortedTransactions.mapNotNull { it.reportEntry() }, currencySymbol)
 
         pdfDocument.finishPage(myPage)
 
@@ -118,7 +121,7 @@ object PdfExporter {
         }
     }
 
-    private fun drawTableHeader(canvas: Canvas, yPos: Float, paint: Paint): Float {
+    private fun drawTableHeader(context: Context, canvas: Canvas, yPos: Float, paint: Paint): Float {
         val top = yPos
         val bottom = yPos + ROW_HEIGHT
         
@@ -141,11 +144,11 @@ object PdfExporter {
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         paint.textSize = 10f
         val textY = yPos + 15f
-        canvas.drawText("Date", MARGIN + 5f, textY, paint)
-        canvas.drawText("Description", MARGIN + 75f, textY, paint)
-        canvas.drawText("Category", MARGIN + 255f, textY, paint)
+        canvas.drawText(context.getString(R.string.pdf_date), MARGIN + 5f, textY, paint)
+        canvas.drawText(context.getString(R.string.pdf_description), MARGIN + 75f, textY, paint)
+        canvas.drawText(context.getString(R.string.pdf_category), MARGIN + 255f, textY, paint)
         paint.textAlign = Paint.Align.RIGHT
-        canvas.drawText("Amount", PAGE_WIDTH - MARGIN - 5f, textY, paint)
+        canvas.drawText(context.getString(R.string.pdf_amount), PAGE_WIDTH - MARGIN - 5f, textY, paint)
         paint.textAlign = Paint.Align.LEFT
         
         return bottom
@@ -178,7 +181,7 @@ object PdfExporter {
         val categoryName = if (tx.category.length > 25) tx.category.substring(0, 22) + "..." else tx.category
         canvas.drawText(categoryName, MARGIN + 255f, textY, paint)
         
-        val amountStr = "${if (tx.type == "expense") "-" else "+"}$currencySymbol${String.format(Locale.US, "%.2f", tx.amount)}"
+        val amountStr = "${if (tx.type == "expense") "-" else "+"}$currencySymbol${String.format(Locale.getDefault(), "%.2f", tx.amount)}"
         if (tx.type == "expense") paint.color = AndroidColor.RED else paint.color = AndroidColor.parseColor("#2E7D32")
         
         paint.textAlign = Paint.Align.RIGHT
@@ -189,13 +192,13 @@ object PdfExporter {
         return bottom
     }
 
-    private fun drawSummarySection(canvas: Canvas, yPos: Float, transactions: List<VaultTransaction>, currencySymbol: String) {
+    private fun drawSummarySection(context: Context, canvas: Canvas, yPos: Float, transactions: List<VaultTransaction>, currencySymbol: String) {
         val paint = Paint()
         var currentY = yPos
 
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         paint.textSize = 14f
-        canvas.drawText("FINANCIAL SUMMARY", MARGIN, currentY, paint)
+        canvas.drawText(context.getString(R.string.pdf_summary), MARGIN, currentY, paint)
         currentY += 25f
 
         val income = transactions.filter { it.type == "income" }.sumOf { it.amount }
@@ -204,7 +207,7 @@ object PdfExporter {
         // Income vs Expense Bars
         val barHeight = 15f
         val maxBarWidth = 200f
-        val total = (income + expense).coerceAtLeast(1.0)
+        val total = (income + expense.coerceAtLeast(0.0)).coerceAtLeast(1.0)
         
         paint.textSize = 10f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
@@ -214,7 +217,7 @@ object PdfExporter {
         val incWidth = (income / total * maxBarWidth).toFloat().coerceAtLeast(2f)
         canvas.drawRect(MARGIN, currentY, MARGIN + incWidth, currentY + barHeight, paint)
         paint.color = AndroidColor.BLACK
-        canvas.drawText("Income: $currencySymbol${String.format(Locale.US, "%.2f", income)}", MARGIN + incWidth + 10f, currentY + 12f, paint)
+        canvas.drawText(context.getString(R.string.pdf_income, currencySymbol, income), MARGIN + incWidth + 10f, currentY + 12f, paint)
         currentY += 25f
 
         // Expense Bar
@@ -222,19 +225,20 @@ object PdfExporter {
         val expWidth = (expense / total * maxBarWidth).toFloat().coerceAtLeast(2f)
         canvas.drawRect(MARGIN, currentY, MARGIN + expWidth, currentY + barHeight, paint)
         paint.color = AndroidColor.BLACK
-        canvas.drawText("Expense: $currencySymbol${String.format(Locale.US, "%.2f", expense)}", MARGIN + expWidth + 10f, currentY + 12f, paint)
+        canvas.drawText(context.getString(R.string.pdf_expense, currencySymbol, expense), MARGIN + expWidth + 10f, currentY + 12f, paint)
         currentY += 35f
 
         // Category Pie Chart (Simplified)
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         paint.textSize = 12f
-        canvas.drawText("Top Spending Categories", MARGIN, currentY, paint)
+        canvas.drawText(context.getString(R.string.pdf_top), MARGIN, currentY, paint)
         currentY += 20f
 
         val categoryExpenses = transactions.filter { it.type == "expense" }
             .groupBy { it.category }
             .mapValues { it.value.sumOf { tx -> tx.amount } }
             .toList()
+            .filter { it.second > 0 }
             .sortedByDescending { it.second }
             .take(5)
 
@@ -259,12 +263,12 @@ object PdfExporter {
                 paint.color = AndroidColor.BLACK
                 paint.textSize = 9f
                 paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-                canvas.drawText("$cat: $currencySymbol${String.format(Locale.US, "%.0f", amt)}", legendX + 15f, legendY, paint)
+                canvas.drawText("$cat: $currencySymbol${String.format(Locale.getDefault(), "%.0f", amt)}", legendX + 15f, legendY, paint)
                 
                 startAngle += sweepAngle
             }
         } else {
-            canvas.drawText("No expenses recorded", MARGIN, currentY, paint)
+            canvas.drawText(context.getString(R.string.pdf_empty), MARGIN, currentY, paint)
         }
     }
     
@@ -283,7 +287,7 @@ object PdfExporter {
                     resolver.openOutputStream(uri).use { output ->
                         sourceFile.inputStream().use { input -> input.copyTo(output!!) }
                     }
-                    Toast.makeText(context, "PDF saved to Downloads", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, context.getString(VaultRes.string.ui_pdf_saved_to_downloads), Toast.LENGTH_LONG).show()
                     true
                 } catch (e: Exception) {
                     e.printStackTrace()
@@ -297,7 +301,7 @@ object PdfExporter {
                 sourceFile.inputStream().use { input ->
                     destinationFile.outputStream().use { output -> input.copyTo(output) }
                 }
-                Toast.makeText(context, "PDF saved to Downloads", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(VaultRes.string.ui_pdf_saved_to_downloads), Toast.LENGTH_LONG).show()
                 true
             } catch (e: Exception) {
                 e.printStackTrace()

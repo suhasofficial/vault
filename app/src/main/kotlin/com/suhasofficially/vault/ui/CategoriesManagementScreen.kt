@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -120,12 +122,12 @@ fun CategoriesManagementScreen(
         topBar = {
             Column(modifier = Modifier.background(Color.Transparent)) {
                 TopAppBar(
-                    title = { Text("Categories", color = textColor, fontWeight = FontWeight.SemiBold) },
+                    title = { Text(vaultText(VaultRes.string.ui_categories), color = textColor, fontWeight = FontWeight.SemiBold) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
+                                contentDescription = vaultText(VaultRes.string.ui_back),
                                 tint = textColor
                             )
                         }
@@ -152,7 +154,7 @@ fun CategoriesManagementScreen(
                             val isSelected = selectedTab == tab
                             val pillColor by animateColorAsState(
                                 targetValue = if (isSelected) currentAccent else Color.Transparent,
-                                label = "catTabPill"
+                                label = vaultText(VaultRes.string.ui_cattabpill)
                             )
                             val labelColor = if (isSelected) {
                                 if (currentAccent.luminance() > 0.5f) Color.Black else Color.White
@@ -191,7 +193,7 @@ fun CategoriesManagementScreen(
                 contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Category")
+                Icon(Icons.Default.Add, contentDescription = vaultText(VaultRes.string.ui_add_category))
             }
         }
     ) { paddingValues ->
@@ -262,14 +264,14 @@ fun CategoriesManagementScreen(
                             ) {
                                 Icon(
                                     Icons.Default.Edit,
-                                    contentDescription = "Edit ${category.name}",
+                                    contentDescription = vaultText(VaultRes.string.display_edit, category.name),
                                     tint = textColor.copy(alpha = 0.55f)
                                 )
                             }
                             IconButton(onClick = { viewModel.deleteCategory(category) }) {
                                 Icon(
                                     Icons.Default.Delete,
-                                    contentDescription = "Delete ${category.name}",
+                                    contentDescription = vaultText(VaultRes.string.display_delete, category.name),
                                     tint = RedBalance.copy(alpha = 0.75f)
                                 )
                             }
@@ -352,7 +354,7 @@ fun AddEditCategoryScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = "Back",
+                        contentDescription = vaultText(VaultRes.string.ui_back),
                         tint = textColor,
                         modifier = Modifier.size(26.dp)
                     )
@@ -374,7 +376,7 @@ fun AddEditCategoryScreen(
                     modifier = Modifier.align(Alignment.CenterEnd)
                 ) {
                     Text(
-                        text = "Close",
+                        text = vaultText(VaultRes.string.ui_close),
                         color = textColor.copy(alpha = 0.85f),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
@@ -410,7 +412,7 @@ fun AddEditCategoryScreen(
                         val isSelected = selectedType == typeKey
                         val pillColor by animateColorAsState(
                             targetValue = if (isSelected) accentColor else Color.Transparent,
-                            label = "typeTabPill"
+                            label = vaultText(VaultRes.string.ui_typetabpill)
                         )
                         val labelColor = if (isSelected) {
                             if (accentColor.luminance() > 0.5f) Color.Black else Color.White
@@ -556,7 +558,7 @@ fun AddEditCategoryScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "COLOR",
+                                text = vaultText(VaultRes.string.ui_color),
                                 color = textColor.copy(alpha = 0.55f),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -648,7 +650,7 @@ fun AddEditCategoryScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "SELECT ICON",
+                                text = vaultText(VaultRes.string.ui_select_icon),
                                 color = textColor.copy(alpha = 0.55f),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -668,12 +670,12 @@ fun AddEditCategoryScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Search,
-                                        contentDescription = "Browse all icons",
+                                        contentDescription = vaultText(VaultRes.string.ui_browse_all_icons),
                                         tint = accentColor,
-                                        modifier = Modifier.size(14.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "All",
+                                        text = vaultText(VaultRes.string.ui_all),
                                         color = accentColor,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold
@@ -737,7 +739,7 @@ fun AddEditCategoryScreen(
                                 val isCurrent = pagerState.currentPage == index
                                 val dotWidth by animateDpAsState(
                                     targetValue = if (isCurrent) 20.dp else 6.dp,
-                                    label = "dotWidth"
+                                    label = vaultText(VaultRes.string.ui_dotwidth)
                                 )
                                 Box(
                                     modifier = Modifier
@@ -854,13 +856,13 @@ private fun IconGridTile(
     ) {
         Icon(
             imageVector = iconOption.icon,
-            contentDescription = iconOption.name,
+            contentDescription = vaultText(iconOption.name),
             tint = iconTint,
             modifier = Modifier.size(22.dp)
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = iconOption.name,
+            text = vaultText(iconOption.name),
             color = labelColor,
             fontSize = 11.sp,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,

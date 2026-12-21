@@ -1,5 +1,7 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.R as VaultRes
+import androidx.compose.ui.res.stringResource as vaultText
 import android.media.AudioManager
 import android.media.ToneGenerator
 import androidx.compose.animation.AnimatedVisibility
@@ -74,7 +76,7 @@ fun TransactionSuccessScreen(
     val checkScale by animateFloatAsState(
         targetValue = if (showContent) 1f else .72f,
         animationSpec = spring(dampingRatio = .58f, stiffness = 260f),
-        label = "successCheck"
+        label = vaultText(VaultRes.string.ui_successcheck)
     )
     val isIncome = transaction.type.equals("income", true)
     val successGreen = Color(0xFF20C66B)
@@ -92,12 +94,12 @@ fun TransactionSuccessScreen(
                         .clip(CircleShape).background(successGreen).border(1.dp, Color.White.copy(alpha = .18f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.Check, contentDescription = "Saved", tint = Color.White, modifier = Modifier.size((78 * checkScale).dp))
+                    Icon(Icons.Default.Check, contentDescription = vaultText(VaultRes.string.ui_saved), tint = Color.White, modifier = Modifier.size((78 * checkScale).dp))
                 }
             }
             Spacer(Modifier.height(34.dp))
             Text(
-                if (isIncome) "Income saved!" else "Transaction saved!",
+                vaultText(if (isIncome) VaultRes.string.saved_income else VaultRes.string.saved_transaction),
                 color = colors.onBackground,
                 fontSize = 30.sp,
                 lineHeight = 36.sp,
@@ -130,9 +132,9 @@ fun TransactionSuccessScreen(
             ) {
                 Column {
                     Row(Modifier.fillMaxWidth()) {
-                        ConfirmationMetric("LEFT TODAY", currencySymbol, amountLeftToday, Modifier.weight(1f))
+                        ConfirmationMetric(vaultText(VaultRes.string.left_today), currencySymbol, amountLeftToday, Modifier.weight(1f))
                         Box(Modifier.padding(vertical = 0.dp).size(width = 1.dp, height = 112.dp).background(colors.outline))
-                        ConfirmationMetric("LEFT THIS MONTH", currencySymbol, amountLeftThisMonth, Modifier.weight(1f))
+                        ConfirmationMetric(vaultText(VaultRes.string.left_month), currencySymbol, amountLeftThisMonth, Modifier.weight(1f))
                     }
                     HorizontalDivider(color = colors.outline)
                     Row(
@@ -144,8 +146,13 @@ fun TransactionSuccessScreen(
                             Icon(Icons.Default.Check, null, tint = colors.primary, modifier = Modifier.size(22.dp))
                         }
                         Column(Modifier.weight(1f)) {
-                            Text(if (isIncome) "Income recorded" else "Expense recorded", color = colors.onSurface, fontWeight = FontWeight.Bold)
-                            Text("Your balance has been updated", color = colors.onSurfaceVariant, fontSize = 13.sp)
+                            Text(vaultText(when {
+                                transaction.pairId != null -> VaultRes.string.saved_transfer
+                                transaction.loanId != null || transaction.debtId != null -> VaultRes.string.saved_payment
+                                isIncome -> VaultRes.string.choice_income_recorded
+                                else -> VaultRes.string.choice_expense_recorded
+                            }), color = colors.onSurface, fontWeight = FontWeight.Bold)
+                            Text(vaultText(VaultRes.string.ui_your_balance_has_been_updated), color = colors.onSurfaceVariant, fontSize = 13.sp)
                         }
                     }
                 }
@@ -157,7 +164,7 @@ fun TransactionSuccessScreen(
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary)
             ) {
-                Text("Continue", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(vaultText(VaultRes.string.ui_continue), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
