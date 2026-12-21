@@ -199,7 +199,7 @@ fun DebtScreen(
 
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     items(if (selectedTab == 0) lentDebts else borrowedDebts) { debt ->
@@ -291,7 +291,7 @@ fun DebtCard(
                         color = PlanningCardStyle.cardTitleColor(isDarkMode)
                     )
                     Text(
-                        text = if (debt.dueDate.isNotEmpty()) "Due: ${formatDate(debt.dueDate)}" else "No due date",
+                        text = if (debt.dueDate.isNotEmpty()) vaultText(VaultRes.string.extra_due_1_s, formatDate(debt.dueDate)) else vaultText(VaultRes.string.extra_no_due_date),
                         fontSize = PlanningCardStyle.cardSubtitleSize,
                         color = PlanningCardStyle.cardSubtitleColor(isDarkMode)
                     )

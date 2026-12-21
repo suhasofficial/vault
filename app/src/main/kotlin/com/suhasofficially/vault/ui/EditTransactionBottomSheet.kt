@@ -168,7 +168,7 @@ fun EditTransactionBottomSheet(
                         .background(if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6))
                         .padding(4.dp)
                 ) {
-                    listOf("expense" to "Expense", "income" to "Income", "transfer" to "Transfer").forEach { (id, label) ->
+                    listOf("expense" to vaultText(VaultRes.string.screen_expense), "income" to vaultText(VaultRes.string.screen_income), "transfer" to vaultText(VaultRes.string.screen_transfer)).forEach { (id, label) ->
                         Box(
                             modifier = Modifier
                                 .weight(1f)

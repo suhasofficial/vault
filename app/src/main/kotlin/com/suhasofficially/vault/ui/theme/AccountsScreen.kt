@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.R as VaultRes
 import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.data.model.reportEntry
@@ -83,7 +84,11 @@ fun AccountsScreen(
     val calendarFormat = remember(Locale.getDefault()) { DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault()) }
     val transactionsByDay = ledger.byDay
     val unpaidBills = budget.unpaidBills
-    val dueDays = remember(budget) { unpaidBills.mapTo(mutableSetOf()) { it.dayOfMonth } }
+    val allBills by viewModel.bills.collectAsStateWithLifecycle()
+    val dueDays = remember(budget, currentMonth, allBills) {
+        allBills.filter { it.firstDue != null || it.id !in budget.paidBillIds }
+            .flatMap { it.calendarDates(currentMonth, java.time.LocalDate.now()) }.toSet()
+    }
     val totalBalance = accounts.sumOf { it.balance }
 
     // Transactions for the clicked calendar date
@@ -95,20 +100,11 @@ fun AccountsScreen(
         dayTransactions.sumOf { it.spending }
     }
 
-    val relativeText = remember(clickedDateForSheet) {
-        if (clickedDateForSheet == null) "" else {
-            val today = LocalDate.now()
-            val diff = java.time.temporal.ChronoUnit.DAYS.between(clickedDateForSheet, today)
-            when {
-                diff == 0L -> "Today"
-                diff == 1L -> "1 day ago"
-                diff > 1L -> "$diff days ago"
-                diff == -1L -> "Tomorrow"
-                diff < -1L -> "In ${-diff} days"
-                else -> ""
-            }
-        }
-    }
+    val relativeText = clickedDateForSheet?.let {
+        val days = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), it)
+        android.icu.text.RelativeDateTimeFormatter.getInstance().format(
+            days.toDouble(), android.icu.text.RelativeDateTimeFormatter.RelativeDateTimeUnit.DAY)
+    }.orEmpty()
 
     val formattedFullDate = remember(clickedDateForSheet) {
         if (clickedDateForSheet == null) "" else {
@@ -132,7 +128,7 @@ fun AccountsScreen(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(bottom = 120.dp)
+            contentPadding = PaddingValues(bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current)
         ) {
             item(key = "calendar") {
                 VaultPageHeader("Ledger") {
@@ -198,7 +194,7 @@ fun AccountsScreen(
                                         val isCurrentMonth = YearMonth.from(dateForCell) == currentMonth
                                         val isSelected = dateForCell == selectedDate
                                         val dateTransactions = transactionsByDay[dateForCell].orEmpty()
-                                        val billDue = isCurrentMonth && dateForCell.dayOfMonth in dueDays
+                                        val billDue = isCurrentMonth && dateForCell in dueDays
                                         val markerColor = when {
                                             billDue -> if (isDarkMode) VaultWarningAmber else Color(0xFF935000)
                                             dateTransactions.any { it.type.equals("expense", true) } -> colors.error
@@ -266,7 +262,7 @@ fun AccountsScreen(
 
                 SectionHeader(
                     title = vaultText(VaultRes.string.ui_transactions),
-                    actionText = "See all",
+                    actionText = vaultText(VaultRes.string.extra_see_all),
                     onAction = { showArchiveScreen = true }
                 )
                 Text(
@@ -308,7 +304,7 @@ fun AccountsScreen(
             item(key = "wallets") {
                 Spacer(modifier = Modifier.height(24.dp))
 
-                SectionHeader(vaultText(VaultRes.string.ui_wallets), "Add wallet", onNavigateToAddAccount)
+                SectionHeader(vaultText(VaultRes.string.ui_wallets), vaultText(VaultRes.string.extra_add_wallet), onNavigateToAddAccount)
                 Row(
                     Modifier.fillMaxWidth().clickable { viewModel.toggleBalanceVisibility() }.heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -321,7 +317,7 @@ fun AccountsScreen(
                     )
                     Icon(
                         if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                        if (isBalanceVisible) "Hide balances" else "Show balances",
+                        if (isBalanceVisible) vaultText(VaultRes.string.extra_hide_balances) else vaultText(VaultRes.string.extra_show_balances),
                         tint = textSecondary, modifier = Modifier.size(20.dp)
                     )
                 }
@@ -709,9 +705,9 @@ private fun LedgerMonthHeader(
             if (month == YearMonth.now()) {
                 Text(
                     when (unpaidCount) {
-                        0 -> "No upcoming bills"
-                        1 -> "1 upcoming bill"
-                        else -> "$unpaidCount upcoming bills"
+                        0 -> vaultText(VaultRes.string.extra_no_upcoming_bills)
+                        1 -> vaultText(VaultRes.string.extra_1_upcoming_bill)
+                        else -> vaultText(VaultRes.string.extra_1_d_upcoming_bills, unpaidCount)
                     },
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant
                 )

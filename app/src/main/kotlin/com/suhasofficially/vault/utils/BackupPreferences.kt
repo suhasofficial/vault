@@ -47,6 +47,14 @@ class BackupPreferences(context: Context) {
         get() = prefs.getString("google_account_email", null)
         set(value) = prefs.edit { putString("google_account_email", value) }
 
+    var useDrive: Boolean
+        get() = prefs.getBoolean("use_drive", false)
+        set(value) = prefs.edit { putBoolean("use_drive",value) }
+
+    var driveAccount: String?
+        get() = prefs.getString("connected_drive_account", null)
+        set(value) = prefs.edit { putString("connected_drive_account",value) }
+
     fun clearFolder() {
         prefs.edit { remove("backup_folder_uri") }
     }

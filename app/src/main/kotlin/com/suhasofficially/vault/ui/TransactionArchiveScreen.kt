@@ -246,7 +246,7 @@ fun TransactionArchiveScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = selectedMonthFilter,
+                                text = (if (selectedMonthFilter == "All time") vaultText(VaultRes.string.extra_all_time) else selectedMonthFilter),
                                 color = textColor,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium
@@ -385,7 +385,7 @@ fun TransactionArchiveScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = dateHeader,
+                                    text = when (dateHeader) { "Today" -> vaultText(VaultRes.string.screen_today); "Yesterday" -> vaultText(VaultRes.string.screen_yesterday); else -> dateHeader },
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 14.sp
@@ -525,7 +525,7 @@ fun TransactionArchiveScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = selectedMonthFilter + " • " + androidx.compose.ui.res.pluralStringResource(VaultRes.plurals.ledger_rows, filteredTransactions.size, filteredTransactions.size),
+                            text = (if (selectedMonthFilter == "All time") vaultText(VaultRes.string.extra_all_time) else selectedMonthFilter) + " • " + androidx.compose.ui.res.pluralStringResource(VaultRes.plurals.ledger_rows, filteredTransactions.size, filteredTransactions.size),
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                             color = textSecondary
                         )
@@ -560,7 +560,7 @@ fun TransactionArchiveScreen(
                     onClick = {
                         export(
                             create = { PdfExporter.exportTransactions(context, filteredTransactions, currencySymbol) },
-                            error = "Failed to generate PDF"
+                            error = context.getString(VaultRes.string.extra_failed_to_generate_pdf)
                         ) {
                             pdfPreviewFile = it
                         }
@@ -580,9 +580,9 @@ fun TransactionArchiveScreen(
                     onClick = {
                         export(
                             create = { TransactionExporter.exportExcel(context, filteredTransactions, currencySymbol) },
-                            error = "Failed to export Excel"
+                            error = context.getString(VaultRes.string.extra_failed_to_export_excel)
                         ) {
-                            TransactionExporter.shareFile(context, it, "application/vnd.ms-excel", "Share Spreadsheet")
+                            TransactionExporter.shareFile(context, it, "application/vnd.ms-excel", context.getString(VaultRes.string.extra_share_spreadsheet))
                         }
                     }
                 )
@@ -600,9 +600,9 @@ fun TransactionArchiveScreen(
                     onClick = {
                         export(
                             create = { TransactionExporter.exportCsv(context, filteredTransactions, currencySymbol) },
-                            error = "Failed to export CSV"
+                            error = context.getString(VaultRes.string.extra_failed_to_export_csv)
                         ) {
-                            TransactionExporter.shareFile(context, it, "text/csv", "Share CSV")
+                            TransactionExporter.shareFile(context, it, "text/csv", context.getString(VaultRes.string.extra_share_csv))
                         }
                     }
                 )
@@ -636,7 +636,7 @@ fun TransactionArchiveScreen(
                         FilterChip(
                             selected = typeFilter == t,
                             onClick = { typeFilter = t },
-                            label = { Text(t) }
+                            label = { Text(when (t) { "All" -> vaultText(VaultRes.string.screen_all); "Income" -> vaultText(VaultRes.string.screen_income); else -> vaultText(VaultRes.string.screen_expense) }) }
                         )
                     }
                 }

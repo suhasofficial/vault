@@ -22,8 +22,8 @@ android {
         applicationId = "com.suhasofficially.vault"
         minSdk = 33
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -72,6 +72,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     implementation(libs.play.services.basement)
+    implementation("com.google.android.gms:play-services-auth:21.5.1")
     ksp(libs.androidx.room.compiler)
 
     testImplementation(libs.junit)

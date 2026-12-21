@@ -14,5 +14,13 @@ fun CategoryChip(
     onClick: () -> Unit
 ) {
     val color = remember(category.color, accentColor) { category.color.savedColorOr(accentColor) }
-    SelectionChip(category.name, category.icon, color, isSelected, onClick)
+    SelectionChip(localCategoryName(category), category.icon, color, isSelected, onClick)
+}
+
+@Composable
+internal fun localCategoryName(category: com.suhasofficially.vault.data.model.Category): String {
+    val names = listOf("Food", "Travel", "Shopping", "Bills", "Salary", "Freelance", "Debt")
+    val index = (category.id.toIntOrNull() ?: 0) - 1
+    return if (names.getOrNull(index) == category.name) androidx.compose.ui.res.stringArrayResource(
+        com.suhasofficially.vault.R.array.standard_categories)[index] else category.name
 }

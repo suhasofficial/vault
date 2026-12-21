@@ -36,9 +36,9 @@ internal fun registerChannels(context: Context) {
 }
 
 internal fun Context.alert(group: Alert, id: Int, title: String, body: String,
-    configure: NotificationCompat.Builder.() -> Unit = {}) {
-    val manager = getSystemService(NotificationManager::class.java) ?: return
-    if (!manager.areNotificationsEnabled() || manager.getNotificationChannel(group.channel)?.importance == NotificationManager.IMPORTANCE_NONE) return
+    configure: NotificationCompat.Builder.() -> Unit = {}): Boolean {
+    val manager = getSystemService(NotificationManager::class.java) ?: return false
+    if (!manager.areNotificationsEnabled() || manager.getNotificationChannel(group.channel)?.importance == NotificationManager.IMPORTANCE_NONE) return false
     val open = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     val builder = NotificationCompat.Builder(this, group.channel)
         .setSmallIcon(R.drawable.ic_notification_small).setContentTitle(title).setContentText(body)
@@ -46,8 +46,8 @@ internal fun Context.alert(group: Alert, id: Int, title: String, body: String,
         .setAutoCancel(true).setOnlyAlertOnce(true)
     if (group == Alert.BACKUP && quietBackup(this)) builder.setSilent(true)
     builder.configure()
-    try { manager.notify(group.channel, id, builder.build()) }
-    catch (_: SecurityException) { /* Notification permission changed while the work was running. */ }
+    return try { manager.notify(group.channel, id, builder.build()); true }
+    catch (_: SecurityException) { false }
 }
 
 internal fun Context.backupResult(restoring: Boolean, success: Boolean, detail: String = "") {

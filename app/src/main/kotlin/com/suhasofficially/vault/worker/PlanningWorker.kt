@@ -25,6 +25,10 @@ import java.util.*
 class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     companion object {
+        fun checkNow(context: Context) {
+            WorkManager.getInstance(context).enqueueUniqueWork("BillScheduleChanged", ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<PlanningWorker>().setInputData(workDataOf("bills_only" to true)).build())
+        }
         fun schedule(context: Context) {
             WorkManager.getInstance(context).enqueueUniquePeriodicWork("PlanningDailyWorker",
                 ExistingPeriodicWorkPolicy.UPDATE, PeriodicWorkRequestBuilder<PlanningWorker>(12, TimeUnit.HOURS).build())
@@ -39,41 +43,36 @@ class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val month = YearMonth.from(today)
         val enabled = prefs.getBoolean("is_bill_reminder_enabled", true)
         val symbol = prefs.getString("currency_symbol", "₹")
-        for (id in database.billDao().getAllBills().first().map { it.id }) {
-            val bill = database.withTransaction {
-                val row = database.billDao().byId(id) ?: return@withTransaction null
-                if (!row.isActive) return@withTransaction null
-                val paidOn = storedDate(row.lastPaidDate)
-                val reset = row.isRecurring && row.isPaid &&
-                    (paidOn?.let { YearMonth.from(it) < month } ?: (today.dayOfMonth == 1))
-                if (reset) row.copy(isPaid = false).also { database.billDao().updateBill(it) } else row
-            } ?: continue
-            if (!enabled || bill.isPaid || storedDate(bill.lastNotified) == today) continue
-            val due = month.day(bill.dayOfMonth)
-            val early = today.plusDays(bill.reminderDaysBefore.coerceAtLeast(0).toLong())
-            val target = when {
-                due == today || bill.lastNotified == "snooze:$today" -> due
-                early == due || early == month.plusMonths(1).day(bill.dayOfMonth) -> early
-                else -> continue
+        if (enabled) for (id in database.billDao().getAllBills().first().map { it.id }) {
+            database.withTransaction {
+                val bill = database.billDao().byId(id) ?: return@withTransaction
+                if (!bill.shouldNotify(today)) return@withTransaction
+                val target = bill.nextDue(today) ?: return@withTransaction
+                val title = app.getString(when {
+                    target == today -> R.string.bill_today
+                    target < today -> R.string.bill_overdue
+                    else -> R.string.bill_soon
+                }, bill.name)
+                val body = app.getString(R.string.bill_text, symbol, bill.amount, target.displayDate())
+                if (showBillNotification(100 + id.hashCode(), id, target.toString(), title, body)) {
+                    database.billDao().notified(id, today.toString())
+                }
             }
-            val title = app.getString(if (target == today) R.string.bill_today else R.string.bill_soon, bill.name)
-            val body = app.getString(R.string.bill_text, symbol, bill.amount, target.toString())
-            showBillNotification(100 + id.hashCode(), id, title, body)
-            database.billDao().notified(id, today.toString())
         }
+        if (inputData.getBoolean("bills_only", false)) return Result.success()
         if (enabled) for (loan in database.loanDao().getAllActive().first()) {
             if (loan.reminder == true && month.day(loan.dayOfMonth) == today &&
                 today >= (storedDate(loan.startDate) ?: LocalDate.MIN) && today <= (storedDate(loan.endDate) ?: LocalDate.MAX)) {
                 app.alert(Alert.BILLS, loan.id.hashCode(), app.getString(R.string.bill_today, loan.name),
-                    app.getString(R.string.bill_text, symbol, loan.emiAmount, today.toString()))
+                    app.getString(R.string.bill_text, symbol, loan.emiAmount, today.displayDate()))
             }
         }
         return RecurringTransactionWorker.runDue(app)
     }
 
-    private fun showBillNotification(notificationId: Int, billId: String, title: String, message: String) {
+    private fun showBillNotification(notificationId: Int, billId: String, due: String, title: String, message: String): Boolean {
         val context = applicationContext
-        val channelId = "planning_reminders"
+
         
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -84,6 +83,8 @@ class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val markPaidIntent = Intent(context, BillActionReceiver::class.java).apply {
             action = "ACTION_MARK_PAID"
             putExtra("BILL_ID", billId)
+            putExtra("BILL_DUE", due)
+            identifier = "$billId/$due"
             putExtra("NOTIFICATION_ID", notificationId)
         }
         val markPaidPendingIntent = PendingIntent.getBroadcast(context, notificationId + 1, markPaidIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -91,11 +92,13 @@ class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val snoozeIntent = Intent(context, BillActionReceiver::class.java).apply {
             action = "ACTION_SNOOZE"
             putExtra("BILL_ID", billId)
+            putExtra("BILL_DUE", due)
+            identifier = "$billId/$due"
             putExtra("NOTIFICATION_ID", notificationId)
         }
         val snoozePendingIntent = PendingIntent.getBroadcast(context, notificationId + 2, snoozeIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        context.alert(Alert.BILLS, notificationId, title, message) {
+        return context.alert(Alert.BILLS, notificationId, title, message) {
             setContentIntent(pendingIntent)
             addAction(0, context.getString(R.string.mark_paid_action), markPaidPendingIntent)
             addAction(0, context.getString(R.string.snooze_action), snoozePendingIntent)

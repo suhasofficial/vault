@@ -137,10 +137,11 @@ fun StatsScreen(
     }
     val accent = if (kind == StatsKind.EXPENSE) StatsExpense else StatsIncome
     val previousLabel = when (period) {
-        StatsPeriod.WEEK -> "last week"
+        StatsPeriod.WEEK -> vaultText(VaultRes.string.extra_last_week)
         StatsPeriod.MONTH -> anchorDate.minusMonths(1).format(DateTimeFormatter.ofPattern("MMM", Locale.getDefault()))
         StatsPeriod.YEAR -> (anchorDate.year - 1).toString()
     }
+    val local = androidx.compose.ui.platform.LocalContext.current
     val periodLabel = when (period) {
         StatsPeriod.WEEK -> {
             val day = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
@@ -155,13 +156,13 @@ fun StatsScreen(
         StatsPeriod.YEAR -> anchorDate.year >= today.year
     }
     val xLabels = when (period) {
-        StatsPeriod.WEEK -> listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+        StatsPeriod.WEEK -> DayOfWeek.entries.map { it.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()) }
         StatsPeriod.MONTH -> listOf("W1", "W2", "W3", "W4")
-        StatsPeriod.YEAR -> listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+        StatsPeriod.YEAR -> java.time.Month.entries.map { it.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()) }
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 0.dp, bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item(key = "header") {
@@ -178,7 +179,7 @@ fun StatsScreen(
                     ) {
                         Icon(Icons.Default.Wallet, null, Modifier.size(18.dp), tint = StatsAccent)
                         Text(
-                            accounts.firstOrNull { it.id == accountId }?.name ?: "All wallets",
+                            accounts.firstOrNull { it.id == accountId }?.name ?: vaultText(VaultRes.string.extra_all_wallets),
                             Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge,
                             maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
@@ -186,7 +187,7 @@ fun StatsScreen(
                     }
                 }
             }
-            VaultSegments(listOf("Week", "Month", "Year"), period.ordinal) {
+            VaultSegments(listOf(vaultText(VaultRes.string.screen_week),vaultText(VaultRes.string.screen_month),vaultText(VaultRes.string.screen_year)), period.ordinal) {
                 period = StatsPeriod.entries[it]
                 offset = 0
                 chartIndex = -1
@@ -203,7 +204,7 @@ fun StatsScreen(
                     Icon(Icons.Default.ChevronRight, vaultText(VaultRes.string.ui_next_period), tint = if (nextDisabled) StatsMuted.copy(.4f) else StatsText)
                 }
             }
-            VaultSegments(listOf("Expense", "Income"), kind.ordinal, accent) {
+            VaultSegments(androidx.compose.ui.res.stringArrayResource(VaultRes.array.rule_types).take(2), kind.ordinal, accent) {
                 kind = StatsKind.entries[it]
                 chartIndex = -1
             }
@@ -228,11 +229,11 @@ fun StatsScreen(
         val priorValues = result.prior
         val categoryRows = result.rows
         val insight = when {
-            categoryRows.isEmpty() -> "Your spending picture will appear here as you add transactions."
+            categoryRows.isEmpty() -> local.getString(VaultRes.string.extra_your_spending_picture_will_appear_here_as)
             summary.topCategoryAmount > 0 && summary.visibleTotal > 0 ->
-                "${summary.topCategory} is ${(summary.topCategoryAmount / summary.visibleTotal * 100).roundToInt()}% of your ${periodLabel.lowercase()} ${kind.name.lowercase()}."
-            summary.netSaved >= 0 -> "You are keeping more of your income this period."
-            else -> "Your outflow is higher than your inflow this period."
+                local.getString(VaultRes.string.extra_1_s_2_d_of_the_selected, summary.topCategory, (summary.topCategoryAmount / summary.visibleTotal * 100).roundToInt())
+            summary.netSaved >= 0 -> local.getString(VaultRes.string.extra_you_are_keeping_more_of_your_income)
+            else -> local.getString(VaultRes.string.extra_your_outflow_is_higher_than_your_inflow)
         }
 
         if (categoryRows.isEmpty()) {
@@ -260,7 +261,7 @@ fun StatsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(Modifier.size(8.dp).clip(CircleShape).background(accent))
-                            StatsLabel(if (kind == StatsKind.EXPENSE) "TOTAL SPENT" else "TOTAL INCOME", color = accent)
+                            StatsLabel(if (kind == StatsKind.EXPENSE) vaultText(VaultRes.string.screen_total_spent) else vaultText(VaultRes.string.screen_total_income), color = accent)
                         }
                     }
                     StatsAmount(currency, summary.visibleTotal, Modifier.padding(top = 8.dp), 38.sp, balanceVisible)
@@ -298,24 +299,24 @@ fun StatsScreen(
         item(key = "summary-cards") {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 val budgetStatus = when {
-                    monthlyBudget <= 0 -> "Set budget"
-                    summary.monthSpend > monthlyBudget -> "Over"
-                    summary.monthSpend >= monthlyBudget * .8 -> "Watch"
-                    else -> "On Track"
+                    monthlyBudget <= 0 -> vaultText(VaultRes.string.extra_set_budget)
+                    summary.monthSpend > monthlyBudget -> vaultText(VaultRes.string.extra_over)
+                    summary.monthSpend >= monthlyBudget * .8 -> vaultText(VaultRes.string.extra_watch)
+                    else -> vaultText(VaultRes.string.extra_on_track)
                 }
                 val remaining = (monthlyBudget - summary.monthSpend).coerceAtLeast(0.0)
                 SummaryCard(
                     title = vaultText(VaultRes.string.ui_budget_left), status = budgetStatus, amount = remaining,
-                    subtitle = if (!balanceVisible) "Amount hidden" else "of $currency${formatAmount(monthlyBudget)} limit", footLabel = "Safe / day",
+                    subtitle = if (!balanceVisible) vaultText(VaultRes.string.screen_amount_hidden) else vaultText(VaultRes.string.screen_of_limit, currency + formatAmount(monthlyBudget)), footLabel = vaultText(VaultRes.string.screen_safe_day),
                     footAmount = if (balanceVisible) currency + formatAmount(summary.safePerDay) else "••••", progress = if (monthlyBudget > 0) (summary.monthSpend / monthlyBudget).toFloat().coerceIn(0f, 1f) else 0f,
-                    color = when (budgetStatus) { "Over" -> StatsExpense; "Watch" -> StatsAmber; else -> StatsIncome },
+                    color = when (budgetStatus) { vaultText(VaultRes.string.extra_over) -> StatsExpense; vaultText(VaultRes.string.extra_watch) -> StatsAmber; else -> StatsIncome },
                     currency = currency, visible = balanceVisible, modifier = Modifier.weight(1f).clickable { if (monthlyBudget > 0) showBudgetSheet = true else showSetBudgetLimitsSheet = true }
                 )
                 val savingsRate = if (summary.inflow > 0) ((summary.inflow - summary.outflow) / summary.inflow).coerceIn(-1.0, 1.0) else null
                 SummaryCard(
                     title = vaultText(VaultRes.string.ui_savings_rate), status = savingsRate?.let { "${(it * 100).roundToInt()}%" } ?: "--",
-                    amount = summary.netSaved, subtitle = if (!balanceVisible) "Amount hidden" else "of $currency${formatAmount(summary.inflow)} income",
-                    footLabel = "Top category", footAmount = summary.topCategory.ifBlank { "—" },
+                    amount = summary.netSaved, subtitle = if (!balanceVisible) vaultText(VaultRes.string.screen_amount_hidden) else vaultText(VaultRes.string.screen_of_income, currency + formatAmount(summary.inflow)),
+                    footLabel = vaultText(VaultRes.string.screen_top_category), footAmount = summary.topCategory.ifBlank { "—" },
                     progress = (savingsRate ?: 0.0).toFloat().coerceIn(0f, 1f),
                     color = when {
                         savingsRate == null -> StatsAmber
@@ -401,9 +402,9 @@ fun StatsScreen(
         if (period == StatsPeriod.MONTH && categoryRows.isNotEmpty()) {
             item(key = "month-phase") {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(StatsCard).padding(18.dp)) {
-                    StatsLabel("Monthly breakdown")
+                    StatsLabel(vaultText(VaultRes.string.screen_monthly_breakdown))
                     Spacer(Modifier.height(14.dp))
-                    val phases = listOf("EARLY" to 0, "MIDDLE" to 1, "LATE" to 2)
+                    val phases = listOf(vaultText(VaultRes.string.extra_early) to 0, vaultText(VaultRes.string.extra_middle) to 1, vaultText(VaultRes.string.extra_late) to 2)
                     phases.forEach { (label, index) ->
                         val amount = summary.phaseAmounts[index]
                         val share = if (summary.visibleTotal > 0) amount / summary.visibleTotal else 0.0
@@ -417,7 +418,7 @@ fun StatsScreen(
                         }
                         Row(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             StatsAmount(currency, amount, fontSize = 16.sp, visible = balanceVisible)
-                            Text(listOf("Days 1–10", "Days 11–20", "Days 21–${YearMonth.from(anchorDate).lengthOfMonth()}")[index], color = StatsMuted, fontSize = 12.sp)
+                            Text(vaultText(VaultRes.string.extra_days_1_d_2_d, index * 10 + 1, if (index < 2) (index + 1) * 10 else YearMonth.from(anchorDate).lengthOfMonth()), color = StatsMuted, fontSize = 12.sp)
                         }
                     }
                 }
@@ -441,7 +442,7 @@ fun StatsScreen(
     if (showWalletPicker) {
         ModalBottomSheet(onDismissRequest = { showWalletPicker = false }, containerColor = StatsCard, contentColor = StatsText) {
             Text(vaultText(VaultRes.string.ui_choose_wallet), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-            WalletChoice("All wallets", accountId == null) { accountId = null; showWalletPicker = false }
+            WalletChoice(vaultText(VaultRes.string.extra_all_wallets), accountId == null) { accountId = null; showWalletPicker = false }
             accounts.forEach { account -> WalletChoice(account.name, accountId == account.id) { accountId = account.id; showWalletPicker = false } }
             Spacer(Modifier.height(20.dp))
         }
@@ -558,9 +559,9 @@ private fun smoothPath(points: List<Offset>): Path = Path().apply {
 private fun TotalsRow(summary: StatsDerivedData, currency: String, selected: StatsKind, visible: Boolean, onSelect: (StatsKind) -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(StatsCard).padding(vertical = 12.dp)) {
         val cells = listOf(
-            Triple("OUTFLOW", summary.outflow, StatsKind.EXPENSE),
-            Triple("INFLOW", summary.inflow, StatsKind.INCOME),
-            Triple("NET SAVED", summary.netSaved, if (summary.netSaved >= 0) StatsKind.INCOME else StatsKind.EXPENSE)
+            Triple(vaultText(VaultRes.string.extra_outflow), summary.outflow, StatsKind.EXPENSE),
+            Triple(vaultText(VaultRes.string.extra_inflow), summary.inflow, StatsKind.INCOME),
+            Triple(vaultText(VaultRes.string.extra_net_saved), summary.netSaved, if (summary.netSaved >= 0) StatsKind.INCOME else StatsKind.EXPENSE)
         )
         cells.forEachIndexed { index, (label, amount, kind) ->
             Column(Modifier.weight(1f).heightIn(min = 48.dp).clickable { onSelect(kind) }.padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -590,7 +591,7 @@ private fun SummaryCard(
                 color = color, trackColor = StatsLine,
                 modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
             )
-            if (status == "Set budget") {
+            if (status == vaultText(VaultRes.string.extra_set_budget)) {
                 Text(vaultText(VaultRes.string.ui_choose_a_monthly_limit), color = StatsMuted, style = MaterialTheme.typography.bodyMedium)
             } else {
                 StatsAmount(currency, amount, fontSize = 20.sp, visible = visible)
@@ -663,15 +664,15 @@ private fun CategoryDonut(
 private fun HabitGrid(summary: StatsDerivedData, currency: String, visible: Boolean) {
     Column {
         Row(Modifier.fillMaxWidth()) {
-            HabitCell("WEEKDAY AVERAGE", summary.weekdayAverage, "per day (Mon–Fri)", StatsBlue, currency, visible, Modifier.weight(1f))
+            HabitCell(vaultText(VaultRes.string.extra_weekday_average), summary.weekdayAverage, vaultText(VaultRes.string.extra_per_day_mon_fri), StatsBlue, currency, visible, Modifier.weight(1f))
             Box(Modifier.width(1.dp).height(74.dp).background(StatsLine))
-            HabitCell("WEEKEND AVERAGE", summary.weekendAverage, "per day (Sat–Sun)", StatsIncome, currency, visible, Modifier.weight(1f))
+            HabitCell(vaultText(VaultRes.string.extra_weekend_average), summary.weekendAverage, vaultText(VaultRes.string.extra_per_day_sat_sun), StatsIncome, currency, visible, Modifier.weight(1f))
         }
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp).height(1.dp).background(StatsLine))
         Row(Modifier.fillMaxWidth()) {
-            HabitCell("BIGGEST DAY", summary.biggestDayAmount, summary.biggestDayLabel, StatsAmber, currency, visible, Modifier.weight(1f))
+            HabitCell(vaultText(VaultRes.string.extra_biggest_day), summary.biggestDayAmount, summary.biggestDayLabel, StatsAmber, currency, visible, Modifier.weight(1f))
             Box(Modifier.width(1.dp).height(74.dp).background(StatsLine))
-            HabitCell("NO-SPEND DAYS", summary.noSpendDays.toDouble(), "${summary.noSpendPercent.roundToInt()}% of elapsed days", StatsBlue, currency, visible, Modifier.weight(1f), countMode = true)
+            HabitCell(vaultText(VaultRes.string.extra_no_spend_days), summary.noSpendDays.toDouble(), vaultText(VaultRes.string.extra_1_d_of_elapsed_days, summary.noSpendPercent.roundToInt()), StatsBlue, currency, visible, Modifier.weight(1f), countMode = true)
         }
     }
 }
@@ -693,7 +694,7 @@ private fun HabitCell(label: String, value: Double, subtitle: String, color: Col
 private fun WalletChoice(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(if (label == "All wallets") Icons.Default.Wallet else Icons.Default.AccountBalanceWallet, null, tint = if (selected) StatsAccent else StatsMuted)
+        Icon(if (label == vaultText(VaultRes.string.extra_all_wallets)) Icons.Default.Wallet else Icons.Default.AccountBalanceWallet, null, tint = if (selected) StatsAccent else StatsMuted)
         Text(label, color = if (selected) StatsAccent else StatsText, modifier = Modifier.weight(1f), fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
         if (selected) Text("✓", color = StatsAccent, fontWeight = FontWeight.Bold)
     }

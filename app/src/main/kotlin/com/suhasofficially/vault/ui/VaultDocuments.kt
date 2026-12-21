@@ -42,10 +42,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-internal enum class VaultDocument(val title: String, val asset: String) {
-    GUIDE("Beginner’s guide", "Vault-Beginners-Guide"),
-    PRIVACY("Privacy policy", "Vault-Privacy-Policy"),
-    CHANGELOG("Changelog", "Vault-Changelog")
+internal enum class VaultDocument(val title: Int, val asset: String) {
+    GUIDE(VaultRes.string.screen_beginner_s_guide, "Vault-Beginners-Guide"),
+    PRIVACY(VaultRes.string.screen_privacy_policy, "Vault-Privacy-Policy"),
+    CHANGELOG(VaultRes.string.screen_changelog, "Vault-Changelog")
 }
 
 // Keep the underlying profile or setup step mounted, including its scroll position.
@@ -55,7 +55,7 @@ internal fun DocumentLink(document: VaultDocument, icon: ImageVector? = null, de
     if (icon == null) {
         TextButton(onClick = { open = true }) { Text(vaultText(VaultRes.string.ui_read_the_privacy_policy)) }
     } else {
-        SettingsDetailItemInGroup(icon, document.title, detail) { open = true }
+        SettingsDetailItemInGroup(icon, vaultText(document.title), detail) { open = true }
     }
     if (open) {
         Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -83,14 +83,24 @@ private fun DocumentScreen(document: VaultDocument, close: () -> Unit) {
             } catch (_: java.io.IOException) { "" }
         }
     }
-    val sections = remember(contents) { contents?.let(::readSections).orEmpty() }
     val guide = document == VaultDocument.GUIDE
-    var textMode by rememberSaveable { mutableStateOf(false) }
+    val preview = vaultText(when (document) {
+        VaultDocument.GUIDE -> VaultRes.string.reading_guide
+        VaultDocument.PRIVACY -> VaultRes.string.reading_privacy
+        VaultDocument.CHANGELOG -> VaultRes.string.reading_changes
+    })
+    val language = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    var textMode by rememberSaveable { mutableStateOf(preview.isNotBlank()) }
+    var translated by rememberSaveable(document, language.language) {
+        mutableStateOf(preview.isNotBlank() && document != VaultDocument.PRIVACY)
+    }
+    val display = if (translated && (textMode || !guide)) preview else contents
+    val sections = remember(display) { display?.let(::readSections).orEmpty() }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(document.title, style = MaterialTheme.typography.titleMedium) },
+                title = { Text(vaultText(document.title), style = MaterialTheme.typography.titleMedium) },
                 navigationIcon = {
                     IconButton(onClick = close) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back))
@@ -105,15 +115,25 @@ private fun DocumentScreen(document: VaultDocument, close: () -> Unit) {
             )
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if (preview.isNotBlank() && (textMode || !guide)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(vaultText(VaultRes.string.extra_translation_preview_check_the_english_original),
+                        Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { translated = !translated }) {
+                        Text(if (translated) "English" else language.getDisplayLanguage(language))
+                    }
+                }
+            }
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             when {
                 contents == null -> CircularProgressIndicator()
                 sections.isEmpty() -> Text(vaultText(VaultRes.string.ui_couldn_t_open_this_document))
                 guide -> GuideReader(sections, textMode)
                 else -> {
                     val subtitle = if (document == VaultDocument.CHANGELOG) {
-                        "Installed · ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})"
-                    } else contents.orEmpty().substringAfter('\n').substringBefore("\n## ").trim()
+                        vaultText(VaultRes.string.extra_installed_1_s_build_2_d, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+                    } else display.orEmpty().substringAfter('\n').substringBefore("\n## ").trim()
                     LazyColumn(
                         Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 36.dp),
@@ -124,6 +144,7 @@ private fun DocumentScreen(document: VaultDocument, close: () -> Unit) {
                     }
                 }
             }
+        }
         }
     }
 }
@@ -151,11 +172,11 @@ private fun SaveGuideButton() {
                     context.assets.open(file).use { input ->
                         checkNotNull(context.contentResolver.openOutputStream(uri)).use { input.copyTo(it) }
                     }
-                    "Guide saved"
+                    context.getString(VaultRes.string.extra_guide_saved)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    "Couldn’t save the guide. Try a different folder."
+                    context.getString(VaultRes.string.extra_couldn_t_save_the_guide_try_a)
                 }
             }
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -215,7 +236,7 @@ private fun GuideReader(sections: List<DocumentSection>, textMode: Boolean) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 if (textMode || failed) {
                     Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp)) {
-                        if (failed && !textMode) Text("Showing the text edition because the PDF couldn’t open.\n")
+                        if (failed && !textMode) Text(vaultText(VaultRes.string.extra_showing_text_because_the_pdf_could_not))
                         SectionText(section)
                     }
                 } else if (bitmap != null) {

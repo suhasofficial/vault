@@ -1,6 +1,6 @@
 # Vault beginner’s guide
 
-Vault for Android · 1.3.0
+Vault for Android · 1.4.0
 
 ## Your first day in Vault
 
@@ -96,9 +96,9 @@ With ₹250 spent this cycle, a ₹3,000 budget has ₹2,750 left. Your wallet b
 
 Open Plan and start with one feature that matches what you want to track.
 
-1. For a due date, open Bills & reminders and tap +. Enter the bill details. Use Mark as Paid after you pay the bill.
+1. For a due date, open Bills & reminders and tap +. Choose One time or Repeat and pick the due date. For a repeating bill, choose the billing cycle. A reminder does not take money from your account. Confirm payment after you pay the bill.
 
-2. Use Recurring transactions for entries Vault should record on a schedule, such as a monthly subscription.
+2. Use Recurring transactions for entries Vault should record on a schedule, such as a monthly subscription. Avoid setting up both a recurring expense and a bill payment for the same charge.
 
 3. Use Savings goals for a target, Debt tracker for money lent or borrowed, and Loans to track instalments.
 
@@ -120,7 +120,7 @@ The eye on Home hides balances. Review widgets and notification previews separat
 
 Open Manage profile and choose Backup & Restore before changing phones.
 
-1. Under Local backup or Google Drive, tap Back up. Choose a private folder, save the .vault file and check that it appears there.
+1. Under Local backup, choose a private folder and save the .vault file. For Google Drive, select your account, connect it and confirm the backup to My Drive / Vault. You can select Google Drive under Automatic backups and enable a schedule. Switching destinations pauses the previous schedule.
 
 2. For regular copies, use Choose folder under Automatic backups. Turn on Scheduled backup and review the frequency.
 

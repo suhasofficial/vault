@@ -140,7 +140,7 @@ fun CurrencyPickerScreen(
                             modifier = Modifier.padding(16.dp).fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = "Current: ${selectedCurrency.flag} ${selectedCurrency.name} ${selectedCurrency.symbol}", fontWeight = FontWeight.Bold, color = textColor)
+                            Text(text = vaultText(VaultRes.string.screen_current, selectedCurrency.flag, selectedCurrency.name, selectedCurrency.symbol), fontWeight = FontWeight.Bold, color = textColor)
                         }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
@@ -162,7 +162,7 @@ fun CurrencyPickerScreen(
                         accentColor = currentAccent,
                         onClick = {
                             viewModel.setCurrency(currency)
-                            Toast.makeText(context, "Currency changed to ${currency.symbol}", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(VaultRes.string.extra_currency_changed_to_1_s, currency.symbol), Toast.LENGTH_SHORT).show()
                             scope.launch {
                                 delay(1000)
                                 onBack()
@@ -208,7 +208,7 @@ fun CurrencyPickerScreen(
                             accentColor = currentAccent,
                             onClick = {
                                 viewModel.setCurrency(currency)
-                                Toast.makeText(context, "Currency changed to ${currency.symbol}", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(VaultRes.string.extra_currency_changed_to_1_s, currency.symbol), Toast.LENGTH_SHORT).show()
                                 scope.launch {
                                     delay(1000)
                                     onBack()
@@ -239,7 +239,7 @@ fun CurrencyPickerScreen(
                             accentColor = currentAccent,
                             onClick = {
                                 viewModel.setCurrency(currency)
-                                Toast.makeText(context, "Currency changed to ${currency.symbol}", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(VaultRes.string.extra_currency_changed_to_1_s, currency.symbol), Toast.LENGTH_SHORT).show()
                                 scope.launch {
                                     delay(1000)
                                     onBack()

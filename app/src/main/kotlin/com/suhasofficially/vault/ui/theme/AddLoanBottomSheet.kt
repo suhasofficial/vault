@@ -339,13 +339,12 @@ fun AddLoanBottomSheet(
                         Text(stringResource(R.string.loan_reminder_label), style = MaterialTheme.typography.bodyMedium, color = textColor)
                     }
 
-                    Spacer(modifier = Modifier.height(120.dp))
                 }
                 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 100.dp, top = 12.dp),
+                        .padding(bottom = 16.dp, top = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Button(

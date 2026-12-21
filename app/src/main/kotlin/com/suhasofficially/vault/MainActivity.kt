@@ -150,6 +150,8 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                     else -> {
+                        com.suhasofficially.vault.ui.UpdateDialog()
+                        com.suhasofficially.vault.ui.LanguageRevertDialog()
                         MainScreen(
                             viewModel = vm,
                             widgetLaunchRequest = widgetLaunchRequest,

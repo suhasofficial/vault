@@ -166,7 +166,7 @@ fun TransactionDetailBottomSheet(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "This will also update your ${account?.name ?: "account"} balance.\nThis action cannot be undone.",
+                        vaultText(VaultRes.string.extra_this_also_updates_the_balance_of_1, account?.name ?: vaultText(VaultRes.string.screen_account)),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodyMedium,
                         color = secondaryTextColor
@@ -202,7 +202,7 @@ fun TransactionDetailBottomSheet(
             title = { Text(vaultText(VaultRes.string.ui_delete_refund), textAlign = TextAlign.Center, color = textColor) },
             text = {
                 Text(
-                    "Delete refund of $currencySymbol${String.format(Locale.getDefault(), "%,.2f", refundToDelete!!.amount)}?",
+                    vaultText(VaultRes.string.extra_delete_refund_of_1_s, formatCurrency(refundToDelete!!.amount,currencySymbol).text),
                     textAlign = TextAlign.Center,
                     color = secondaryTextColor
                 )
@@ -249,7 +249,7 @@ fun TransactionDetailBottomSheet(
                 )
                 scope.launch {
                     val result = snackbarHostState.showSnackbar(
-                        message = "Refund created ✓",
+                        message = context.getString(VaultRes.string.extra_refund_created),
                         actionLabel = "Undo",
                         duration = SnackbarDuration.Short
                     )
@@ -278,7 +278,7 @@ fun TransactionDetailBottomSheet(
                 )
                 scope.launch {
                     val result = snackbarHostState.showSnackbar(
-                        message = "Reimbursement tracked ✓",
+                        message = context.getString(VaultRes.string.extra_reimbursement_tracked),
                         actionLabel = "Undo",
                         duration = SnackbarDuration.Short
                     )
@@ -306,7 +306,7 @@ fun TransactionDetailBottomSheet(
                     targetAccountId = targetAccountId
                 )
                 scope.launch {
-                    snackbarHostState.showSnackbar("Settlement recorded ✓")
+                    snackbarHostState.showSnackbar(context.getString(VaultRes.string.extra_settlement_recorded))
                 }
             }
         )
@@ -411,7 +411,7 @@ fun TransactionDetailBottomSheet(
                             else String.format(Locale.getDefault(), "%,.2f", transaction.amount)
 
                             Text(
-                                text = "$amountPrefix$currencySymbol$displayAmount",
+                                text = vaultText(VaultRes.string.screen__alt_alt, amountPrefix, currencySymbol, displayAmount),
                                 style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
                                 color = amountColor
                             )
@@ -581,7 +581,7 @@ fun TransactionDetailBottomSheet(
                                     modifier = Modifier.padding(18.dp),
                                     verticalArrangement = Arrangement.spacedBy(14.dp)
                                 ) {
-                                    TransactionDetailRow("Category", category?.name ?: transaction.category)
+                                    TransactionDetailRow(vaultText(VaultRes.string.screen_category_alt), category?.name ?: transaction.category)
 
                                     // Account Row
                                     Row(
@@ -613,7 +613,7 @@ fun TransactionDetailBottomSheet(
                                     val formattedDateTime = remember(transaction.date) {
                                         formatFullDateTime(transaction.date)
                                     }
-                                    TransactionDetailRow("Date & time", formattedDateTime)
+                                    TransactionDetailRow(vaultText(VaultRes.string.screen_date_time), formattedDateTime)
 
                                     // Type Row
                                     Row(
@@ -639,11 +639,11 @@ fun TransactionDetailBottomSheet(
 
                                     if (totalRefunded > 0) {
                                         TransactionDetailRow(
-                                            "Refunded",
+                                            vaultText(VaultRes.string.extra_refunded),
                                             "$currencySymbol${String.format(Locale.getDefault(), "%,.2f", totalRefunded)}"
                                         )
                                         TransactionDetailRow(
-                                            "Net amount",
+                                            vaultText(VaultRes.string.extra_net_amount),
                                             "$currencySymbol${String.format(Locale.getDefault(), "%,.2f", transaction.amount - totalRefunded)}"
                                         )
                                     }
@@ -667,19 +667,19 @@ fun TransactionDetailBottomSheet(
                                     }
 
                                     if (debt != null) {
-                                        TransactionDetailRow("Debt", "👤 ${debt.personName}")
+                                        TransactionDetailRow(vaultText(VaultRes.string.screen_debt), "👤 ${debt.personName}")
                                     }
 
                                     if (loan != null) {
-                                        TransactionDetailRow("Loan", "🏠 ${loan.name}")
+                                        TransactionDetailRow(vaultText(VaultRes.string.screen_loan), "🏠 ${loan.name}")
                                     }
 
                                     if (goal != null) {
-                                        TransactionDetailRow("Goal", "🎯 ${goal.name}")
+                                        TransactionDetailRow(vaultText(VaultRes.string.screen_goal), "🎯 ${goal.name}")
                                     }
 
                                     if (transaction.description.isNotEmpty()) {
-                                        TransactionDetailRow("Notes", transaction.description)
+                                        TransactionDetailRow(vaultText(VaultRes.string.screen_notes), transaction.description)
                                     }
                                 }
                             }
@@ -717,7 +717,7 @@ fun TransactionDetailBottomSheet(
                                                         fontWeight = FontWeight.Bold,
                                                         color = textColor
                                                     )
-                                                    val statusLabel = if (linkedDebt!!.isSettled) "Fully settled" else "Remaining: $currencySymbol${String.format(Locale.getDefault(), "%,.2f", linkedDebt!!.remainingAmount)}"
+                                                    val statusLabel = if (linkedDebt!!.isSettled) vaultText(VaultRes.string.extra_fully_settled) else vaultText(VaultRes.string.extra_remaining_1_s, formatCurrency(linkedDebt!!.remainingAmount,currencySymbol).text)
                                                     Text(
                                                         statusLabel,
                                                         style = MaterialTheme.typography.bodySmall,
@@ -1046,7 +1046,7 @@ fun RefundBottomSheet(
             val selectedAccount = accounts.find { it.id == selectedAccountId }
             Box(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
-                    value = selectedAccount?.name ?: "Select Account",
+                    value = selectedAccount?.name ?: vaultText(VaultRes.string.extra_select_account),
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(vaultText(VaultRes.string.ui_refund_to_account)) },
@@ -1124,8 +1124,8 @@ fun ReimburseBottomSheet(
     val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     val isExpense = transaction.type == "expense"
-    val titleText = if (isExpense) "Reimburse (Owed to me)" else "Reimburse (I owe)"
-    val subtitleText = if (isExpense) "You paid on behalf of someone" else "Received money to be passed on"
+    val titleText = if (isExpense) vaultText(VaultRes.string.extra_reimburse_owed_to_me) else vaultText(VaultRes.string.extra_reimburse_i_owe)
+    val subtitleText = if (isExpense) vaultText(VaultRes.string.extra_you_paid_on_behalf_of_someone) else vaultText(VaultRes.string.extra_received_money_to_be_passed_on)
 
     var personName by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf(if (transaction.amount % 1.0 == 0.0) String.format(Locale.US, "%.0f", transaction.amount) else String.format(Locale.US, "%.2f", transaction.amount)) }
@@ -1232,7 +1232,7 @@ fun SettleDebtBottomSheet(
     val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     val isLent = debt.type == "lent"
-    val titleText = if (isLent) "Settle (Received from ${debt.personName})" else "Settle (Paid to ${debt.personName})"
+    val titleText = if (isLent) vaultText(VaultRes.string.extra_settle_received_from_1_s, debt.personName) else vaultText(VaultRes.string.extra_settle_paid_to_1_s, debt.personName)
 
     var amountText by remember { mutableStateOf(if (debt.remainingAmount % 1.0 == 0.0) String.format(Locale.US, "%.0f", debt.remainingAmount) else String.format(Locale.US, "%.2f", debt.remainingAmount)) }
     var selectedAccountId by remember { mutableStateOf(debt.accountId) }
@@ -1260,7 +1260,7 @@ fun SettleDebtBottomSheet(
                 color = textColor
             )
             Text(
-                "Remaining Owed: $currencySymbol${String.format(Locale.getDefault(), "%,.2f", debt.remainingAmount)}",
+                vaultText(VaultRes.string.extra_remaining_owed_1_s, formatCurrency(debt.remainingAmount,currencySymbol).text),
                 style = MaterialTheme.typography.bodySmall,
                 color = secondaryTextColor,
                 modifier = Modifier.padding(top = 4.dp)
@@ -1288,7 +1288,7 @@ fun SettleDebtBottomSheet(
             val selectedAccount = accounts.find { it.id == selectedAccountId }
             Box(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
-                    value = selectedAccount?.name ?: "Select Account",
+                    value = selectedAccount?.name ?: vaultText(VaultRes.string.extra_select_account),
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(vaultText(VaultRes.string.ui_account_alt)) },
@@ -1373,7 +1373,7 @@ private fun shareReceiptFile(context: Context, path: String) {
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(intent, "Share Receipt"))
+        context.startActivity(Intent.createChooser(intent, context.getString(VaultRes.string.extra_share_receipt)))
     } catch (e: Exception) {
         e.printStackTrace()
     }

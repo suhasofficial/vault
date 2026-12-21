@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,114 +39,49 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val recurringTransactions by viewModel.recurringTransactions.collectAsState(initial = emptyList())
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val currentAccent = MaterialTheme.colorScheme.primary
+    val currency by viewModel.currencySymbol.collectAsState()
 
     var showAddBottomSheet by remember { mutableStateOf(false) }
     var selectedRt by remember { mutableStateOf<RecurringTransaction?>(null) }
 
-    val backgroundColor = MaterialTheme.colorScheme.background
-    val textColor = if (isDarkMode) Color.White else LightTextPrimary
-
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.recurring_appbar_title),
-                        style = ScreenTitle,
-                        color = textColor
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = vaultText(VaultRes.string.ui_back),
-                            tint = textColor
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = { selectedRt = null; showAddBottomSheet = true },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = vaultText(VaultRes.string.ui_add_recurring_transaction), tint = currentAccent)
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = backgroundColor
-                ),
-                windowInsets = WindowInsets(top = 0.dp)
-            )
+    var filter by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+    val visible = recurringTransactions.filter { filter == 0 || it.isActive == (filter == 1) }
+    SchedulePage(
+        title = R.string.recurring_appbar_title, label = R.string.recurring_header_label,
+        subtitle = R.string.recurring_header_title,
+        addLabel = R.string.ui_add_recurring_transaction, dark = isDarkMode,
+        tabs = listOf(R.string.ui_all, R.string.rule_active, R.string.rule_paused),
+        filter = filter, select = { filter = it }, emptyIcon = Icons.Default.Autorenew,
+        emptyMessage = when {
+            recurringTransactions.isEmpty() -> R.string.recurring_empty
+            visible.isEmpty() -> R.string.filter_none
+            else -> null
         },
-        containerColor = backgroundColor
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp)
-        ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            PlanningPageHeader(
-                label = stringResource(R.string.recurring_header_label),
-                title = stringResource(R.string.recurring_header_title),
+        back = onBack, add = { filter = 0; selectedRt = null; showAddBottomSheet = true }
+    ) {
+        items(visible, key = { it.id }) { rt ->
+            RecurringItem(
+                rt = rt, currency = currency,
                 isDarkMode = isDarkMode,
-                accentColor = currentAccent
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-
-            if (recurringTransactions.isEmpty()) {
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            Icons.Default.Autorenew,
-                            contentDescription = null,
-                            modifier = Modifier.size(64.dp),
-                            tint = if (isDarkMode) Color.DarkGray else Color.LightGray
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            vaultText(VaultRes.string.ui_no_recurring_entries_yet),
-                            color = if (isDarkMode) Color.Gray else Color.DarkGray,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                    }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 120.dp)
-                ) {
-                    items(recurringTransactions) { rt ->
-                        RecurringItem(
-                            rt = rt, currency = viewModel.currencySymbol.collectAsState().value,
-                            isDarkMode = isDarkMode,
-                            accentColor = currentAccent,
-                            onEdit = {
-                                selectedRt = rt
-                                showAddBottomSheet = true
-                            },
-                            onToggle = { viewModel.toggleRecurringTransaction(rt) },
-                            onExecute = { viewModel.executeRecurringTransaction(rt) }
-                        )
-                    }
-                }
-            }
-        }
-
-        if (showAddBottomSheet) {
-            RecurringEditor(
-                viewModel = viewModel,
-                rt = selectedRt,
-                onDismiss = { showAddBottomSheet = false }
+                accentColor = currentAccent,
+                onEdit = {
+                    selectedRt = rt
+                    showAddBottomSheet = true
+                },
+                onToggle = { viewModel.toggleRecurringTransaction(rt) },
+                onExecute = { viewModel.executeRecurringTransaction(rt) }
             )
         }
     }
+
+    if (showAddBottomSheet) {
+        RecurringEditor(
+            viewModel = viewModel,
+            rt = selectedRt,
+            onDismiss = { showAddBottomSheet = false }
+        )
+    }
+
 }
 
 @Composable
@@ -161,7 +94,6 @@ fun RecurringItem(
     onToggle: () -> Unit,
     onExecute: () -> Unit
 ) {
-    val context = LocalContext.current
     var showExecuteConfirm by remember { mutableStateOf(false) }
 
     Card(
@@ -182,7 +114,7 @@ fun RecurringItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
                             .size(PlanningCardStyle.iconCircleSize)
@@ -212,12 +144,12 @@ fun RecurringItem(
                         )
                     }
                 }
-                Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(end = 16.dp)) {
+                Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(0.85f)) {
                     Text(
                         text = formatCurrency(rt.amount, currency, when (rt.type) { "expense" -> "−"; "income" -> "+"; else -> "" }),
                         fontSize = PlanningCardStyle.amountSize,
                         fontWeight = PlanningCardStyle.amountWeight,
-                        color = when (rt.type) { "expense" -> Color(0xFFE57373); "income" -> Color(0xFF81C784); else -> accentColor }
+                        color = when (rt.type) { "expense" -> MaterialTheme.colorScheme.error; "income" -> MaterialTheme.colorScheme.incomeColor; else -> accentColor }
                     )
                     Switch(
                         checked = rt.isActive,
@@ -228,7 +160,6 @@ fun RecurringItem(
                             uncheckedThumbColor = if (isDarkMode) Color.Gray else Color.LightGray,
                             uncheckedTrackColor = if (isDarkMode) Color.DarkGray else Color(0xFFEEEEEE)
                         ),
-                        modifier = Modifier.scale(0.7f)
                     )
                 }
             }
@@ -242,7 +173,7 @@ fun RecurringItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
+                Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Repeat, contentDescription = null, modifier = Modifier.size(14.dp), tint = PlanningCardStyle.cardSubtitleColor(isDarkMode))
                         Spacer(modifier = Modifier.width(4.dp))
@@ -291,15 +222,3 @@ fun RecurringItem(
         )
     }
 }
-
-private fun Modifier.scale(scale: Float): Modifier = this.then(
-    Modifier.layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
-        layout(
-            (placeable.width * scale).toInt(),
-            (placeable.height * scale).toInt()
-        ) {
-            placeable.placeRelative(0, 0)
-        }
-    }
-)

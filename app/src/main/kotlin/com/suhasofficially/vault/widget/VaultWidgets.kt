@@ -146,7 +146,7 @@ class StreakWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_best, context.getString(R.string.widget_streak_best, summary.longestStreak))
             views.setImageViewBitmap(R.id.widget_streak_grid, createActivityGrid(context, summary))
         } else {
-            views.setTextViewText(R.id.widget_streak_subtitle, "Tap to open Vault")
+            views.setTextViewText(R.id.widget_streak_subtitle, context.getString(R.string.widget_open_vault))
             views.setImageViewResource(R.id.widget_streak_grid, 0)
         }
         views.setOnClickPendingIntent(R.id.widget_streak_container, streakIntent(context, widgetId))

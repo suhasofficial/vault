@@ -1,6 +1,6 @@
 # Vault Privacy Policy
 
-Updated 19 December 2026
+Updated 21 December 2026
 
 ## Who runs Vault
 
@@ -31,6 +31,14 @@ Vault keeps its database, preferences and saved attachments in app storage prote
 ## Backups and exports
 
 A .vault backup can contain financial records, settings and files in the receipts folder. If you choose Google Drive, another file provider or a scheduled backup folder, that provider can store and process those copies. Vault can remember the selected Google account email, folder and backup preferences on this device.
+
+If you connect Google Drive, Google Play services asks for permission to manage files created or opened with Vault. Vault verifies the selected account and stores backups in My Drive / Vault. Enabling a Drive schedule allows uploads in the background. Retention settings can move older scheduled copies to Drive trash. You can turn off the schedule in Vault and revoke access in your Google account.
+
+## App updates
+
+When you check for updates or enable launch checks, Vault requests public release information from GitHub. GitHub receives connection information including your IP address and app version. It receives no ledger records from the updater. Downloading an update fetches an APK from GitHub. Vault verifies its file digest, package, version and signing certificate before opening the Android installer.
+
+## System backups
 
 Android may also back up or transfer app data depending on your device and system settings. Review Android backup separately from Vault’s scheduled backups. Keep backups, spreadsheets and PDF reports in private locations. Anyone with access to a copy may be able to read it.
 

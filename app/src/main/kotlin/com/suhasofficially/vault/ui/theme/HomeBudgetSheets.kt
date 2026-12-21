@@ -161,7 +161,7 @@ fun WalletsBottomSheet(
                                         .padding(horizontal = 10.dp, vertical = 4.dp)
                                 ) {
                                     Text(
-                                        text = "${accountList.size} Wallets",
+                                        text = vaultText(VaultRes.string.screen_wallets, accountList.size),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
@@ -335,7 +335,7 @@ fun WalletsBottomSheet(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f))
                 ) {
                     Text(
-                        text = if (reorderMode) "Done" else "Reorder",
+                        text = if (reorderMode) vaultText(VaultRes.string.screen_done) else vaultText(VaultRes.string.screen_reorder),
                         color = textColor,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
@@ -610,14 +610,14 @@ fun BudgetOverviewBottomSheet(
 
                             Row(verticalAlignment = Alignment.Bottom) {
                                 Text(
-                                    text = "$currencySymbol$intPart",
+                                    text = vaultText(VaultRes.string.screen__alt_alt_alt, currencySymbol, intPart),
                                     fontSize = 32.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontFamily = FontFamily.Monospace,
                                     color = textColor
                                 )
                                 Text(
-                                    text = ".${decPart}",
+                                    text = vaultText(VaultRes.string.screen__alt_alt_alt_alt, decPart),
                                     fontSize = 20.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.Monospace,
@@ -656,7 +656,7 @@ fun BudgetOverviewBottomSheet(
                                     color = secondaryText
                                 )
                                 Text(
-                                    text = "Limit: ${formatCurrency(effectiveMonthlyBudget, currencySymbol)}",
+                                    text = vaultText(VaultRes.string.screen_limit, formatCurrency(effectiveMonthlyBudget, currencySymbol)),
                                     fontSize = 12.sp,
                                     color = secondaryText
                                 )
@@ -691,13 +691,13 @@ fun BudgetOverviewBottomSheet(
                                     }
                                     Column {
                                         Text(
-                                            text = "Safe to spend ${formatCurrency(safePerDay, currencySymbol)} per day",
+                                            text = vaultText(VaultRes.string.screen_safe_to_spend_per_day, formatCurrency(safePerDay, currencySymbol)),
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                         Text(
-                                            text = "Based on remaining budget and $daysLeft days left",
+                                            text = vaultText(VaultRes.string.screen_based_on_remaining_budget_and_days_left, daysLeft),
                                             fontSize = 11.sp,
                                             color = secondaryText
                                         )
@@ -1013,7 +1013,7 @@ fun SetBudgetLimitsBottomSheet(
                             Spacer(modifier = Modifier.height(12.dp))
 
                             Text(
-                                text = "Daily ${formatCurrency(autoDaily, currencySymbol)}  •  Weekly ${formatCurrency(autoWeekly, currencySymbol)}",
+                                text = vaultText(VaultRes.string.screen_daily_weekly, formatCurrency(autoDaily, currencySymbol), formatCurrency(autoWeekly, currencySymbol)),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = secondaryText
@@ -1227,7 +1227,7 @@ fun SetBudgetLimitsBottomSheet(
                                             .padding(horizontal = 10.dp, vertical = 4.dp)
                                     ) {
                                         Text(
-                                            text = if (budgets.isNotEmpty()) "${budgets.size} set" else "Not set",
+                                            text = if (budgets.isNotEmpty()) vaultText(VaultRes.string.screen_set, budgets.size) else vaultText(VaultRes.string.screen_not_set),
                                             fontSize = 11.sp,
                                             color = if (budgets.isNotEmpty()) MaterialTheme.colorScheme.primary else secondaryText,
                                             fontWeight = FontWeight.Bold
@@ -1283,7 +1283,7 @@ fun SetBudgetLimitsBottomSheet(
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
-                                text = "Day $day of each month",
+                                text = vaultText(VaultRes.string.screen_day_of_each_month, day),
                                 modifier = Modifier.padding(12.dp),
                                 color = if (cycleStartDay == day) MaterialTheme.colorScheme.primary else textColor,
                                 fontWeight = if (cycleStartDay == day) FontWeight.Bold else FontWeight.Normal
@@ -1624,13 +1624,13 @@ fun CategoryBudgetsBottomSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Spent: ${formatCurrency(categorySpent, currencySymbol)}",
+                                text = vaultText(VaultRes.string.screen_spent, formatCurrency(categorySpent, currencySymbol)),
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "Remaining: ${formatCurrency(remaining, currencySymbol)}",
+                                text = vaultText(VaultRes.string.screen_remaining, formatCurrency(remaining, currencySymbol)),
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Medium
@@ -1674,7 +1674,7 @@ fun CategoryBudgetsBottomSheet(
                             .padding(horizontal = 16.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "Daily safe allowance: ~${formatCurrency(dailyAllowance, currencySymbol)} / day",
+                            text = vaultText(VaultRes.string.screen_daily_safe_allowance_day, formatCurrency(dailyAllowance, currencySymbol)),
                             fontSize = 12.sp,
                             color = secondaryText,
                             fontWeight = FontWeight.Medium

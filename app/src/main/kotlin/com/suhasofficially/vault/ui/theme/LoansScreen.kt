@@ -152,7 +152,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
 
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(loans) { loan ->

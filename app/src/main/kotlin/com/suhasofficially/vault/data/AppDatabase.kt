@@ -19,7 +19,7 @@ import com.suhasofficially.vault.data.model.*
         Debt::class,
         Loan::class
     ],
-    version = 38,
+    version = 39,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -34,6 +34,17 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun loanDao(): LoanDao
 
     companion object {
+        val MIGRATION_38_39 = object : Migration(38, 39) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE bills ADD COLUMN firstDue TEXT")
+                db.execSQL("ALTER TABLE bills ADD COLUMN cycle TEXT")
+                db.execSQL("ALTER TABLE bills ADD COLUMN every INTEGER")
+                db.execSQL("ALTER TABLE bills ADD COLUMN unit TEXT")
+                db.execSQL("ALTER TABLE bills ADD COLUMN untilDate TEXT")
+                db.execSQL("ALTER TABLE bills ADD COLUMN coveredThrough TEXT")
+            }
+        }
+
         val MIGRATION_37_38 = object : Migration(37, 38) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE Account ADD COLUMN statementDate TEXT")

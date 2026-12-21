@@ -120,7 +120,7 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(bottom = 120.dp)
+                    contentPadding = PaddingValues(bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current)
                 ) {
                     item {
                         GoalsSummaryCard(activeGoals, currencySymbol, accentColor, isDarkMode)

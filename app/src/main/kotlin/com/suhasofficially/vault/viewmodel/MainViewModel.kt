@@ -307,9 +307,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(dataScope, whileVisible, LedgerIndex(emptyList(), ledgerDate.value))
 
     internal val budgetSnapshot = combine(
-        ledger, budgets, rawMonthlyBudget, budgetCycleStartDay, upcomingBills
-    ) { history, limits, monthly, startDay, activeBills ->
-        BudgetSnapshot(history.transactions, limits, monthly, startDay, activeBills)
+        ledger, budgets, rawMonthlyBudget, budgetCycleStartDay, bills
+    ) { history, limits, monthly, startDay, allBills ->
+        BudgetSnapshot(history.transactions, limits, monthly, startDay, allBills)
     }.stateIn(
         dataScope, whileVisible,
         BudgetSnapshot(emptyList(), emptyList(), rawMonthlyBudget.value, budgetCycleStartDay.value, emptyList())
@@ -659,15 +659,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // 🔔 BILLS
-    fun addBill(name: String, description: String, amount: Double, category: String, dayOfMonth: Int, time: String, isRecurring: Boolean, isActive: Boolean, reminderDaysBefore: Int = 0, billImagePath: String? = null) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val bill = Bill(UUID.randomUUID().toString(), name, description, amount, category, dayOfMonth, time, isRecurring, isActive, "", reminderDaysBefore = reminderDaysBefore, billImagePath = billImagePath)
-            db.billDao().insertBill(bill)
+    fun saveBill(next: Bill, original: Bill?) = writeLedger {
+        db.withTransaction {
+            require(next.amount > 0 && next.amount.isFinite())
+            val current = db.billDao().byId(next.id)
+            require(current?.copy(lastNotified = "") == original?.copy(lastNotified = ""))
+            if (current == null) db.billDao().insertBill(next)
+            else {
+                val preserveNotification = next.firstDue == current.firstDue && next.cycle == current.cycle &&
+                    next.isRecurring == current.isRecurring && next.every == current.every && next.unit == current.unit &&
+                    next.reminderDaysBefore == current.reminderDaysBefore
+                db.billDao().updateBill(if (preserveNotification) next.copy(lastNotified = current.lastNotified) else next)
+            }
         }
-    }
-
-    fun updateBill(bill: Bill) {
-        viewModelScope.launch(Dispatchers.IO) { db.billDao().updateBill(bill) }
+        com.suhasofficially.vault.worker.PlanningWorker.checkNow(getApplication())
     }
 
     fun deleteBill(bill: Bill) {
@@ -676,28 +681,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun markBillAsPaid(bill: Bill, accountId: String) = writeLedger {
         val saved = db.withTransaction {
-            val current = db.billDao().getAllBills().first().find { it.id == bill.id } ?: return@withTransaction null
-            if (current.isPaid) return@withTransaction null
-            val now = System.currentTimeMillis().toString()
-            val tx = writer.post(VaultTransaction(UUID.randomUUID().toString(), current.name, current.description,
-                current.amount, "expense", current.category, accountId, now, receiptImagePath = current.billImagePath))
-            db.billDao().updateBill(current.copy(isPaid = true, lastPaidDate = now, isActive = current.isRecurring))
+            val current = db.billDao().byId(bill.id) ?: return@withTransaction null
+            val today = java.time.LocalDate.now()
+            val due = current.nextDue(today) ?: return@withTransaction null
+            if (current.covered(today) || current.copy(lastNotified = bill.lastNotified) != bill) return@withTransaction null
+            val now = System.currentTimeMillis()
+            val tx = writer.post(VaultTransaction("bill:${bill.id}:$due", current.name, current.description,
+                current.amount, "expense", current.category, accountId, now.toString(), receiptImagePath = current.billImagePath))
+            db.billDao().updateBill(current.markCovered(today, now))
             tx
         }
         saved?.let { _transactionSavedEvent.emit(it) }
     }
 
-    fun toggleBillPaidStatus(bill: Bill) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val nowStr = System.currentTimeMillis().toString()
-            val currentTxs = db.transactionDao().getAll().first()
-            val isCurrentlyPaid = bill.isPaid || com.suhasofficially.vault.ui.isBillPaidForCurrentMonth(bill, currentTxs, _budgetCycleStartDay.value)
-            val updatedBill = if (isCurrentlyPaid) {
-                bill.copy(isPaid = false, lastPaidDate = "")
-            } else {
-                bill.copy(isPaid = true, lastPaidDate = nowStr)
-            }
-            db.billDao().updateBill(updatedBill)
+    fun toggleBillPaidStatus(bill: Bill) = writeLedger {
+        db.withTransaction {
+            val current = db.billDao().byId(bill.id) ?: return@withTransaction
+            if (current.copy(lastNotified = bill.lastNotified) != bill) return@withTransaction
+            val today = java.time.LocalDate.now()
+            val updated = if (current.covered(today)) current.reopen()
+                else current.markCovered(today, System.currentTimeMillis())
+            db.billDao().updateBill(updated)
         }
     }
 
@@ -908,7 +912,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val loanList = db.loanDao().getAll().first()
 
             val backupJson = JSONObject().apply {
-                put("vault_backup_version", 4)
+                put("vault_backup_version", 5)
                 
                 put("profile", JSONObject().apply {
                     put("name", _userName.value)
@@ -998,6 +1002,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("lastNotified", bill.lastNotified); put("isPaid", bill.isPaid); put("lastPaidDate", bill.lastPaidDate)
                             put("reminderDaysBefore", bill.reminderDaysBefore)
                             put("billImagePath", bill.billImagePath ?: JSONObject.NULL)
+                            put("firstDue", bill.firstDue ?: JSONObject.NULL)
+                            put("cycle", bill.cycle ?: JSONObject.NULL)
+                            put("every", bill.every ?: JSONObject.NULL)
+                            put("unit", bill.unit ?: JSONObject.NULL)
+                            put("untilDate", bill.untilDate ?: JSONObject.NULL)
+                            put("coveredThrough", bill.coveredThrough ?: JSONObject.NULL)
                         })
                     }
                 })
@@ -1071,7 +1081,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         outputStream?.use { it.write(data.toByteArray()) }
     }
 
-    fun restoreData(uri: Uri, context: Context) {
+    fun restoreData(uri: Uri, context: Context, temporaryDriveFile: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
             val imported = mutableMapOf<String, File>()
             var committed = false
@@ -1107,7 +1117,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val json = JSONObject(requireNotNull(jsonString))
                     val version = json.optInt("vault_backup_version", 1)
 
-                    require(version in 1..4 && json.has("accounts") && json.has("transactions"))
+                    require(version in 1..5 && json.has("accounts") && json.has("transactions"))
                     db.withTransaction {
                     val accArray = json.optJSONArray("accounts") ?: JSONArray()
                     for (i in 0 until accArray.length()) {
@@ -1192,7 +1202,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                     o.optString("time"), o.optBoolean("isRecurring"), o.optBoolean("isActive"),
                                     o.optString("lastNotified"), o.optBoolean("isPaid"), o.optString("lastPaidDate"),
                                     o.optInt("reminderDaysBefore", 0),
-                                    billImagePath = restoredBillPath
+                                    billImagePath = restoredBillPath,
+                                    firstDue = if (o.isNull("firstDue")) null else o.getString("firstDue"),
+                                    cycle = if (o.isNull("cycle")) null else o.getString("cycle"),
+                                    every = if (o.isNull("every")) null else o.getInt("every"),
+                                    unit = if (o.isNull("unit")) null else o.getString("unit"),
+                                    untilDate = if (o.isNull("untilDate")) null else o.getString("untilDate"),
+                                    coveredThrough = if (o.isNull("coveredThrough")) null else o.getString("coveredThrough")
                                 ))
                             }
                         }
@@ -1320,6 +1336,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } finally {
                 if (!committed) imported.values.forEach { it.delete() }
+                if (temporaryDriveFile) com.suhasofficially.vault.utils.discardDriveDownload(context, uri)
             }
         }
     }
@@ -1551,6 +1568,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val constraints = Constraints.Builder()
+            .setRequiredNetworkType(if (com.suhasofficially.vault.utils.BackupPreferences(getApplication()).useDrive)
+                NetworkType.CONNECTED else NetworkType.NOT_REQUIRED)
             .setRequiresBatteryNotLow(true)
             .setRequiresStorageNotLow(true)
             .build()

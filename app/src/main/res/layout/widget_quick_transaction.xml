@@ -39,7 +39,7 @@
             <TextView
                 style="@style/VaultWidgetText"
                 android:layout_marginTop="2dp"
-                android:text="Log a transaction"
+                android:text="@string/widget_default_0"
                 android:layout_width="match_parent"
                 android:layout_height="21dp"
                 android:autoSizeTextType="uniform"

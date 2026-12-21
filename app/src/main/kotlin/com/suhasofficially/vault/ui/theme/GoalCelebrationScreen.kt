@@ -160,7 +160,7 @@ class ConfettiParticle {
 }
 
 fun shareAchievement(context: Context, goal: SavingsGoal, currencySymbol: String) {
-    val text = "I just achieved my savings goal: ${goal.name}! I saved ${formatCurrency(goal.targetAmount, currencySymbol)} using VAULT! 🎯🎉"
+    val text = context.getString(VaultRes.string.screen_i_just_achieved_my_savings_goal_i, goal.name, formatCurrency(goal.targetAmount, currencySymbol))
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)

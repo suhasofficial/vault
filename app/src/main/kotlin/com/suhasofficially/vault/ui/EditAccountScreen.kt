@@ -127,7 +127,7 @@ fun EditAccountScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 AccountCard(
                     account = Account(
-                        id = "preview", name = name.ifBlank { "Account name" }, type = type,
+                        id = "preview", name = name.ifBlank { vaultText(VaultRes.string.extra_account_name) }, type = type,
                         balance = cardSign(category, balance.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0),
                         icon = selectedIcon, color = selectedColor, category = category,
                         accountNumber = accountNumber, cardNumber = cardNumber,
@@ -161,10 +161,10 @@ fun EditAccountScreen(
                     letterSpacing = 1.sp
                 )
                 val walletTypes = listOf(
-                    listOf("Cash", "Cash", "money", "Money on hand"),
-                    listOf("Bank Account", "Bank Account", "bank", "Bank account"),
-                    listOf("Wallet", "E-Wallet", "wallet", "Digital balance"),
-                    listOf("Credit Card", "Credit Card", "creditcard", "Pay later & limit")
+                    listOf("Cash", vaultText(VaultRes.string.extra_cash), "money", vaultText(VaultRes.string.extra_money_on_hand)),
+                    listOf("Bank Account", vaultText(VaultRes.string.extra_bank_account), "bank", vaultText(VaultRes.string.extra_bank_account_more)),
+                    listOf("Wallet", vaultText(VaultRes.string.extra_e_wallet), "wallet", vaultText(VaultRes.string.extra_digital_balance)),
+                    listOf("Credit Card", vaultText(VaultRes.string.extra_credit_card), "creditcard", vaultText(VaultRes.string.extra_pay_later_limit))
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     walletTypes.chunked(2).forEach { rowTypes ->
@@ -180,7 +180,7 @@ fun EditAccountScreen(
                                 Row(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(82.dp)
+                                        .heightIn(min = 82.dp)
                                         .clip(RoundedCornerShape(20.dp))
                                         .background(
                                             if (selected) accentColor.copy(alpha = 0.16f)

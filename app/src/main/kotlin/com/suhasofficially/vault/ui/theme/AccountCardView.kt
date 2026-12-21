@@ -317,7 +317,7 @@ private fun BankCardLayout(
                 Column(Modifier.widthIn(max = detailsWidth), horizontalAlignment = Alignment.End) {
                     if (expiry != null) {
                         Text(
-                            "Valid thru  $expiry", color = ink,
+                            vaultText(VaultRes.string.extra_valid_through_1_s, expiry), color = ink,
                             fontSize = 11.sp, fontWeight = FontWeight.Medium
                         )
                         Spacer(Modifier.height(3.dp))
@@ -336,11 +336,12 @@ private fun BankCardLayout(
 
 @Composable
 private fun CardNumberLine(ending: String?, ink: Color, largeText: Boolean) {
+    val endingLabel = vaultText(VaultRes.string.extra_ending_in_1_s, ending.orEmpty().toList().joinToString(" "))
     val groups = if (largeText) 2 else 4
     Row(
         Modifier.padding(vertical = 10.dp).widthIn(max = if (largeText) 156.dp else 268.dp)
             .fillMaxWidth().clearAndSetSemantics {
-                if (ending != null) contentDescription = "Ending in " + ending.toList().joinToString(" ")
+                if (ending != null) contentDescription = endingLabel
             },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween

@@ -208,7 +208,7 @@ fun OnboardingScreen(
                     }
 
                     Text(
-                        text = "${pagerState.currentPage + 1} of 9",
+                        text = vaultText(VaultRes.string.screen_of, pagerState.currentPage + 1),
                         color = accentColor.copy(alpha = 0.5f),
                         fontSize = 11.sp,
                         modifier = Modifier.padding(top = 16.dp)

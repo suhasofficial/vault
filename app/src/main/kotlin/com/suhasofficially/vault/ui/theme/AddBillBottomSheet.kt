@@ -30,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Bill
@@ -38,6 +37,8 @@ import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.utils.ReceiptImageManager
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import java.util.*
+import java.time.LocalDate
+import com.suhasofficially.vault.data.model.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -50,14 +51,25 @@ fun AddBillBottomSheet(
     val categories by viewModel.categories.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColorState by viewModel.accentColor.collectAsState()
-    val currentAccent = if (isDarkMode) accentColorState else Color(0xFF7AB800)
+    val currentAccent = MaterialTheme.colorScheme.primary
 
     var name by remember { mutableStateOf(bill?.name ?: "") }
     var amount by remember { mutableStateOf(bill?.amount?.toString() ?: "") }
+    val billAmount = amount.replace(',', '.').toDoubleOrNull() ?: 0.0
     var selectedCategory by remember { mutableStateOf(bill?.category ?: categories.firstOrNull { it.type == "expense" }?.name ?: "Bills") }
-    var dayOfMonth by remember { mutableIntStateOf(bill?.dayOfMonth ?: 1) }
+    val today = LocalDate.now()
+    val originalDate = storedDate(bill?.firstDue) ?: bill?.nextDue(today) ?: today
+    var start by remember { mutableStateOf(originalDate) }
+    var end by remember { mutableStateOf(storedDate(bill?.untilDate)) }
+    var frequency by remember { mutableStateOf(bill?.cycle ?: "monthly") }
+    var interval by remember { mutableStateOf((bill?.every ?: 1).toString()) }
+    var unit by remember { mutableStateOf(bill?.unit ?: "months") }
     var isRecurring by remember { mutableStateOf(bill?.isRecurring ?: true) }
+    val changed = bill == null || start != originalDate || isRecurring != bill.isRecurring ||
+        (isRecurring && (frequency != (bill.cycle ?: "monthly") ||
+        (frequency == "custom" && (interval.toIntOrNull() != bill.every || unit != bill.unit))))
+    val validDates = (!changed || start >= today) && (!isRecurring || (
+        (end == null || end!! >= start) && (frequency != "custom" || (interval.toIntOrNull() ?: 0) in 1..10000)))
     var isActive by remember { mutableStateOf(bill?.isActive ?: true) }
     val defaultOffset by viewModel.defaultReminderOffset.collectAsState()
     var reminderDaysBefore by remember { mutableIntStateOf(bill?.reminderDaysBefore ?: defaultOffset) }
@@ -66,7 +78,6 @@ fun AddBillBottomSheet(
     var showCustomReminderDialog by remember { mutableStateOf(false) }
     var showDeleteWarning by remember { mutableStateOf(false) }
 
-    val backgroundColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     val textColor = if (isDarkMode) Color.White else Color.Black
 
     val filePickerLauncher = rememberLauncherForActivityResult(
@@ -80,325 +91,188 @@ fun AddBillBottomSheet(
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
+    VaultEntryEditor(
+        title = stringResource(if (bill == null) R.string.bill_add_title else R.string.bill_edit_title),
+        action = stringResource(R.string.bill_action_save),
+        enabled = name.isNotBlank() && validDates && billAmount.isFinite() && billAmount > 0,
+        onDismiss = onDismiss,
+        onDelete = if (bill == null) null else ({ showDeleteWarning = true }),
+        onSave = {
+            val original = bill ?: Bill(UUID.randomUUID().toString(), name, "", billAmount,
+                selectedCategory, start.dayOfMonth, "09:00", isRecurring, true, "")
+            val next = original.copy(
+                name = name.trim(), amount = billAmount, category = selectedCategory,
+                dayOfMonth = start.dayOfMonth, isRecurring = isRecurring, isActive = changed || isActive,
+                firstDue = start.toString(), cycle = frequency, untilDate = end?.toString().takeIf { isRecurring },
+                every = if (frequency == "custom") interval.toIntOrNull() else 1,
+                unit = unit.takeIf { frequency == "custom" },
+                coveredThrough = if (changed) null else original.coveredThrough,
+                lastNotified = if (changed || reminderDaysBefore != original.reminderDaysBefore) "" else original.lastNotified,
+                isPaid = original.isPaid && !changed,
+                reminderDaysBefore = reminderDaysBefore, billImagePath = billImagePath)
+            viewModel.saveBill(next, bill)
+            onDismiss()
+        }
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 16.dp)
-                .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)),
-            color = backgroundColor
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 32.dp)
-            ) {
-                // Top Header / Dismiss Area
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 40.dp, height = 4.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.Black.copy(alpha = 0.1f))
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    Text(
-                        if (bill == null) stringResource(R.string.bill_add_title) else stringResource(R.string.bill_edit_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = textColor
-                    )
-                    
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        label = { Text(stringResource(R.string.bill_name_label)) },
-                        placeholder = { Text(stringResource(R.string.bill_name_placeholder)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = currentAccent,
-                            focusedLabelColor = currentAccent,
-                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f),
-                            unfocusedTextColor = textColor,
-                            focusedTextColor = textColor
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    OutlinedTextField(
-                        value = amount,
-                        onValueChange = { amount = it },
-                        label = { Text(stringResource(R.string.bill_amount_label, currencySymbol)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = currentAccent,
-                            focusedLabelColor = currentAccent,
-                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.3f),
-                            unfocusedTextColor = textColor,
-                            focusedTextColor = textColor
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Text(stringResource(R.string.bill_category_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-                    ) {
-                        categories.filter { it.type == "expense" }.forEach { cat ->
-                            CategoryChip(
-                                category = cat,
-                                isSelected = selectedCategory == cat.name,
-                                onClick = { selectedCategory = cat.name }
-                            )
-                        }
-                    }
-                    
-                    Spacer(modifier = Modifier.height(24.dp))
-                    
-                    Text(
-                        stringResource(R.string.bill_due_day_label, dayOfMonth, VaultDateUtils.getDaySuffix(dayOfMonth)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isDarkMode) Color.Gray else Color.DarkGray
-                    )
-                    Slider(
-                        value = dayOfMonth.toFloat(),
-                        onValueChange = { dayOfMonth = it.toInt() },
-                        valueRange = 1f..31f,
-                        steps = 30,
-                        colors = SliderDefaults.colors(thumbColor = currentAccent, activeTrackColor = currentAccent)
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    // Document/Photo Attachment Section
-                    Text(vaultText(VaultRes.string.ui_attachment), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    
-                    if (billImagePath != null) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(150.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
-                                .clickable { ReceiptImageManager.openFile(context, billImagePath!!) }
-                        ) {
-                            if (ReceiptImageManager.isPdf(billImagePath)) {
-                                Column(
-                                    modifier = Modifier.fillMaxSize(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.Red, modifier = Modifier.size(48.dp))
-                                    Text(vaultText(VaultRes.string.ui_pdf_document_attached), style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.6f))
-                                }
-                            } else {
-                                AsyncImage(
-                                    model = billImagePath,
-                                    contentDescription = vaultText(VaultRes.string.ui_bill_attachment),
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                                )
-                            }
-                            
-                            IconButton(
-                                onClick = { billImagePath = null },
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(8.dp)
-                                    .background(Color.Black.copy(alpha = 0.5f), CircleShape)
-                                    .size(32.dp)
-                            ) {
-                                Icon(Icons.Default.Close, contentDescription = vaultText(VaultRes.string.ui_remove), tint = Color.White, modifier = Modifier.size(16.dp))
-                            }
-                        }
-                    } else {
-                        OutlinedButton(
-                            onClick = { filePickerLauncher.launch("*/*") },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, currentAccent.copy(alpha = 0.5f))
-                        ) {
-                            Icon(Icons.Default.AttachFile, contentDescription = null, tint = currentAccent)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(vaultText(VaultRes.string.ui_attach_bill_document_photo), color = currentAccent)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Text(stringResource(R.string.bill_reminder_notification_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        // "Day of" option (Always present and selected)
-                        FilterChip(
-                            selected = true,
-                            onClick = { },
-                            label = { Text(stringResource(R.string.bill_reminder_day_of)) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = currentAccent,
-                                selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White
-                            ),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-
-                        val options = listOf(1, 3, 5)
-                        options.forEach { days ->
-                            FilterChip(
-                                selected = reminderDaysBefore == days,
-                                onClick = { 
-                                    reminderDaysBefore = if (reminderDaysBefore == days) 0 else days 
-                                },
-                                label = { 
-                                    Text(
-                                        if (days == 1) stringResource(R.string.bill_reminder_days_before, days)
-                                        else stringResource(R.string.bill_reminder_days_before_plural, days)
-                                    ) 
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = currentAccent,
-                                    selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
-                                    containerColor = if (isDarkMode) textColor.copy(alpha = 0.05f) else Color(0xFFF3F4F6),
-                                    labelColor = if (isDarkMode) textColor.copy(alpha = 0.6f) else Color.DarkGray
-                                ),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                        }
-
-                        val isCustom = reminderDaysBefore != 0 && reminderDaysBefore !in options
-                        FilterChip(
-                            selected = isCustom,
-                            onClick = { showCustomReminderDialog = true },
-                            label = { 
-                                Text(
-                                    if (isCustom) {
-                                        if (reminderDaysBefore == 1) stringResource(R.string.bill_reminder_days_before, reminderDaysBefore)
-                                        else stringResource(R.string.bill_reminder_days_before_plural, reminderDaysBefore)
-                                    } else stringResource(R.string.bill_reminder_custom)
-                                ) 
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = currentAccent,
-                                selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
-                                containerColor = if (isDarkMode) textColor.copy(alpha = 0.05f) else Color(0xFFF3F4F6),
-                                labelColor = if (isDarkMode) textColor.copy(alpha = 0.6f) else Color.DarkGray
-                                ),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Checkbox(
-                            checked = isRecurring, 
-                            onCheckedChange = { isRecurring = it }, 
-                            colors = CheckboxDefaults.colors(checkedColor = currentAccent)
-                        )
-                        Text(stringResource(R.string.bill_recurring_label), color = textColor, style = MaterialTheme.typography.bodyMedium)
-                    }
-
-                    Spacer(modifier = Modifier.height(120.dp))
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 100.dp, top = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (bill != null) {
-                        IconButton(
-                            onClick = { showDeleteWarning = true },
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color.Red.copy(alpha = 0.1f))
-                        ) {
-                            Icon(Icons.Default.Delete, contentDescription = vaultText(VaultRes.string.ui_delete), tint = Color.Red)
-                        }
-                    }
-
-                    Button(
-                        onClick = {
-                            if (name.isNotEmpty() && amount.isNotEmpty()) {
-                                val amt = amount.toDoubleOrNull() ?: 0.0
-                                if (bill != null) {
-                                    viewModel.updateBill(bill.copy(
-                                        name = name, amount = amt,
-                                        category = selectedCategory, dayOfMonth = dayOfMonth,
-                                        isRecurring = isRecurring, isActive = isActive,
-                                        reminderDaysBefore = reminderDaysBefore,
-                                        billImagePath = billImagePath
-                                    ))
-                                    Toast.makeText(context, context.getString(VaultRes.string.ui_bill_updated), Toast.LENGTH_SHORT).show()
-                                } else {
-                                    viewModel.addBill(name, "", amt, selectedCategory, dayOfMonth, "09:00", isRecurring, isActive, reminderDaysBefore = reminderDaysBefore, billImagePath = billImagePath)
-                                    Toast.makeText(context, context.getString(VaultRes.string.ui_reminder_set), Toast.LENGTH_SHORT).show()
-                                }
-                                onDismiss()
-                            } else {
-                                Toast.makeText(context, context.getString(VaultRes.string.ui_please_enter_name_and_amount), Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White)
-                    ) {
-                        Icon(Icons.Default.Save, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.bill_action_save), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    }
-
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
-                    ) {
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = vaultText(VaultRes.string.ui_minimize), tint = textColor)
-                    }
+        VaultSegments(listOf(stringResource(R.string.bill_once), stringResource(R.string.bill_repeat)),
+            if (isRecurring) 1 else 0) { isRecurring = it == 1 }
+        Spacer(Modifier.height(14.dp))
+        EntryBlock(stringResource(R.string.bill_name_label)) {
+            OutlinedTextField(
+                value = name, onValueChange = { name = it }, singleLine = true,
+                label = { Text(stringResource(R.string.bill_name_placeholder)) },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = amount, onValueChange = { amount = it }, singleLine = true,
+                label = { Text(stringResource(R.string.bill_amount_label, currencySymbol)) },
+                modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+            )
+            Text(stringResource(R.string.bill_category_label), style = MaterialTheme.typography.labelSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                categories.filter { it.type == "expense" }.forEach { cat ->
+                    CategoryChip(cat, selectedCategory == cat.name) { selectedCategory = cat.name }
                 }
             }
         }
+        Spacer(Modifier.height(14.dp))
+        EntryBlock(stringResource(R.string.rule_cycle)) {
+            if (isRecurring) {
+                CycleFields(frequency, interval, unit, start, end, { frequency = it }, { interval = it },
+                    { unit = it }, { start = it }, { end = it })
+                Text(stringResource(R.string.rule_dates_hint), style = MaterialTheme.typography.bodySmall)
+            } else CalendarField(stringResource(R.string.bill_due_input), start) { start = it }
+            if (!validDates) Text(stringResource(R.string.rule_dates_error), color = MaterialTheme.colorScheme.error)
+        }
+        Spacer(Modifier.height(20.dp))
+
+        // Document/Photo Attachment Section
+        Text(vaultText(VaultRes.string.ui_attachment), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+        Spacer(modifier = Modifier.height(8.dp))
+
+        if (billImagePath != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(150.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFF3F4F6))
+                    .clickable { ReceiptImageManager.openFile(context, billImagePath!!) }
+            ) {
+                if (ReceiptImageManager.isPdf(billImagePath)) {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.Red, modifier = Modifier.size(48.dp))
+                        Text(vaultText(VaultRes.string.ui_pdf_document_attached), style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.6f))
+                    }
+                } else {
+                    AsyncImage(
+                        model = billImagePath,
+                        contentDescription = vaultText(VaultRes.string.ui_bill_attachment),
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                    )
+                }
+
+                IconButton(
+                    onClick = { billImagePath = null },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                        .size(32.dp)
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = vaultText(VaultRes.string.ui_remove), tint = Color.White, modifier = Modifier.size(16.dp))
+                }
+            }
+        } else {
+            OutlinedButton(
+                onClick = { filePickerLauncher.launch("*/*") },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, currentAccent.copy(alpha = 0.5f))
+            ) {
+                Icon(Icons.Default.AttachFile, contentDescription = null, tint = currentAccent)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(vaultText(VaultRes.string.ui_attach_bill_document_photo), color = currentAccent)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(stringResource(R.string.bill_reminder_notification_label), style = MaterialTheme.typography.labelSmall, color = if (isDarkMode) Color.Gray else Color.DarkGray)
+        Spacer(modifier = Modifier.height(8.dp))
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            // "Day of" option (Always present and selected)
+            FilterChip(
+                selected = true,
+                onClick = { },
+                label = { Text(stringResource(R.string.bill_reminder_day_of)) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = currentAccent,
+                    selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White
+                ),
+                shape = RoundedCornerShape(12.dp)
+            )
+
+            val options = listOf(1, 3, 5)
+            options.forEach { days ->
+                FilterChip(
+                    selected = reminderDaysBefore == days,
+                    onClick = {
+                        reminderDaysBefore = if (reminderDaysBefore == days) 0 else days
+                    },
+                    label = {
+                        Text(
+                            if (days == 1) stringResource(R.string.bill_reminder_days_before, days)
+                            else stringResource(R.string.bill_reminder_days_before_plural, days)
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = currentAccent,
+                        selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
+                        containerColor = if (isDarkMode) textColor.copy(alpha = 0.05f) else Color(0xFFF3F4F6),
+                        labelColor = if (isDarkMode) textColor.copy(alpha = 0.6f) else Color.DarkGray
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
+
+            val isCustom = reminderDaysBefore != 0 && reminderDaysBefore !in options
+            FilterChip(
+                selected = isCustom,
+                onClick = { showCustomReminderDialog = true },
+                label = {
+                    Text(
+                        if (isCustom) {
+                            if (reminderDaysBefore == 1) stringResource(R.string.bill_reminder_days_before, reminderDaysBefore)
+                            else stringResource(R.string.bill_reminder_days_before_plural, reminderDaysBefore)
+                        } else stringResource(R.string.bill_reminder_custom)
+                    )
+                },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = currentAccent,
+                    selectedLabelColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White,
+                    containerColor = if (isDarkMode) textColor.copy(alpha = 0.05f) else Color(0xFFF3F4F6),
+                    labelColor = if (isDarkMode) textColor.copy(alpha = 0.6f) else Color.DarkGray
+                    ),
+                shape = RoundedCornerShape(12.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
     }
 
     if (showDeleteWarning) {

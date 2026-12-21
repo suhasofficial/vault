@@ -106,7 +106,7 @@ fun OnboardingSetupScreen(
                         fontSize = 12.sp
                     )
                     Text(
-                        text = "Step $currentStep of 3",
+                        text = vaultText(VaultRes.string.screen_step_of, currentStep),
                         color = accentColor,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
@@ -271,7 +271,7 @@ fun SetupStepName(
             }
             
             Text(
-                text = if (photoUri.isEmpty()) "Add a profile picture" else "Change profile picture",
+                text = if (photoUri.isEmpty()) vaultText(VaultRes.string.screen_add_a_profile_picture) else vaultText(VaultRes.string.screen_change_profile_picture),
                 color = accentColor,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -384,9 +384,9 @@ fun SetupStepPrivacy(
             Spacer(Modifier.height(12.dp))
 
             val statements = listOf(
-                "I understand that backup files can contain unencrypted records and receipts",
-                "I'm responsible for making regular backups to protect my information",
-                "I understand the developers aren't responsible for any data loss"
+                vaultText(VaultRes.string.extra_i_understand_that_backup_files_can_contain),
+                vaultText(VaultRes.string.extra_i_m_responsible_for_making_regular_backups),
+                vaultText(VaultRes.string.extra_i_understand_the_developers_aren_t_responsible)
             )
 
             statements.forEachIndexed { index, statement ->
@@ -609,7 +609,7 @@ fun SetupStepCurrency(
             interactionSource = interactionSource
         ) {
             Text(
-                "Get Started \u2192",
+                vaultText(VaultRes.string.extra_get_started) + " →",
                 color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
                 fontWeight = FontWeight.Bold
             )

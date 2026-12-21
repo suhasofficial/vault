@@ -113,7 +113,7 @@ fun AddCategoryDialog(
                             categoryColor = selectedColor,
                             size = 24.dp
                         )
-                        Text(name.ifBlank { "Category" }, color = textColor, fontWeight = FontWeight.Bold)
+                        Text(name.ifBlank { vaultText(VaultRes.string.screen_category) }, color = textColor, fontWeight = FontWeight.Bold)
                     }
                 }
 

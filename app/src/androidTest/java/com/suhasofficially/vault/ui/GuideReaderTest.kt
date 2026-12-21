@@ -20,7 +20,7 @@ class GuideReaderTest {
         val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
         val sections = assets.open(guide.asset + ".md").bufferedReader().use { readSections(it.readText()) }
         rule.setContent { VaultTheme(darkTheme = true) { DocumentLink(guide, Icons.Default.MenuBook) } }
-        rule.onNodeWithText(guide.title).performClick()
+        rule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(guide.title)).performClick()
         sections.forEachIndexed { index, section ->
             if (index > 0) rule.onNodeWithContentDescription("Next page").performClick()
             rule.waitUntil(10_000) {
@@ -32,6 +32,6 @@ class GuideReaderTest {
         rule.onNodeWithText("Text").performClick()
         rule.onNodeWithText(sections.last().title).assertIsDisplayed()
         rule.onNodeWithContentDescription("Back").performClick()
-        rule.onNodeWithText(guide.title).assertIsDisplayed()
+        rule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(guide.title)).assertIsDisplayed()
     }
 }

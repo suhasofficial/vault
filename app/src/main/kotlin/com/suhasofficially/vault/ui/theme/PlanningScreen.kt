@@ -34,6 +34,7 @@ enum class PlanningFeature { MAIN, BILLS, RECURRING, GOALS, DEBT, DEBT_DETAIL, L
 fun PlanningScreen(
     viewModel: MainViewModel,
     onNavigateToBudget: () -> Unit = {},
+    onDebtEditor: (Boolean) -> Unit = {},
     initialFeature: PlanningFeature = PlanningFeature.MAIN
 ) {
     var currentFeature by remember { mutableStateOf(initialFeature) }
@@ -42,6 +43,13 @@ fun PlanningScreen(
     
     LaunchedEffect(initialFeature) {
         currentFeature = initialFeature
+    }
+
+    if (currentFeature == PlanningFeature.ADD_DEBT || currentFeature == PlanningFeature.EDIT_DEBT) {
+        DisposableEffect(Unit) {
+            onDebtEditor(true)
+            onDispose { onDebtEditor(false) }
+        }
     }
 
     val visible by viewModel.isBalanceVisible.collectAsState()
@@ -66,8 +74,8 @@ fun PlanningScreen(
     val activeGoalsCount = goals.filter { !it.isCompleted }.size
     val activeLoansCount = loans.filter { it.isActive }.size
     
-    val totalLent = debts.filter { !it.isSettled && it.type == "lent" }.sumOf { calculateCurrentDebtTotal(it) }
-    val totalBorrowed = debts.filter { !it.isSettled && it.type == "borrowed" }.sumOf { calculateCurrentDebtTotal(it) }
+    val totalLent = debts.filter { !it.isSettled && it.type == "lent" }.sumOf { it.remainingAmount }
+    val totalBorrowed = debts.filter { !it.isSettled && it.type == "borrowed" }.sumOf { it.remainingAmount }
     val netDebt = totalLent - totalBorrowed
 
     BackHandler(enabled = currentFeature != PlanningFeature.MAIN || selectedLoanForDetail != null) {
@@ -88,7 +96,7 @@ fun PlanningScreen(
             PlanningFeature.MAIN -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
-                    contentPadding = PaddingValues(bottom = 120.dp)
+                    contentPadding = PaddingValues(bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current)
                 ) {
                     item { VaultPageHeader(stringResource(R.string.planning_title)) }
                     item {
@@ -103,8 +111,8 @@ fun PlanningScreen(
                                         Text(vaultText(VaultRes.string.ui_monthly_budget_alt), style = MaterialTheme.typography.titleSmall)
                                         Text(
                                             when {
-                                                totalBudget <= 0 -> "Set a spending limit"
-                                                summary.isOver -> "Over budget"
+                                                totalBudget <= 0 -> vaultText(VaultRes.string.extra_set_a_spending_limit)
+                                                summary.isOver -> vaultText(VaultRes.string.extra_over_budget)
                                                 else -> "${(summary.percentUsed * 100).roundToInt()}% used"
                                             },
                                             color = budgetTint,
@@ -134,10 +142,10 @@ fun PlanningScreen(
                         }
                     }
                     item {
-                        PlanSection("Schedule") {
+                        PlanSection(vaultText(VaultRes.string.screen_schedule)) {
                             PlanRow(
                                 Icons.Default.NotificationsActive, R.string.planning_card_bills_title,
-                                if (upcomingBillsCount == 0) "No unpaid bills" else "$upcomingBillsCount unpaid"
+                                if (upcomingBillsCount == 0) vaultText(VaultRes.string.screen_no_unpaid_bills) else vaultText(VaultRes.string.screen_unpaid, upcomingBillsCount)
                             ) { currentFeature = PlanningFeature.BILLS }
                             PlanRow(
                                 Icons.Default.Repeat, R.string.planning_card_recurring_title,
@@ -146,7 +154,7 @@ fun PlanningScreen(
                         }
                     }
                     item {
-                        PlanSection("Savings and debt") {
+                        PlanSection(vaultText(VaultRes.string.screen_savings_and_debt)) {
                             PlanRow(
                                 Icons.Default.Savings, R.string.planning_card_goals_title,
                                 stringResource(R.string.planning_active_count, activeGoalsCount)
@@ -154,9 +162,9 @@ fun PlanningScreen(
                             PlanRow(
                                 Icons.Default.Handshake, R.string.planning_card_debt_title,
                                 when {
-                                    debts.none { !it.isSettled } -> "No open debts"
-                                    !visible -> "Balance hidden"
-                                    netDebt == 0.0 -> "Net balance is zero"
+                                    debts.none { !it.isSettled } -> vaultText(VaultRes.string.screen_no_open_debts)
+                                    !visible -> vaultText(VaultRes.string.screen_balance_hidden)
+                                    netDebt == 0.0 -> vaultText(VaultRes.string.screen_net_balance_is_zero)
                                     else -> stringResource(
                                         if (netDebt > 0) R.string.debt_subtitle_they_owe else R.string.debt_subtitle_you_owe,
                                         currencySymbol, formatCurrency(kotlin.math.abs(netDebt)).text

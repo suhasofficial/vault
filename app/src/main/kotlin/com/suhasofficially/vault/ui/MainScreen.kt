@@ -42,6 +42,8 @@ import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.Instant
 
+internal val LocalListBottomPadding = compositionLocalOf { 120.dp }
+
 private data class VaultBottomNavItem(
     val label: String,
     val icon: ImageVector
@@ -171,7 +173,8 @@ fun MainScreen(
     }
 
     // Determine if bottom bar should be visible (hidden when in settings screens)
-    val showBottomBar = currentSettingsScreen == SettingsScreenType.NONE
+    var editingDebt by remember { mutableStateOf(false) }
+    val showBottomBar = currentSettingsScreen == SettingsScreenType.NONE && !(selectedTab == 3 && editingDebt)
 
     val navItems = listOf(
             VaultBottomNavItem(vaultText(VaultRes.string.ui_home), Icons.Default.Home),
@@ -239,7 +242,7 @@ fun MainScreen(
                 .padding(top = contentTopPadding)
                 .consumeWindowInsets(consumedInsets)
         ) {
-            // Main Content
+            CompositionLocalProvider(LocalListBottomPadding provides (consumedInsets.calculateBottomPadding() + 20.dp)) {
             when (selectedTab) {
                 0 -> HomeScreen(
                     viewModel = viewModel,
@@ -293,6 +296,7 @@ fun MainScreen(
                                     planningFeature = PlanningFeature.MAIN
                                     showBudgetInternal = true
                                 },
+                                onDebtEditor = { editingDebt = it },
                                 initialFeature = planningFeature
                             )
                         }
@@ -401,6 +405,7 @@ fun MainScreen(
                         else -> {}
                     }
                 }
+            }
             }
         }
     }

@@ -51,12 +51,17 @@ class VaultIntegrationTest {
             }
             sqlite.execSQL("INSERT INTO Account(id,name,type,balance,icon,color,category) VALUES('old','Old','Visa',-123.45,'','', 'Credit Card')")
             sqlite.execSQL("INSERT INTO transactions(id,name,description,amount,type,category,accountId,date,isPassThrough) VALUES('legacy','Lunch','',123.45,'expense','Food','old','123456',0)")
+            sqlite.execSQL("INSERT INTO bills VALUES('electricity','Electricity','',400,'Utilities',31,'09:00',1,1,'',0,'',3,NULL)")
             sqlite.version = 37
         }
         runBlocking {
             assertEquals(-123.45,db.accountDao().getById("old")!!.balance,0.0)
             assertEquals(123.45,db.transactionDao().getById("legacy")!!.amount,0.0)
             assertNull(db.transactionDao().getById("legacy")!!.pairId)
+            val legacy = db.billDao().byId("electricity")!!
+            assertNull(legacy.firstDue)
+            assertEquals(31,legacy.dayOfMonth)
+            assertEquals(3,legacy.reminderDaysBefore)
         }
     }
 
@@ -115,6 +120,9 @@ class VaultIntegrationTest {
         val vm = MainViewModel(app)
         val rule = RecurringTransaction("auto","Move",30.0,"transfer","Transfer","a","monthly",
             31,1,"2024-01-31","",true,destinationId="b",endDate="2024-01-31",iconId="extra_icloud")
+        val bill = Bill("power","Power","",500.0,"Bills",31,"09:00",true,true,"",true,
+            firstDue="2024-01-31",cycle="custom",every=2,unit="months",untilDate="2027-01-31",
+            coveredThrough="2024-03-31")
         val category = Category("cloud","Cloud","extra_icloud","expense")
         val catalogue = com.suhasofficially.vault.ui.theme.IconMapper
         assertEquals(catalogue.icons.size, catalogue.icons.distinctBy { it.id }.size)
@@ -124,6 +132,7 @@ class VaultIntegrationTest {
             db.accountDao().insert(bank)
             db.accountDao().insert(bank.copy(id="b",balance=-100.0,category="Credit Card",minimumDue=10.0))
             db.categoryDao().insert(category)
+            db.billDao().insertBill(bill)
             db.recurringTransactionDao().insert(rule)
             assertTrue(writer.runOne(rule.id,LocalDate.parse("2024-01-31"),ZoneId.of("UTC")))
             withContext(Dispatchers.IO) {
@@ -142,6 +151,7 @@ class VaultIntegrationTest {
             val restored = db.recurringTransactionDao().getById(rule.id)!!
             assertEquals("2024-01-31",restored.lastOccurrence)
             assertEquals(rule.iconId,restored.iconId)
+            assertEquals(bill,db.billDao().byId(bill.id))
             assertEquals(category,db.categoryDao().getAll().first().single { it.id == category.id })
             assertEquals(70.0,db.accountDao().getById("b")!!.outstanding,0.0)
             assertEquals(10.0,db.accountDao().getById("b")!!.minimumDue!!,0.0)

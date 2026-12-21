@@ -172,7 +172,7 @@ fun CategoriesManagementScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = tab,
+                                    text = if (tab == "Income") vaultText(VaultRes.string.screen_income) else vaultText(VaultRes.string.screen_expense),
                                     color = labelColor,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -242,14 +242,14 @@ fun CategoriesManagementScreen(
                             Spacer(modifier = Modifier.width(16.dp))
                             Column {
                                 Text(
-                                    text = category.name,
+                                    text = com.suhasofficially.vault.ui.theme.localCategoryName(category),
                                     color = textColor,
                                     style = MaterialTheme.typography.bodyLarge,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = category.type.replaceFirstChar { it.uppercase() },
+                                    text = if (category.type == "income") vaultText(VaultRes.string.screen_income) else vaultText(VaultRes.string.screen_expense),
                                     color = textColor.copy(alpha = 0.45f),
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -361,7 +361,7 @@ fun AddEditCategoryScreen(
                 }
 
                 Text(
-                    text = if (category == null) "Add Category" else "Edit Category",
+                    text = if (category == null) vaultText(VaultRes.string.screen_add_category) else vaultText(VaultRes.string.screen_edit_category),
                     color = textColor,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
@@ -408,7 +408,7 @@ fun AddEditCategoryScreen(
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    listOf("income" to "Income", "expense" to "Expense").forEach { (typeKey, label) ->
+                    listOf("income" to vaultText(VaultRes.string.screen_income), "expense" to vaultText(VaultRes.string.screen_expense)).forEach { (typeKey, label) ->
                         val isSelected = selectedType == typeKey
                         val pillColor by animateColorAsState(
                             targetValue = if (isSelected) accentColor else Color.Transparent,
@@ -441,8 +441,8 @@ fun AddEditCategoryScreen(
             }
 
             // Main Editor Card
-            val typeTitle = if (selectedType == "income") "Income" else "Expense"
-            val cardHeading = if (category == null) "Add $typeTitle Category" else "Edit $typeTitle Category"
+            val typeTitle = if (selectedType == "income") vaultText(VaultRes.string.screen_income) else vaultText(VaultRes.string.screen_expense)
+            val cardHeading = if (category == null) vaultText(VaultRes.string.screen_add_category_alt, typeTitle) else vaultText(VaultRes.string.screen_edit_category_alt, typeTitle)
 
             Surface(
                 shape = RoundedCornerShape(24.dp),
@@ -469,7 +469,7 @@ fun AddEditCategoryScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${name.length}/$MAX_CATEGORY_NAME_LENGTH",
+                            text = vaultText(VaultRes.string.screen_, name.length, MAX_CATEGORY_NAME_LENGTH),
                             color = textColor.copy(alpha = 0.45f),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
@@ -519,9 +519,9 @@ fun AddEditCategoryScreen(
                             if (name.isEmpty()) {
                                 Text(
                                     text = if (selectedType == "expense") {
-                                        "Category name (e.g. Coffee, Gym)"
+                                        vaultText(VaultRes.string.extra_category_name_e_g_coffee_gym)
                                     } else {
-                                        "Category name (e.g. Salary, Bonus)"
+                                        vaultText(VaultRes.string.extra_category_name_e_g_salary_bonus)
                                     },
                                     color = textColor.copy(alpha = 0.4f),
                                     fontSize = 14.sp,
@@ -682,7 +682,7 @@ fun AddEditCategoryScreen(
                                     )
                                 }
                                 Text(
-                                    text = "${pagerState.currentPage + 1} / ${iconPages.size}",
+                                    text = vaultText(VaultRes.string.screen__alt, pagerState.currentPage + 1, iconPages.size),
                                     color = textColor.copy(alpha = 0.55f),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium
@@ -797,7 +797,7 @@ fun AddEditCategoryScreen(
                             .height(52.dp)
                     ) {
                         Text(
-                            text = if (category == null) "Save Category" else "Update Category",
+                            text = if (category == null) vaultText(VaultRes.string.screen_save_category) else vaultText(VaultRes.string.screen_update_category),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )

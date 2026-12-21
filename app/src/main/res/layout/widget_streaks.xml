@@ -25,7 +25,7 @@
             <TextView
                 android:id="@+id/widget_streak_count"
                 style="@style/VaultWidgetText"
-                android:text="Daily streak"
+                android:text="@string/widget_default_1"
                 android:textColor="#F7F8FA"
                 android:textSize="17sp"
                 android:textStyle="bold" />
@@ -33,14 +33,14 @@
                 android:id="@+id/widget_streak_subtitle"
                 style="@style/VaultWidgetText"
                 android:layout_marginTop="2dp"
-                android:text="Activity days" />
+                android:text="@string/widget_default_2" />
         </LinearLayout>
         <TextView
             android:id="@+id/widget_best"
             style="@style/VaultWidgetBadge"
             android:drawableStart="@drawable/widget_trophy"
             android:drawablePadding="4dp"
-            android:text="Best –" />
+            android:text="@string/widget_default_3" />
     </LinearLayout>
     <ImageView
         android:id="@+id/widget_streak_grid"
@@ -60,12 +60,12 @@
             style="@style/VaultWidgetText"
             android:layout_width="0dp"
             android:layout_weight="1"
-            android:text="Activity · Last 26 weeks" />
+            android:text="@string/widget_default_4" />
         <TextView
             style="@style/VaultWidgetText"
             android:drawableStart="@drawable/widget_orange"
             android:drawablePadding="5dp"
             android:gravity="center_vertical"
-            android:text="No spend" />
+            android:text="@string/widget_default_5" />
     </LinearLayout>
 </LinearLayout>

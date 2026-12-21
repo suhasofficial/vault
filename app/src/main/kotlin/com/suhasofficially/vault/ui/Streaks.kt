@@ -191,8 +191,8 @@ internal fun streakSummaryFromDates(
 // ---------------------------------------------------------------------------
 
 private data class Achievement(
-    val title: String,
-    val description: String,
+    @androidx.annotation.StringRes val title: Int,
+    @androidx.annotation.StringRes val description: Int,
     val icon: ImageVector,
     val color: Color,
     val current: Int,
@@ -240,43 +240,43 @@ private fun buildAchievements(
 
     return listOf(
         // Getting started
-        Achievement("First Log", "Register a transaction", Icons.Default.CheckCircle, lime, total, 1),
-        Achievement("Verified Logger", "Log 10 transactions", Icons.Default.Verified, blue, total, 10),
-        Achievement("Regular", "Log 50 transactions", Icons.Default.Flag, teal, total, 50),
-        Achievement("Centurion", "Log 100 transactions", Icons.Default.MilitaryTech, gold, total, 100),
-        Achievement("Ledger Legend", "Log 500 transactions", Icons.Default.Diamond, purple, total, 500),
+        Achievement(VaultRes.string.extra_first_log, VaultRes.string.extra_register_a_transaction, Icons.Default.CheckCircle, lime, total, 1),
+        Achievement(VaultRes.string.extra_verified_logger, VaultRes.string.extra_log_10_transactions, Icons.Default.Verified, blue, total, 10),
+        Achievement(VaultRes.string.extra_regular, VaultRes.string.extra_log_50_transactions, Icons.Default.Flag, teal, total, 50),
+        Achievement(VaultRes.string.extra_centurion, VaultRes.string.extra_log_100_transactions, Icons.Default.MilitaryTech, gold, total, 100),
+        Achievement(VaultRes.string.extra_ledger_legend, VaultRes.string.extra_log_500_transactions, Icons.Default.Diamond, purple, total, 500),
 
         // Streaks
-        Achievement("3-Day Streak", "Keep the rhythm", Icons.Default.LocalFireDepartment, flame, longest, 3),
-        Achievement("Week Keeper", "7 days in a row", Icons.Default.EmojiEvents, gold, longest, 7),
-        Achievement("Fortnight Focus", "14 days in a row", Icons.Default.Bolt, orange, longest, 14),
-        Achievement("Habit Builder", "30 days in a row", Icons.Default.Star, purple, longest, 30),
-        Achievement("Unstoppable", "60 days in a row", Icons.Default.WorkspacePremium, pink, longest, 60),
-        Achievement("Vault Legend", "100 days in a row", Icons.Default.Diamond, gold, longest, 100),
+        Achievement(VaultRes.string.extra_3_day_streak, VaultRes.string.extra_keep_the_rhythm, Icons.Default.LocalFireDepartment, flame, longest, 3),
+        Achievement(VaultRes.string.extra_week_keeper, VaultRes.string.extra_7_days_in_a_row, Icons.Default.EmojiEvents, gold, longest, 7),
+        Achievement(VaultRes.string.extra_fortnight_focus, VaultRes.string.extra_14_days_in_a_row, Icons.Default.Bolt, orange, longest, 14),
+        Achievement(VaultRes.string.extra_habit_builder, VaultRes.string.extra_30_days_in_a_row, Icons.Default.Star, purple, longest, 30),
+        Achievement(VaultRes.string.extra_unstoppable, VaultRes.string.extra_60_days_in_a_row, Icons.Default.WorkspacePremium, pink, longest, 60),
+        Achievement(VaultRes.string.extra_vault_legend, VaultRes.string.extra_100_days_in_a_row, Icons.Default.Diamond, gold, longest, 100),
         Achievement(
-            "Personal Best", "Match your longest streak",
+            VaultRes.string.extra_personal_best, VaultRes.string.extra_match_your_longest_streak,
             Icons.Default.Star, gold,
             if (longest >= 3 && summary.currentStreak == longest) 1 else 0, 1
         ),
 
         // No-spend
-        Achievement("No-Spend Day", "Save a whole day", Icons.Default.Savings, orange, noSpendCount, 1),
-        Achievement("Frugal Five", "5 no-spend days", Icons.Default.Savings, teal, noSpendCount, 5),
-        Achievement("Penny Pincher", "20 no-spend days", Icons.Default.Paid, gold, noSpendCount, 20),
+        Achievement(VaultRes.string.extra_no_spend_day, VaultRes.string.extra_save_a_whole_day, Icons.Default.Savings, orange, noSpendCount, 1),
+        Achievement(VaultRes.string.extra_frugal_five, VaultRes.string.extra_5_no_spend_days, Icons.Default.Savings, teal, noSpendCount, 5),
+        Achievement(VaultRes.string.extra_penny_pincher, VaultRes.string.extra_20_no_spend_days, Icons.Default.Paid, gold, noSpendCount, 20),
 
         // Fun trophies
-        Achievement("Well-Rounded", "Use 5 different categories", Icons.Default.Category, blue, categoryCount, 5),
-        Achievement("Category Collector", "Use 10 different categories", Icons.Default.Category, purple, categoryCount, 10),
-        Achievement("Money In", "Log your first income", Icons.Default.Paid, lime, incomeCount, 1),
-        Achievement("Night Owl", "Log something between 12 and 5 AM", Icons.Default.NightsStay, purple, nightLogs, 1),
-        Achievement("Early Bird", "Log something between 5 and 8 AM", Icons.Default.WbSunny, orange, morningLogs, 1),
-        Achievement("Weekend Warrior", "Log on 10 weekend days", Icons.Default.Weekend, pink, weekendDays, 10),
-        Achievement("Comeback Kid", "Return after a 7+ day break", Icons.Default.Replay, teal, if (maxGap >= 7) 1 else 0, 1),
-        Achievement("Perfect Month", "Log every day of a month", Icons.Default.CalendarMonth, gold, if (fullMonth) 1 else 0, 1),
+        Achievement(VaultRes.string.extra_well_rounded, VaultRes.string.extra_use_5_different_categories, Icons.Default.Category, blue, categoryCount, 5),
+        Achievement(VaultRes.string.extra_category_collector, VaultRes.string.extra_use_10_different_categories, Icons.Default.Category, purple, categoryCount, 10),
+        Achievement(VaultRes.string.extra_money_in, VaultRes.string.extra_log_your_first_income, Icons.Default.Paid, lime, incomeCount, 1),
+        Achievement(VaultRes.string.extra_night_owl, VaultRes.string.extra_log_something_between_12_and_5_am, Icons.Default.NightsStay, purple, nightLogs, 1),
+        Achievement(VaultRes.string.extra_early_bird, VaultRes.string.extra_log_something_between_5_and_8_am, Icons.Default.WbSunny, orange, morningLogs, 1),
+        Achievement(VaultRes.string.extra_weekend_warrior, VaultRes.string.extra_log_on_10_weekend_days, Icons.Default.Weekend, pink, weekendDays, 10),
+        Achievement(VaultRes.string.extra_comeback_kid, VaultRes.string.extra_return_after_a_7_day_break, Icons.Default.Replay, teal, if (maxGap >= 7) 1 else 0, 1),
+        Achievement(VaultRes.string.extra_perfect_month, VaultRes.string.extra_log_every_day_of_a_month, Icons.Default.CalendarMonth, gold, if (fullMonth) 1 else 0, 1),
 
         // Veteran
-        Achievement("Six-Month Club", "Use VAULT for 180 days", Icons.Default.Cake, pink, ageDays, 180),
-        Achievement("One-Year Club", "Use VAULT for a year", Icons.Default.Cake, gold, ageDays, 365)
+        Achievement(VaultRes.string.extra_six_month_club, VaultRes.string.extra_use_vault_for_180_days, Icons.Default.Cake, pink, ageDays, 180),
+        Achievement(VaultRes.string.extra_one_year_club, VaultRes.string.extra_use_vault_for_a_year, Icons.Default.Cake, gold, ageDays, 365)
     )
 }
 
@@ -321,14 +321,14 @@ fun StreakDetailsDialog(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_close_streaks), tint = text)
                     }
                     if (userPhoto.isNotBlank()) {
-                        AsyncImage(userPhoto, "Profile photo", Modifier.size(42.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                        AsyncImage(userPhoto, vaultText(VaultRes.string.extra_profile_photo), Modifier.size(42.dp).clip(CircleShape), contentScale = ContentScale.Crop)
                     } else {
                         Box(Modifier.size(42.dp).clip(CircleShape).background(accent.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
                             Text(userName.take(1).ifBlank { "V" }, color = accent, fontWeight = FontWeight.Bold)
                         }
                     }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text(userName.ifBlank { "Profile" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = text)
+                        Text(userName.ifBlank { vaultText(VaultRes.string.extra_profile) }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = text)
                         Text(vaultText(VaultRes.string.display_title, levelName), style = MaterialTheme.typography.bodySmall, color = muted, fontWeight = FontWeight.Medium)
                     }
                     IconButton(onClick = {
@@ -344,7 +344,7 @@ fun StreakDetailsDialog(
                                     clipData = ClipData.newUri(context.contentResolver, "VAULT streak", uri)
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
-                                context.startActivity(Intent.createChooser(sendIntent, "Share your VAULT streak"))
+                                context.startActivity(Intent.createChooser(sendIntent, context.getString(VaultRes.string.extra_share_your_vault_streak)))
                             }.onFailure {
                                 Toast.makeText(context, context.getString(VaultRes.string.ui_couldn_t_create_the_streak_image), Toast.LENGTH_SHORT).show()
                             }
@@ -366,13 +366,11 @@ fun StreakDetailsDialog(
                 }
 
                 Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(summary.currentStreak.toString(), color = text, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
-                    Text(" day", color = muted, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-                }
-
+                Text(androidx.compose.ui.res.pluralStringResource(VaultRes.plurals.interval_day,
+                    summary.currentStreak, summary.currentStreak), color = text,
+                    style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
                 Text(
-                    "Longest ${summary.longestStreak}d  •  Total logs ${summary.totalTransactions}",
+                    vaultText(VaultRes.string.extra_longest_streak_1_d_total_logs_2, summary.longestStreak, summary.totalTransactions),
                     color = muted,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium
@@ -483,14 +481,14 @@ fun StreakDetailsDialog(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                item.title,
+                                vaultText(item.title),
                                 color = text,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                item.description,
+                                vaultText(item.description),
                                 color = muted,
                                 style = MaterialTheme.typography.bodySmall,
                                 textAlign = TextAlign.Center
@@ -650,14 +648,14 @@ private fun TrophyTile(
             ) {
                 Icon(
                     item.icon,
-                    contentDescription = item.title,
+                    contentDescription = vaultText(item.title),
                     tint = if (unlocked) item.color else text.copy(alpha = 0.3f),
                     modifier = Modifier.size(26.dp)
                 )
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                item.title,
+                vaultText(item.title),
                 color = if (unlocked) text else text.copy(alpha = 0.55f),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
@@ -667,7 +665,7 @@ private fun TrophyTile(
             )
             Spacer(Modifier.height(3.dp))
             Text(
-                if (unlocked) "Unlocked" else "${item.current}/${item.target}",
+                if (unlocked) vaultText(VaultRes.string.extra_unlocked) else "${item.current}/${item.target}",
                 color = if (unlocked) item.color else text.copy(alpha = 0.45f),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -732,13 +730,14 @@ private fun loggedLevelColor(level: Int): Color = when (level) {
     else -> Color(0xFF8CE99A)
 }
 
+@Composable
 private fun streakLevelName(longestStreak: Int): String = when {
-    longestStreak >= 100 -> "Vault legend"
-    longestStreak >= 30 -> "Habit builder"
-    longestStreak >= 7 -> "Week keeper"
-    longestStreak >= 3 -> "Steady saver"
-    longestStreak >= 1 -> "Getting started"
-    else -> "Fresh start"
+    longestStreak >= 100 -> vaultText(VaultRes.string.extra_vault_legend_more)
+    longestStreak >= 30 -> vaultText(VaultRes.string.extra_habit_builder_more)
+    longestStreak >= 7 -> vaultText(VaultRes.string.extra_week_keeper_more)
+    longestStreak >= 3 -> vaultText(VaultRes.string.extra_steady_saver)
+    longestStreak >= 1 -> vaultText(VaultRes.string.extra_getting_started)
+    else -> vaultText(VaultRes.string.extra_fresh_start)
 }
 
 private fun createStreakShareImage(

@@ -35,8 +35,21 @@ class ScheduledBackupWorker(
             applicationContext.backupResult(false, false)
             return Result.failure()
         }
+        val store = androidx.lifecycle.ViewModelStore()
         try {
-            val viewModel = MainViewModel(applicationContext as android.app.Application)
+            val viewModel = withContext(Dispatchers.Main.immediate) {
+                val factory = androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory(applicationContext as android.app.Application)
+                androidx.lifecycle.ViewModelProvider(store, factory)[MainViewModel::class.java]
+            }
+
+            if (prefs.useDrive) {
+                val email = prefs.driveAccount?.takeIf { it == prefs.googleAccountEmail }
+                    ?: return@withContext failure()
+                val drive = com.suhasofficially.vault.utils.DriveBackups.background(applicationContext,email)
+                val name = drive.upload(applicationContext,viewModel,true)
+                applicationContext.backupResult(false,true,name)
+                return@withContext Result.success()
+            }
 
             val timeStamp = SimpleDateFormat("dd_MM_yyyy_HH_mm", Locale.getDefault()).format(Date())
             val fileName = "vault_backup_$timeStamp.vault"
@@ -80,9 +93,15 @@ class ScheduledBackupWorker(
             } else {
                 failure()
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: com.suhasofficially.vault.utils.DriveConsentRequired) {
+            applicationContext.backupResult(false,false,applicationContext.getString(com.suhasofficially.vault.R.string.drive_reconnect))
+            Result.failure()
         } catch (e: Exception) {
-            e.printStackTrace()
             failure()
+        } finally {
+            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main.immediate) { store.clear() }
         }
     }
 

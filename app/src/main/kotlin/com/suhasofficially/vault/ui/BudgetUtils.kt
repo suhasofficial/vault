@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui
 
+import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.data.model.reportEntry
 import com.suhasofficially.vault.data.model.spending
 import com.suhasofficially.vault.data.model.Bill
@@ -116,7 +117,8 @@ internal class BudgetSnapshot(
             .groupingBy { it.category }.fold(0.0) { total, tx -> total + tx.amount }
         paidBillIds = bills.filter { isBillPaidForCurrentMonth(it, expenses, cycleStartDay) }
             .mapTo(mutableSetOf()) { it.id }
-        unpaidBills = bills.filter { it.isActive && it.id !in paidBillIds }
+        unpaidBills = bills.filter { it.isActive && it.id !in paidBillIds && it.nextDue(java.time.LocalDate.now()) != null }
+            .sortedBy { it.nextDue(java.time.LocalDate.now()) }
     }
 }
 
@@ -164,6 +166,7 @@ fun isBillPaidForCurrentMonth(
     transactions: List<VaultTransaction>,
     cycleStartDay: Int = 1
 ): Boolean {
+    if (bill.firstDue != null || bill.isPaid) return bill.covered(java.time.LocalDate.now())
     if (!bill.isActive) return false
 
     val cycleInfo = getBudgetCycleInfo(cycleStartDay)

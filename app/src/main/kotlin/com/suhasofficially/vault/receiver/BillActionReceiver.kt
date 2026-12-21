@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import com.suhasofficially.vault.VaultApplication
+import com.suhasofficially.vault.data.model.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -25,14 +26,20 @@ class BillActionReceiver : BroadcastReceiver() {
         val result = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                database.withTransaction {
-                    val bill = database.billDao().byId(billId) ?: return@withTransaction
-                    if (!bill.isPaid) when (action) {
-                        "ACTION_MARK_PAID" -> database.billDao().updateBill(bill.copy(isPaid = true,
-                            isActive = bill.isRecurring, lastPaidDate = System.currentTimeMillis().toString()))
-                        "ACTION_SNOOZE" -> database.billDao().notified(billId, "snooze:" + java.time.LocalDate.now().plusDays(1))
+                val handled = database.withTransaction {
+                    val bill = database.billDao().byId(billId) ?: return@withTransaction false
+                    val today = java.time.LocalDate.now()
+                    val target = bill.nextDue(today) ?: return@withTransaction false
+                    if (intent.getStringExtra("BILL_DUE") != target.toString() ||
+                        !bill.isActive || bill.covered(today)) return@withTransaction false
+                    when (action) {
+                        "ACTION_MARK_PAID" -> database.billDao().updateBill(bill.markCovered(today, System.currentTimeMillis()))
+                        "ACTION_SNOOZE" -> database.billDao().notified(billId, "snooze:" + today.plusDays(1))
+                        else -> return@withTransaction false
                     }
+                    true
                 }
+                if (!handled) return@launch
                 notificationManager.cancel("planning_reminders", notificationId)
                 notificationManager.cancel(notificationId)
             } finally { result.finish() }

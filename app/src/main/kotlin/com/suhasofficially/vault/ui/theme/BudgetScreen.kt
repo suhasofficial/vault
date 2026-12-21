@@ -205,7 +205,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
 
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 120.dp)
+                contentPadding = PaddingValues(bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current)
             ) {
                 items(budgets, key = { it.id }) { budget ->
                     val categorySpent = snapshot.categoryLimitsSpent[budget.category] ?: 0.0

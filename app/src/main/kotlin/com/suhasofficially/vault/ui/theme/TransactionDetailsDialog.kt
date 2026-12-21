@@ -138,9 +138,9 @@ fun TransactionDetailsDialog(
                         .padding(20.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                        TransactionDetailRow("Category", "${category?.icon ?: ""} ${category?.name ?: "Other"}")
-                        TransactionDetailRow("Account", "${account?.icon ?: "🏦"} ${account?.name ?: "Unknown"}")
-                        TransactionDetailRow("Date", date)
+                        TransactionDetailRow(vaultText(VaultRes.string.screen_category_alt), "${category?.icon ?: ""} ${category?.name ?: "Other"}")
+                        TransactionDetailRow(vaultText(VaultRes.string.screen_account), "${account?.icon ?: "🏦"} ${account?.name ?: "Unknown"}")
+                        TransactionDetailRow(vaultText(VaultRes.string.screen_date), date)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,

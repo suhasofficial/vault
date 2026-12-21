@@ -155,7 +155,7 @@ internal fun BudgetStatusCard(
 
                         Column {
                             Text(
-                                text = "${formatCurrency(totalSpent, currencySymbol)} / ${formatCurrency(totalBudget, currencySymbol)}",
+                                text = vaultText(VaultRes.string.screen__alt, formatCurrency(totalSpent, currencySymbol), formatCurrency(totalBudget, currencySymbol)),
                                 color = textPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp
@@ -308,7 +308,7 @@ private fun CategoryBudgetRow(
             val remaining = info.budget.limit - info.spent
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "${formatCurrency(info.spent, currencySymbol)} / ${formatCurrency(info.budget.limit, currencySymbol)}",
+                    text = vaultText(VaultRes.string.screen__alt, formatCurrency(info.spent, currencySymbol), formatCurrency(info.budget.limit, currencySymbol)),
                     color = textSecondary,
                     fontSize = 12.sp
                 )

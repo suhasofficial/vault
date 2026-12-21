@@ -348,13 +348,12 @@ fun AddGoalBottomSheet(
                         )
                     )
 
-                    Spacer(modifier = Modifier.height(120.dp))
                 }
 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 80.dp, top = 12.dp),
+                        .padding(bottom = 16.dp, top = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (goal != null) {
@@ -389,7 +388,7 @@ fun AddGoalBottomSheet(
                                     linkedAccountId = selectedAccountId,
                                     note = note
                                 )
-                                Toast.makeText(context, "Goal created! You got this! \uD83D\uDCAA", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, context.getString(VaultRes.string.extra_goal_created), Toast.LENGTH_LONG).show()
                             } else {
                                 viewModel.updateSavingsGoal(
                                     goal.copy(

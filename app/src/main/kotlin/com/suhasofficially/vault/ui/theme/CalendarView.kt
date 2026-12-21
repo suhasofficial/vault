@@ -58,7 +58,7 @@ fun CalendarView(
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = vaultText(VaultRes.string.ui_previous_month_alt), tint = textColor)
             }
             Text(
-                text = "${currentMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${currentMonth.year}",
+                text = vaultText(VaultRes.string.screen__alt_alt_alt_alt_alt, currentMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault()), currentMonth.year),
                 style = MaterialTheme.typography.titleMedium,
                 color = textColor,
                 fontWeight = FontWeight.Bold

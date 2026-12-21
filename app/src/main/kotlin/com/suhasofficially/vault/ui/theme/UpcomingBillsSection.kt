@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.data.model.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -69,7 +70,7 @@ fun UpcomingBillsSection(
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 bills.take(3).forEach { bill ->
-                    val (badgeText, badgeColor) = getBillBadgeInfo(bill.dayOfMonth)
+                    val (badgeText, badgeColor) = getBillBadgeInfo(bill.daysToDue(java.time.LocalDate.now()))
                     
                     Card(
                         modifier = Modifier
@@ -96,7 +97,7 @@ fun UpcomingBillsSection(
                             
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(bill.name, color = textColor, fontWeight = FontWeight.SemiBold)
-                                Text(stringResource(R.string.bills_due_date_this_month, bill.dayOfMonth, getDayOfMonthSuffix(bill.dayOfMonth)), color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp)
+                                Text(billDateLabel(bill), color = if (isDarkMode) TextSecondary else LightTextSecondary, fontSize = 12.sp)
                             }
                             
                             Column(horizontalAlignment = Alignment.End) {
@@ -123,25 +124,10 @@ fun UpcomingBillsSection(
     }
 }
 
-private fun getBillBadgeInfo(dueDay: Int): Pair<String, Color> {
-    val calendar = Calendar.getInstance()
-    val today = calendar.get(Calendar.DAY_OF_MONTH)
-    
-    return when {
-        dueDay < today -> "Overdue" to Color.Red
-        dueDay == today -> "Due Today" to Color.Red
-        dueDay - today <= 3 -> "${dueDay - today} days left" to Color.Red
-        dueDay - today <= 7 -> "${dueDay - today} days left" to Color.Yellow
-        else -> "${dueDay - today} days left" to Color.Gray
-    }
-}
-
-private fun getDayOfMonthSuffix(n: Int): String {
-    if (n in 11..13) return "th"
-    return when (n % 10) {
-        1 -> "st"
-        2 -> "nd"
-        3 -> "rd"
-        else -> "th"
-    }
+@Composable
+private fun getBillBadgeInfo(days: Long): Pair<String, Color> = when {
+    days < 0 -> stringResource(R.string.bill_late) to Color.Red
+    days == 0L -> stringResource(R.string.bill_today_label) to Color.Red
+    else -> androidx.compose.ui.res.pluralStringResource(R.plurals.bill_left, days.toInt(), days.toInt()) to
+        if (days <= 3) Color.Red else if (days <= 7) Color(0xFFE4AD45) else MaterialTheme.colorScheme.onSurfaceVariant
 }

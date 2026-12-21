@@ -217,12 +217,12 @@ fun AddDebtScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (personName.isEmpty()) "Select Contact" else personName,
+                            text = if (personName.isEmpty()) vaultText(VaultRes.string.extra_select_contact) else personName,
                             color = textColor,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = if (personName.isEmpty()) "Tap to pick from contacts" else if (phoneNumber.isNotEmpty()) phoneNumber else "No phone number saved",
+                            text = if (personName.isEmpty()) vaultText(VaultRes.string.extra_tap_to_pick_from_contacts) else if (phoneNumber.isNotEmpty()) phoneNumber else vaultText(VaultRes.string.extra_no_phone_number_saved),
                             color = Color.Gray,
                             fontSize = 12.sp
                         )
@@ -426,7 +426,7 @@ fun AddDebtScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 32.dp),
+                    .navigationBarsPadding().imePadding().padding(bottom = 32.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Button(

@@ -231,7 +231,7 @@ fun HomeScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
                     .padding(horizontal = 20.dp),
-                contentPadding = PaddingValues(bottom = 120.dp)
+                contentPadding = PaddingValues(bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current)
             ) {
                 item(key = "balance") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -248,7 +248,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                if (isBalanceVisible) "Hide balances" else "Show balances",
+                                if (isBalanceVisible) vaultText(VaultRes.string.extra_hide_balances) else vaultText(VaultRes.string.extra_show_balances),
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -288,13 +288,16 @@ fun HomeScreen(
                             },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val setBudgetLabel = vaultText(VaultRes.string.extra_set_budget)
+                            val overBudgetLabel = vaultText(VaultRes.string.extra_over_budget)
+                            val leftLabel = vaultText(VaultRes.string.ui_budget_left)
                             val budgetLabel = buildAnnotatedString {
                                 when {
-                                    budgetSummary.totalBudget <= 0 -> withStyle(highlight) { append("Set budget") }
-                                    budgetSummary.isOver -> append("Over budget")
+                                    budgetSummary.totalBudget <= 0 -> withStyle(highlight) { append(setBudgetLabel) }
+                                    budgetSummary.isOver -> append(overBudgetLabel)
                                     else -> {
                                         withStyle(highlight) { append("$budgetLeftPct%") }
-                                        append(" budget left")
+                                        append(" " + leftLabel)
                                     }
                                 }
                             }
@@ -406,18 +409,18 @@ fun HomeScreen(
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(
                                     when {
-                                        isMarkedNoSpend -> "No-spend day logged"
-                                        hasExpenseToday -> "Expense recorded today"
-                                        else -> "No spend today"
+                                        isMarkedNoSpend -> vaultText(VaultRes.string.extra_no_spend_day_logged)
+                                        hasExpenseToday -> vaultText(VaultRes.string.extra_expense_recorded_today)
+                                        else -> vaultText(VaultRes.string.extra_no_spend_today)
                                     },
                                     color = MaterialTheme.colorScheme.onSurface,
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
                                     when {
-                                        isMarkedNoSpend -> "Saved to your activity calendar"
-                                        hasExpenseToday -> "Today already counts toward your streak"
-                                        else -> "Mark today and keep your streak alive"
+                                        isMarkedNoSpend -> vaultText(VaultRes.string.extra_saved_to_your_activity_calendar)
+                                        hasExpenseToday -> vaultText(VaultRes.string.extra_today_already_counts_toward_your_streak)
+                                        else -> vaultText(VaultRes.string.extra_mark_today_and_keep_your_streak_alive)
                                     },
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodySmall
@@ -737,7 +740,7 @@ fun ManageProfileScreen(
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = if (userName.isBlank()) "Your profile" else "Hi, $userName!",
+                    text = if (userName.isBlank()) vaultText(VaultRes.string.screen_your_profile) else vaultText(VaultRes.string.screen_hi, userName),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = textColor
@@ -796,7 +799,7 @@ fun ManageProfileScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 SettingsSection(title = vaultText(VaultRes.string.ui_support_and_sharing), accentColor = currentAccent) {
-                    DocumentLink(VaultDocument.PRIVACY, Icons.Default.Shield, "How Vault handles your data")
+                    DocumentLink(VaultDocument.PRIVACY, Icons.Default.Shield, vaultText(VaultRes.string.screen_how_vault_handles_your_data))
                     SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Feedback, vaultText(VaultRes.string.display_feedback_beta), vaultText(VaultRes.string.display_send_us_your_feedback), onClick = onFeedbackClick)
                     SettingsDivider()
@@ -819,7 +822,7 @@ fun ManageProfileScreen(
 private fun BeginnerGuideLink() {
     Box(Modifier.padding(horizontal = 20.dp)) {
         VaultPanel {
-            DocumentLink(VaultDocument.GUIDE, Icons.Default.MenuBook, "Step-by-step help · Offline PDF")
+            DocumentLink(VaultDocument.GUIDE, Icons.Default.MenuBook, vaultText(VaultRes.string.screen_step_by_step_help_offline_pdf))
         }
     }
 }
@@ -827,11 +830,13 @@ private fun BeginnerGuideLink() {
 @Composable
 private fun AboutVault(accentColor: Color) {
     SettingsSection(title = vaultText(VaultRes.string.ui_about_vault), accentColor = accentColor) {
-        DocumentLink(VaultDocument.CHANGELOG, Icons.AutoMirrored.Filled.EventNote, "What’s new in Vault")
+        UpdatePreference()
         SettingsDivider()
-        SettingsDetailSimpleItem(Icons.Default.Info, "Version", BuildConfig.VERSION_NAME)
+        DocumentLink(VaultDocument.CHANGELOG, Icons.AutoMirrored.Filled.EventNote, vaultText(VaultRes.string.screen_what_s_new_in_vault))
         SettingsDivider()
-        SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, "Build number", BuildConfig.VERSION_CODE.toString())
+        SettingsDetailSimpleItem(Icons.Default.Info, vaultText(VaultRes.string.screen_version), BuildConfig.VERSION_NAME)
+        SettingsDivider()
+        SettingsDetailSimpleItem(Icons.AutoMirrored.Filled.Article, vaultText(VaultRes.string.screen_build_number), BuildConfig.VERSION_CODE.toString())
     }
 }
 
@@ -1064,7 +1069,7 @@ fun SettingsDetailsScreen(
 
             // Group 2: Support & Sharing
             SettingsSection(title = vaultText(VaultRes.string.ui_support_and_sharing), accentColor = currentAccent) {
-                DocumentLink(VaultDocument.PRIVACY, Icons.Default.Shield, "How Vault handles your data")
+                DocumentLink(VaultDocument.PRIVACY, Icons.Default.Shield, vaultText(VaultRes.string.screen_how_vault_handles_your_data))
                 SettingsDivider()
                 SettingsDetailItemInGroup(Icons.Default.Feedback, vaultText(VaultRes.string.display_feedback_beta), vaultText(VaultRes.string.display_send_us_your_feedback_alt), onClick = onFeedbackClick)
                 SettingsDivider()
@@ -1559,7 +1564,7 @@ private fun OverviewHeader(period: String, onPeriodChange: (String) -> Unit, onC
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f).heightIn(min = 48.dp)
-                .clickable(onClickLabel = "See stats", role = Role.Button, onClick = onClick),
+                .clickable(onClickLabel = vaultText(VaultRes.string.extra_see_stats), role = Role.Button, onClick = onClick),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -1576,7 +1581,7 @@ private fun OverviewHeader(period: String, onPeriodChange: (String) -> Unit, onC
                     .border(1.dp, colors.outlineVariant, CircleShape)
             )
             Row(Modifier.selectableGroup()) {
-                listOf("W" to "7 days", "M" to "Month", "Y" to "Year").forEach { (key, label) ->
+                listOf("W" to vaultText(VaultRes.string.screen_days), "M" to vaultText(VaultRes.string.screen_month), "Y" to vaultText(VaultRes.string.screen_year)).forEach { (key, label) ->
                     val active = period == key
                     Box(
                         Modifier.size(48.dp).selectable(active, role = Role.Tab) { onPeriodChange(key) }
