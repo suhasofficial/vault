@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">समय</string>
+  <string name="draft_templates">टेम्पलेट</string>
+  <string name="draft_save_template">टेम्पलेट के रूप में सहेजें</string>
+  <string name="draft_edit_template">टेम्पलेट संपादित करें</string>
+  <string name="draft_delete_template">इस टेम्पलेट को हटा देंः सेव किए गए लेनदेन आपके खाते में रहेंगे।</string>
+  <string name="draft_pin_template">लेन - देन जोड़ने के लिए पिन</string>
+  <string name="draft_empty_templates">लेन - देन भरें और इसे फिर से उपयोग करने के लिए यहाँ सेव करें। आप राशि को खाली छोड़ सकते हैं।</string>
+  <string name="draft_template_note">केवल टेम्पलेट ही सहेजा जाएगा। हर बार जब आप इसका उपयोग करेंगे तो विवरण की जाँच करें।</string>
+  <string name="draft_template_amount">राशि (वैकल्पिक)</string>
+  <string name="draft_template_saved">टेम्पलेट सहेजा गया</string>
+  <string name="draft_replace">वर्तमान मसौदे को बदलें</string>
+  <string name="draft_replace_body">टेम्पलेट आपके द्वारा दर्ज किए गए विवरणों को बदल देगा। अभी तक कोई लेनदेन सहेजा नहीं जाएगा।</string>
+  <string name="draft_use_template">टेम्पलेट का उपयोग करें</string>
+  <string name="draft_select_missing">बचत करने से पहले कोई भी गुम खाता या श्रेणी चुनें।</string>
+  <string name="draft_add_destination">हस्तांतरण प्राप्त करने के लिए एक और खाता जोड़ें।</string>
+  <string name="draft_note_optional">नोट (वैकल्पिक)</string>
+</resources>

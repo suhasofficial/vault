@@ -3,6 +3,7 @@ package com.suhasofficially.vault.ui
 import com.suhasofficially.vault.R as VaultRes
 import androidx.compose.ui.res.stringResource as vaultText
 import androidx.activity.compose.BackHandler
+import com.suhasofficially.vault.ui.theme.FloatingAction
 import com.suhasofficially.vault.ui.theme.FloatingForm
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -395,14 +396,7 @@ fun AddEditCategoryScreen(
             Modifier.padding(paddingValues).consumeWindowInsets(paddingValues),
             horizontal = 16.dp, spacing = 16.dp, action = {
             val canSave = !saving && name.trim().isNotEmpty()
-            val saveButtonColor = if (canSave) accentColor else MaterialTheme.colorScheme.surfaceVariant
-            val saveTextColor = if (canSave) {
-                if (accentColor.luminance() > 0.5f) Color.Black else Color.White
-            } else {
-                textColor.copy(alpha = 0.45f)
-            }
-
-            Button(
+            FloatingAction(
                 onClick = {
                     val trimmedName = name.trim()
                     if (trimmedName.isNotEmpty()) {
@@ -418,16 +412,8 @@ fun AddEditCategoryScreen(
                     }
                 },
                 enabled = canSave,
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = saveButtonColor,
-                    contentColor = saveTextColor,
-                    disabledContainerColor = saveButtonColor,
-                    disabledContentColor = saveTextColor
-                ),
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .widthIn(min = 208.dp)
                     .heightIn(min = 56.dp).testTag("categorySave")
             ) {
                 Text(

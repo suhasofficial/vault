@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">நேரம்</string>
+  <string name="draft_templates">வார்ப்புருக்கள்</string>
+  <string name="draft_save_template">வார்ப்புருவாக சேமிக்கவும்</string>
+  <string name="draft_edit_template">வார்ப்புருவைத் திருத்து</string>
+  <string name="draft_delete_template">இந்த டெம்ப்ளேட்டை நீக்குஃ சேமித்த பரிவர்த்தனைகள் உங்கள் லெட்ஜரில் இருக்கும்.</string>
+  <string name="draft_pin_template">பரிவர்த்தனையைச் சேர்க்க முள்</string>
+  <string name="draft_empty_templates">ஒரு பரிவர்த்தனையை நிரப்பவும், அதை மீண்டும் பயன்படுத்த இங்கே சேமிக்கவும். நீங்கள் தொகையை காலியாக விட்டுவிடலாம்.</string>
+  <string name="draft_template_note">வார்ப்புரு மட்டுமே சேமிக்கப்படும். ஒவ்வொரு முறையும் நீங்கள் அதைப் பயன்படுத்தும் போது விவரங்களைச் சரிபார்க்கவும்.</string>
+  <string name="draft_template_amount">தொகை (விருப்பப்படி)</string>
+  <string name="draft_template_saved">வார்ப்புரு சேமிக்கப்பட்டது</string>
+  <string name="draft_replace">தற்போதைய வரைவை மாற்றவும்</string>
+  <string name="draft_replace_body">நீங்கள் உள்ளிடப்பட்ட விவரங்களை வார்ப்புரு மாற்றும். எந்த பரிவர்த்தனையும் இன்னும் சேமிக்கப்படாது.</string>
+  <string name="draft_use_template">வார்ப்புருவைப் பயன்படுத்துங்கள்</string>
+  <string name="draft_select_missing">சேமிப்பதற்கு முன் காணாமல் போன கணக்கு அல்லது வகையைத் தேர்ந்தெடுக்கவும்.</string>
+  <string name="draft_add_destination">பரிமாற்றத்தைப் பெற மற்றொரு கணக்கைச் சேர்க்கவும்.</string>
+  <string name="draft_note_optional">குறிப்பு (விருப்பப்படி)</string>
+</resources>

@@ -84,9 +84,7 @@ class ScheduledBackupWorker(
             }
 
             if (savedUri != null) {
-                prefs.lastBackupTime = System.currentTimeMillis()
-                prefs.lastBackupSize = fileSizeStr
-                prefs.lastBackupPath = fileName
+                prefs.recordBackup(fileName, fileSizeStr)
 
                 applicationContext.backupResult(false, true, fileName)
                 Result.success()

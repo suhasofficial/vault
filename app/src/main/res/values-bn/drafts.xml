@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">সময়</string>
+  <string name="draft_templates">টেমপ্লেট</string>
+  <string name="draft_save_template">টেমপ্লেট হিসেবে সংরক্ষণ করুন</string>
+  <string name="draft_edit_template">টেমপ্লেট সম্পাদনা করুন</string>
+  <string name="draft_delete_template">এই টেমপ্লেটটি মুছে ফেলুনঃ সেভ করা লেনদেনগুলি আপনার খাতায় থাকবে।</string>
+  <string name="draft_pin_template">লেনদেন যোগ করার জন্য পিন করুন</string>
+  <string name="draft_empty_templates">একটি লেনদেন পূরণ করুন এবং এটি আবার ব্যবহার করার জন্য এখানে সংরক্ষণ করুন। আপনি পরিমাণটি খালি রাখতে পারেন।</string>
+  <string name="draft_template_note">শুধুমাত্র টেমপ্লেটটি সংরক্ষণ করা হবে। প্রতিবার এটি ব্যবহার করার সময় বিস্তারিত দেখুন।</string>
+  <string name="draft_template_amount">পরিমাণ (ঐচ্ছিক)</string>
+  <string name="draft_template_saved">টেমপ্লেট সংরক্ষিত হয়েছে</string>
+  <string name="draft_replace">বর্তমান খসড়াটি প্রতিস্থাপন করুন</string>
+  <string name="draft_replace_body">টেমপ্লেটটি আপনার দেওয়া বিবরণগুলি প্রতিস্থাপন করবে। এখনও কোনও লেনদেন সংরক্ষণ করা হবে না।</string>
+  <string name="draft_use_template">টেম্পলেট ব্যবহার করুন</string>
+  <string name="draft_select_missing">সঞ্চয় করার আগে যে কোনও অনুপস্থিত অ্যাকাউন্ট বা বিভাগ বেছে নিন।</string>
+  <string name="draft_add_destination">স্থানান্তর পেতে আরেকটি অ্যাকাউন্ট যোগ করুন।</string>
+  <string name="draft_note_optional">নোট (ঐচ্ছিক)</string>
+</resources>

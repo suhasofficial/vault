@@ -5,6 +5,9 @@ import androidx.compose.ui.res.stringResource as vaultText
 import com.suhasofficially.vault.data.model.reportEntry
 import com.suhasofficially.vault.data.model.spending
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -92,7 +95,7 @@ fun WalletsBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .imePadding().navigationBarsPadding().padding(bottom = 32.dp)
+                .imePadding().navigationBarsPadding().padding(bottom = 48.dp)
         ) {
             // Header Row
             Row(
@@ -342,20 +345,17 @@ fun WalletsBottomSheet(
                     )
                 }
 
-                Button(
+                FloatingAction(
                     onClick = {
                         onDismiss()
                         onManageWallets()
                     },
                     modifier = Modifier
                         .weight(1f)
-                        .height(52.dp),
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        .heightIn(min = 56.dp),
                 ) {
                     Text(
                         text = vaultText(VaultRes.string.ui_manage_wallets),
-                        color = MaterialTheme.colorScheme.onPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     )
@@ -516,7 +516,7 @@ fun BudgetOverviewBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .imePadding().navigationBarsPadding().padding(bottom = 32.dp)
+                .imePadding().navigationBarsPadding().padding(bottom = 48.dp)
         ) {
             // Header Row
             Row(
@@ -835,15 +835,13 @@ fun BudgetOverviewBottomSheet(
                     Text(vaultText(VaultRes.string.ui_adjust_limits), color = textColor, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 }
 
-                Button(
+                FloatingAction(
                     onClick = onDismiss,
                     modifier = Modifier
                         .weight(1f)
-                        .height(52.dp),
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        .heightIn(min = 56.dp),
                 ) {
-                    Text(vaultText(VaultRes.string.ui_done), color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(vaultText(VaultRes.string.ui_done), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             }
         }
@@ -910,8 +908,8 @@ fun SetBudgetLimitsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .imePadding().navigationBarsPadding().padding(bottom = 32.dp)
+                .padding(horizontal = 18.dp)
+                .imePadding().navigationBarsPadding().padding(bottom = 8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1243,22 +1241,12 @@ fun SetBudgetLimitsBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Save Button
-            Button(
-                onClick = {
-                    viewModel.setMonthlyBudget(numericLimit)
-                    viewModel.setWeeklyBudget(weeklyCustom, weeklyInput.toDoubleOrNull() ?: 0.0)
-                    viewModel.setDailyBudget(dailyCustom, dailyInput.toDoubleOrNull() ?: 0.0)
-                    viewModel.setBudgetCycleStartDay(cycleStartDay)
-                    onDismiss()
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-            ) {
-                Text(vaultText(VaultRes.string.ui_save), color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            FilledSaveAction(vaultText(VaultRes.string.ui_save), enabled = true) {
+                viewModel.setMonthlyBudget(numericLimit)
+                viewModel.setWeeklyBudget(weeklyCustom, weeklyInput.toDoubleOrNull() ?: 0.0)
+                viewModel.setDailyBudget(dailyCustom, dailyInput.toDoubleOrNull() ?: 0.0)
+                viewModel.setBudgetCycleStartDay(cycleStartDay)
+                onDismiss()
             }
         }
     }
@@ -1358,8 +1346,8 @@ fun CategoryBudgetsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .imePadding().navigationBarsPadding().padding(bottom = 32.dp)
+                .padding(horizontal = 18.dp)
+                .imePadding().navigationBarsPadding().padding(bottom = 8.dp)
         ) {
             val cat = selectedCategory
             if (cat == null) {
@@ -1527,9 +1515,15 @@ fun CategoryBudgetsBottomSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        IconButton(onClick = {
+                            if (initialCategory != null) onDismiss() else selectedCategory = null
+                        }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, vaultText(VaultRes.string.ui_back))
+                        }
                         CategoryIcon(
                             iconId = cat.icon,
                             categoryColor = cat.color,
@@ -1568,306 +1562,266 @@ fun CategoryBudgetsBottomSheet(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Monthly Budget Progress Card (Dark teal/green box as in Image 3)
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F2620)),
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    // Monthly Budget Progress Card (Dark teal/green box as in Image 3)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF0F2620)),
+                        shape = RoundedCornerShape(20.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                text = vaultText(VaultRes.string.ui_monthly_budget),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                letterSpacing = 1.sp
-                            )
-
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "$plannedPercent% Planned",
+                                    text = vaultText(VaultRes.string.ui_monthly_budget),
                                     fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    letterSpacing = 1.sp
+                                )
+
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "$plannedPercent% Planned",
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(4.dp)
+                                    .clip(CircleShape),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = vaultText(VaultRes.string.screen_spent, formatCurrency(categorySpent, currencySymbol)),
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = vaultText(VaultRes.string.screen_remaining, formatCurrency(remaining, currencySymbol)),
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Amount Display
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = currencySymbol,
+                                fontSize = 32.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = textColor.copy(alpha = 0.7f)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = if (amountInput.isEmpty()) "0" else amountInput,
+                                fontSize = 48.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = textColor
+                            )
+                        }
+
+                        val dailyAllowance = if (cycleInfo.daysInCycle > 0) numericAmount / cycleInfo.daysInCycle else 0.0
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = vaultText(VaultRes.string.screen_daily_safe_allowance_day, formatCurrency(dailyAllowance, currencySymbol)),
+                                fontSize = 12.sp,
+                                color = secondaryText,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Quick Adjustment Buttons (-10%, Round up)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Card(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable {
+                                    val current = amountInput.toDoubleOrNull() ?: 0.0
+                                    if (current > 0) {
+                                        val reduced = (current * 0.9).roundToInt()
+                                        amountInput = if (reduced > 0) reduced.toString() else "0"
+                                    }
+                                },
+                            colors = CardDefaults.cardColors(containerColor = cardBg),
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "-10%",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = textColor
                                 )
                             }
                         }
 
-                        LinearProgressIndicator(
-                            progress = { progress },
+                        Card(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(4.dp)
-                                .clip(CircleShape),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .weight(1f)
+                                .clickable {
+                                    val current = amountInput.toDoubleOrNull() ?: 0.0
+                                    val rounded = if (current <= 0) 100L else ((kotlin.math.floor(current / 100.0) + 1) * 100).toLong()
+                                    amountInput = rounded.toString()
+                                },
+                            colors = CardDefaults.cardColors(containerColor = cardBg),
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                         ) {
-                            Text(
-                                text = vaultText(VaultRes.string.screen_spent, formatCurrency(categorySpent, currencySymbol)),
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = vaultText(VaultRes.string.screen_remaining, formatCurrency(remaining, currencySymbol)),
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Amount Display
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = currencySymbol,
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = textColor.copy(alpha = 0.7f)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = if (amountInput.isEmpty()) "0" else amountInput,
-                            fontSize = 48.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = textColor
-                        )
-                    }
-
-                    val dailyAllowance = if (cycleInfo.daysInCycle > 0) numericAmount / cycleInfo.daysInCycle else 0.0
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                            .padding(horizontal = 16.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = vaultText(VaultRes.string.screen_daily_safe_allowance_day, formatCurrency(dailyAllowance, currencySymbol)),
-                            fontSize = 12.sp,
-                            color = secondaryText,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Quick Adjustment Buttons (-10%, Round up)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Card(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable {
-                                val current = amountInput.toDoubleOrNull() ?: 0.0
-                                if (current > 0) {
-                                    val reduced = (current * 0.9).roundToInt()
-                                    amountInput = if (reduced > 0) reduced.toString() else "0"
-                                }
-                            },
-                        colors = CardDefaults.cardColors(containerColor = cardBg),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "-10%",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = textColor
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = vaultText(VaultRes.string.ui_round_up),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = textColor
+                                )
+                            }
                         }
                     }
 
-                    Card(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable {
-                                val current = amountInput.toDoubleOrNull() ?: 0.0
-                                val rounded = if (current <= 0) 100L else ((kotlin.math.floor(current / 100.0) + 1) * 100).toLong()
-                                amountInput = rounded.toString()
-                            },
-                        colors = CardDefaults.cardColors(containerColor = cardBg),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Custom Numpad Keypad
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = vaultText(VaultRes.string.ui_round_up),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = textColor
-                            )
-                        }
-                    }
-                }
+                        val keypadRows = listOf(
+                            listOf("1", "2", "3"),
+                            listOf("4", "5", "6"),
+                            listOf("7", "8", "9"),
+                            listOf(".", "0", "⌫")
+                        )
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Custom Numpad Keypad
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val keypadRows = listOf(
-                        listOf("1", "2", "3"),
-                        listOf("4", "5", "6"),
-                        listOf("7", "8", "9"),
-                        listOf(".", "0", "⌫")
-                    )
-
-                    keypadRows.forEach { rowKeys ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            rowKeys.forEach { key ->
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(52.dp)
-                                        .clip(RoundedCornerShape(26.dp))
-                                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                                        .clickable {
-                                            when (key) {
-                                                "⌫" -> {
-                                                    if (amountInput.isNotEmpty()) {
-                                                        amountInput = amountInput.dropLast(1)
+                        keypadRows.forEach { rowKeys ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                rowKeys.forEach { key ->
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(52.dp)
+                                            .clip(RoundedCornerShape(26.dp))
+                                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                                            .clickable {
+                                                when (key) {
+                                                    "⌫" -> {
+                                                        if (amountInput.isNotEmpty()) {
+                                                            amountInput = amountInput.dropLast(1)
+                                                        }
+                                                    }
+                                                    "." -> {
+                                                        if (!amountInput.contains(".")) {
+                                                            amountInput = if (amountInput.isEmpty()) "0." else "$amountInput."
+                                                        }
+                                                    }
+                                                    else -> {
+                                                        if (amountInput == "0") {
+                                                            amountInput = key
+                                                        } else if (amountInput.length < 9) {
+                                                            amountInput += key
+                                                        }
                                                     }
                                                 }
-                                                "." -> {
-                                                    if (!amountInput.contains(".")) {
-                                                        amountInput = if (amountInput.isEmpty()) "0." else "$amountInput."
-                                                    }
-                                                }
-                                                else -> {
-                                                    if (amountInput == "0") {
-                                                        amountInput = key
-                                                    } else if (amountInput.length < 9) {
-                                                        amountInput += key
-                                                    }
-                                                }
-                                            }
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (key == "⌫") {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.Backspace,
-                                            contentDescription = vaultText(VaultRes.string.ui_backspace),
-                                            tint = textColor,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    } else {
-                                        Text(
-                                            text = key,
-                                            fontSize = 20.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = textColor
-                                        )
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (key == "⌫") {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.Backspace,
+                                                contentDescription = vaultText(VaultRes.string.ui_backspace),
+                                                tint = textColor,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        } else {
+                                            Text(
+                                                text = key,
+                                                fontSize = 20.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = textColor
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Action Buttons Row (Back & Save)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Button(
-                        onClick = {
-                            if (initialCategory != null) {
-                                onDismiss()
-                            } else {
-                                selectedCategory = null
-                            }
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp),
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
-                    ) {
-                        Text(
-                            text = vaultText(VaultRes.string.ui_back),
-                            color = textColor,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
-                        )
+                FilledSaveAction(vaultText(VaultRes.string.ui_save), enabled = true) {
+                    val limit = amountInput.toDoubleOrNull() ?: 0.0
+                    if (limit > 0) {
+                        viewModel.addBudget(cat.name, limit)
+                    } else {
+                        catBudget?.let { viewModel.deleteBudget(it) }
                     }
-
-                    Button(
-                        onClick = {
-                            val limit = amountInput.toDoubleOrNull() ?: 0.0
-                            if (limit > 0) {
-                                viewModel.addBudget(cat.name, limit)
-                            } else {
-                                catBudget?.let { viewModel.deleteBudget(it) }
-                            }
-                            onDismiss()
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp),
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(containerColor = currentAccent)
-                    ) {
-                        Text(
-                            text = vaultText(VaultRes.string.ui_save),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
-                        )
-                    }
+                    onDismiss()
                 }
             }
         }

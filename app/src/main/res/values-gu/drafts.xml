@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">સમય</string>
+  <string name="draft_templates">નમૂનાઓ</string>
+  <string name="draft_save_template">નમૂના તરીકે સાચવો</string>
+  <string name="draft_edit_template">નમૂનાને સંપાદિત કરો</string>
+  <string name="draft_delete_template">આ ટેમ્પલેટને કાઢી નાંખોઃ સાચવેલા વ્યવહારો તમારા ખાતાવહીમાં રહેશે.</string>
+  <string name="draft_pin_template">વ્યવહાર ઉમેરવા માટે પિન કરો</string>
+  <string name="draft_empty_templates">વ્યવહાર ભરો અને ફરીથી ઉપયોગ કરવા માટે તેને અહીં સાચવો. તમે રકમ ખાલી રાખી શકો છો.</string>
+  <string name="draft_template_note">માત્ર ટેમ્પલેટ સાચવવામાં આવશે. જ્યારે પણ તમે તેનો ઉપયોગ કરો ત્યારે વિગતો તપાસો.</string>
+  <string name="draft_template_amount">રકમ (વૈકલ્પિક)</string>
+  <string name="draft_template_saved">નમૂના સાચવેલ છે</string>
+  <string name="draft_replace">વર્તમાન મુસદ્દાને બદલો</string>
+  <string name="draft_replace_body">તમે દાખલ કરેલી વિગતોને આ નમૂનો બદલી નાખશે. હજુ સુધી કોઈ વ્યવહાર સાચવવામાં આવશે નહીં.</string>
+  <string name="draft_use_template">નમૂનાનો ઉપયોગ કરો</string>
+  <string name="draft_select_missing">બચત કરતા પહેલા કોઈ ગુમ થયેલું ખાતું અથવા શ્રેણી પસંદ કરો.</string>
+  <string name="draft_add_destination">ટ્રાન્સફર મેળવવા માટે બીજું ખાતું ઉમેરો.</string>
+  <string name="draft_note_optional">નોંધ (વૈકલ્પિક)</string>
+</resources>

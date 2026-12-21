@@ -15,6 +15,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.*
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
@@ -41,12 +43,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         widgetLaunchRequest = requestFromIntent(intent)
-        installSplashScreen()
-        
-        // Fix white flash — set window background to dark before Compose loads
-        window.decorView.setBackgroundColor(android.graphics.Color.BLACK)
-        
+        val launch = installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && widgetLaunchRequest == null && intent.action == Intent.ACTION_MAIN) {
+            launch.animateVaultExit(window.decorView)
+        }
         if (savedInstanceState == null) receiptInbox.receive(intent)
 
         // Read initial theme values synchronously to prevent white flash
@@ -80,18 +81,21 @@ class MainActivity : AppCompatActivity() {
             var isOnboardingDone by remember {
                 mutableStateOf(OnboardingManager.isOnboardingCompleted(this@MainActivity))
             }
-            var showSetup by remember { mutableStateOf(false) }
+            var showSetup by rememberSaveable { mutableStateOf(false) }
+            var askedForNotifications by rememberSaveable { mutableStateOf(false) }
 
             // Permission handling for Android 13+
             val permissionLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.RequestPermission()
             ) { isGranted ->
                 if (!isGranted) {
-                    Toast.makeText(this, "Notification permission is required for reminders", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.tour_alerts), Toast.LENGTH_SHORT).show()
                 }
             }
 
-            LaunchedEffect(Unit) {
+            LaunchedEffect(isOnboardingDone, isAuthenticated) {
+                if (!isOnboardingDone || !isAuthenticated || askedForNotifications) return@LaunchedEffect
+                askedForNotifications = true
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                         permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -119,20 +123,25 @@ class MainActivity : AppCompatActivity() {
             VaultTheme(darkTheme = isDarkMode, accentColor = accentColor) {
                 when {
                     !isOnboardingDone -> {
-                        if (!showSetup) {
-                            OnboardingScreen(
-                                onSkip = { showSetup = true },
-                                onFinish = { showSetup = true }
-                            )
-                        } else {
-                            OnboardingSetupScreen(
-                                viewModel = vm,
-                                onFinish = { 
-                                    isOnboardingDone = true
-                                    isAuthenticated = true // Auto auth after setup
-                                },
-                                onBackToSlides = { showSetup = false }
-                            )
+                        val screens = rememberSaveableStateHolder()
+                        AnimatedContent(showSetup, transitionSpec = {
+                            (fadeIn() + slideInHorizontally { if (targetState) it / 6 else -it / 6 })
+                                .togetherWith(fadeOut())
+                        }, label = "Vault setup") { setup ->
+                            screens.SaveableStateProvider(setup) {
+                                if (!setup) {
+                                    OnboardingScreen(onSkip = { showSetup = true }, onFinish = { showSetup = true })
+                                } else {
+                                    OnboardingSetupScreen(
+                                        viewModel = vm,
+                                        onFinish = {
+                                            isOnboardingDone = true
+                                            isAuthenticated = true
+                                        },
+                                        onBackToSlides = { showSetup = false }
+                                    )
+                                }
+                            }
                         }
                     }
                     !isAuthenticated -> {

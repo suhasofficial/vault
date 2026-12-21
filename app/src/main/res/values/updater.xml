@@ -1,0 +1,33 @@
+<resources>
+    <string name="ota_permission">Allow installs from Vault in Android settings. Return here to confirm your update.</string>
+    <string name="ota_installing">Preparing the update for Android confirmation…</string>
+    <string name="ota_cancelled">Installation cancelled. Your download is ready if you want to try again.</string>
+    <string name="ota_failed">Android could not install this update. Check storage and installation permissions, then try again.</string>
+    <string name="ota_success">Vault has been updated.</string>
+    <string name="ota_retry">Try again</string>
+    <string name="tour_sample">Practice mode · Nothing is saved</string>
+    <string name="tour_record">Add a sample expense</string>
+    <string name="tour_undo">Undo</string>
+    <string name="tour_spend">Tap to see how an expense changes your balance and budget.</string>
+    <string name="tour_budget">Adjust the monthly limit to see how much you have left.</string>
+    <string name="tour_hide">Hide balance</string>
+    <string name="tour_show">Show balance</string>
+    <string name="tour_setup">Set up Vault</string>
+    <string name="tour_try">Try Vault</string>
+    <string name="tour_pages">Page %1$d of %2$d</string>
+    <string name="tour_card">Everyday</string>
+    <string name="tour_coffee">Coffee</string>
+    <string name="tour_home">See where your money goes. Start with a quick practice run or go straight to setup.</string>
+    <string name="tour_alerts">Allow notifications to receive reminders.</string>
+    <string name="backup_pick_hint">Choose a folder on your device or in Google Drive. If Drive is missing, use the three-dot menu to connect it.</string>
+    <string name="backup_pause_question">Changing the destination will pause scheduled backups. Turn them on again after choosing the new location.</string>
+    <string name="backup_permission_lost">Vault no longer has access to this folder. Choose it again.</string>
+    <string name="backup_change">Change account</string>
+    <string name="backup_reconnect">Reconnect Drive</string>
+    <string name="backup_drive_setup">Google rejected this app configuration. Check the Android OAuth client, signing certificate and Drive API.</string>
+    <string name="backup_drive_network">Google Drive could not be reached. Check your connection and try again.</string>
+    <string name="backup_drive_services">Google Play services must be available and up to date to connect Drive.</string>
+    <string name="backup_drive_hint">Schedule backups directly to Google Drive. Backups include your financial records and receipts. Vault does not encrypt these files.</string>
+    <string name="backup_last">Last backup</string>
+    <string name="tour_help">How entries work</string>
+</resources>

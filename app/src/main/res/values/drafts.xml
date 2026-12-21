@@ -1,0 +1,18 @@
+<resources>
+    <string name="draft_time">Time</string>
+    <string name="draft_templates">Templates</string>
+    <string name="draft_save_template">Save as template</string>
+    <string name="draft_edit_template">Edit template</string>
+    <string name="draft_delete_template">Delete this template? Saved transactions will stay in your ledger.</string>
+    <string name="draft_pin_template">Pin to Add Transaction</string>
+    <string name="draft_empty_templates">Fill in a transaction and save it here to use again. You can leave the amount blank.</string>
+    <string name="draft_template_note">Only the template will be saved. Check the details each time you use it.</string>
+    <string name="draft_template_amount">Amount (optional)</string>
+    <string name="draft_template_saved">Template saved</string>
+    <string name="draft_replace">Replace the current draft?</string>
+    <string name="draft_replace_body">The template will replace the details you entered. No transaction will be saved yet.</string>
+    <string name="draft_use_template">Use template</string>
+    <string name="draft_select_missing">Choose any missing account or category before saving.</string>
+    <string name="draft_add_destination">Add another account to receive the transfer.</string>
+    <string name="draft_note_optional">Note (optional)</string>
+</resources>

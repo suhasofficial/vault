@@ -7,6 +7,9 @@ import android.accounts.AccountManager
 import android.app.Activity
 import android.app.TimePickerDialog
 import android.content.Intent
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.widget.Toast
@@ -53,7 +56,9 @@ fun DataBackupScreen(
     val scope = rememberCoroutineScope()
     val currentAccent = MaterialTheme.colorScheme.primary
     val accentTextColor = MaterialTheme.colorScheme.onPrimary
-    var pendingRestore by remember { mutableStateOf<Pair<Uri, Boolean>?>(null) }
+    var pendingRestore by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var fromDrive by rememberSaveable { mutableStateOf(false) }
+    var scheduleOnPick by rememberSaveable { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<Uri?>(null) }
     var writingBackup by remember { mutableStateOf(false) }
 
@@ -62,6 +67,8 @@ fun DataBackupScreen(
     var useDrive by remember { mutableStateOf(backupPrefs.useDrive) }
     var connected by remember { mutableStateOf(backupPrefs.driveAccount) }
     var googleAccountEmail by remember { mutableStateOf(backupPrefs.googleAccountEmail) }
+    var pickerAccount by remember { mutableStateOf(backupPrefs.pickerAccount) }
+    var pickingForSchedule by rememberSaveable { mutableStateOf(false) }
     var scheduledEnabled by remember { mutableStateOf(backupPrefs.isScheduledBackupEnabled) }
     var selectedFrequency by remember { mutableStateOf(backupPrefs.backupFrequency) }
     var backupHour by remember { mutableStateOf(backupPrefs.backupHour) }
@@ -69,11 +76,41 @@ fun DataBackupScreen(
     var folderUri by remember { mutableStateOf(backupPrefs.backupFolderUri) }
     var autoDeleteCount by remember { mutableStateOf(backupPrefs.autoDeleteVersions) }
 
-    var receiptUsage by remember { mutableStateOf(ReceiptImageManager.getStorageUsage(context)) }
+    var receiptUsage by remember { mutableStateOf(0 to 0L) }
+    LaunchedEffect(Unit) {
+        receiptUsage = withContext(Dispatchers.IO) { ReceiptImageManager.getStorageUsage(context) }
+    }
     
-    val folderPath = remember(folderUri) {
-        folderUri?.let { Uri.parse(it).path?.split(":")?.lastOrNull() }
-    } ?: vaultText(VaultRes.string.screen_not_set)
+    var folderOptions by remember { mutableStateOf(false) }
+    val tree = remember(folderUri) { folderUri?.let(Uri::parse) }
+    val driveTree = backupPrefs.driveTree
+    val providerName by produceState<String?>(null, tree, useDrive) {
+        value = null
+        if (tree != null && !useDrive) value = withContext(Dispatchers.IO) {
+            runCatching { DocumentFile.fromTreeUri(context, tree)?.name }.getOrNull()
+        }
+    }
+    val folderPath = when {
+        useDrive -> listOfNotNull(googleAccountEmail, vaultText(VaultRes.string.drive_path)).joinToString("\n")
+        tree == null -> vaultText(VaultRes.string.screen_not_set)
+        driveTree -> listOfNotNull(vaultText(VaultRes.string.screen_google_drive), providerName).joinToString(" / ")
+        else -> remember(tree, providerName) {
+            val id = runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull()
+            if (id != null && ':' in id) id.replace(":", "/").replace("/", " / ").trim()
+            else providerName ?: id ?: tree.authority.orEmpty()
+        }
+    }
+    fun hasFolderGrant(value: String?): Boolean = value != null && runCatching {
+        context.contentResolver.persistedUriPermissions.any {
+            it.uri == Uri.parse(value) && it.isReadPermission && it.isWritePermission
+        }
+    }.getOrDefault(false)
+
+    var hasAccess by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(folderUri) {
+        hasAccess = hasFolderGrant(folderUri)
+        onPauseOrDispose { }
+    }
 
     var lastBackupTime by remember { mutableLongStateOf(backupPrefs.lastBackupTime) }
     val lastBackupSize = backupPrefs.lastBackupSize
@@ -85,87 +122,185 @@ fun DataBackupScreen(
     var showClearDataDialog by remember { mutableStateOf(false) }
     var showClearReceiptsDialog by remember { mutableStateOf(false) }
 
-    val drive = driveActions(viewModel,backupPrefs,googleAccountEmail,
-        onConnected = { connected = it; backupPrefs.driveAccount = it },
-        onRestore = { pendingRestore = it to true },
+    fun enableSchedule() {
+        backupPrefs.isScheduledBackupEnabled = true
+        scheduledEnabled = true
+        viewModel.scheduleBackup(selectedFrequency, backupHour, backupMinute)
+    }
+
+    fun pauseSchedule() {
+        if (!scheduledEnabled) return
+        backupPrefs.isScheduledBackupEnabled = false
+        scheduledEnabled = false
+        viewModel.cancelBackup()
+    }
+
+    var pendingFolder by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var pendingAccount by rememberSaveable { mutableStateOf<String?>(null) }
+    var newGrant by rememberSaveable { mutableStateOf(false) }
+    val grants = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+    fun folderError() {
+        Toast.makeText(context, VaultRes.string.ui_choose_a_folder_that_allows_read_and, Toast.LENGTH_LONG).show()
+    }
+    fun saveFolder(uri: Uri, start: Boolean = false) {
+        if (!hasFolderGrant(uri.toString())) return folderError()
+        if (useDrive || uri.toString() != folderUri) pauseSchedule()
+        backupPrefs.chooseFolder(uri)
+        useDrive = false
+        folderUri = uri.toString()
+        hasAccess = true
+        if (start) enableSchedule()
+    }
+    fun selectDrive(account: String) {
+        if (scheduledEnabled && (!useDrive || account != connected)) {
+            pendingAccount = account
+            return
+        }
+        backupPrefs.connectDrive(account, select = true)
+        googleAccountEmail = account
+        connected = account
+        useDrive = true
+    }
+    fun cancelSwitch() {
+        if (newGrant) pendingFolder?.let {
+            runCatching { context.contentResolver.releasePersistableUriPermission(it, grants) }
+        }
+        newGrant = false
+        pendingFolder = null
+        pendingAccount = null
+    }
+    if (pendingFolder != null || pendingAccount != null) AlertDialog(
+        onDismissRequest = ::cancelSwitch,
+        title = { Text(vaultText(VaultRes.string.drive_scheduled)) },
+        text = { Text(com.suhasofficially.vault.ui.reviewText(VaultRes.string.backup_pause_question)) },
+        confirmButton = { TextButton(onClick = {
+            pendingFolder?.let { saveFolder(it) }
+            pendingAccount?.let {
+                pauseSchedule()
+                selectDrive(it)
+            }
+            newGrant = false
+            pendingFolder = null
+            pendingAccount = null
+        }) { Text(vaultText(VaultRes.string.ui_continue)) } },
+        dismissButton = { TextButton(onClick = ::cancelSwitch) { Text(vaultText(VaultRes.string.common_cancel)) } }
+    )
+
+    val drive = driveActions(viewModel, backupPrefs, googleAccountEmail,
+        onConnected = ::selectDrive,
+        onRestore = { fromDrive = true; pendingRestore = it },
         onSaved = { lastBackupTime = backupPrefs.lastBackupTime })
-    val driveReady = connected != null && connected == googleAccountEmail
-    val ready = if (useDrive) driveReady else folderUri != null
-    fun destination(remote: Boolean) {
-        if (remote == useDrive) return
-        if (scheduledEnabled) {
-            viewModel.cancelBackup()
-            scheduledEnabled = false
-            backupPrefs.isScheduledBackupEnabled = false
-        }
-        backupPrefs.useDrive = remote
-        useDrive = remote
-    }
+    val driveReady = !connected.isNullOrBlank() && connected == googleAccountEmail
+    val ready = if (useDrive) driveReady else folderUri != null && hasAccess
 
-    // Google Account Picker Launcher
     val accountPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult(),
-        onResult = { result ->
-            if (result.resultCode == Activity.RESULT_OK) {
-                val accountName = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
-                if (!accountName.isNullOrEmpty()) {
-                    if (googleAccountEmail != accountName) {
-                        if (useDrive && scheduledEnabled) {
-                            viewModel.cancelBackup()
-                            scheduledEnabled = false
-                            backupPrefs.isScheduledBackupEnabled = false
-                        }
-                        backupPrefs.driveAccount = null
-                        connected = null
-                    }
-                    backupPrefs.googleAccountEmail = accountName
-                    googleAccountEmail = accountName
-                    Toast.makeText(context, accountName, Toast.LENGTH_SHORT).show()
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val account = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
+            when {
+                account.isNullOrBlank() -> Toast.makeText(context, VaultRes.string.drive_error, Toast.LENGTH_LONG).show()
+                pickingForSchedule -> drive(DriveAction.CONNECT, account)
+                else -> {
+                    backupPrefs.pickerAccount = account
+                    pickerAccount = account
                 }
             }
-        }
-    )
-
-    fun pickGoogleAccount() {
-        try {
-            val intent = AccountManager.newChooseAccountIntent(
-                null, null, arrayOf("com.google"), true, null, null, null, null
-            )
-            accountPickerLauncher.launch(intent)
-        } catch (e: Exception) {
-            Toast.makeText(context, context.getString(VaultRes.string.drive_error), Toast.LENGTH_SHORT).show()
         }
     }
 
-    // Local Backup Launcher (.vault package with data + receipts)
-    val backupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
-        onResult = { uri -> uri?.let { viewModel.backupData(it, context) } }
-    )
+    fun pickGoogleAccount(forSchedule: Boolean) {
+        pickingForSchedule = forSchedule
+        try {
+            accountPickerLauncher.launch(AccountManager.newChooseAccountIntent(
+                null, null, arrayOf("com.google"), null, null, null, null
+            ))
+        } catch (_: Exception) {
+            Toast.makeText(context, VaultRes.string.backup_drive_services, Toast.LENGTH_LONG).show()
+        }
+    }
 
-    // Local Restore Launcher (.vault package)
-    val restoreLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-        onResult = { pendingRestore = it?.let { uri -> uri to false } }
-    )
+    fun connectDrive() {
+        if (googleAccountEmail.isNullOrBlank()) pickGoogleAccount(forSchedule = true) else drive(DriveAction.CONNECT)
+    }
 
-    // Local Folder Launcher
-    val folderLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree(),
-        onResult = { uri ->
-            uri?.let {
+    // Both manual destinations use Android's document picker. The provider decides
+    // where to start and the user confirms the actual account and folder.
+    val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.data?.let { viewModel.backupData(it, context) }
+        }
+    }
+
+    fun selectBackup(uri: Uri?) {
+        if (uri == null) return
+        fromDrive = false
+        pendingRestore = uri
+    }
+
+    // A restore is a one-time read. Some providers supply only a temporary grant.
+    val openFile = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) selectBackup(result.data?.data)
+    }
+    val importFile = rememberLauncherForActivityResult(ActivityResultContracts.GetContent(), ::selectBackup)
+
+    fun manualFile(restore: Boolean, driveFirst: Boolean) {
+        val intent = if (restore) {
+            Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+        } else {
+            val stamp = SimpleDateFormat("dd_MM_yyyy_HH_mm_ss", Locale.ROOT).format(Date())
+            Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream")
+                .putExtra(Intent.EXTRA_TITLE, "vault_backup_$stamp.vault")
+        }
+        intent.addCategory(Intent.CATEGORY_OPENABLE)
+        if (driveFirst) intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI,
+            Uri.parse("content://com.google.android.apps.docs.storage/"))
+        try {
+            if (restore) openFile.launch(intent) else saveFile.launch(intent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            if (restore) {
                 try {
-                    context.contentResolver.takePersistableUriPermission(
-                        it, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                    )
-                    backupPrefs.backupFolderUri = it.toString()
-                    folderUri = it.toString()
-                } catch (_: SecurityException) {
-                    Toast.makeText(context, context.getString(VaultRes.string.ui_choose_a_folder_that_allows_read_and), Toast.LENGTH_LONG).show()
+                    importFile.launch("*/*")
+                    return
+                } catch (_: android.content.ActivityNotFoundException) {
+                    // No installed provider can open this file.
                 }
             }
+            Toast.makeText(context, VaultRes.string.backup_check, Toast.LENGTH_LONG).show()
         }
-    )
+    }
+
+    val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val startAfterSelection = scheduleOnPick
+        scheduleOnPick = false
+        if (uri != null) {
+            val hadAccess = hasFolderGrant(uri.toString())
+            val granted = runCatching {
+                require(DocumentsContract.isTreeUri(uri))
+                context.contentResolver.takePersistableUriPermission(uri, grants)
+                hasFolderGrant(uri.toString())
+            }.getOrDefault(false)
+            when {
+                !granted -> folderError()
+                scheduledEnabled && (useDrive || uri.toString() != folderUri) -> {
+                    newGrant = !hadAccess
+                    pendingFolder = uri
+                }
+                else -> saveFolder(uri, startAfterSelection)
+            }
+        }
+    }
+
+    fun chooseFolder(startSchedule: Boolean = false) {
+        scheduleOnPick = startSchedule
+        try {
+            // A saved URI may refer to an unmounted volume or a deleted directory.
+            folderLauncher.launch(null)
+        } catch (_: Exception) {
+            scheduleOnPick = false
+            folderError()
+        }
+    }
 
     // CSV Export Launcher
     val csvExportLauncher = rememberLauncherForActivityResult(
@@ -181,7 +316,7 @@ fun DataBackupScreen(
         }
     )
 
-    pendingRestore?.let { (uri, fromDrive) ->
+    pendingRestore?.let { uri ->
         RestoreConfirmation(
             onCancel = {
                 if (fromDrive) com.suhasofficially.vault.utils.discardDriveDownload(context, uri)
@@ -240,10 +375,14 @@ fun DataBackupScreen(
             text = { Text(vaultText(VaultRes.string.ui_this_deletes_saved_receipt_files_including_pdfs), color = MaterialTheme.colorScheme.onSurface) },
             confirmButton = {
                 TextButton(onClick = {
-                    ReceiptImageManager.clearAllReceipts(context)
-                    receiptUsage = ReceiptImageManager.getStorageUsage(context)
                     showClearReceiptsDialog = false
-                    Toast.makeText(context, context.getString(VaultRes.string.ui_receipts_cleared), Toast.LENGTH_SHORT).show()
+                    scope.launch(Dispatchers.Main.immediate) {
+                        receiptUsage = withContext(Dispatchers.IO) {
+                            ReceiptImageManager.clearAllReceipts(context)
+                            ReceiptImageManager.getStorageUsage(context)
+                        }
+                        Toast.makeText(context, VaultRes.string.ui_receipts_cleared, Toast.LENGTH_SHORT).show()
+                    }
                 }) {
                     Text(vaultText(VaultRes.string.ui_clear_all), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                 }
@@ -284,32 +423,30 @@ fun DataBackupScreen(
                 VaultPanel {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
-                            Modifier.fillMaxWidth().clickable { pickGoogleAccount() }.heightIn(min = 48.dp),
+                            Modifier.fillMaxWidth().testTag("manualAccount")
+                                .clickable { pickGoogleAccount(forSchedule = false) }.heightIn(min = 48.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             VaultIconTile(Icons.Default.Cloud, currentAccent)
                             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                 Text(vaultText(VaultRes.string.ui_google_account), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    googleAccountEmail ?: vaultText(VaultRes.string.drive_account),
+                                    pickerAccount ?: vaultText(VaultRes.string.drive_account),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
                             VaultChevron()
                         }
-                        Text(vaultText(VaultRes.string.drive_path),
-                            style = MaterialTheme.typography.titleMedium, color = currentAccent)
-                        Text(vaultText(VaultRes.string.drive_hint), style = MaterialTheme.typography.bodySmall)
-                        if (useDrive && scheduledEnabled) Text(vaultText(VaultRes.string.drive_switch),
-                            style = MaterialTheme.typography.bodySmall)
-                        if (driveReady) BackupActions({ drive(DriveAction.BACKUP) }, { drive(DriveAction.RESTORE) })
-                        else Button(onClick = {
-                            if (googleAccountEmail == null) pickGoogleAccount() else drive(DriveAction.CONNECT)
-                        }) { Text(vaultText(VaultRes.string.drive_access)) }
-                        TextButton(onClick = { restoreLauncher.launch(arrayOf("*/*")) }) {
-                            Text(vaultText(VaultRes.string.drive_restore_old))
-                        }
+                        Text(
+                            vaultText(VaultRes.string.ui_in_the_file_picker_choose_google_drive),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        BackupActions("drive",
+                            onBackup = { manualFile(restore = false, driveFirst = true) },
+                            onRestore = { manualFile(restore = true, driveFirst = true) }
+                        )
                     }
                 }
             }
@@ -323,12 +460,9 @@ fun DataBackupScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        BackupActions(
-                            onBackup = {
-                                val stamp = SimpleDateFormat("dd_MM_yyyy_HH_mm", Locale.getDefault()).format(Date())
-                                backupLauncher.launch("vault_backup_$stamp.vault")
-                            },
-                            onRestore = { restoreLauncher.launch(arrayOf("*/*")) }
+                        BackupActions("local",
+                            onBackup = { manualFile(restore = false, driveFirst = false) },
+                            onRestore = { manualFile(restore = true, driveFirst = false) }
                         )
                     }
                 }
@@ -377,59 +511,63 @@ fun DataBackupScreen(
                 BackupSectionHeader(vaultText(VaultRes.string.screen_automatic_backups), currentAccent)
                 VaultPanel {
                     Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                        Text(vaultText(VaultRes.string.drive_scheduled), Modifier.padding(horizontal = 16.dp))
-                        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(!useDrive, { destination(false) }, { Text(vaultText(VaultRes.string.drive_local)) })
-                            FilterChip(useDrive, { destination(true) }, { Text("Google Drive") })
-                        }
-                        if (useDrive) {
-                            Text((googleAccountEmail ?: vaultText(VaultRes.string.drive_account)) + "\n" +
-                                vaultText(VaultRes.string.drive_path), Modifier.padding(16.dp))
-                            if (!driveReady) TextButton(onClick = {
-                                if (googleAccountEmail == null) pickGoogleAccount() else drive(DriveAction.CONNECT)
-                            }) { Text(vaultText(VaultRes.string.drive_access)) }
-                        } else {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(currentAccent.copy(alpha = 0.15f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Default.FolderSpecial, contentDescription = null, tint = currentAccent)
-                                }
-                                Spacer(modifier = Modifier.width(14.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(vaultText(VaultRes.string.ui_backup_folder), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                    Text(folderPath, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(Modifier.fillMaxWidth().padding(end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.weight(1f).testTag("backupDestination")
+                                .clickable { chooseFolder() }.padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                VaultIconTile(if (useDrive || driveTree) Icons.Default.Cloud else Icons.Default.FolderSpecial, currentAccent)
+                                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                    Text(vaultText(VaultRes.string.ui_backup_folder), fontWeight = FontWeight.SemiBold)
+                                    Text(folderPath, style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
-
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                TextButton(onClick = { folderLauncher.launch(null) }) {
-                                    Text(vaultText(VaultRes.string.ui_choose_folder), color = currentAccent, fontWeight = FontWeight.Bold)
+                            // Keep direct authorization available on devices without a Drive tree provider.
+                            Box {
+                                IconButton(onClick = { folderOptions = true }, modifier = Modifier.testTag("folderOptions")) {
+                                    Icon(Icons.Default.MoreVert, vaultText(VaultRes.string.drive_scheduled))
                                 }
-                                if (folderUri != null) {
-                                    TextButton(onClick = {
-                                        if (scheduledEnabled) viewModel.cancelBackup()
-                                        scheduledEnabled = false
-                                        backupPrefs.isScheduledBackupEnabled = false
-                                        backupPrefs.clearFolder()
-                                        folderUri = null
-                                    }) {
-                                        Text(vaultText(VaultRes.string.ui_forget_folder), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
+                                DropdownMenu(expanded = folderOptions, onDismissRequest = { folderOptions = false }) {
+                                    DropdownMenuItem(
+                                        modifier = Modifier.testTag("scheduleDrive"),
+                                        text = { Text(vaultText(when {
+                                            useDrive && driveReady -> VaultRes.string.backup_reconnect
+                                            driveReady -> VaultRes.string.drive_path
+                                            else -> VaultRes.string.drive_access
+                                        })) },
+                                        onClick = {
+                                            folderOptions = false
+                                            if (!useDrive && driveReady) connected?.let(::selectDrive) else connectDrive()
+                                        })
+                                    if (googleAccountEmail != null) DropdownMenuItem(
+                                        text = { Text(vaultText(VaultRes.string.backup_change)) },
+                                        onClick = { folderOptions = false; pickGoogleAccount(forSchedule = true) })
+                                    if (!useDrive && folderUri != null) DropdownMenuItem(
+                                        text = { Text(vaultText(VaultRes.string.ui_forget_folder)) },
+                                        onClick = {
+                                            folderOptions = false
+                                            pauseSchedule()
+                                            backupPrefs.clearFolder()
+                                            hasAccess = false
+                                            folderUri = null
+                                        })
                                 }
                             }
-
                         }
+                        if (!useDrive && !hasAccess) Text(
+                            vaultText(if (folderUri == null) VaultRes.string.backup_pick_hint else VaultRes.string.backup_permission_lost),
+                            Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        TextButton(onClick = { chooseFolder() },
+                            modifier = Modifier.padding(horizontal = 8.dp).testTag("scheduleFolder")) {
+                            Text(vaultText(VaultRes.string.ui_choose_folder), fontWeight = FontWeight.Bold)
+                        }
+                        if (useDrive && driveReady) TextButton(
+                            onClick = { drive(DriveAction.RESTORE) },
+                            modifier = Modifier.padding(horizontal = 8.dp).testTag("scheduledDriveRestore")
+                        ) { Text(vaultText(VaultRes.string.drive_files)) }
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
                         Row(
@@ -439,19 +577,15 @@ fun DataBackupScreen(
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(vaultText(VaultRes.string.ui_scheduled_backup), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                Text(if (useDrive) vaultText(VaultRes.string.drive_hint) else if (folderUri == null) vaultText(VaultRes.string.choice_choose_a_folder_to_enable_backups) else vaultText(VaultRes.string.choice_save_data_and_receipts_automatically), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(if (useDrive) vaultText(VaultRes.string.backup_drive_hint) else if (folderUri == null) vaultText(VaultRes.string.choice_choose_a_folder_to_enable_backups) else vaultText(VaultRes.string.choice_save_data_and_receipts_automatically), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Switch(
+                                modifier = Modifier.testTag("backupSwitch"),
                                 checked = scheduledEnabled,
-                                enabled = ready || scheduledEnabled,
                                 onCheckedChange = {
-                                    scheduledEnabled = it
-                                    backupPrefs.isScheduledBackupEnabled = it
-                                    if (it) {
-                                        viewModel.scheduleBackup(selectedFrequency, backupHour, backupMinute)
-                                    } else {
-                                        viewModel.cancelBackup()
-                                    }
+                                    if (it && !ready) {
+                                        chooseFolder(startSchedule = true)
+                                    } else if (it) enableSchedule() else pauseSchedule()
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = accentTextColor,
@@ -560,7 +694,7 @@ fun DataBackupScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(vaultText(VaultRes.string.ui_last_folder_backup), Modifier.weight(1f),
+                            Text(vaultText(VaultRes.string.backup_last), Modifier.weight(1f),
                                 fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                             Text(lastBackupInfo, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -573,8 +707,8 @@ fun DataBackupScreen(
                                 }
                                 val target = folderUri ?: return@Button
                                 writingBackup = true
-                                scope.launch {
-                                    try {
+                                scope.launch(Dispatchers.Main.immediate) {
+                                    val saved = try {
                                         withContext(Dispatchers.IO) {
                                             val directory = requireNotNull(DocumentFile.fromTreeUri(context, Uri.parse(target)))
                                             val stamp = SimpleDateFormat("dd_MM_yyyy_HH_mm_ss", Locale.getDefault()).format(Date())
@@ -583,9 +717,10 @@ fun DataBackupScreen(
                                             val bytes = requireNotNull(context.contentResolver.openOutputStream(file.uri)).use {
                                                 viewModel.writeZipBackupToStream(it, context)
                                             }
-                                            backupPrefs.lastBackupTime = System.currentTimeMillis()
-                                            backupPrefs.lastBackupSize = formatFileSize(file.length().takeIf { it > 0 } ?: bytes)
-                                            backupPrefs.lastBackupPath = file.name ?: fileName
+                                            backupPrefs.recordBackup(
+                                                file.name ?: fileName,
+                                                formatFileSize(file.length().takeIf { it > 0 } ?: bytes)
+                                            )
                                             val limit = backupPrefs.autoDeleteVersions
                                             if (limit > 0) {
                                                 directory.listFiles().filter {
@@ -594,21 +729,25 @@ fun DataBackupScreen(
                                                 }.sortedByDescending { it.lastModified() }.drop(limit - 1).forEach { it.delete() }
                                             }
                                         }
-                                        lastBackupTime = backupPrefs.lastBackupTime
-                                        context.backupResult(false, true)
-                                        Toast.makeText(context, context.getString(VaultRes.string.ui_backup_saved_to_folder), Toast.LENGTH_SHORT).show()
+                                        true
                                     } catch (cancelled: CancellationException) {
                                         throw cancelled
                                     } catch (_: Exception) {
-                                        context.backupResult(false, false)
-                                        Toast.makeText(context, context.getString(VaultRes.string.ui_check_your_backup_folder_and_available_storage), Toast.LENGTH_LONG).show()
+                                        false
                                     } finally {
                                         writingBackup = false
                                     }
+                                    if (saved) lastBackupTime = backupPrefs.lastBackupTime
+                                    context.backupResult(false, saved)
+                                    Toast.makeText(context,
+                                        if (saved) VaultRes.string.ui_backup_saved_to_folder
+                                        else VaultRes.string.ui_check_your_backup_folder_and_available_storage,
+                                        if (saved) Toast.LENGTH_SHORT else Toast.LENGTH_LONG
+                                    ).show()
                                 }
                             },
                             enabled = ready && !writingBackup,
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(12.dp).testTag("backupNow"),
                             colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = accentTextColor),
                             shape = RoundedCornerShape(12.dp)
                         ) {
@@ -695,17 +834,17 @@ internal fun RestoreConfirmation(onCancel: () -> Unit, onConfirm: () -> Unit) {
         title = { Text(vaultText(VaultRes.string.ui_restore_backup)) },
         text = { Text(com.suhasofficially.vault.ui.reviewText(VaultRes.string.ui_restoring_can_overwrite_current_records_preferences_and)) },
         dismissButton = { TextButton(onClick = onCancel) { Text(vaultText(VaultRes.string.ui_cancel)) } },
-        confirmButton = { Button(onClick = onConfirm) { Text(vaultText(VaultRes.string.ui_restore)) } }
+        confirmButton = { Button(onClick = onConfirm, modifier = Modifier.testTag("confirmRestore")) { Text(vaultText(VaultRes.string.ui_restore)) } }
     )
 }
 
 @Composable
-private fun BackupActions(onBackup: () -> Unit, onRestore: () -> Unit) {
+private fun BackupActions(destination: String, onBackup: () -> Unit, onRestore: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Button(onClick = onBackup, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+        Button(onClick = onBackup, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag(destination + "Backup")) {
             Text(vaultText(VaultRes.string.ui_back_up))
         }
-        OutlinedButton(onClick = onRestore, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+        OutlinedButton(onClick = onRestore, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag(destination + "Restore")) {
             Text(vaultText(VaultRes.string.ui_restore))
         }
     }

@@ -46,6 +46,7 @@ import androidx.core.content.FileProvider
 import coil.compose.rememberAsyncImagePainter
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.ui.theme.AccountChip
+import com.suhasofficially.vault.ui.theme.FilledSaveAction
 import com.suhasofficially.vault.ui.theme.FloatingForm
 import com.suhasofficially.vault.ui.theme.CategoryChip
 import com.suhasofficially.vault.ui.theme.LimeGreen
@@ -143,35 +144,27 @@ fun EditTransactionBottomSheet(
         dragHandle = { BottomSheetDefaults.DragHandle(color = Color.Gray.copy(alpha = 0.4f)) },
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     ) {
-        FloatingForm(horizontal = 20.dp, action = {
-            Button(
+        FloatingForm(horizontal = 20.dp, overlayAction = true, action = {
+            FilledSaveAction(
+                label = vaultText(VaultRes.string.ui_save_changes),
+                enabled = name.isNotEmpty() && amount.isNotEmpty() && selectedAccountId.isNotEmpty(),
                 onClick = {
-                    if (name.isNotEmpty() && amount.isNotEmpty() && selectedAccountId.isNotEmpty()) {
-                        val finalCategory = if (selectedDebt != null) "Debt" else if (selectedLoan != null) "Loan" else (selectedCategory?.name ?: "Miscellaneous")
-                        val updatedTx = transaction.copy(
-                            name = name,
-                            description = description,
-                            amount = amount.toDoubleOrNull() ?: 0.0,
-                            type = type,
-                            date = dateMillis.toString(),
-                            accountId = selectedAccountId,
-                            category = finalCategory,
-                            debtId = selectedDebt?.id,
-                            loanId = selectedLoan?.id,
-                            receiptImagePath = receiptImagePath
-                        )
-                        onSave(updatedTx)
-                    }
+                    val finalCategory = if (selectedDebt != null) "Debt" else if (selectedLoan != null) "Loan" else (selectedCategory?.name ?: "Miscellaneous")
+                    val updatedTx = transaction.copy(
+                        name = name,
+                        description = description,
+                        amount = amount.toDoubleOrNull() ?: 0.0,
+                        type = type,
+                        date = dateMillis.toString(),
+                        accountId = selectedAccountId,
+                        category = finalCategory,
+                        debtId = selectedDebt?.id,
+                        loanId = selectedLoan?.id,
+                        receiptImagePath = receiptImagePath
+                    )
+                    onSave(updatedTx)
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor)
-            ) {
-                Text(vaultText(VaultRes.string.ui_save_changes), fontWeight = FontWeight.Bold, color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White, fontSize = 16.sp)
-            }
+            )
         }) {
             Text(
                 vaultText(VaultRes.string.ui_edit_transaction),

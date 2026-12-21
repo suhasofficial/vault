@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="ota_permission">Разрешить установку из Vault в Android Вернитесь сюда, чтобы подтвердить ваше обновление.</string>
+  <string name="ota_installing">Подготовить обновление для Android подтверждение…</string>
+  <string name="ota_cancelled">Установка отменена. Ваша загрузка готова, если вы хотите попробовать еще раз.</string>
+  <string name="ota_failed">Android Проверить разрешения на хранение и установку, а затем попробовать еще раз.</string>
+  <string name="ota_success">Vault Обновлено.</string>
+  <string name="ota_retry">Попробуйте еще раз</string>
+  <string name="tour_sample">Режим практики · Ничего не спасено</string>
+  <string name="tour_record">Добавить примерный расход</string>
+  <string name="tour_undo">Развивать</string>
+  <string name="tour_spend">Нажмите, чтобы увидеть, как расход изменяет ваш баланс и бюджет.</string>
+  <string name="tour_budget">Отрегулируйте месячный лимит, чтобы увидеть, сколько вы оставили.</string>
+  <string name="tour_hide">Скрыть баланс</string>
+  <string name="tour_show">Показать баланс</string>
+  <string name="tour_setup">Настройка Vault</string>
+  <string name="tour_try">Попробуйте Vault</string>
+  <string name="tour_pages">Страница %1$d из %2$d</string>
+  <string name="tour_card">Каждый день</string>
+  <string name="tour_coffee">Кофе</string>
+  <string name="tour_home">Начните с быстрой тренировки или идите прямо к установке.</string>
+  <string name="tour_alerts">Разрешить уведомлениям получать напоминания.</string>
+  <string name="backup_pick_hint">Выберите подпапку, такую как Документы / Vault. Android Ограничение доступа к корням хранения.</string>
+  <string name="backup_pause_question">Изменение места назначения приостановит запланированные резервные копии. Включите их снова после выбора нового местоположения.</string>
+  <string name="backup_permission_lost">Vault Больше нет доступа к этой папке. Выберите ее снова.</string>
+  <string name="backup_change">Изменить счет</string>
+  <string name="backup_reconnect">Воссоединить диск</string>
+  <string name="backup_drive_setup">Google отклонил эту конфигурацию приложения Android Клиент OAuth, подписывающий сертификат и Drive API.</string>
+  <string name="backup_drive_network">Google Drive Проверить связь и попробовать еще раз.</string>
+  <string name="backup_drive_services">Сервисы Google Play должны быть доступны и обновлены для подключения диска.</string>
+  <string name="backup_drive_hint">Расписание резервных копий непосредственно на Google DriveРезервные копии включают ваши финансовые отчеты и квитанции. Vault Не шифрует эти файлы.</string>
+  <string name="backup_last">Последняя резервная копия</string>
+  <string name="tour_help">Как работают записи</string>
+</resources>

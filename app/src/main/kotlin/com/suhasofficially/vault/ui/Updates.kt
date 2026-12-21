@@ -18,7 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
+import android.content.pm.PackageInstaller
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.ui.platform.testTag
+import com.suhasofficially.vault.ui.theme.FloatingAction
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -28,7 +35,6 @@ import kotlinx.coroutines.*
 import org.json.JSONObject
 import java.io.File
 import java.net.URL
-import java.security.MessageDigest
 import javax.net.ssl.HttpsURLConnection
 
 private const val PROJECT = "suhasofficial/vault"
@@ -63,7 +69,7 @@ internal fun releaseFor(json: JSONObject, installed: String): Release? {
     return Release(tag, json.optString("body").take(2000), url, size, digest.substringAfter(':'))
 }
 
-private fun <T> github(url: String, missing: (() -> T)? = null, read: (HttpsURLConnection) -> T): T {
+private suspend fun <T> github(url: String, missing: (() -> T)? = null, read: suspend (HttpsURLConnection) -> T): T {
     var next = URL(url)
     repeat(5) {
         require(next.protocol == "https" && next.host in setOf("github.com", "api.github.com",
@@ -107,7 +113,7 @@ internal fun compatibleUpdate(
 }
 
 class UpdateModel(app: Application) : AndroidViewModel(app) {
-    private val prefs = app.getSharedPreferences("updates", Context.MODE_PRIVATE)
+    private val prefs = app.updatePrefs
     private val file = File(app.cacheDir, "vault-update.apk")
     var enabled by mutableStateOf(prefs.getBoolean("automatic", false))
         private set
@@ -118,12 +124,49 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
     var progress by mutableIntStateOf(0)
         private set
     private var operation: Job? = null
+    init {
+        // Permission settings and Android's confirmation can outlive the process.
+        // Cache only completed downloads. Restoration never commits an install on its own.
+        val tag = prefs.getString("downloaded", null)
+        if (tag != null) {
+            val size = prefs.getLong("bytes", 0)
+            val hash = prefs.getString("sha", "").orEmpty()
+            val newer = runCatching { newerTag(tag, BuildConfig.VERSION_NAME) }.getOrDefault(false)
+            if (!newer || size !in 1..MAX_APK || file.length() != size || hash.length != 64) {
+                discardDownload()
+            } else {
+                release = Release(tag, "", "", size, hash)
+                message = when (prefs.getInt(RESULT, PackageInstaller.STATUS_PENDING_USER_ACTION)) {
+                    PackageInstaller.STATUS_PENDING_USER_ACTION -> R.string.update_ready
+                    PackageInstaller.STATUS_FAILURE_ABORTED -> R.string.ota_cancelled
+                    else -> R.string.ota_failed
+                }
+            }
+        }
+    }
+
+    private fun clearSession() {
+        val id = prefs.getInt(SESSION, -1)
+        prefs.edit().remove(SESSION).remove(RESULT).apply()
+        if (id >= 0) viewModelScope.launch(Dispatchers.IO) {
+            runCatching { getApplication<Application>().packageManager.packageInstaller.abandonSession(id) }
+        }
+    }
+
+    private fun discardDownload() {
+        clearSession()
+        prefs.edit().remove("downloaded").remove("bytes").remove("sha").apply()
+        file.delete()
+    }
+
     fun automatic(value: Boolean) {
         prefs.edit().putBoolean("automatic", value).apply()
         enabled = value
     }
     fun close() {
+        if (message == R.string.ota_installing) return
         operation?.cancel()
+        discardDownload()
         release = null
         message = 0
     }
@@ -155,59 +198,101 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
 
     fun download() {
         val info = release ?: return
+        if (message != R.string.update_found) return
         progress = 0
         message = R.string.update_downloading
         operation = viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    val temp = File.createTempFile("vault-", ".apk", file.parentFile)
-                    try {
-                        val sum = MessageDigest.getInstance("SHA-256")
+                val temp = File.createTempFile("vault-", ".apk", file.parentFile)
+                try {
+                    withContext(Dispatchers.IO) {
                         github(info.url) { request ->
                             request.inputStream.use { input ->
                                 temp.outputStream().use { output ->
-                                    val buffer = ByteArray(64 * 1024)
-                                    var size = 0L
-                                    while (true) {
-                                        ensureActive()
-                                        val n = input.read(buffer)
-                                        if (n < 0) break
-                                        size += n
-                                        require(size <= info.size)
-                                        output.write(buffer, 0, n)
-                                        sum.update(buffer, 0, n)
-                                        progress = (100 * size / info.size).toInt()
-                                    }
-                                    require(size == info.size)
+                                    copyUpdate(input, output, info) { progress = it }
                                 }
                             }
                         }
-                        require(sum.digest().joinToString("") { "%02x".format(it) }.equals(info.hash, true))
-                        verifyArchive(getApplication(),temp,info)
-                        ensureActive()
-                        kotlin.check(temp.renameTo(file))
-                    } finally { temp.delete() }
-                }
-                message = R.string.update_ready
+                        verifyArchive(getApplication(), temp, info)
+                    }
+                    ensureActive()
+                    kotlin.check(temp.renameTo(file))
+                    prefs.edit().putString("downloaded", info.tag).putString("sha", info.hash)
+                        .putLong("bytes", info.size).apply()
+                    message = R.string.update_ready
+                } finally { temp.delete() }
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { message = R.string.update_invalid }
         }
     }
-    fun install(context: Context) {
-        try {
-            if (!context.packageManager.canRequestPackageInstalls()) {
-                context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:" + context.packageName)))
-                message = R.string.update_permission
-                return
+
+    fun retry() {
+        close()
+        check()
+    }
+
+    fun permissionUnavailable() {
+        message = R.string.ota_permission
+    }
+
+    fun install(requestAccess: (Intent) -> Unit) {
+        val info = release ?: return
+        if (message !in installable) return
+        val app = getApplication<Application>()
+        if (!app.packageManager.canRequestPackageInstalls()) {
+            permissionUnavailable()
+            runCatching {
+                requestAccess(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + app.packageName)))
             }
-            require(file.exists())
-            val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
-            context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-            close()
-        } catch (_: Exception) { message = R.string.update_invalid }
+            return
+        }
+        operation?.cancel()
+        clearSession()
+        message = R.string.ota_installing
+        operation = viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    verifyArchive(app, file, info)
+                    submitUpdate(app, file, info)
+                }
+                // A broken or interrupted installer must never trap the user in this dialog.
+                delay(90_000)
+                if (message == R.string.ota_installing) message = R.string.ota_failed
+            } catch (e: CancellationException) { throw e }
+            catch (_: IllegalArgumentException) { discardDownload(); message = R.string.update_invalid }
+            catch (_: java.io.FileNotFoundException) { discardDownload(); message = R.string.update_invalid }
+            catch (_: Exception) { message = R.string.ota_failed }
+        }
+    }
+
+    fun returnedFromSettings() {
+        if (message in installable && getApplication<Application>().packageManager.canRequestPackageInstalls()) {
+            install { permissionUnavailable() }
+        } else if (message in installable) permissionUnavailable()
+    }
+
+    internal fun result(event: InstallResult, confirm: (Intent) -> Unit) {
+        if (event.id != prefs.getInt(SESSION, -1) || event.id < 0) return
+        when (event.status) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                val prompt = event.confirmation
+                if (prompt == null || runCatching { confirm(prompt) }.isFailure) {
+                    message = R.string.ota_failed
+                }
+            }
+            PackageInstaller.STATUS_SUCCESS -> {
+                discardDownload()
+                release = null
+                message = R.string.ota_success
+            }
+            PackageInstaller.STATUS_FAILURE_ABORTED -> message = R.string.ota_cancelled
+            else -> message = R.string.ota_failed
+        }
     }
 }
+
+private val installable = setOf(R.string.update_ready, R.string.ota_permission,
+    R.string.ota_failed, R.string.ota_cancelled)
 
 @Composable
 internal fun UpdatePreference(model: UpdateModel = viewModel()) {
@@ -222,30 +307,64 @@ internal fun UpdatePreference(model: UpdateModel = viewModel()) {
 @Composable
 internal fun UpdateDialog(model: UpdateModel = viewModel()) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val settings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        model.returnedFromSettings()
+    }
     LaunchedEffect(model) { model.check(auto = true) }
-    val state = model.message
+    LaunchedEffect(model, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            for (event in installResults) model.result(event) { context.startActivity(it) }
+        }
+    }
+    UpdatePrompt(model.message, model.release, model.progress, model::download, {
+        model.install { settings.launch(it) }
+    }, model::retry, model::close)
+}
+
+@Composable
+internal fun UpdatePrompt(
+    state: Int, release: Release?, progress: Int, download: () -> Unit, install: () -> Unit,
+    retry: () -> Unit, close: () -> Unit
+) {
     if (state == 0) return
-    AlertDialog(onDismissRequest = model::close,
+    val context = LocalContext.current
+    val busy = state == R.string.ota_installing
+    AlertDialog(onDismissRequest = close,
+        icon = { Icon(Icons.Default.SystemUpdate, null, tint = MaterialTheme.colorScheme.primary) },
         title = { Text(stringResource(R.string.update_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(if (state == R.string.update_ready || state == R.string.update_permission) reviewText(state)
-                    else stringResource(state))
-                if (state == R.string.update_found) model.release?.let {
-                    Text(it.tag + " · " + android.text.format.Formatter.formatFileSize(context, it.size))
-                    if (it.notes.isNotBlank()) Text(it.notes)
+                release?.let {
+                    Text(it.tag + " · " + android.text.format.Formatter.formatFileSize(context, it.size),
+                        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 }
-                if (state == R.string.update_downloading) LinearProgressIndicator(progress = { model.progress / 100f })
+                Text(if (state in installable) reviewText(state) else stringResource(state))
+                if (state == R.string.update_found && !release?.notes.isNullOrBlank()) Text(release.notes)
+                if (state == R.string.update_downloading) {
+                    LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
+                    Text(java.text.NumberFormat.getPercentInstance().format(progress / 100.0))
+                } else if (busy || state == R.string.update_checking) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
             when (state) {
-                R.string.update_found -> Button(onClick = model::download) { Text(stringResource(R.string.update_download)) }
-                R.string.update_ready, R.string.update_permission -> Button(onClick = { model.install(context) }) {
+                R.string.update_found -> FloatingAction(download, Modifier.testTag("otaDownload")) {
+                    Text(stringResource(R.string.update_download))
+                }
+                in installable -> FloatingAction(install, Modifier.testTag("otaInstall")) {
                     Text(stringResource(R.string.update_install))
+                }
+                R.string.update_invalid, R.string.update_error -> FloatingAction(retry) {
+                    Text(stringResource(R.string.ota_retry))
                 }
                 else -> Unit
             }
         },
-        dismissButton = { TextButton(onClick = model::close) { Text(stringResource(R.string.common_cancel)) } })
+        dismissButton = {
+            if (!busy) TextButton(onClick = close) {
+                Text(stringResource(if (state == R.string.update_none || state == R.string.ota_success)
+                    R.string.ui_close else R.string.common_cancel))
+            }
+        })
 }

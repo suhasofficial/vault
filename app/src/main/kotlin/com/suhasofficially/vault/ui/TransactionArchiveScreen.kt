@@ -6,6 +6,8 @@ import androidx.compose.ui.res.stringResource as vaultText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -620,8 +622,8 @@ fun TransactionArchiveScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp)
-                    .padding(bottom = 24.dp)
+                    .imePadding().navigationBarsPadding().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp).padding(top = 20.dp, bottom = 48.dp)
             ) {
                 Text(
                     vaultText(VaultRes.string.ui_filter_transactions),
@@ -658,13 +660,11 @@ fun TransactionArchiveScreen(
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
-                Button(
+                FloatingAction(
                     onClick = { showFilterSheet = false },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = currentAccent)
+                    modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(min = 208.dp)
                 ) {
-                    Text(vaultText(VaultRes.string.ui_apply_filters), fontWeight = FontWeight.Bold, color = Color.Black)
+                    Text(vaultText(VaultRes.string.ui_apply_filters), fontWeight = FontWeight.Bold)
                 }
             }
         }

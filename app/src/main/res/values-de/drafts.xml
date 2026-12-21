@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">Uhrzeit</string>
+  <string name="draft_templates">Meldebögen</string>
+  <string name="draft_save_template">Speichern als Template</string>
+  <string name="draft_edit_template">Vorlage bearbeiten</string>
+  <string name="draft_delete_template">Gespeicherte Transaktionen bleiben in Ihrem Ledger.</string>
+  <string name="draft_pin_template">Pin zum Hinzufügen von Transaktionen</string>
+  <string name="draft_empty_templates">Füllen Sie eine Transaktion aus und speichern Sie sie hier, um sie wieder zu verwenden.</string>
+  <string name="draft_template_note">Nur die Vorlage wird gespeichert. Überprüfen Sie die Details jedes Mal, wenn Sie sie verwenden.</string>
+  <string name="draft_template_amount">Betrag (fakultativ)</string>
+  <string name="draft_template_saved">Gespeicherte Vorlage</string>
+  <string name="draft_replace">Ersetzen Sie den aktuellen Entwurf?</string>
+  <string name="draft_replace_body">Die Vorlage ersetzt die von Ihnen eingegebenen Details. Es wird noch keine Transaktion gespeichert.</string>
+  <string name="draft_use_template">Verwendungsvorlage</string>
+  <string name="draft_select_missing">Wählen Sie ein fehlendes Konto oder eine Kategorie aus, bevor Sie speichern.</string>
+  <string name="draft_add_destination">Fügen Sie ein anderes Konto hinzu, um die Überweisung zu erhalten.</string>
+  <string name="draft_note_optional">Anmerkung: (fakultativ)</string>
+</resources>

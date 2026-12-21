@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.ui.theme.AccountIcon
+import com.suhasofficially.vault.ui.theme.FloatingAction
 import com.suhasofficially.vault.ui.theme.FloatingForm
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -104,12 +105,12 @@ fun AddAccountScreen(
             horizontal = 20.dp, spacing = 20.dp, action = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(enabled = !writer.busy, onClick = { if (hasChanges) showDiscardDialog = true else onBack() },
+                FloatingAction(secondary = true, enabled = !writer.busy, onClick = { if (hasChanges) showDiscardDialog = true else onBack() },
                     modifier = Modifier.weight(.62f).heightIn(min = 56.dp),
-                    contentPadding = PaddingValues(8.dp), shape = RoundedCornerShape(16.dp)) {
+                    contentPadding = PaddingValues(8.dp)) {
                     Text(vaultText(VaultRes.string.ui_cancel), fontWeight = FontWeight.Bold)
                 }
-                Button(
+                FloatingAction(
                     enabled = !writer.busy && name.isNotBlank() && validBalance(balance) && (category != "Credit Card" || creditLimit.isBlank() ||
                         creditLimit.toDoubleOrNull()?.let { it.isFinite() && it > 0 } == true),
                     onClick = {
@@ -135,12 +136,6 @@ fun AddAccountScreen(
                         }
                     },
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp).testTag("accountSave"),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = accentColor,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
                         vaultText(VaultRes.string.ui_add_account),

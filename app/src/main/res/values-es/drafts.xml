@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">Hora</string>
+  <string name="draft_templates">Plantillas</string>
+  <string name="draft_save_template">Guardar como plantilla</string>
+  <string name="draft_edit_template">Editar plantilla</string>
+  <string name="draft_delete_template">Eliminar esta plantilla? Las transacciones guardadas se quedarán en su libro mayor.</string>
+  <string name="draft_pin_template">Pin para agregar transacciones</string>
+  <string name="draft_empty_templates">Llene una transacción y ahorre aquí para volver a usarla. Puede dejar la cantidad en blanco.</string>
+  <string name="draft_template_note">Sólo se guardará la plantilla. Compruebe los detalles cada vez que lo utilice.</string>
+  <string name="draft_template_amount">Importe (opcional)</string>
+  <string name="draft_template_saved">Plantilla salvada</string>
+  <string name="draft_replace">¿Reemplazar el borrador actual?</string>
+  <string name="draft_replace_body">La plantilla reemplazará los detalles que haya introducido. No se guardará ninguna transacción todavía.</string>
+  <string name="draft_use_template">Uso de plantilla</string>
+  <string name="draft_select_missing">Elija cualquier cuenta o categoría que falta antes de guardar.</string>
+  <string name="draft_add_destination">Añadir otra cuenta para recibir la transferencia.</string>
+  <string name="draft_note_optional">Nota (opcional)</string>
+</resources>

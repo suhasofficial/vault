@@ -1,0 +1,530 @@
+package com.suhasofficially.vault
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Rect
+import android.provider.DocumentsContract
+import android.os.Bundle
+import android.os.ParcelFileDescriptor
+import android.content.ContentValues
+import android.database.MatrixCursor
+import android.net.Uri
+import com.suhasofficially.vault.data.model.Account
+import org.robolectric.Shadows.shadowOf
+import java.io.ByteArrayOutputStream
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityOptionsCompat
+import com.suhasofficially.vault.ui.*
+import com.suhasofficially.vault.ui.theme.*
+import com.suhasofficially.vault.utils.BackupPreferences
+import com.suhasofficially.vault.viewmodel.MainViewModel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.*
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = VaultApplication::class, qualifiers = "w450dp-h1000dp-256dpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class VaultInteractionTest {
+    @get:Rule val rule = createComposeRule()
+    private val app get() = RuntimeEnvironment.getApplication() as VaultApplication
+
+    @Test fun bottomActionIsInsideTheActualDisplayEvenWhenItsParentExtendsPastIt() {
+        var tapped = 0
+        rule.setContent {
+            VaultTheme {
+                Box(Modifier.fillMaxSize().offset(y = 112.dp)) {
+                    FloatingForm(action = {
+                        FloatingAction({ tapped++ }, Modifier.testTag("action")) { Text("Save") }
+                    }) {
+                        Spacer(Modifier.height(1600.dp))
+                        Text("Final field")
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("Final field").performScrollTo().assertIsDisplayed()
+        val action = rule.onNodeWithTag("action").assertIsDisplayed()
+        val bounds = action.getUnclippedBoundsInRoot()
+        val screen = rule.runOnIdle {
+            val decor = android.view.inspector.WindowInspector.getGlobalWindowViews().last()
+            val frame = Rect()
+            decor.getWindowVisibleDisplayFrame(frame)
+            val origin = IntArray(2)
+            decor.getLocationOnScreen(origin)
+            with(rule.density) { (frame.bottom - origin[1]).toDp() }
+        }
+        assertTrue("Action $bounds must clear the screen edge $screen", bounds.bottom + 47.dp <= screen)
+        assertTrue(rule.onNodeWithText("Final field").getUnclippedBoundsInRoot().bottom <= bounds.top)
+        action.performTouchInput { click() }
+        rule.runOnIdle { assertEquals(1, tapped) }
+    }
+
+    @Test fun tourIsInteractiveAndNeverPostsAPayment() {
+        var finished = false
+        rule.setContent { VaultTheme { OnboardingScreen({ fail() }, { finished = true }) } }
+        fun next() {
+            rule.onNodeWithTag("tourNext").performClick()
+            rule.waitForIdle()
+        }
+        rule.onNodeWithTag("tourMask").performClick()
+        rule.onNodeWithText("•••••").assertExists()
+        next()
+        rule.onNodeWithTag("tourRecord").performClick()
+        rule.onNodeWithTag("tourBalance").assertTextContains("4,880", substring = true)
+        next()
+        rule.onNodeWithTag("tourLeft").assertTextContains("480", substring = true)
+        rule.onNodeWithTag("tourLimit").performSemanticsAction(SemanticsActions.SetProgress) { it(1000f) }
+        rule.onNodeWithTag("tourLeft").assertTextContains("880", substring = true)
+        rule.onNodeWithTag("tourRecord").performClick()
+        rule.onNodeWithTag("tourLeft").assertTextContains("1,000", substring = true)
+        next()
+        rule.onNodeWithText(app.getString(R.string.ui_backup_your_data)).performScrollTo().performClick()
+        rule.onNodeWithText(app.getString(R.string.ui_create_local_backups_anytime_enable_scheduled_automatic)).assertExists()
+        next()
+        assertTrue(finished)
+        assertTrue(runBlocking { app.database.transactionDao().getAll().first().isEmpty() })
+    }
+
+    @Test fun skipOpensSetupAndDoesNotCompleteConsent() {
+        var skipped = false
+        rule.setContent { VaultTheme(darkTheme = false) { OnboardingScreen({ skipped = true }, { fail() }) } }
+        rule.onNodeWithTag("tourSkip").performClick()
+        assertTrue(skipped)
+        assertFalse(com.suhasofficially.vault.utils.OnboardingManager.isOnboardingCompleted(app))
+    }
+
+    @Test fun destinationButtonsLaunchTheCorrectPickerAndCancellationPreservesPreferences() {
+        val prefs = BackupPreferences(app)
+        val old = "content://example/tree/Documents"
+        prefs.backupFolderUri = old
+        val launches = mutableListOf<Intent>()
+        val owner = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry = object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>,
+                    input: I, options: ActivityOptionsCompat?) {
+                    launches += contract.createIntent(app, input)
+                    dispatchResult(requestCode, Activity.RESULT_CANCELED, null)
+                }
+            }
+        }
+        val vm = MainViewModel(app)
+        rule.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                VaultTheme { DataBackupScreen(vm, {}, {}) }
+            }
+        }
+        showSchedule()
+        rule.onNodeWithTag("scheduleFolder").performScrollTo().performClick()
+        rule.onNodeWithTag("backupDestination").performClick()
+        assertEquals(listOf(Intent.ACTION_OPEN_DOCUMENT_TREE, Intent.ACTION_OPEN_DOCUMENT_TREE),
+            launches.map { it.action })
+        assertEquals(old, prefs.backupFolderUri)
+        rule.onNode(hasText("Google Drive") and hasClickAction()).assertDoesNotExist()
+        rule.onNode(hasText(app.getString(R.string.drive_local)) and hasClickAction()).assertDoesNotExist()
+        rule.onNodeWithTag("folderOptions").performScrollTo().performClick()
+        rule.onNodeWithTag("scheduleDrive").performClick()
+        assertEquals(3, launches.size)
+        assertNotEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, launches.last().action)
+        assertFalse(prefs.isScheduledBackupEnabled)
+        assertNull(prefs.driveAccount)
+        assertFalse(prefs.useDrive)
+        assertEquals(old, prefs.backupFolderUri)
+    }
+
+    @Test fun setupKeepsTheNameAndRequiresEveryPrivacyAcknowledgement() {
+        val vm = MainViewModel(app)
+        var finished = false
+        rule.setContent { VaultTheme { OnboardingSetupScreen(vm, { finished = true }, {}) } }
+        rule.onNodeWithText(app.getString(R.string.ui_next)).assertIsNotEnabled()
+        rule.onNode(hasSetTextAction()).performTextInput("Sam")
+        rule.onNodeWithText(app.getString(R.string.ui_next)).assertIsEnabled().performClick()
+        rule.onNodeWithText(app.getString(R.string.ui_i_agree)).assertIsNotEnabled()
+        rule.onNodeWithContentDescription(app.getString(R.string.ui_back)).performClick()
+        rule.onNodeWithText("Sam").assertExists()
+        rule.onNodeWithText(app.getString(R.string.ui_next)).performClick()
+        val acknowledgements = rule.onAllNodes(isToggleable()).assertCountEquals(3)
+        for (i in 0..2) acknowledgements[i].performScrollTo().performClick()
+        rule.onNodeWithText(app.getString(R.string.ui_i_agree)).assertIsEnabled().performClick()
+        rule.onNodeWithText(app.getString(R.string.extra_get_started)).assertIsDisplayed().performClick()
+        assertTrue(finished)
+        assertTrue(com.suhasofficially.vault.utils.OnboardingManager.isOnboardingCompleted(app))
+    }
+
+    private fun showSchedule() {
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("backupSwitch"))
+        rule.onNodeWithTag("backupSwitch").performScrollTo()
+    }
+
+    private fun backupPicker(vm: MainViewModel, result: (Intent) -> Uri?) {
+        val owner = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry = object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>,
+                    input: I, options: ActivityOptionsCompat?) {
+                    val uri = result(contract.createIntent(app, input))
+                    if (uri == null) dispatchResult(requestCode, Activity.RESULT_CANCELED, null)
+                    else dispatchResult(requestCode, Activity.RESULT_OK, Intent().setData(uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION))
+                }
+            }
+        }
+        rule.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                VaultTheme { DataBackupScreen(vm, {}, {}) }
+            }
+        }
+    }
+
+    // A provider with no optional metadata for the directory itself. Writes must use
+    // the returned document URI, not a filesystem path derived from the display name.
+    class FolderProvider : android.content.ContentProvider() {
+        val file by lazy { java.io.File(requireNotNull(context).cacheDir, "from-tree.vault") }
+        private var name = ""
+        override fun onCreate() = true
+        override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+            if (method != "android:createDocument") return null
+            name = requireNotNull(extras?.getString(DocumentsContract.Document.COLUMN_DISPLAY_NAME))
+            val parent = requireNotNull(extras?.getParcelable("uri", Uri::class.java))
+            return Bundle().apply {
+                putParcelable("uri", DocumentsContract.buildDocumentUriUsingTree(parent, "new-file"))
+            }
+        }
+        override fun openFile(uri: Uri, mode: String) =
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
+        override fun query(uri: Uri, projection: Array<out String>?, selection: String?,
+            selectionArgs: Array<out String>?, sortOrder: String?): MatrixCursor {
+            val fields = requireNotNull(projection)
+            return MatrixCursor(fields).apply {
+                if (uri.lastPathSegment == "new-file") addRow(fields.map {
+                    when (it) {
+                        DocumentsContract.Document.COLUMN_DISPLAY_NAME -> name
+                        DocumentsContract.Document.COLUMN_SIZE -> file.length()
+                        else -> null
+                    }
+                })
+            }
+        }
+        override fun getType(uri: Uri): String = "application/octet-stream"
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?,
+            selectionArgs: Array<out String>?) = 0
+    }
+
+    @Test fun manualDrivePickerBacksUpAndRestoresWithoutApiConsent() {
+        manualRoundTrip("drive", true)
+    }
+
+    @Test fun localFilePickerBacksUpAndRestoresWhileScheduledDriveIsSelected() {
+        val prefs = BackupPreferences(app)
+        prefs.connectDrive("scheduled@example.com")
+        prefs.pickerAccount = "other@example.com"
+        prefs.useDrive = true
+        manualRoundTrip("local", false)
+        assertEquals("scheduled@example.com", prefs.driveAccount)
+        assertEquals(prefs.driveAccount, prefs.googleAccountEmail)
+        assertTrue(prefs.useDrive)
+    }
+
+    private fun manualRoundTrip(tag: String, expectDrive: Boolean) {
+        val authority = "vault.test.manual"
+        val document = DocumentsContract.buildDocumentUri(authority, "new-file")
+        val controller = org.robolectric.Robolectric.buildContentProvider(FolderProvider::class.java).create(authority)
+        try {
+            val file = controller.get().file
+            val sample = Account("picker", "Test bank", "Savings", 432.10, "bank", "#557722")
+            val dao = app.database.accountDao()
+            runBlocking { dao.insert(sample) }
+            val actions = mutableListOf<String?>()
+            backupPicker(MainViewModel(app)) { intent ->
+                actions += intent.action
+                assertTrue(intent.hasCategory(Intent.CATEGORY_OPENABLE))
+                val start = intent.getParcelableExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri::class.java)
+                if (expectDrive) assertEquals("com.google.android.apps.docs.storage", start?.authority)
+                else assertNull(start)
+                if (intent.action == Intent.ACTION_CREATE_DOCUMENT) {
+                    assertTrue(intent.getStringExtra(Intent.EXTRA_TITLE)?.endsWith(".vault") == true)
+                } else assertEquals("*/*", intent.type)
+                document
+            }
+            rule.onNodeWithTag(tag + "Backup").performScrollTo().performClick()
+            rule.waitUntil(6000) {
+                runCatching { java.util.zip.ZipFile(file).use { it.getEntry("backup_data.json") != null } }.getOrDefault(false)
+            }
+            runBlocking { dao.delete(sample) }
+            rule.onNodeWithTag(tag + "Restore").performScrollTo().performClick()
+            rule.onNodeWithTag("confirmRestore").assertIsDisplayed()
+            assertNull(runBlocking { dao.getById(sample.id) })
+            rule.onNodeWithTag("confirmRestore").performClick()
+            rule.waitUntil(6000) { runBlocking { dao.getById(sample.id) == sample } }
+            assertEquals(listOf(Intent.ACTION_CREATE_DOCUMENT, Intent.ACTION_OPEN_DOCUMENT), actions)
+            assertNull(BackupPreferences(app).backupFolderUri)
+        } finally { controller.shutdown() }
+    }
+
+    @Test fun backupNowWritesAReadableArchiveInTheFolderChosenFromThePicker() {
+        checkBackupArchive("vault.test.documents", false)
+    }
+
+    @Test fun choosingADriveFolderReplacesDirectModeAndWritesThroughThePickerGrant() {
+        BackupPreferences(app).connectDrive("scheduled@example.com", select = true)
+        checkBackupArchive("com.google.android.apps.docs.storage", true)
+    }
+
+    private fun checkBackupArchive(authority: String, drive: Boolean) {
+        val tree = DocumentsContract.buildTreeDocumentUri(authority, "backup-folder")
+        val controller = org.robolectric.Robolectric.buildContentProvider(FolderProvider::class.java).create(authority)
+        try {
+            val prefs = BackupPreferences(app)
+            val sample = Account("manual", "Cash", "Savings", 210.0, "bank", "#557722")
+            runBlocking { app.database.accountDao().insert(sample) }
+            backupPicker(MainViewModel(app)) { tree }
+            showSchedule()
+            rule.onNodeWithTag("scheduleFolder").performScrollTo().performClick()
+            assertFalse(prefs.useDrive)
+            assertEquals(drive, prefs.driveTree)
+            assertEquals(tree.toString(), prefs.backupFolderUri)
+            if (drive) assertEquals("scheduled@example.com", prefs.driveAccount)
+            rule.onNodeWithTag("backupNow").performScrollTo().assertIsEnabled().performClick()
+            rule.waitUntil(6000) { prefs.lastBackupTime > 0L }
+            assertTrue(prefs.lastBackupPath?.endsWith(".vault") == true)
+            assertFalse(prefs.lastBackupSize.isNullOrBlank())
+            java.util.zip.ZipFile(controller.get().file).use { zip ->
+                val data = zip.getInputStream(zip.getEntry("backup_data.json")).bufferedReader().use { it.readText() }
+                val accounts = org.json.JSONObject(data).getJSONArray("accounts")
+                assertEquals(sample.id, accounts.getJSONObject(0).getString("id"))
+                assertEquals(sample.balance, accounts.getJSONObject(0).getDouble("balance"), 0.0)
+            }
+        } finally { controller.shutdown() }
+    }
+
+    @Test fun startupDrawsVaultColoursAndRevealsTheUnderlyingScreen() {
+        val icon = app.getDrawable(R.drawable.vault_launch)
+        assertTrue(icon is android.graphics.drawable.AnimatedVectorDrawable)
+        val mark = VaultLaunchMark(app)
+        val size = 480
+        mark.layout(0, 0, size, size)
+        val frame = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(frame)
+        fun render(progress: Float): IntArray {
+            frame.eraseColor(android.graphics.Color.MAGENTA)
+            mark.progress = progress
+            mark.draw(canvas)
+            return IntArray(size * size).also { frame.getPixels(it, 0, size, 0, 0, size, size) }
+        }
+        val first = render(0f)
+        val middle = render(.4f)
+        assertEquals(android.graphics.Color.BLACK, first[0])
+        assertTrue(first.any { it == 0xFFC6FF00.toInt() })
+        assertTrue(middle.count { it == 0xFFC6FF00.toInt() } > first.count { it == 0xFFC6FF00.toInt() })
+        assertTrue(middle.any { it == android.graphics.Color.WHITE })
+        assertTrue(render(1f).all { it == android.graphics.Color.MAGENTA })
+    }
+
+    @Test fun dashboardAnimatesOnceWithoutRestartingAfterARecomposition() {
+        val show = androidx.compose.runtime.mutableStateOf(true)
+        lateinit var progress: androidx.compose.runtime.State<Float>
+        rule.mainClock.autoAdvance = false
+        try {
+            rule.setContent { progress = rememberHomeEntrance(visible = show.value) }
+            rule.mainClock.advanceTimeBy(320L)
+            assertTrue(progress.value > 0f && progress.value < 1f)
+            rule.mainClock.advanceTimeBy(700L)
+            assertEquals(1f, progress.value, 0f)
+            show.value = false
+            rule.mainClock.advanceTimeByFrame()
+            show.value = true
+            rule.mainClock.advanceTimeBy(180L)
+            assertEquals(1f, progress.value, 0f)
+        } finally { rule.mainClock.autoAdvance = true }
+    }
+
+    @Test fun choosingAWritableTreeDoesNotRequireExtraProviderMetadata() {
+        val selected = Uri.parse("content://example/tree/primary%3ADocuments%2FBackup")
+        var result: Uri? = selected
+        backupPicker(MainViewModel(app)) {
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, it.action)
+            result
+        }
+        showSchedule()
+        rule.onNodeWithTag("scheduleFolder").performClick()
+        rule.onNodeWithTag("backupNow").assertIsEnabled()
+        assertEquals(selected.toString(), BackupPreferences(app).backupFolderUri)
+        assertTrue(app.contentResolver.persistedUriPermissions.any {
+            it.uri == selected && it.isWritePermission && it.isReadPermission
+        })
+        result = Uri.parse("content://example/document/file")
+        rule.onNodeWithTag("scheduleFolder").performClick()
+        assertEquals(selected.toString(), BackupPreferences(app).backupFolderUri)
+        result = null
+        rule.onNodeWithTag("scheduleFolder").performClick()
+        assertEquals(selected.toString(), BackupPreferences(app).backupFolderUri)
+        assertFalse(BackupPreferences(app).isScheduledBackupEnabled)
+    }
+
+    @Test fun scheduleSwitchCompletesAfterSuccessfulFolderSelection() {
+        val selected = Uri.parse("content://example/tree/primary%3ADocuments%2FVault")
+        val prefs = BackupPreferences(app)
+        backupPicker(MainViewModel(app)) { selected }
+        showSchedule()
+        rule.onNodeWithTag("backupSwitch").performClick()
+        rule.onNodeWithTag("backupSwitch").assertIsOn()
+        assertTrue(prefs.isScheduledBackupEnabled)
+        assertEquals(selected.toString(), prefs.backupFolderUri)
+        rule.onNodeWithTag("backupSwitch").performClick()
+        assertFalse(prefs.isScheduledBackupEnabled)
+    }
+
+    @Test fun restoreOpensOneShotProviderOnlyAfterConfirmationForJsonAndZip() {
+        val vm = MainViewModel(app)
+        val dao = app.database.accountDao()
+        val sample = Account("a", "Restored", "Savings", 437.0, "bank", "#557722")
+        val zip = ByteArrayOutputStream()
+        runBlocking { dao.insert(sample) }
+        runBlocking { vm.writeZipBackupToStream(zip, app) }
+        runBlocking { dao.delete(sample) }
+        val legacy = """{
+            "accounts":[{"id":"b","name":"Old","balance":51.25}],
+            "transactions":[{"id":"old-tx","accountId":"b","name":"Tea","type":"expense",
+                "amount":3.5,"date":"1704000000000","linkedGoalId":"null","debtId":null,"loanId":""}]
+        }"""
+        val selected = Uri.parse("content://example/document/backup")
+        var opens = 0
+        backupPicker(vm) {
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT, it.action)
+            selected
+        }
+        val list = rule.onNode(hasScrollToIndexAction())
+        fun chooseFile() {
+            list.performScrollToNode(hasTestTag("localRestore"))
+            rule.onNodeWithTag("localRestore").performScrollTo().performClick()
+        }
+        for ((id, bytes) in listOf("a" to zip.toByteArray(), "b" to legacy.toByteArray())) {
+            opens = 0
+            shadowOf(app.contentResolver).registerInputStreamSupplier(selected) {
+                check(++opens == 1)
+                bytes.inputStream()
+            }
+            chooseFile()
+            rule.onNodeWithTag("confirmRestore").assertExists()
+            rule.onNodeWithText(app.getString(R.string.ui_cancel)).performClick()
+            assertEquals(0, opens)
+            assertNull(runBlocking { dao.getById(id) })
+            chooseFile()
+            rule.onNodeWithTag("confirmRestore").performClick()
+            rule.waitUntil(5000) { runBlocking { dao.getById(id) != null } }
+            assertEquals(1, opens)
+        }
+        assertEquals(sample, runBlocking { dao.getById("a") })
+        assertEquals(51.25, runBlocking { dao.getById("b")!!.balance }, 0.0)
+        val old = runBlocking { app.database.transactionDao().getById("old-tx")!! }
+        assertEquals(3.5, old.amount, 0.0)
+        assertNull(old.linkedGoalId)
+        assertNull(old.loanId)
+        assertNull(old.debtId)
+        assertNull(old.receiptImagePath)
+    }
+
+    @Test fun persistedFolderEnablesLocalBackupAndAnActiveScheduleNeedsConfirmationToSwitch() {
+        val tree = android.net.Uri.parse("content://example/tree/primary%3ADocuments%2FVault")
+        app.contentResolver.takePersistableUriPermission(tree,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        val prefs = BackupPreferences(app)
+        prefs.backupFolderUri = tree.toString()
+        val next = Uri.parse("content://com.google.android.apps.docs.storage/tree/example")
+        backupPicker(MainViewModel(app)) { next }
+        showSchedule()
+        rule.onNodeWithTag("backupNow").assertIsEnabled()
+        rule.onNodeWithTag("backupSwitch").performScrollTo().performClick()
+        rule.onNodeWithTag("backupSwitch").assertIsOn()
+        assertTrue(BackupPreferences(app).isScheduledBackupEnabled)
+        rule.onNodeWithTag("scheduleFolder").performScrollTo().performClick()
+        rule.onNodeWithText(app.getString(R.string.common_cancel)).performClick()
+        assertTrue(prefs.isScheduledBackupEnabled)
+        assertEquals(tree.toString(), prefs.backupFolderUri)
+        assertFalse(app.contentResolver.persistedUriPermissions.any { it.uri == next })
+        rule.onNodeWithTag("scheduleFolder").performClick()
+        rule.onNodeWithText(app.getString(R.string.ui_continue)).performClick()
+        assertFalse(prefs.isScheduledBackupEnabled)
+        assertFalse(prefs.useDrive)
+        assertTrue(prefs.driveTree)
+        assertEquals(next.toString(), prefs.backupFolderUri)
+        rule.onNodeWithTag("backupNow").assertIsEnabled()
+    }
+
+    @Test fun connectedDriveAccountUsesTheRemoteDestinationWithoutAFolder() {
+        val prefs = BackupPreferences(app)
+        prefs.useDrive = true
+        prefs.connectDrive("sample@example.com")
+        val vm = MainViewModel(app)
+        rule.setContent { VaultTheme { DataBackupScreen(vm, {}, {}) } }
+        val drive = rule.onNode(hasText(app.getString(R.string.screen_google_drive)) and !hasClickAction()).assertIsDisplayed()
+        val local = rule.onNodeWithText(app.getString(R.string.screen_local_backup)).assertIsDisplayed()
+        assertTrue(drive.getUnclippedBoundsInRoot().bottom < local.getUnclippedBoundsInRoot().top)
+        rule.onNodeWithText("sample@example.com").assertExists()
+        showSchedule()
+        rule.onNodeWithText(app.getString(R.string.drive_path), substring = true).assertExists()
+        rule.onNodeWithTag("scheduledDriveRestore").assertExists()
+        rule.onNodeWithTag("scheduleFolder").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("backupNow").assertIsEnabled()
+        rule.onNodeWithTag("backupSwitch").performScrollTo().performClick()
+        rule.onNodeWithTag("backupSwitch").assertIsOn()
+        assertTrue(prefs.isScheduledBackupEnabled)
+        assertNull(prefs.backupFolderUri)
+        rule.onNodeWithTag("backupSwitch").performClick()
+        rule.onNodeWithTag("backupSwitch").assertIsOff()
+        assertFalse(prefs.isScheduledBackupEnabled)
+    }
+
+    @Test fun updatePromptRequiresSeparateDownloadAndInstallActions() {
+        var downloads = 0
+        var installs = 0
+        val state = androidx.compose.runtime.mutableIntStateOf(R.string.update_found)
+        rule.setContent {
+            VaultTheme {
+                UpdatePrompt(state.intValue, Release("v99.0.0", "", "", 300000, ""), 50,
+                    { downloads++ }, { installs++ }, {}, {})
+            }
+        }
+        rule.onNodeWithTag("otaInstall").assertDoesNotExist()
+        rule.onNodeWithTag("otaDownload").performClick()
+        assertEquals(1, downloads)
+        state.intValue = R.string.update_downloading
+        rule.onNodeWithTag("otaInstall").assertDoesNotExist()
+        state.intValue = R.string.update_ready
+        rule.onNodeWithTag("otaInstall").assertIsDisplayed().performClick()
+        assertEquals(1, installs)
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = VaultApplication::class, qualifiers = "w360dp-h740dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class VaultLauncherSmokeTest {
+    @get:Rule val rule = androidx.compose.ui.test.junit4.createAndroidComposeRule<MainActivity>()
+
+    @Test fun launchFirstRunAndAdvanceTheTour() {
+        rule.onNodeWithTag("tourNext").assertIsDisplayed().performClick()
+        rule.onNodeWithTag("tourRecord").assertIsDisplayed().performClick()
+        rule.onNodeWithTag("tourBalance").assertTextContains("4,880", substring = true)
+    }
+}

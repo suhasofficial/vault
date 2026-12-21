@@ -2,6 +2,18 @@
 
 Release notes for Vault on Android
 
+## 1.4.2 (build 7) · 21 December 2026
+
+Use Android’s file picker again for manual backups and restores, including Google Drive. Choose a folder or connect Drive separately for scheduled backups.
+
+Saving a loan or adding money to a goal now uses the wide transaction button. Vault opens with a new logo animation and loads fewer records at startup.
+
+## 1.4.1 (build 6) · 21 December 2026
+
+Try a sample purchase and adjust a practice budget before setup. Form actions now float above the phone controls with a transparent background.
+
+Choose a local folder or authorize a Google account directly from scheduled backups. Download verified GitHub updates in Vault and confirm installation in Android.
+
 ## 1.4.0 (build 5) · 21 December 2026
 
 Choose calendar cycles for bills and recurring entries. Review card statements, track principal and interest, and manage notification channels. Transactions, bills and recurring entries now share the same tabs and save area. The debt editor keeps its save button clear of navigation.

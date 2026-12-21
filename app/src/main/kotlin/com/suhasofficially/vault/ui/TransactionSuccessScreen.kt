@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import com.suhasofficially.vault.ui.theme.FloatingAction
 import com.suhasofficially.vault.ui.theme.FloatingForm
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -85,12 +88,9 @@ fun TransactionSuccessScreen(
     val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize().background(colors.background)) {
         FloatingForm(horizontal = 22.dp, alignment = Alignment.CenterHorizontally, action = {
-            Button(
+            FloatingAction(
                 onClick = onContinue,
-                modifier = Modifier.fillMaxWidth().height(62.dp),
-                shape = CircleShape,
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary)
+                modifier = Modifier.widthIn(min = 208.dp).heightIn(min = 56.dp),
             ) {
                 Text(vaultText(VaultRes.string.ui_continue), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }

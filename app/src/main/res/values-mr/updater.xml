@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="ota_permission">येथून प्रतिष्ठापन करू द्या Vault मध्ये Android सेटिंग्ज. तुमच्या अद्ययावततेची पुष्टी करण्यासाठी येथे परत या.</string>
+  <string name="ota_installing">अद्ययावत करण्याची तयारी Android पुष्टी…</string>
+  <string name="ota_cancelled">प्रतिष्ठापन रद्द. तुम्हाला पुन्हा प्रयत्न करायचा असल्यास तुमचे डाउनलोड तयार आहे.</string>
+  <string name="ota_failed">Android हे अद्ययावत स्थापित करणे शक्य झाले नाही. साठवण आणि प्रतिष्ठापन परवानग्या तपासा नंतर पुन्हा प्रयत्न करा.</string>
+  <string name="ota_success">Vault अद्ययावत करण्यात आले आहे.</string>
+  <string name="ota_retry">पुन्हा प्रयत्न करा</string>
+  <string name="tour_sample">सराव पद्धती · काहीही जतन केले जात नाही</string>
+  <string name="tour_record">खर्चाचा नमुना जोडा</string>
+  <string name="tour_undo">पूर्ववत करा</string>
+  <string name="tour_spend">खर्चामुळे तुमची शिल्लक आणि अंदाजपत्रक कसे बदलते हे पाहण्यासाठी टॅप करा.</string>
+  <string name="tour_budget">तुमच्याकडे किती शिल्लक आहे हे पाहण्यासाठी मासिक मर्यादा समायोजित करा.</string>
+  <string name="tour_hide">संतुलन लपवा</string>
+  <string name="tour_show">संतुलन दाखवा</string>
+  <string name="tour_setup">स्थापन करा Vault</string>
+  <string name="tour_try">प्रयत्न करा Vault</string>
+  <string name="tour_pages">पृष्ठ %1$d पासून %2$d</string>
+  <string name="tour_card">रोजची</string>
+  <string name="tour_coffee">कॉफी</string>
+  <string name="tour_home">तुमचे पैसे कुठे जातात ते पहा. जलद सरावाने सुरुवात करा किंवा थेट सेटअपवर जा.</string>
+  <string name="tour_alerts">सूचना स्मरणपत्रे प्राप्त करू द्या.</string>
+  <string name="backup_pick_hint">दस्तऐवज / यासारखे लिहिता येण्याजोगे उप फोल्डर निवडा Vault. Android साठवण मुळांपर्यंत प्रवेश प्रतिबंधित करते.</string>
+  <string name="backup_pause_question">गंतव्यस्थान बदलल्याने नियोजित बॅकअप थांबतील. नवीन ठिकाण निवडल्यानंतर ते पुन्हा चालू करा.</string>
+  <string name="backup_permission_lost">Vault या फोल्डरमध्ये आता प्रवेश नाही. ते पुन्हा निवडा.</string>
+  <string name="backup_change">खाते बदला</string>
+  <string name="backup_reconnect">ड्राइव्ह पुन्हा जोडा</string>
+  <string name="backup_drive_setup">गुगलने हे अॅप संरचना नाकारली. तपासा Android ओआथ क्लायंट स्वाक्षरी प्रमाणपत्र आणि ड्राइव्ह एपीआय.</string>
+  <string name="backup_drive_network">Google Drive संपर्क साधता आला नाही. तुमची जोडणी तपासा आणि पुन्हा प्रयत्न करा.</string>
+  <string name="backup_drive_services">ड्राइव्ह जोडण्यासाठी गुगल प्ले सेवा उपलब्ध आणि अद्ययावत असणे आवश्यक आहे.</string>
+  <string name="backup_drive_hint">बॅकअपचे थेट वेळापत्रक करा Google Driveबॅकअपमध्ये तुमच्या आर्थिक नोंदी आणि पावत्या समाविष्ट असतात. Vault या फाईल्स एन्क्रिप्ट करत नाही.</string>
+  <string name="backup_last">शेवटचा बॅकअप</string>
+  <string name="tour_help">नोंदी कशा काम करतात</string>
+</resources>

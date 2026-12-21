@@ -102,11 +102,17 @@ fun MainScreen(
         viewModel.refreshLedgerDate()
     }
     LaunchedEffect(ledger) {
-        noSpendDates = NoSpendDayStore.clearDates(context, ledger.expenseDates)
-        withContext(Dispatchers.IO) { StreakWidgetProvider.requestRefresh(context) }
+        withContext(Dispatchers.IO) {
+            // The preference listener above updates the screen when a mark is removed.
+            if (ledger.expenseDates.isNotEmpty()) NoSpendDayStore.clearDates(context, ledger.expenseDates)
+            StreakWidgetProvider.requestRefresh(context)
+        }
     }
     var languageParent by rememberSaveable { mutableStateOf(SettingsScreenType.MANAGE_ACCOUNTS) }
     var currentSettingsScreen by rememberSaveable { mutableStateOf(SettingsScreenType.NONE) }
+    val homeEntrance = rememberHomeEntrance(
+        selectedTab == 0 && currentSettingsScreen == SettingsScreenType.NONE && widgetLaunchRequest == null
+    )
     var showBudgetInternal by remember { mutableStateOf(false) }
     var planningFeature by remember { mutableStateOf(PlanningFeature.MAIN) }
     LaunchedEffect(widgetLaunchRequest) {
@@ -247,6 +253,7 @@ fun MainScreen(
             CompositionLocalProvider(LocalListBottomPadding provides (consumedInsets.calculateBottomPadding() + 20.dp)) {
             when (selectedTab) {
                 0 -> HomeScreen(
+                    entrance = homeEntrance,
                     viewModel = viewModel,
                     onNavigateToStats = { selectedTab = 2 },
                     onNavigateToBudget = {

@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="ota_permission">允许安装从 Vault 输入 Android 设置。返回此处以确认您的更新。</string>
+  <string name="ota_installing">准备更新用于 Android 确认…</string>
+  <string name="ota_cancelled">安装已取消。 如果您想要再次尝试, 您的下载已准备好 。</string>
+  <string name="ota_failed">Android 无法安装此更新。 请检查存储和安装权限, 然后再次尝试 。</string>
+  <string name="ota_success">Vault 已更新。</string>
+  <string name="ota_retry">再试一次</string>
+  <string name="tour_sample">练习模式 · 没有东西是保存的</string>
+  <string name="tour_record">添加抽样费用</string>
+  <string name="tour_undo">撤销</string>
+  <string name="tour_spend">看看支出如何改变你的平衡和预算</string>
+  <string name="tour_budget">调整月限以查看你还剩多少 。</string>
+  <string name="tour_hide">隐藏平衡</string>
+  <string name="tour_show">显示余额</string>
+  <string name="tour_setup">设置 Vault</string>
+  <string name="tour_try">试试看 Vault</string>
+  <string name="tour_pages">页次 %1$d of %2$d</string>
+  <string name="tour_card">每天都会</string>
+  <string name="tour_coffee">咖啡 咖啡 咖啡 咖啡 咖啡</string>
+  <string name="tour_home">看看你的钱去了哪里 先是快速练习 要么直接准备</string>
+  <string name="tour_alerts">允许通知收到提醒 。</string>
+  <string name="backup_pick_hint">选择一个可写子文件夹, 如文档 / Vault. Android 限制访问存储根。</string>
+  <string name="backup_pause_question">更改目的地会暂停预定的备份。 在选择新位置后再次打开 。</string>
+  <string name="backup_permission_lost">Vault 无法再访问此文件夹。 请再选择它 。</string>
+  <string name="backup_change">更改账户</string>
+  <string name="backup_reconnect">重新连接驱动器</string>
+  <string name="backup_drive_setup">Google 拒绝此应用程序配置。 请检查 Android OAuth 客户端, 签名证书并驱动 API.</string>
+  <string name="backup_drive_network">Google Drive 无法联系人。 请检查您的连接并再次尝试 。</string>
+  <string name="backup_drive_services">Google Play服务必须可用,并更新后才能连接到Drive.</string>
+  <string name="backup_drive_hint">将备份直接排到 Google Drive。备份包括您的财务记录和收据。 Vault 不加密这些文件。</string>
+  <string name="backup_last">上次备份</string>
+  <string name="tour_help">条目如何工作</string>
+</resources>

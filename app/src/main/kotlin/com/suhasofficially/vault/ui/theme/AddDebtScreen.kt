@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -136,13 +137,10 @@ fun AddDebtScreen(
     ) { padding ->
         FloatingForm(
             Modifier.padding(padding).consumeWindowInsets(padding),
-            horizontal = 24.dp, action = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Button(
+            overlayAction = true,
+            action = {
+                FilledSaveAction(
+                    label = stringResource(if (editingDebt != null) R.string.debt_action_update else R.string.debt_action_save),
                     enabled = (debtId == null || editingDebt != null) &&
                         (!(posted || (editingDebt == null && record)) || accounts.any { it.id == selectedAccountId }) &&
                         (!(posted || (editingDebt == null && record)) || java.time.Instant.ofEpochMilli(startDate)
@@ -189,51 +187,19 @@ fun AddDebtScreen(
                             }
                             onBack()
                         }
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 56.dp),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = currentAccent, contentColor = if (currentAccent.luminance() > 0.5f) Color.Black else Color.White)
-                ) {
-                    Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (editingDebt != null) stringResource(R.string.debt_action_update) else stringResource(R.string.debt_action_save), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                }
-
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = vaultText(VaultRes.string.ui_back), tint = textColor)
-                }
-            }
-        }) {
-            // Top Handle Area
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 40.dp, height = 4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.Black.copy(alpha = 0.1f))
+                    }
                 )
             }
-
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, vaultText(VaultRes.string.ui_back), tint = textColor)
+                }
                 Text(
+                    modifier = Modifier.weight(1f),
                     text = if (editingDebt != null) stringResource(R.string.debt_edit_title) else stringResource(R.string.debt_add_title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,

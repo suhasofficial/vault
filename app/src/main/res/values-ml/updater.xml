@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="ota_permission">ഇൻസ്റ്റാളുകൾ അനുവദിക്കുക Vault അകത്ത് Android ക്രമീകരണങ്ങൾ. നിങ്ങളുടെ അപ്ഡേറ്റ് സ്ഥിരീകരിക്കുന്നതിന് ഇവിടെ മടങ്ങുക.</string>
+  <string name="ota_installing">അപ്ഡേറ്റ് തയ്യാറാക്കുന്നു Android സ്ഥിരീകരണം…</string>
+  <string name="ota_cancelled">ഇൻസ്റ്റലേഷൻ റദ്ദാക്കി. നിങ്ങൾക്ക് വീണ്ടും ശ്രമിക്കണമെങ്കിൽ നിങ്ങളുടെ ഡൌൺലോഡ് തയ്യാറാണ്.</string>
+  <string name="ota_failed">Android ഈ അപ്ഡേറ്റ് ഇൻസ്റ്റാൾ ചെയ്യാൻ കഴിഞ്ഞില്ല. സംഭരണവും ഇൻസ്റ്റലേഷൻ അനുമതികളും പരിശോധിക്കുക, തുടർന്ന് വീണ്ടും ശ്രമിക്കുക.</string>
+  <string name="ota_success">Vault അപ്ഡേറ്റ് ചെയ്തിട്ടുണ്ട്.</string>
+  <string name="ota_retry">വീണ്ടും ശ്രമിക്കുക</string>
+  <string name="tour_sample">പ്രാക്ടീസ് രീതി · ഒന്നും സംരക്ഷിക്കപ്പെട്ടിട്ടില്ല</string>
+  <string name="tour_record">ഒരു സാമ്പിൾ ചെലവ് ചേർക്കുക</string>
+  <string name="tour_undo">പഴയപടിയാക്കുക</string>
+  <string name="tour_spend">ഒരു ചെലവ് നിങ്ങളുടെ ബാലൻസിനെയും ബജറ്റിനെയും എങ്ങനെ മാറ്റുന്നുവെന്ന് അറിയാൻ ടാപ്പുചെയ്യുക.</string>
+  <string name="tour_budget">നിങ്ങൾക്ക് എത്ര ബാക്കിയുണ്ടെന്ന് അറിയാൻ പ്രതിമാസ പരിധി ക്രമീകരിക്കുക.</string>
+  <string name="tour_hide">ബാലൻസ് മറയ്ക്കുക</string>
+  <string name="tour_show">ബാലൻസ് കാണിക്കുക</string>
+  <string name="tour_setup">സജ്ജീകരിക്കുക Vault</string>
+  <string name="tour_try">ശ്രമിക്കുക Vault</string>
+  <string name="tour_pages">പേജ് %1$d ഇതിൽ നിന്ന് %2$d</string>
+  <string name="tour_card">എല്ലാ ദിവസവും</string>
+  <string name="tour_coffee">കാപ്പി</string>
+  <string name="tour_home">നിങ്ങളുടെ പണം എവിടെ പോകുന്നു എന്ന് നോക്കുക. ഒരു പെട്ടെന്നുള്ള പരിശീലനത്തോടെ ആരംഭിക്കുക അല്ലെങ്കിൽ നേരിട്ട് സജ്ജീകരണത്തിലേക്ക് പോകുക.</string>
+  <string name="tour_alerts">ഓർമ്മപ്പെടുത്തലുകൾ ലഭിക്കാൻ അറിയിപ്പുകളെ അനുവദിക്കുക.</string>
+  <string name="backup_pick_hint">രേഖകൾ / പോലുള്ള എഴുതാവുന്ന ഒരു സബ്ഫോൾഡർ തിരഞ്ഞെടുക്കുക Vault. Android സംഭരണ വേരുകളിലേക്കുള്ള പ്രവേശനം പരിമിതപ്പെടുത്തുന്നു.</string>
+  <string name="backup_pause_question">ലക്ഷ്യസ്ഥാനം മാറ്റുന്നത് ഷെഡ്യൂൾ ചെയ്ത ബാക്കപ്പുകൾ താൽക്കാലികമായി നിർത്തും. പുതിയ സ്ഥലം തിരഞ്ഞെടുത്ത ശേഷം അവ വീണ്ടും ഓണാക്കുക.</string>
+  <string name="backup_permission_lost">Vault ഈ ഫോൾഡറിലേക്ക് ഇനി പ്രവേശനമില്ല. അത് വീണ്ടും തിരഞ്ഞെടുക്കുക.</string>
+  <string name="backup_change">അക്കൌണ്ട് മാറ്റുക</string>
+  <string name="backup_reconnect">ഡ്രൈവ് വീണ്ടും ബന്ധിപ്പിക്കുക</string>
+  <string name="backup_drive_setup">ഗൂഗിൾ ഈ ആപ്ലിക്കേഷൻ കോൺഫിഗറേഷൻ നിരസിച്ചു Android ഓഔത്ത് ക്ലയന്റ് സൈനിംഗ് സർട്ടിഫിക്കറ്റും ഡ്രൈവ് എപിഐയും.</string>
+  <string name="backup_drive_network">Google Drive ബന്ധപ്പെടാൻ കഴിഞ്ഞില്ല. നിങ്ങളുടെ കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
+  <string name="backup_drive_services">ഡ്രൈവ് ബന്ധിപ്പിക്കുന്നതിന് ഗൂഗിൾ പ്ലേ സേവനങ്ങൾ ലഭ്യവും കാലികവുമായിരിക്കണം.</string>
+  <string name="backup_drive_hint">ബാക്കപ്പുകൾ നേരിട്ട് ഷെഡ്യൂൾ ചെയ്യുക Google Driveബാക്കപ്പുകളിൽ നിങ്ങളുടെ സാമ്പത്തിക രേഖകളും രസീതുകളും ഉൾപ്പെടുന്നു. Vault ഈ ഫയലുകൾ എൻക്രിപ്റ്റ് ചെയ്യുന്നില്ല.</string>
+  <string name="backup_last">അവസാനത്തെ ബാക്കപ്പ്</string>
+  <string name="tour_help">എൻട്രികൾ എങ്ങനെ പ്രവർത്തിക്കുന്നു</string>
+</resources>

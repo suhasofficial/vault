@@ -81,6 +81,8 @@
                 android:resource="@xml/widget_streaks_info" />
         </receiver>
 
+        <receiver android:name=".ui.UpdateInstallReceiver" android:exported="false" />
+
         <receiver
             android:name=".receiver.NoSpendReminderReceiver"
             android:enabled="true"

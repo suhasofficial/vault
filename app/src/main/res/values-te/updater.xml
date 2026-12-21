@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="ota_permission">నుండి సంస్థాపనలను అనుమతించండి Vault లో Android సెట్టింగులు. మీ నవీకరణను ధృవీకరించడానికి ఇక్కడకు తిరిగి రండి.</string>
+  <string name="ota_installing">నవీకరణ కోసం సిద్ధం చేస్తున్నారు Android ధృవీకరణ…</string>
+  <string name="ota_cancelled">సంస్థాపన రద్దు చేయబడింది. మీరు మళ్ళీ ప్రయత్నించాలనుకుంటే మీ డౌన్లోడ్ సిద్ధంగా ఉంది.</string>
+  <string name="ota_failed">Android ఈ నవీకరణను వ్యవస్థాపించలేకపోయింది. నిల్వ మరియు సంస్థాపన అనుమతులను తనిఖీ చేయండి ఆపై మళ్లీ ప్రయత్నించండి.</string>
+  <string name="ota_success">Vault నవీకరించబడింది.</string>
+  <string name="ota_retry">మళ్లీ ప్రయత్నించండి</string>
+  <string name="tour_sample">ప్రాక్టీస్ విధానం · ఏమీ సేవ్ కాలేదు</string>
+  <string name="tour_record">నమూనా ఖర్చును జోడించండి</string>
+  <string name="tour_undo">రద్దు చేయండి</string>
+  <string name="tour_spend">ఖర్చు మీ బ్యాలెన్స్ మరియు బడ్జెట్ను ఎలా మారుస్తుందో తెలుసుకోవడానికి నొక్కండి.</string>
+  <string name="tour_budget">మీ వద్ద ఎంత మిగిలి ఉందో తెలుసుకోవడానికి నెలవారీ పరిమితిని సర్దుబాటు చేయండి.</string>
+  <string name="tour_hide">సమతుల్యతను దాచండి</string>
+  <string name="tour_show">సంతులనం చూపించు</string>
+  <string name="tour_setup">ఏర్పాటు చేయండి Vault</string>
+  <string name="tour_try">ప్రయత్నించి చూడండి Vault</string>
+  <string name="tour_pages">పేజీ %1$d నుండి %2$d</string>
+  <string name="tour_card">ప్రతిరోజూ</string>
+  <string name="tour_coffee">కాఫీ</string>
+  <string name="tour_home">మీ డబ్బు ఎక్కడికి వెళుతుందో చూడండి. త్వరగా ప్రాక్టీస్ చేయడం ప్రారంభించండి లేదా నేరుగా సెటప్ చేయండి.</string>
+  <string name="tour_alerts">రిమైండర్లను స్వీకరించడానికి నోటిఫికేషన్లను అనుమతించండి.</string>
+  <string name="backup_pick_hint">డాక్యుమెంట్లు / వంటి వ్రాయదగిన సబ్ఫోల్డర్ను ఎంచుకోండి Vault. Android నిల్వ మూలాలకు ప్రాప్యతను పరిమితం చేస్తుంది.</string>
+  <string name="backup_pause_question">గమ్యస్థానాన్ని మార్చడం వల్ల షెడ్యూల్ చేయబడిన బ్యాకప్లు ఆగిపోతాయి. కొత్త స్థానాన్ని ఎంచుకున్న తర్వాత వాటిని మళ్లీ ఆన్ చేయండి.</string>
+  <string name="backup_permission_lost">Vault ఇకపై ఈ ఫోల్డర్కు ప్రాప్యత లేదు. దాన్ని మళ్ళీ ఎంచుకోండి.</string>
+  <string name="backup_change">ఖాతాను మార్చండి</string>
+  <string name="backup_reconnect">డ్రైవ్ను తిరిగి అనుసంధానించండి</string>
+  <string name="backup_drive_setup">గూగుల్ ఈ యాప్ ఆకృతీకరణను తిరస్కరించింది Android OAut క్లయింట్ సంతకం సర్టిఫికేట్ మరియు డ్రైవ్ API.</string>
+  <string name="backup_drive_network">Google Drive చేరుకోలేకపోయింది. మీ కనెక్షన్ను తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.</string>
+  <string name="backup_drive_services">డ్రైవ్ను అనుసంధానించడానికి గూగుల్ ప్లే సేవలు అందుబాటులో ఉండాలి మరియు తాజాగా ఉండాలి.</string>
+  <string name="backup_drive_hint">నేరుగా బ్యాకప్లను షెడ్యూల్ చేయండి Google Driveబ్యాకప్లలో మీ ఆర్థిక రికార్డులు మరియు రసీదులు ఉంటాయి. Vault ఈ ఫైళ్ళను ఎన్క్రిప్ట్ చేయదు.</string>
+  <string name="backup_last">చివరి బ్యాకప్</string>
+  <string name="tour_help">ఎంట్రీలు ఎలా పనిచేస్తాయి</string>
+</resources>

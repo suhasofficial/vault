@@ -89,6 +89,7 @@ enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION
 @Composable
 fun HomeScreen(
     viewModel: MainViewModel,
+    entrance: State<Float> = rememberHomeEntrance(visible = true),
     onNavigateToStats: () -> Unit = {},
     onNavigateToBudget: () -> Unit = {},
     onNavigateToBills: () -> Unit = {},
@@ -110,9 +111,6 @@ fun HomeScreen(
     val budgets by viewModel.budgets.collectAsStateWithLifecycle()
     val budget by viewModel.budgetSnapshot.collectAsStateWithLifecycle()
     val upcomingRecurring by viewModel.upcomingRecurring.collectAsStateWithLifecycle()
-    val debts by viewModel.debts.collectAsStateWithLifecycle()
-    val loans by viewModel.loans.collectAsStateWithLifecycle()
-    val savingsGoals by viewModel.savingsGoals.collectAsStateWithLifecycle()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val userPhoto by viewModel.userPhoto.collectAsState()
     val userName by viewModel.userName.collectAsState()
@@ -167,7 +165,7 @@ fun HomeScreen(
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                Box(Modifier.padding(horizontal = 16.dp)) {
+                Box(Modifier.padding(horizontal = 16.dp).homeEntrance(entrance, HomePart.HEADER)) {
                     VaultPageHeader("", showLogo = true) {
                         val days = streakDays
                         val streakDescription = vaultText(VaultRes.string.display_view_streak_days, days)
@@ -234,79 +232,81 @@ fun HomeScreen(
                 contentPadding = PaddingValues(bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current)
             ) {
                 item(key = "balance") {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            vaultText(VaultRes.string.ui_net_worth), Modifier.weight(1f), color = secondaryText,
-                            style = MaterialTheme.typography.labelMedium, letterSpacing = 1.2.sp
-                        )
-                        IconButton(
-                            onClick = { viewModel.toggleBalanceVisibility() },
-                            colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = textColor.copy(alpha = 0.06f),
-                                contentColor = secondaryText
-                            )
-                        ) {
-                            Icon(
-                                if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                if (isBalanceVisible) vaultText(VaultRes.string.extra_hide_balances) else vaultText(VaultRes.string.extra_show_balances),
-                                modifier = Modifier.size(21.dp)
-                            )
-                        }
-                    }
-                    FittedAmount(
-                        formatCurrency(
-                            totalBalance, currencySymbol, isVisible = isBalanceVisible,
-                            decimalColor = textColor, decimalAlpha = 0.65f
-                        ),
-                        44.sp, textColor
-                    )
-                    val highlight = SpanStyle(color = currentAccent, fontWeight = FontWeight.Bold)
-                    Row(
-                        Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            Modifier.heightIn(min = 48.dp)
-                                .clickable(role = Role.Button) { showWalletsSheet = true },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                    Column(Modifier.fillMaxWidth().homeEntrance(entrance, HomePart.BALANCE)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                buildAnnotatedString {
-                                    withStyle(highlight) { append(accounts.size.toString()) }
-                                    append(if (accounts.size == 1) " Wallet" else " Wallets")
-                                },
-                                style = MaterialTheme.typography.bodyMedium, color = textColor
+                                vaultText(VaultRes.string.ui_net_worth), Modifier.weight(1f), color = secondaryText,
+                                style = MaterialTheme.typography.labelMedium, letterSpacing = 1.2.sp
                             )
-                            VaultChevron()
+                            IconButton(
+                                onClick = { viewModel.toggleBalanceVisibility() },
+                                colors = IconButtonDefaults.iconButtonColors(
+                                    containerColor = textColor.copy(alpha = 0.06f),
+                                    contentColor = secondaryText
+                                )
+                            ) {
+                                Icon(
+                                    if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                    if (isBalanceVisible) vaultText(VaultRes.string.extra_hide_balances) else vaultText(VaultRes.string.extra_show_balances),
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
                         }
-                        Text("·", color = secondaryText)
+                        FittedAmount(
+                            formatCurrency(
+                                totalBalance, currencySymbol, isVisible = isBalanceVisible,
+                                decimalColor = textColor, decimalAlpha = 0.65f
+                            ),
+                            44.sp, textColor
+                        )
+                        val highlight = SpanStyle(color = currentAccent, fontWeight = FontWeight.Bold)
                         Row(
-                            Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) {
-                                if (budgetSummary.totalBudget > 0) showBudgetOverviewSheet = true
-                                else showSetBudgetLimitsSheet = true
-                            },
-                            verticalAlignment = Alignment.CenterVertically
+                            Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            val setBudgetLabel = vaultText(VaultRes.string.extra_set_budget)
-                            val overBudgetLabel = vaultText(VaultRes.string.extra_over_budget)
-                            val leftLabel = vaultText(VaultRes.string.ui_budget_left)
-                            val budgetLabel = buildAnnotatedString {
-                                when {
-                                    budgetSummary.totalBudget <= 0 -> withStyle(highlight) { append(setBudgetLabel) }
-                                    budgetSummary.isOver -> append(overBudgetLabel)
-                                    else -> {
-                                        withStyle(highlight) { append("$budgetLeftPct%") }
-                                        append(" " + leftLabel)
+                            Row(
+                                Modifier.heightIn(min = 48.dp)
+                                    .clickable(role = Role.Button) { showWalletsSheet = true },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    buildAnnotatedString {
+                                        withStyle(highlight) { append(accounts.size.toString()) }
+                                        append(if (accounts.size == 1) " Wallet" else " Wallets")
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium, color = textColor
+                                )
+                                VaultChevron()
+                            }
+                            Text("·", color = secondaryText)
+                            Row(
+                                Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) {
+                                    if (budgetSummary.totalBudget > 0) showBudgetOverviewSheet = true
+                                    else showSetBudgetLimitsSheet = true
+                                },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val setBudgetLabel = vaultText(VaultRes.string.extra_set_budget)
+                                val overBudgetLabel = vaultText(VaultRes.string.extra_over_budget)
+                                val leftLabel = vaultText(VaultRes.string.ui_budget_left)
+                                val budgetLabel = buildAnnotatedString {
+                                    when {
+                                        budgetSummary.totalBudget <= 0 -> withStyle(highlight) { append(setBudgetLabel) }
+                                        budgetSummary.isOver -> append(overBudgetLabel)
+                                        else -> {
+                                            withStyle(highlight) { append("$budgetLeftPct%") }
+                                            append(" " + leftLabel)
+                                        }
                                     }
                                 }
+                                Text(
+                                    budgetLabel, Modifier.weight(1f, fill = false),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (budgetSummary.isOver) MaterialTheme.colorScheme.error else textColor
+                                )
+                                VaultChevron()
                             }
-                            Text(
-                                budgetLabel, Modifier.weight(1f, fill = false),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (budgetSummary.isOver) MaterialTheme.colorScheme.error else textColor
-                            )
-                            VaultChevron()
                         }
                     }
                 }
@@ -315,7 +315,7 @@ fun HomeScreen(
                     item(key = "accounts") {
                         val pager = rememberPagerState { accounts.size }
                         Column(
-                            Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                            Modifier.fillMaxWidth().homeEntrance(entrance, HomePart.CARD).padding(bottom = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             HorizontalPager(
@@ -341,7 +341,7 @@ fun HomeScreen(
 
                 item(key = "actions") {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().homeEntrance(entrance, HomePart.ACTIONS).padding(bottom = 20.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.Top
                     ) {
@@ -375,7 +375,6 @@ fun HomeScreen(
                             }
                         )
                     }
-                    Spacer(modifier = Modifier.height(20.dp))
                 }
 
                 item {
@@ -385,6 +384,7 @@ fun HomeScreen(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .homeEntrance(entrance, HomePart.DETAILS)
                             .clickable(enabled = !isMarkedNoSpend && !hasExpenseToday) {
                                 onMarkNoSpendToday()
                             },
@@ -436,8 +436,9 @@ fun HomeScreen(
 
                 // Spending Overview
                 item {
-                    SpendingOverviewCard(ledger, currencySymbol, isBalanceVisible, isDarkMode, currentAccent, onClick = onNavigateToStats)
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Box(Modifier.homeEntrance(entrance, HomePart.DETAILS).padding(bottom = 24.dp)) {
+                        SpendingOverviewCard(ledger, currencySymbol, isBalanceVisible, isDarkMode, currentAccent, onClick = onNavigateToStats)
+                    }
                 }
 
                 // New Sections: Bills, Recurring, Budget
@@ -512,6 +513,9 @@ fun HomeScreen(
     }
 
     if (selectedTransaction != null) {
+        val debts by viewModel.debts.collectAsStateWithLifecycle()
+        val loans by viewModel.loans.collectAsStateWithLifecycle()
+        val savingsGoals by viewModel.savingsGoals.collectAsStateWithLifecycle()
         TransactionDetailBottomSheet(
             transaction = selectedTransaction!!,
             category = categories.find { it.name == selectedTransaction?.category },

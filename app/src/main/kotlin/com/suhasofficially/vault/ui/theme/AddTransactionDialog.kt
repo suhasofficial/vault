@@ -924,7 +924,6 @@ fun TransactionDatePickerBottomSheet(
                 OutlinedButton(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(24.dp),
                     border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.LightGray)
                 ) {
                     Text(
@@ -934,7 +933,7 @@ fun TransactionDatePickerBottomSheet(
                     )
                 }
 
-                Button(
+                FloatingAction(
                     onClick = {
                         val pickedUtcMillis = datePickerState.selectedDateMillis ?: initialUtcMillis
                         val pickedLocalDate = java.time.Instant.ofEpochMilli(pickedUtcMillis).atZone(java.time.ZoneOffset.UTC).toLocalDate()
@@ -944,11 +943,6 @@ fun TransactionDatePickerBottomSheet(
                         onDismiss()
                     },
                     modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
                 ) {
                     Text(
                         vaultText(VaultRes.string.ui_done),
@@ -1027,7 +1021,6 @@ fun TransactionTimePickerBottomSheet(
                 OutlinedButton(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(24.dp),
                     border = BorderStroke(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color.LightGray)
                 ) {
                     Text(
@@ -1037,17 +1030,12 @@ fun TransactionTimePickerBottomSheet(
                     )
                 }
 
-                Button(
+                FloatingAction(
                     onClick = {
                         onTimeConfirm(timePickerState.hour, timePickerState.minute)
                         onDismiss()
                     },
                     modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
                 ) {
                     Text(
                         vaultText(VaultRes.string.ui_done),

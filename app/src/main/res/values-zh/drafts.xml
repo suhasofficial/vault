@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">时间</string>
+  <string name="draft_templates">模板</string>
+  <string name="draft_save_template">另存为模板</string>
+  <string name="draft_edit_template">编辑模板</string>
+  <string name="draft_delete_template">删除此模板吗? 保存的交易会留在您的分类账中 。</string>
+  <string name="draft_pin_template">将交易插入 Pin</string>
+  <string name="draft_empty_templates">填入交易并保存到这里再次使用。 您可以将金额留空 。</string>
+  <string name="draft_template_note">只保存模板。 每次使用时请检查细节 。</string>
+  <string name="draft_template_amount">金额 (选项)</string>
+  <string name="draft_template_saved">模板已保存</string>
+  <string name="draft_replace">替换目前的草案?</string>
+  <string name="draft_replace_body">模板将替换您输入的细节。 尚未保存交易 。</string>
+  <string name="draft_use_template">使用模板</string>
+  <string name="draft_select_missing">在保存前选择任何缺失的账户或类别 。</string>
+  <string name="draft_add_destination">添加另一个账户以接收转账 。</string>
+  <string name="draft_note_optional">说明 (选项)</string>
+</resources>

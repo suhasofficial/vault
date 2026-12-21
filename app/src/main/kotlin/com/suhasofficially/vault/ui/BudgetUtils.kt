@@ -88,9 +88,10 @@ fun calculateBudgetSummary(
 }
 
 private fun List<VaultTransaction>.cycleExpenses(cycleInfo: BudgetCycleInfo) =
-    mapNotNull { it.reportEntry() }.filter {
-        val txDate = it.date.toLongOrNull() ?: 0L
-        it.type.equals("expense", ignoreCase = true) && txDate in cycleInfo.startMillis..cycleInfo.endMillis
+    mapNotNull { raw ->
+        val timestamp = raw.date.toLongOrNull() ?: 0L
+        if (timestamp !in cycleInfo.startMillis..cycleInfo.endMillis) null
+        else raw.reportEntry()?.takeIf { it.type.equals("expense", ignoreCase = true) }
     }
 
 internal class BudgetSnapshot(
@@ -117,8 +118,11 @@ internal class BudgetSnapshot(
             .groupingBy { it.category }.fold(0.0) { total, tx -> total + tx.amount }
         paidBillIds = bills.filter { isBillPaidForCurrentMonth(it, expenses, cycleStartDay) }
             .mapTo(mutableSetOf()) { it.id }
-        unpaidBills = bills.filter { it.isActive && it.id !in paidBillIds && it.nextDue(java.time.LocalDate.now()) != null }
-            .sortedBy { it.nextDue(java.time.LocalDate.now()) }
+        val today = java.time.LocalDate.now()
+        unpaidBills = bills.mapNotNull { bill ->
+            if (!bill.isActive || bill.id in paidBillIds) null
+            else bill.nextDue(today)?.let { due -> bill to due }
+        }.sortedBy { it.second }.map { it.first }
     }
 }
 

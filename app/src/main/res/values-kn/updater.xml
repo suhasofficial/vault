@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="ota_permission">ಅನುಸ್ಥಾಪನೆಗಳನ್ನು ಅನುಮತಿಸಿ Vault ಒಳಗೆ Android ಸೆಟ್ಟಿಂಗ್ಗಳು. ನಿಮ್ಮ ನವೀಕರಣವನ್ನು ಖಚಿತಪಡಿಸಲು ಇಲ್ಲಿಗೆ ಹಿಂತಿರುಗಿ.</string>
+  <string name="ota_installing">ನವೀಕರಣವನ್ನು ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ Android ದೃಢೀಕರಣ…</string>
+  <string name="ota_cancelled">ಅನುಸ್ಥಾಪನೆಯು ರದ್ದುಗೊಂಡಿದೆ. ನೀವು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಬಯಸಿದರೆ ನಿಮ್ಮ ಡೌನ್ಲೋಡ್ ಸಿದ್ಧವಾಗಿದೆ.</string>
+  <string name="ota_failed">Android ಈ ನವೀಕರಣವನ್ನು ಅನುಸ್ಥಾಪಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಸಂಗ್ರಹಣೆ ಮತ್ತು ಅನುಸ್ಥಾಪನ ಅನುಮತಿಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+  <string name="ota_success">Vault ನವೀಕರಿಸಲಾಗಿದೆ.</string>
+  <string name="ota_retry">ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ</string>
+  <string name="tour_sample">ಅಭ್ಯಾಸ ವಿಧಾನ · ಯಾವುದನ್ನೂ ಉಳಿಸಲಾಗಿಲ್ಲ</string>
+  <string name="tour_record">ಮಾದರಿ ವೆಚ್ಚವನ್ನು ಸೇರಿಸಿ</string>
+  <string name="tour_undo">ರದ್ದುಗೊಳಿಸಿ</string>
+  <string name="tour_spend">ವೆಚ್ಚವು ನಿಮ್ಮ ಬಾಕಿ ಮತ್ತು ಬಜೆಟ್ ಅನ್ನು ಹೇಗೆ ಬದಲಾಯಿಸುತ್ತದೆ ಎಂಬುದನ್ನು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+  <string name="tour_budget">ನಿಮ್ಮ ಬಳಿ ಎಷ್ಟು ಉಳಿದಿದೆ ಎಂಬುದನ್ನು ನೋಡಲು ಮಾಸಿಕ ಮಿತಿಯನ್ನು ಸರಿಹೊಂದಿಸಿ.</string>
+  <string name="tour_hide">ಸಮತೋಲನವನ್ನು ಮರೆಮಾಡಿ</string>
+  <string name="tour_show">ಸಮತೋಲನವನ್ನು ತೋರಿಸಿ</string>
+  <string name="tour_setup">ಹೊಂದಿಸಿ Vault</string>
+  <string name="tour_try">ಪ್ರಯತ್ನಿಸಿ Vault</string>
+  <string name="tour_pages">ಪುಟ %1$d ದಿ %2$d</string>
+  <string name="tour_card">ಪ್ರತಿದಿನ</string>
+  <string name="tour_coffee">ಕಾಫಿ</string>
+  <string name="tour_home">ನಿಮ್ಮ ಹಣ ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತದೆ ಎಂಬುದನ್ನು ನೋಡಿ. ತ್ವರಿತ ಅಭ್ಯಾಸದೊಂದಿಗೆ ಪ್ರಾರಂಭಿಸಿ ಅಥವಾ ನೇರವಾಗಿ ಸೆಟಪ್ಗೆ ಹೋಗಿ.</string>
+  <string name="tour_alerts">ಜ್ಞಾಪನೆಗಳನ್ನು ಸ್ವೀಕರಿಸಲು ಅಧಿಸೂಚನೆಗಳನ್ನು ಅನುಮತಿಸಿ.</string>
+  <string name="backup_pick_hint">ಡಾಕ್ಯುಮೆಂಟ್ಸ್ / ನಂತಹ ಬರೆಯಬಹುದಾದ ಉಪಫೋಲ್ಡರ್ ಅನ್ನು ಆಯ್ಕೆ ಮಾಡಿ Vault. Android ಶೇಖರಣಾ ಮೂಲಗಳ ಪ್ರವೇಶವನ್ನು ನಿರ್ಬಂಧಿಸುತ್ತದೆ.</string>
+  <string name="backup_pause_question">ಗಮ್ಯಸ್ಥಾನವನ್ನು ಬದಲಾಯಿಸುವುದರಿಂದ ನಿಗದಿತ ಬ್ಯಾಕ್ಅಪ್ಗಳನ್ನು ನಿಲ್ಲಿಸಲಾಗುತ್ತದೆ. ಹೊಸ ಸ್ಥಳವನ್ನು ಆಯ್ಕೆ ಮಾಡಿದ ನಂತರ ಅವುಗಳನ್ನು ಮತ್ತೆ ಆನ್ ಮಾಡಿ.</string>
+  <string name="backup_permission_lost">Vault ಈ ಕಡತಕೋಶಕ್ಕೆ ಇನ್ನು ಮುಂದೆ ಪ್ರವೇಶವಿಲ್ಲ. ಅದನ್ನು ಮತ್ತೆ ಆಯ್ಕೆ ಮಾಡಿ.</string>
+  <string name="backup_change">ಖಾತೆಯನ್ನು ಬದಲಾಯಿಸಿ</string>
+  <string name="backup_reconnect">ಡ್ರೈವ್ ಅನ್ನು ಮರುಸಂಪರ್ಕಿಸಿ</string>
+  <string name="backup_drive_setup">ಗೂಗಲ್ ಈ ಅಪ್ಲಿಕೇಶನ್ ಸಂರಚನೆಯನ್ನು ತಿರಸ್ಕರಿಸಿದೆ Android OAuth ಕ್ಲೈಂಟ್ ಸಹಿ ಪ್ರಮಾಣಪತ್ರ ಮತ್ತು ಡ್ರೈವ್ API.</string>
+  <string name="backup_drive_network">Google Drive ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+  <string name="backup_drive_services">ಡ್ರೈವ್ ಅನ್ನು ಸಂಪರ್ಕಿಸಲು ಗೂಗಲ್ ಪ್ಲೇ ಸೇವೆಗಳು ಲಭ್ಯವಿರಬೇಕು ಮತ್ತು ನವೀಕೃತವಾಗಿರಬೇಕು.</string>
+  <string name="backup_drive_hint">ನೇರವಾಗಿ ಬ್ಯಾಕ್ಅಪ್ಗಳನ್ನು ನಿಗದಿಪಡಿಸಿ Google Driveಬ್ಯಾಕ್ಅಪ್ಗಳಲ್ಲಿ ನಿಮ್ಮ ಹಣಕಾಸಿನ ದಾಖಲೆಗಳು ಮತ್ತು ರಶೀದಿಗಳು ಸೇರಿವೆ. Vault ಈ ಕಡತಗಳನ್ನು ಎನ್ಕ್ರಿಪ್ಟ್ ಮಾಡುವುದಿಲ್ಲ.</string>
+  <string name="backup_last">ಕೊನೆಯ ಬ್ಯಾಕ್ಅಪ್</string>
+  <string name="tour_help">ನಮೂದುಗಳು ಹೇಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ</string>
+</resources>

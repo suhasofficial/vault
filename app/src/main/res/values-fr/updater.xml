@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="ota_permission">Permettre l\'installation à partir de Vault en Android retour ici pour confirmer votre mise à jour.</string>
+  <string name="ota_installing">Préparation de la mise à jour Android confirmation…</string>
+  <string name="ota_cancelled">Installation annulée. Votre téléchargement est prêt si vous voulez réessayer.</string>
+  <string name="ota_failed">Android ne pouvait pas installer cette mise à jour. Vérifiez les permissions de stockage et d\'installation, puis essayez à nouveau.</string>
+  <string name="ota_success">Vault a été mis à jour.</string>
+  <string name="ota_retry">Essaie encore</string>
+  <string name="tour_sample">Mode pratique · Rien n\'est sauvé</string>
+  <string name="tour_record">Ajouter un échantillon de dépenses</string>
+  <string name="tour_undo">Annuler</string>
+  <string name="tour_spend">Appuyez sur pour voir comment une dépense change votre solde et votre budget.</string>
+  <string name="tour_budget">Ajustez la limite mensuelle pour voir combien il vous reste.</string>
+  <string name="tour_hide">Cacher le solde</string>
+  <string name="tour_show">Afficher l\'équilibre</string>
+  <string name="tour_setup">Mise en place Vault</string>
+  <string name="tour_try">Essaie Vault</string>
+  <string name="tour_pages">Page %1$d des %2$d</string>
+  <string name="tour_card">Tous les jours</string>
+  <string name="tour_coffee">Café</string>
+  <string name="tour_home">Commencez par un exercice rapide ou allez directement à la configuration.</string>
+  <string name="tour_alerts">Autoriser les notifications à recevoir des rappels.</string>
+  <string name="backup_pick_hint">Choisissez un sous-dossier en écriture, tel que Documents / Vault. Android restreint l\'accès aux racines de stockage.</string>
+  <string name="backup_pause_question">Changer la destination arrêtera les sauvegardes programmées. Activez-les de nouveau après avoir choisi le nouvel emplacement.</string>
+  <string name="backup_permission_lost">Vault n\'a plus accès à ce dossier. Choisissez-le à nouveau.</string>
+  <string name="backup_change">Changer de compte</string>
+  <string name="backup_reconnect">Reconnecter le lecteur</string>
+  <string name="backup_drive_setup">Google a rejeté cette configuration de l\'application Android Client OAuth, certificat de signature et API Drive.</string>
+  <string name="backup_drive_network">Google Drive ne peut être atteint. Vérifiez votre connexion et essayez à nouveau.</string>
+  <string name="backup_drive_services">Les services de Google Play doivent être disponibles et à jour pour connecter Drive.</string>
+  <string name="backup_drive_hint">Planifier les sauvegardes directement à Google Drive. Les sauvegardes comprennent vos dossiers financiers et vos reçus. Vault ne chiffre pas ces fichiers.</string>
+  <string name="backup_last">Dernière sauvegarde</string>
+  <string name="tour_help">Comment les entrées fonctionnent</string>
+</resources>

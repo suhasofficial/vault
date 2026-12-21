@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">Hora</string>
+  <string name="draft_templates">Modelos</string>
+  <string name="draft_save_template">Gravar como modelo</string>
+  <string name="draft_edit_template">Editar modelo</string>
+  <string name="draft_delete_template">Apagar este modelo? As transacções gravadas permanecerão no seu livro de registos.</string>
+  <string name="draft_pin_template">Pino a Adicionar Transação</string>
+  <string name="draft_empty_templates">Preencha uma transação e salve- a aqui para ser usada novamente. Você pode deixar o valor em branco.</string>
+  <string name="draft_template_note">Somente o modelo será salvo. Verifique os detalhes cada vez que você usá- lo.</string>
+  <string name="draft_template_amount">Valor (opcional)</string>
+  <string name="draft_template_saved">Modelo salvo</string>
+  <string name="draft_replace">Substituir o rascunho atual?</string>
+  <string name="draft_replace_body">O modelo irá substituir os detalhes que introduziu. Nenhuma transação será salva ainda.</string>
+  <string name="draft_use_template">Usar modelo</string>
+  <string name="draft_select_missing">Escolha qualquer conta ou categoria em falta antes de salvar.</string>
+  <string name="draft_add_destination">Adicione outra conta para receber a transferência.</string>
+  <string name="draft_note_optional">Nota (opcional)</string>
+</resources>

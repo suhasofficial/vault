@@ -194,25 +194,16 @@ fun IconPickerBottomSheet(
             }
 
             // Bottom Done Button
-            Button(
+            FloatingAction(
                 onClick = {
                     onIconSelected(selectedIcon)
                     onDismiss()
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .padding(vertical = 4.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = accentColor,
-                    contentColor = if (accentColor.luminance() > 0.5f) Color.Black else Color.White
-                ),
-                shape = RoundedCornerShape(16.dp)
+                modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(min = 208.dp)
             ) {
                 Text(vaultText(VaultRes.string.ui_done), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
-            
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(Modifier.height(48.dp))
         }
     }
 }

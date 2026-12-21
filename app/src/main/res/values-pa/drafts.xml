@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">ਸਮਾਂ</string>
+  <string name="draft_templates">ਟੈਂਪਲੇਟ</string>
+  <string name="draft_save_template">ਟੈਂਪਲੇਟ ਵਜੋਂ ਸੰਭਾਲੋ</string>
+  <string name="draft_edit_template">ਟੈਂਪਲੇਟ ਸੋਧੋ</string>
+  <string name="draft_delete_template">ਇਸ ਟੈਂਪਲੇਟ ਨੂੰ ਹਟਾਓ \' ਸੇਵਡ ਟ੍ਰਾਂਜੈਕਸ਼ਨਜ਼ ” ਤੁਹਾਡੇ ਖਾਤੇ ਵਿੱਚ ਰਹੇਗਾ।</string>
+  <string name="draft_pin_template">ਲੈਣ - ਦੇਣ ਜੋਡ਼ਨ ਲਈ ਪਿੰਨ ਕਰੋ</string>
+  <string name="draft_empty_templates">ਇੱਕ ਲੈਣ - ਦੇਣ ਭਰੋ ਅਤੇ ਇਸ ਨੂੰ ਦੁਬਾਰਾ ਵਰਤਣ ਲਈ ਇੱਥੇ ਸੁਰੱਖਿਅਤ ਕਰੋ। ਤੁਸੀਂ ਰਕਮ ਖਾਲੀ ਛੱਡ ਸਕਦੇ ਹੋ।</string>
+  <string name="draft_template_note">ਸਿਰਫ਼ ਟੈਂਪਲੇਟ ਹੀ ਸੰਭਾਲਿਆ ਜਾਵੇਗਾ। ਹਰ ਵਾਰ ਇਸ ਦੀ ਵਰਤੋਂ ਕਰਨ ਵੇਲੇ ਵੇਰਵਿਆਂ ਦੀ ਜਾਂਚ ਕਰੋ।</string>
+  <string name="draft_template_amount">ਰਕਮ (ਵਿਕਲਪਿਕ)</string>
+  <string name="draft_template_saved">ਟੈਂਪਲੇਟ ਸੰਭਾਲਿਆ ਗਿਆ</string>
+  <string name="draft_replace">ਮੌਜੂਦਾ ਖਰਡ਼ਾ ਬਦਲੋ</string>
+  <string name="draft_replace_body">ਇਹ ਟੈਂਪਲੇਟ ਤੁਹਾਡੇ ਦੁਆਰਾ ਦਰਜ ਕੀਤੇ ਵੇਰਵਿਆਂ ਨੂੰ ਬਦਲ ਦੇਵੇਗਾ। ਕੋਈ ਵੀ ਲੈਣ - ਦੇਣ ਹਾਲੇ ਤੱਕ ਸੰਭਾਲਿਆ ਨਹੀਂ ਜਾਵੇਗਾ।</string>
+  <string name="draft_use_template">ਟੈਂਪਲੇਟ ਵਰਤੋਂ</string>
+  <string name="draft_select_missing">ਬੱਚਤ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਕੋਈ ਵੀ ਗੁੰਮ ਖਾਤਾ ਜਾਂ ਸ਼੍ਰੇਣੀ ਚੁਣੋ।</string>
+  <string name="draft_add_destination">ਟ੍ਰਾਂਸਫਰ ਪ੍ਰਾਪਤ ਕਰਨ ਲਈ ਇੱਕ ਹੋਰ ਖਾਤਾ ਸ਼ਾਮਲ ਕਰੋ।</string>
+  <string name="draft_note_optional">ਨੋਟ (ਵਿਕਲਪਿਕ)</string>
+</resources>

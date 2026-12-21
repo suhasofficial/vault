@@ -124,7 +124,7 @@ internal class DriveBackups(private val token: String, private val account: Stri
         } catch (e: Exception) { temp.delete(); throw e }
     }
 
-    fun upload(context: Context, vm: MainViewModel, scheduled: Boolean): String {
+    suspend fun upload(context: Context, vm: MainViewModel, scheduled: Boolean): String {
         val folder = requireNotNull(folder(true))
         val prefs = BackupPreferences(context)
         val time = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy_MM_dd_HH_mm_ss"))
@@ -139,9 +139,7 @@ internal class DriveBackups(private val token: String, private val account: Stri
             val session = call(UPLOAD, "POST", metadata) { requireNotNull(it.getHeaderField("Location")) }
             val saved = call(session,"PUT",file = temp) { it.json() }
             require(saved.getLong("size") == temp.length())
-            prefs.lastBackupTime = System.currentTimeMillis()
-            prefs.lastBackupSize = Formatter.formatFileSize(context,temp.length())
-            prefs.lastBackupPath = "Google Drive / Vault / $name"
+            prefs.recordBackup("Google Drive / Vault / $name", Formatter.formatFileSize(context, temp.length()))
             val limit = prefs.autoDeleteVersions
             if (scheduled && limit > 0) runCatching {
                 files(folder).filter { it.scheduled && it.id != saved.getString("id") }.drop(limit - 1).forEach {

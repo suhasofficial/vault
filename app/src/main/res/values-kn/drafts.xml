@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">ಸಮಯ</string>
+  <string name="draft_templates">ಟೆಂಪ್ಲೆಟ್ಗಳು</string>
+  <string name="draft_save_template">ಟೆಂಪ್ಲೇಟ್ ಆಗಿ ಉಳಿಸಿ</string>
+  <string name="draft_edit_template">ಟೆಂಪ್ಲೇಟ್ ಅನ್ನು ಸಂಪಾದಿಸಿ</string>
+  <string name="draft_delete_template">ಈ ಟೆಂಪ್ಲೇಟ್ಅನ್ನು ಅಳಿಸಿ, ಉಳಿಸಿದ ವಹಿವಾಟುಗಳು ನಿಮ್ಮ ಲೆಡ್ಜರ್ನಲ್ಲಿಯೇ ಉಳಿಯುತ್ತವೆ.</string>
+  <string name="draft_pin_template">ವಹಿವಾಟನ್ನು ಸೇರಿಸಲು ಪಿನ್</string>
+  <string name="draft_empty_templates">ವಹಿವಾಟನ್ನು ಭರ್ತಿ ಮಾಡಿ ಮತ್ತು ಅದನ್ನು ಮತ್ತೆ ಬಳಸಲು ಇಲ್ಲಿ ಉಳಿಸಿ. ನೀವು ಮೊತ್ತವನ್ನು ಖಾಲಿ ಬಿಡಬಹುದು.</string>
+  <string name="draft_template_note">ಟೆಂಪ್ಲೇಟ್ ಅನ್ನು ಮಾತ್ರ ಉಳಿಸಲಾಗುತ್ತದೆ. ನೀವು ಅದನ್ನು ಬಳಸಿದಾಗಲೆಲ್ಲಾ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.</string>
+  <string name="draft_template_amount">ಮೊತ್ತ (ಐಚ್ಛಿಕ)</string>
+  <string name="draft_template_saved">ಟೆಂಪ್ಲೇಟ್ ಉಳಿಸಲಾಗಿದೆ</string>
+  <string name="draft_replace">ಪ್ರಸ್ತುತ ಕರಡನ್ನು ಬದಲಾಯಿಸಿ</string>
+  <string name="draft_replace_body">ನೀವು ನಮೂದಿಸಿದ ವಿವರಗಳನ್ನು ಟೆಂಪ್ಲೇಟ್ ಬದಲಾಯಿಸುತ್ತದೆ. ಯಾವುದೇ ವಹಿವಾಟು ಇನ್ನೂ ಉಳಿಸಲಾಗುವುದಿಲ್ಲ.</string>
+  <string name="draft_use_template">ಟೆಂಪ್ಲೇಟ್ ಬಳಸಿ</string>
+  <string name="draft_select_missing">ಉಳಿತಾಯ ಮಾಡುವ ಮೊದಲು ಕಾಣೆಯಾದ ಯಾವುದೇ ಖಾತೆ ಅಥವಾ ವರ್ಗವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.</string>
+  <string name="draft_add_destination">ವರ್ಗಾವಣೆಯನ್ನು ಸ್ವೀಕರಿಸಲು ಮತ್ತೊಂದು ಖಾತೆಯನ್ನು ಸೇರಿಸಿ.</string>
+  <string name="draft_note_optional">ಟಿಪ್ಪಣಿ (ಐಚ್ಛಿಕ)</string>
+</resources>

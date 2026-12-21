@@ -120,9 +120,9 @@ The eye on Home hides balances. Review widgets and notification previews separat
 
 Open Manage profile and choose Backup & Restore before changing phones.
 
-1. Under Local backup, choose a private folder and save the .vault file. For Google Drive, select your account, connect it and confirm the backup to My Drive / Vault. You can select Google Drive under Automatic backups and enable a schedule. Switching destinations pauses the previous schedule.
+1. Tap Back up under Local backup or Google Drive. In the Android file picker, choose a private folder and save the .vault file. For Drive, open the picker menu and check the Google account and folder before saving.
 
-2. For regular copies, use Choose folder under Automatic backups. Turn on Scheduled backup and review the frequency.
+2. Under Automatic backups, tap Choose folder and pick a writable folder on your phone or in Google Drive. If Drive is missing from the picker, open the three-dot menu next to Backup folder to connect Drive directly. Turn on Scheduled backup and review the frequency. Confirming a change of destination pauses your previous schedule.
 
 3. To restore, first back up your current records. Tap Restore, choose the right .vault file and review the warning before confirming.
 

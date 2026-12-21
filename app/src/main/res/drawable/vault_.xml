@@ -19,31 +19,35 @@
             android:fillColor="#050505"
             android:strokeColor="#00000000"
             android:strokeLineCap="square"/>
-        <path
-            android:pathData="M88.62,61.7L423.38,61.7A28.76,28.76 0,0 1,452.14 90.46L452.14,233.24A28.76,28.76 0,0 1,423.38 262L88.62,262A28.76,28.76 0,0 1,59.86 233.24L59.86,90.46A28.76,28.76 0,0 1,88.62 61.7z"
-            android:strokeWidth="2.625"
-            android:fillColor="#00000000"
-            android:strokeColor="#c6ff00"
-            android:strokeLineCap="square"/>
-        <path
-            android:pathData="M88.62,61.7L423.38,61.7A28.76,28.76 0,0 1,452.14 90.46L452.14,233.24A28.76,28.76 0,0 1,423.38 262L88.62,262A28.76,28.76 0,0 1,59.86 233.24L59.86,90.46A28.76,28.76 0,0 1,88.62 61.7z"
-            android:strokeWidth="2.625"
-            android:fillColor="#ffffff"
-            android:strokeColor="#00000000"
-            android:strokeLineCap="square"/>
-        <path
-            android:pathData="M88.62,130.65L423.38,130.65A28.76,28.76 0,0 1,452.14 159.41L452.14,302.19A28.76,28.76 0,0 1,423.38 330.95L88.62,330.95A28.76,28.76 0,0 1,59.86 302.19L59.86,159.41A28.76,28.76 0,0 1,88.62 130.65z"
-            android:strokeWidth="24.225"
-            android:fillColor="#3a3a3a"
-            android:strokeColor="#00000000"
-            android:fillAlpha="0.24915722"
-            android:strokeLineCap="square"/>
-        <path
-            android:pathData="M88.62,130.65L423.38,130.65A28.76,28.76 0,0 1,452.14 159.41L452.14,302.19A28.76,28.76 0,0 1,423.38 330.95L88.62,330.95A28.76,28.76 0,0 1,59.86 302.19L59.86,159.41A28.76,28.76 0,0 1,88.62 130.65z"
-            android:strokeWidth="24.225"
-            android:fillColor="#c6ff00"
-            android:strokeColor="#00000000"
-            android:strokeLineCap="square"/>
+        <group android:name="launchPaper">
+            <path
+                android:pathData="M88.62,61.7L423.38,61.7A28.76,28.76 0,0 1,452.14 90.46L452.14,233.24A28.76,28.76 0,0 1,423.38 262L88.62,262A28.76,28.76 0,0 1,59.86 233.24L59.86,90.46A28.76,28.76 0,0 1,88.62 61.7z"
+                android:strokeWidth="2.625"
+                android:fillColor="#00000000"
+                android:strokeColor="#c6ff00"
+                android:strokeLineCap="square"/>
+            <path
+                android:pathData="M88.62,61.7L423.38,61.7A28.76,28.76 0,0 1,452.14 90.46L452.14,233.24A28.76,28.76 0,0 1,423.38 262L88.62,262A28.76,28.76 0,0 1,59.86 233.24L59.86,90.46A28.76,28.76 0,0 1,88.62 61.7z"
+                android:strokeWidth="2.625"
+                android:fillColor="#ffffff"
+                android:strokeColor="#00000000"
+                android:strokeLineCap="square"/>
+        </group>
+        <group android:name="launchCard">
+            <path
+                android:pathData="M88.62,130.65L423.38,130.65A28.76,28.76 0,0 1,452.14 159.41L452.14,302.19A28.76,28.76 0,0 1,423.38 330.95L88.62,330.95A28.76,28.76 0,0 1,59.86 302.19L59.86,159.41A28.76,28.76 0,0 1,88.62 130.65z"
+                android:strokeWidth="24.225"
+                android:fillColor="#3a3a3a"
+                android:strokeColor="#00000000"
+                android:fillAlpha="0.24915722"
+                android:strokeLineCap="square"/>
+            <path
+                android:pathData="M88.62,130.65L423.38,130.65A28.76,28.76 0,0 1,452.14 159.41L452.14,302.19A28.76,28.76 0,0 1,423.38 330.95L88.62,330.95A28.76,28.76 0,0 1,59.86 302.19L59.86,159.41A28.76,28.76 0,0 1,88.62 130.65z"
+                android:strokeWidth="24.225"
+                android:fillColor="#c6ff00"
+                android:strokeColor="#00000000"
+                android:strokeLineCap="square"/>
+        </group>
         <path
             android:pathData="m36.82,233.18 l92.18,-0.32 28.01,-31.23 199.99,0 28,31.23 89.24,-0.15 -0.11,201.27 -437.32,-14.95z"
             android:strokeWidth="24.225"

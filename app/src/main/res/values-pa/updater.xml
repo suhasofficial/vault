@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="ota_permission">ਤੋਂ ਇੰਸਟਾਲ ਕਰਨ ਦੀ ਆਗਿਆ ਦਿਓ Vault ਵਿੱਚ Android ਸੈਟਿੰਗ. ਆਪਣੇ ਅੱਪਡੇਟ ਦੀ ਪੁਸ਼ਟੀ ਕਰਨ ਲਈ ਇੱਥੇ ਵਾਪਸ ਜਾਓ।</string>
+  <string name="ota_installing">ਲਈ ਅੱਪਡੇਟ ਤਿਆਰ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ Android ਪੁਸ਼ਟੀ…</string>
+  <string name="ota_cancelled">ਇੰਸਟਾਲੇਸ਼ਨ ਰੱਦ ਕਰ ਦਿੱਤੀ ਗਈ ਹੈ। ਜੇ ਤੁਸੀਂ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ ਤਾਂ ਤੁਹਾਡਾ ਡਾਊਨਲੋਡ ਤਿਆਰ ਹੈ।</string>
+  <string name="ota_failed">Android ਇਹ ਅੱਪਡੇਟ ਇੰਸਟਾਲ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ। ਸਟੋਰੇਜ ਅਤੇ ਇੰਸਟਾਲੇਸ਼ਨ ਅਨੁਮਤੀਆਂ ਦੀ ਜਾਂਚ ਕਰੋ ਫਿਰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+  <string name="ota_success">Vault ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ।</string>
+  <string name="ota_retry">ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ</string>
+  <string name="tour_sample">ਅਭਿਆਸ ਮੋਡ · ਕੁੱਝ ਵੀ ਨਹੀਂ ਬਚਾਇਆ ਗਿਆ ਹੈ</string>
+  <string name="tour_record">ਇੱਕ ਨਮੂਨਾ ਖਰਚ ਸ਼ਾਮਲ ਕਰੋ</string>
+  <string name="tour_undo">ਵਾਪਸ ਕਰੋ</string>
+  <string name="tour_spend">ਇਹ ਦੇਖਣ ਲਈ ਦਬਾਓ ਕਿ ਇੱਕ ਖਰਚ ਤੁਹਾਡੇ ਸੰਤੁਲਨ ਅਤੇ ਬਜਟ ਨੂੰ ਕਿਵੇਂ ਬਦਲਦਾ ਹੈ।</string>
+  <string name="tour_budget">ਇਹ ਦੇਖਣ ਲਈ ਮਹੀਨਾਵਾਰ ਸੀਮਾ ਨੂੰ ਅਨੁਕੂਲ ਕਰੋ ਕਿ ਤੁਹਾਡੇ ਕੋਲ ਕਿੰਨਾ ਕੁ ਬਚਿਆ ਹੈ।</string>
+  <string name="tour_hide">ਸੰਤੁਲਨ ਲੁਕਾਓ</string>
+  <string name="tour_show">ਸੰਤੁਲਨ ਵੇਖੋ</string>
+  <string name="tour_setup">ਸੈੱਟਅੱਪ ਕਰੋ Vault</string>
+  <string name="tour_try">ਕੋਸ਼ਿਸ਼ ਕਰੋ Vault</string>
+  <string name="tour_pages">ਸਫ਼ਾ %1$d ਦੇ %2$d</string>
+  <string name="tour_card">ਹਰ ਰੋਜ਼</string>
+  <string name="tour_coffee">ਕੌਫੀ</string>
+  <string name="tour_home">ਦੇਖੋ ਕਿ ਤੁਹਾਡਾ ਪੈਸਾ ਕਿੱਥੇ ਜਾਂਦਾ ਹੈ। ਇੱਕ ਤੇਜ਼ ਅਭਿਆਸ ਦੌਡ਼ ਨਾਲ ਸ਼ੁਰੂ ਕਰੋ ਜਾਂ ਸਿੱਧਾ ਸੈੱਟਅੱਪ \' ਤੇ ਜਾਓ।</string>
+  <string name="tour_alerts">ਸੂਚਨਾਵਾਂ ਨੂੰ ਰੀਮਾਈਂਡਰ ਪ੍ਰਾਪਤ ਕਰਨ ਦੀ ਆਗਿਆ ਦਿਓ।</string>
+  <string name="backup_pick_hint">ਲਿਖਣ ਯੋਗ ਉਪ - ਫੋਲਡਰ ਚੁਣੋ ਜਿਵੇਂ ਕਿ ਦਸਤਾਵੇਜ਼ / Vault. Android ਭੰਡਾਰਨ ਜਡ਼੍ਹਾਂ ਤੱਕ ਪਹੁੰਚ ਨੂੰ ਸੀਮਤ ਕਰਦਾ ਹੈ।</string>
+  <string name="backup_pause_question">ਮੰਜ਼ਿਲ ਨੂੰ ਬਦਲਣ ਨਾਲ ਨਿਰਧਾਰਤ ਬੈਕਅੱਪ ਰੁਕ ਜਾਣਗੇ। ਨਵਾਂ ਸਥਾਨ ਚੁਣਨ ਤੋਂ ਬਾਅਦ ਉਹਨਾਂ ਨੂੰ ਦੁਬਾਰਾ ਚਾਲੂ ਕਰੋ।</string>
+  <string name="backup_permission_lost">Vault ਹੁਣ ਇਸ ਫੋਲਡਰ ਤੱਕ ਪਹੁੰਚ ਨਹੀਂ ਹੈ। ਇਸ ਨੂੰ ਦੁਬਾਰਾ ਚੁਣੋ।</string>
+  <string name="backup_change">ਖਾਤਾ ਬਦਲੋ</string>
+  <string name="backup_reconnect">ਡਰਾਈਵ ਮੁਡ਼ ਕੁਨੈਕਟ ਕਰੋ</string>
+  <string name="backup_drive_setup">ਗੂਗਲ ਨੇ ਇਸ ਐਪ ਸੰਰਚਨਾ ਨੂੰ ਰੱਦ ਕਰ ਦਿੱਤਾ ਹੈ Android ਓਆਥ ਕਲਾਇੰਟ ਦਸਤਖਤ ਸਰਟੀਫਿਕੇਟ ਅਤੇ ਡਰਾਈਵ ਏਪੀਆਈ।</string>
+  <string name="backup_drive_network">Google Drive ਸੰਪਰਕ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ। ਆਪਣੇ ਕੁਨੈਕਸ਼ਨ ਦੀ ਜਾਂਚ ਕਰੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+  <string name="backup_drive_services">ਡਰਾਈਵ ਨੂੰ ਜੋਡ਼ਨ ਲਈ ਗੂਗਲ ਪਲੇ ਸੇਵਾਵਾਂ ਉਪਲਬਧ ਅਤੇ ਤਾਜ਼ਾ ਹੋਣੀਆਂ ਚਾਹੀਦੀਆਂ ਹਨ।</string>
+  <string name="backup_drive_hint">ਸਿੱਧੇ ਤੌਰ ਉੱਤੇ ਬੈਕਅੱਪ ਤਹਿ ਕਰੋ Google Driveਬੈਕਅੱਪ ਵਿੱਚ ਤੁਹਾਡੇ ਵਿੱਤੀ ਰਿਕਾਰਡ ਅਤੇ ਰਸੀਦਾਂ ਸ਼ਾਮਲ ਹੁੰਦੀਆਂ ਹਨ। Vault ਇਹਨਾਂ ਫਾਈਲਾਂ ਨੂੰ ਇੰਕ੍ਰਿਪਟ ਨਹੀਂ ਕਰਦਾ।</string>
+  <string name="backup_last">ਆਖਰੀ ਬੈਕਅੱਪ</string>
+  <string name="tour_help">ਐਂਟਰੀਆਂ ਕਿਵੇਂ ਕੰਮ ਕਰਦੀਆਂ ਹਨ</string>
+</resources>

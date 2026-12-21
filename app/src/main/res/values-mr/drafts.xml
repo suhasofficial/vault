@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">वेळ</string>
+  <string name="draft_templates">नमुने</string>
+  <string name="draft_save_template">नमुना म्हणून जतन करा</string>
+  <string name="draft_edit_template">नमुना संपादित करा</string>
+  <string name="draft_delete_template">हे टेम्पलेट हटवा \' सेव्ह केलेले व्यवहार \' तुमच्या खात्यामध्ये राहतील.</string>
+  <string name="draft_pin_template">व्यवहार जोडण्यासाठी पिन करा</string>
+  <string name="draft_empty_templates">व्यवहार भरा आणि तो पुन्हा वापरण्यासाठी येथे जतन करा. तुम्ही रक्कम रिकामी ठेवू शकता.</string>
+  <string name="draft_template_note">केवळ नमुना जतन केला जाईल. प्रत्येक वेळी तुम्ही तो वापरता तेव्हा तपशील तपासा.</string>
+  <string name="draft_template_amount">रक्कम (ऐच्छिक)</string>
+  <string name="draft_template_saved">टेम्पलेट जतन केले</string>
+  <string name="draft_replace">सध्याचा मसुदा बदला</string>
+  <string name="draft_replace_body">तुम्ही प्रविष्ट केलेल्या तपशीलांची जागा टेम्पलेट घेईल. अद्याप कोणताही व्यवहार जतन केला जाणार नाही.</string>
+  <string name="draft_use_template">नमुना वापरा</string>
+  <string name="draft_select_missing">बचत करण्यापूर्वी कोणतेही हरवलेले खाते किंवा श्रेणी निवडा.</string>
+  <string name="draft_add_destination">हस्तांतरण प्राप्त करण्यासाठी दुसरे खाते जोडा.</string>
+  <string name="draft_note_optional">टीप (ऐच्छिक)</string>
+</resources>

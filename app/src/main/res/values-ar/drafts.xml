@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">الوقت</string>
+  <string name="draft_templates">النماذج</string>
+  <string name="draft_save_template">احفظ كنموذج</string>
+  <string name="draft_edit_template">نموذج إديت</string>
+  <string name="draft_delete_template">احذف هذا النموذج، الصفقات المحتفظ بها ستبقى في دفتر الأستاذ</string>
+  <string name="draft_pin_template">Pin to Add Transaction</string>
+  <string name="draft_empty_templates">املأ صفقة واحتفظ بها هنا لتستخدمها مجدداً يمكنك ترك المبلغ فارغاً</string>
+  <string name="draft_template_note">فقط النموذج سيتم حفظه تحقق من التفاصيل في كل مرة تستخدمها</string>
+  <string name="draft_template_amount">المبلغ (اختياري)</string>
+  <string name="draft_template_saved">النموذج المنقذ</string>
+  <string name="draft_replace">يستعاض عن المشروع الحالي؟</string>
+  <string name="draft_replace_body">النموذج سيحل محل التفاصيل التي أدخلتها لن يتم إنقاذ أي صفقة بعد</string>
+  <string name="draft_use_template">نموذج الاستخدام</string>
+  <string name="draft_select_missing">اختر أي حساب أو فئة مفقودة قبل الادخار</string>
+  <string name="draft_add_destination">يضاف حساب آخر لتلقي النقل.</string>
+  <string name="draft_note_optional">ملاحظة (اختياري)</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">Время</string>
+  <string name="draft_templates">Шаблоны</string>
+  <string name="draft_save_template">Сохранить как шаблон</string>
+  <string name="draft_edit_template">Редактировать шаблон</string>
+  <string name="draft_delete_template">Удалите этот шаблон? Сохраненные транзакции останутся в вашей книге.</string>
+  <string name="draft_pin_template">Pin добавит транзакции</string>
+  <string name="draft_empty_templates">Заполните транзакцию и сохраните ее здесь, чтобы использовать снова.</string>
+  <string name="draft_template_note">Только шаблон будет сохранен. Проверяйте детали каждый раз, когда вы его используете.</string>
+  <string name="draft_template_amount">Сумма (необязательный)</string>
+  <string name="draft_template_saved">Спасенный шаблон</string>
+  <string name="draft_replace">Заменить существующий проект?</string>
+  <string name="draft_replace_body">Шаблон заменит введенные вами детали. Никакая транзакция пока не будет сохранена.</string>
+  <string name="draft_use_template">Используйте шаблон</string>
+  <string name="draft_select_missing">Выберите любую недостающую учетную запись или категорию перед сохранением.</string>
+  <string name="draft_add_destination">Добавьте еще один аккаунт для получения перевода.</string>
+  <string name="draft_note_optional">Замечание (необязательный)</string>
+</resources>

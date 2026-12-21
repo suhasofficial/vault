@@ -421,19 +421,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            val list = db.categoryDao().getAll().first()
-            if (list.isEmpty()) {
-                db.categoryDao().insert(Category("1", "Food", "fastfood", "expense", "#FF5722"))
-                db.categoryDao().insert(Category("2", "Travel", "car", "expense", "#2196F3"))
-                db.categoryDao().insert(Category("3", "Shopping", "bag", "expense", "#9C27B0"))
-                db.categoryDao().insert(Category("4", "Bills", "receipt", "expense", "#FF9800"))
-                db.categoryDao().insert(Category("5", "Salary", "salary", "income", "#4CAF50"))
-                db.categoryDao().insert(Category("6", "Freelance", "laptop", "income", "#00BCD4"))
-                db.categoryDao().insert(Category("7", "Debt", "miscellaneous", "expense", "#607D8B"))
+            val categories = db.categoryDao()
+            if (!categories.hasCategories()) db.withTransaction {
+                // A restore or another ViewModel may have populated the table while we waited.
+                if (!categories.hasCategories()) categories.insertDefaults(listOf(
+                    Category("1", "Food", "fastfood", "expense", "#FF5722"),
+                    Category("2", "Travel", "car", "expense", "#2196F3"),
+                    Category("3", "Shopping", "bag", "expense", "#9C27B0"),
+                    Category("4", "Bills", "receipt", "expense", "#FF9800"),
+                    Category("5", "Salary", "salary", "income", "#4CAF50"),
+                    Category("6", "Freelance", "laptop", "income", "#00BCD4"),
+                    Category("7", "Debt", "miscellaneous", "expense", "#607D8B")
+                ))
             }
-            // Clean up any duplicate category budget entries in DB
-            val allBudgets = db.budgetDao().getAll().first()
-            val grouped = allBudgets.groupBy { it.category }
+            val grouped = db.budgetDao().duplicateCategories().groupBy { it.category }
             for ((_, list) in grouped) {
                 if (list.size > 1) {
                     val keep = list.maxByOrNull { it.limit } ?: list.first()
@@ -1055,43 +1056,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         outputStream?.use { it.write(data.toByteArray()) }
     }
 
+    // Older exports may omit a field, encode JSON null or store a literal "null".
+    private fun JSONObject.optionalLink(key: String): String? =
+        optString(key, "").takeUnless { it.isBlank() || it == "null" }
+
     fun restoreData(uri: Uri, context: Context, temporaryDriveFile: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
             val imported = mutableMapOf<String, File>()
             var committed = false
             try {
-                val inputStream = requireNotNull(context.contentResolver.openInputStream(uri)) { "Could not open this backup" }
-                var jsonString: String? = null
                 val receiptsDir = File(context.filesDir, "receipts")
-                if (!receiptsDir.exists()) receiptsDir.mkdirs()
-
-                ZipInputStream(inputStream).use { zip ->
-                    var entry = zip.nextEntry
-                    if (entry == null) {
-                        jsonString = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    }
-                    while (entry != null) {
-                        if (entry.name == "backup_data.json") {
-                            jsonString = zip.readBytes().decodeToString()
-                        } else if (!entry.isDirectory && entry.name.startsWith("receipts/")) {
-                            val fileName = entry.name.substringAfterLast("/")
-                            require(fileName !in listOf("", ".", "..") && fileName !in imported)
-                            val dest = File(receiptsDir, UUID.randomUUID().toString() + "." +
-                                fileName.substringAfterLast('.', "bin").takeLast(12))
-                            imported[fileName] = dest
-                            dest.outputStream().use { zip.copyTo(it) }
+                // A content provider can return a pipe or a one-use stream. Sniff the
+                // signature in a buffer and consume that same stream for both formats.
+                val json = requireNotNull(context.contentResolver.openInputStream(uri)).buffered().use { input ->
+                    input.mark(4)
+                    val archive = input.read() == 0x50 && input.read() == 0x4b
+                    input.reset()
+                    if (archive) {
+                        var data: JSONObject? = null
+                        ZipInputStream(input).use { zip ->
+                            while (true) {
+                                val entry = zip.nextEntry ?: break
+                                if (entry.name == "backup_data.json") {
+                                    require(data == null)
+                                    data = JSONObject(zip.readBytes().decodeToString().removePrefix("\uFEFF"))
+                                } else if (!entry.isDirectory && entry.name.startsWith("receipts/")) {
+                                    val fileName = entry.name.substringAfterLast("/")
+                                    require(fileName !in listOf("", ".", "..") && fileName !in imported)
+                                    if (!receiptsDir.exists()) receiptsDir.mkdirs()
+                                    val dest = File(receiptsDir, UUID.randomUUID().toString() + "." +
+                                        fileName.substringAfterLast('.', "bin").takeLast(12))
+                                    imported[fileName] = dest
+                                    dest.outputStream().use { zip.copyTo(it) }
+                                }
+                                zip.closeEntry()
+                            }
                         }
-                        zip.closeEntry()
-                        entry = zip.nextEntry
+                        requireNotNull(data) { "Missing Vault backup data" }
+                    } else {
+                        JSONObject(input.bufferedReader().readText().removePrefix("\uFEFF"))
                     }
                 }
-
-                if (jsonString == null) error("Missing Vault backup data")
                 run {
-                    val json = JSONObject(requireNotNull(jsonString))
                     val version = json.optInt("vault_backup_version", 1)
 
-                    require(version in 1..7 && json.has("accounts") && json.has("transactions"))
+                    require(version in 1..7 && json.optJSONArray("accounts") != null && json.optJSONArray("transactions") != null)
                     db.withTransaction {
                     val accArray = json.optJSONArray("accounts") ?: JSONArray()
                     for (i in 0 until accArray.length()) {
@@ -1118,7 +1127,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val txArray = json.optJSONArray("transactions") ?: JSONArray()
                     for (i in 0 until txArray.length()) {
                         val obj = txArray.getJSONObject(i)
-                        val oldPath = obj.optString("receiptImagePath", null).takeIf { it != "null" }
+                        val oldPath = obj.optionalLink("receiptImagePath")
                         val restoredPath = if (oldPath != null) {
                             imported[oldPath.substringAfterLast("/")]?.absolutePath
                         } else null
@@ -1129,9 +1138,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             amount = obj.optDouble("amount", 0.0), type = obj.optString("type"),
                             category = obj.optString("category"), accountId = obj.optString("accountId"),
                             date = obj.optString("date"),
-                            linkedGoalId = obj.optString("linkedGoalId", null).takeIf { it != "null" },
-                            loanId = obj.optString("loanId", null).takeIf { it != "null" },
-                            debtId = obj.optString("debtId", null).takeIf { it != "null" },
+                            linkedGoalId = obj.optionalLink("linkedGoalId"),
+                            loanId = obj.optionalLink("loanId"),
+                            debtId = obj.optionalLink("debtId"),
                             receiptImagePath = restoredPath,
                             pairId = if (obj.isNull("pairId")) null else obj.getString("pairId"),
                             principalPaid = if (obj.isNull("principalPaid")) null else obj.getDouble("principalPaid"),
@@ -1173,7 +1182,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         json.optJSONArray("bills")?.let { arr ->
                             for (i in 0 until arr.length()) {
                                 val o = arr.getJSONObject(i)
-                                val oldBillPath = o.optString("billImagePath", null).takeIf { it != "null" }
+                                val oldBillPath = o.optionalLink("billImagePath")
                                 val restoredBillPath = if (oldBillPath != null) {
                                     imported[oldBillPath.substringAfterLast("/")]?.absolutePath
                                 } else null
@@ -1310,11 +1319,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_data_restored_successfully), android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
-            } catch (e: Exception) { 
-                e.printStackTrace() 
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                val detail = when (e) {
+                    is java.io.IOException, is SecurityException -> R.string.backup_check
+                    else -> R.string.ui_select_a_previously_exported_vault_file_to
+                }
                 withContext(Dispatchers.Main) {
-                    context.backupResult(true, false)
-                    android.widget.Toast.makeText(context, R.string.restore_failure, android.widget.Toast.LENGTH_LONG).show()
+                    context.backupResult(true, false, context.getString(detail))
+                    android.widget.Toast.makeText(context,
+                        context.getString(R.string.restore_failure) + "\n" + context.getString(detail),
+                        android.widget.Toast.LENGTH_LONG).show()
                 }
             } finally {
                 if (!committed) imported.values.forEach { it.delete() }
@@ -1323,10 +1339,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun writeZipBackupToStream(outputStream: OutputStream, context: Context): Long {
+    suspend fun writeZipBackupToStream(outputStream: OutputStream, context: Context): Long {
         var totalBytes = 0L
-        val json = kotlinx.coroutines.runBlocking(Dispatchers.IO) { getBackupData() }
-        ZipOutputStream(outputStream).use { zipOut ->
+        val json = getBackupData()
+        ZipOutputStream(outputStream.buffered()).use { zipOut ->
             // 1. Add JSON data
             zipOut.putNextEntry(ZipEntry("backup_data.json"))
             val bytes = json.toByteArray()
@@ -1549,8 +1565,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             else -> 1L
         }
 
+        val destination = com.suhasofficially.vault.utils.BackupPreferences(getApplication())
         val constraints = Constraints.Builder()
-            .setRequiredNetworkType(if (com.suhasofficially.vault.utils.BackupPreferences(getApplication()).useDrive)
+            .setRequiredNetworkType(if (destination.useDrive || destination.driveTree)
                 NetworkType.CONNECTED else NetworkType.NOT_REQUIRED)
             .setRequiresBatteryNotLow(true)
             .setRequiresStorageNotLow(true)

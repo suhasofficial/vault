@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="ota_permission">থেকে ইনস্টল করার অনুমতি দিন Vault মধ্যে Android সেটিংস। আপনার আপডেট নিশ্চিত করতে এখানে ফিরে আসুন।</string>
+  <string name="ota_installing">আপডেট প্রস্তুত করা হচ্ছে Android নিশ্চিতকরণ…</string>
+  <string name="ota_cancelled">ইনস্টলেশন বাতিল করা হয়েছে। আপনি যদি আবার চেষ্টা করতে চান তবে আপনার ডাউনলোড প্রস্তুত।</string>
+  <string name="ota_failed">Android এই আপডেটটি ইনস্টল করা যায়নি। সঞ্চয় এবং ইনস্টলেশন অনুমতি পরীক্ষা করুন তারপর আবার চেষ্টা করুন।</string>
+  <string name="ota_success">Vault আপডেট করা হয়েছে।</string>
+  <string name="ota_retry">আবার চেষ্টা করুন</string>
+  <string name="tour_sample">অনুশীলন মোড · কিছুই সংরক্ষণ করা হয় না</string>
+  <string name="tour_record">একটি নমুনা খরচ যোগ করুন</string>
+  <string name="tour_undo">বাতিল করুন</string>
+  <string name="tour_spend">একটি ব্যয় কীভাবে আপনার ভারসাম্য এবং বাজেট পরিবর্তন করে তা দেখতে ট্যাপ করুন।</string>
+  <string name="tour_budget">আপনার কত বাকি আছে তা দেখতে মাসিক সীমাটি সামঞ্জস্য করুন।</string>
+  <string name="tour_hide">ভারসাম্য লুকান</string>
+  <string name="tour_show">ভারসাম্য দেখান</string>
+  <string name="tour_setup">সেট আপ করুন Vault</string>
+  <string name="tour_try">চেষ্টা করুন Vault</string>
+  <string name="tour_pages">পাতা %1$d থেকে %2$d</string>
+  <string name="tour_card">প্রতিদিন</string>
+  <string name="tour_coffee">কফি</string>
+  <string name="tour_home">দেখুন আপনার টাকা কোথায় যায়। দ্রুত অনুশীলন শুরু করুন অথবা সোজা সেটআপে যান।</string>
+  <string name="tour_alerts">বিজ্ঞপ্তিগুলিকে অনুস্মারক পাওয়ার অনুমতি দিন।</string>
+  <string name="backup_pick_hint">একটি লেখার যোগ্য সাবফোল্ডার বেছে নিন যেমন নথি / Vault. Android সংরক্ষণের শিকড়গুলিতে প্রবেশাধিকার সীমাবদ্ধ করে।</string>
+  <string name="backup_pause_question">গন্তব্য পরিবর্তন করলে নির্ধারিত ব্যাকআপগুলি বন্ধ হয়ে যাবে। নতুন অবস্থান বেছে নেওয়ার পরে সেগুলি আবার চালু করুন।</string>
+  <string name="backup_permission_lost">Vault এই ফোল্ডারে আর প্রবেশাধিকার নেই। এটি আবার নির্বাচন করুন।</string>
+  <string name="backup_change">অ্যাকাউন্ট পরিবর্তন করুন</string>
+  <string name="backup_reconnect">ড্রাইভ পুনরায় সংযোগ করুন</string>
+  <string name="backup_drive_setup">গুগল এই অ্যাপের কনফিগারেশন প্রত্যাখ্যান করেছে Android ওঅথ ক্লায়েন্ট স্বাক্ষর শংসাপত্র এবং ড্রাইভ এপিআই।</string>
+  <string name="backup_drive_network">Google Drive যোগাযোগ করা যায়নি। আপনার সংযোগটি পরীক্ষা করুন এবং আবার চেষ্টা করুন।</string>
+  <string name="backup_drive_services">ড্রাইভ সংযোগ করার জন্য গুগল প্লে পরিষেবাগুলি অবশ্যই উপলব্ধ এবং আপ টু ডেট থাকতে হবে।</string>
+  <string name="backup_drive_hint">সরাসরি ব্যাকআপের সময়সূচী তৈরি করুন Google Driveব্যাকআপের মধ্যে আপনার আর্থিক রেকর্ড এবং রসিদ অন্তর্ভুক্ত থাকে। Vault এই ফাইলগুলি এনক্রিপ্ট করে না।</string>
+  <string name="backup_last">শেষ ব্যাকআপ</string>
+  <string name="tour_help">কিভাবে এন্ট্রি কাজ করে</string>
+</resources>

@@ -60,7 +60,7 @@ fun WhatsAppReminderBottomSheet(
         Column(
             modifier = Modifier
                 .padding(horizontal = 24.dp)
-                .imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 40.dp)
+                .imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 48.dp)
                 .fillMaxWidth()
         ) {
             Text(
@@ -97,7 +97,7 @@ fun WhatsAppReminderBottomSheet(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            Button(
+            FloatingAction(
                 onClick = {
                     val encodedMsg = Uri.encode(message)
                     val phone = debt.phoneNumber.replace("+", "").replace(" ", "")
@@ -110,12 +110,7 @@ fun WhatsAppReminderBottomSheet(
                     context.startActivity(intent)
                     onDismiss()
                 },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF25D366),
-                    contentColor = Color.White
-                )
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
                 Spacer(modifier = Modifier.width(12.dp))
@@ -124,7 +119,8 @@ fun WhatsAppReminderBottomSheet(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            OutlinedButton(
+            FloatingAction(
+                secondary = true,
                 onClick = {
                     val phone = debt.phoneNumber.replace("+", "").replace(" ", "")
                     val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$phone"))
@@ -132,11 +128,7 @@ fun WhatsAppReminderBottomSheet(
                     context.startActivity(intent)
                     onDismiss()
                 },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = if (isDarkMode) Color.White else Color.Black
-                )
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null)
                 Spacer(modifier = Modifier.width(12.dp))

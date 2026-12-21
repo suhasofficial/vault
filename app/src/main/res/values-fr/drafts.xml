@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">Heure</string>
+  <string name="draft_templates">Modèles</string>
+  <string name="draft_save_template">Enregistrer en tant que modèle</string>
+  <string name="draft_edit_template">Modifier le modèle</string>
+  <string name="draft_delete_template">Supprimer ce modèle? Les transactions sauvegardées resteront dans votre registre.</string>
+  <string name="draft_pin_template">Pin pour ajouter une transaction</string>
+  <string name="draft_empty_templates">Remplissez une transaction et enregistrez-la ici pour l\'utiliser à nouveau. Vous pouvez laisser le montant vide.</string>
+  <string name="draft_template_note">Seul le modèle sera sauvegardé. Vérifiez les détails chaque fois que vous l\'utilisez.</string>
+  <string name="draft_template_amount">Montant (facultatif)</string>
+  <string name="draft_template_saved">Modèle enregistré</string>
+  <string name="draft_replace">Remplacer le projet actuel?</string>
+  <string name="draft_replace_body">Le modèle remplacera les détails que vous avez saisis. Aucune transaction ne sera encore sauvegardée.</string>
+  <string name="draft_use_template">Utiliser le modèle</string>
+  <string name="draft_select_missing">Choisissez n\'importe quel compte ou catégorie manquant avant d\'enregistrer.</string>
+  <string name="draft_add_destination">Ajoutez un autre compte pour recevoir le transfert.</string>
+  <string name="draft_note_optional">Remarque (facultatif)</string>
+</resources>

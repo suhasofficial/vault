@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BookmarkAdd
+import com.suhasofficially.vault.ui.theme.FloatingAction
 import com.suhasofficially.vault.ui.theme.FloatingForm
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.RotateLeft
@@ -1026,7 +1027,7 @@ fun RefundBottomSheet(
         containerColor = backgroundColor
     ) {
         FloatingForm(horizontal = 24.dp, alignment = Alignment.CenterHorizontally, action = {
-            Button(
+            FloatingAction(
                 onClick = {
                     if (isValid) {
                         onConfirm(amountVal, selectedAccountId, noteText)
@@ -1034,13 +1035,10 @@ fun RefundBottomSheet(
                 },
                 enabled = isValid,
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .widthIn(min = 208.dp)
                     .heightIn(min = 56.dp),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor)
             ) {
-                Text(vaultText(VaultRes.string.ui_confirm_refund), fontWeight = FontWeight.Bold, color = Color.Black)
+                Text(vaultText(VaultRes.string.ui_confirm_refund), fontWeight = FontWeight.Bold)
             }
         }) {
             Text(
@@ -1155,7 +1153,7 @@ fun ReimburseBottomSheet(
         containerColor = backgroundColor
     ) {
         FloatingForm(horizontal = 24.dp, alignment = Alignment.CenterHorizontally, action = {
-            Button(
+            FloatingAction(
                 onClick = {
                     if (isValid) {
                         onConfirm(personName, amountVal, notesText)
@@ -1163,13 +1161,10 @@ fun ReimburseBottomSheet(
                 },
                 enabled = isValid,
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .widthIn(min = 208.dp)
                     .heightIn(min = 56.dp),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF18FFFF))
             ) {
-                Text(vaultText(VaultRes.string.ui_save_reimbursement), fontWeight = FontWeight.Bold, color = Color.Black)
+                Text(vaultText(VaultRes.string.ui_save_reimbursement), fontWeight = FontWeight.Bold)
             }
         }) {
             Text(
@@ -1256,7 +1251,7 @@ fun SettleDebtBottomSheet(
         containerColor = backgroundColor
     ) {
         FloatingForm(horizontal = 24.dp, alignment = Alignment.CenterHorizontally, action = {
-            Button(
+            FloatingAction(
                 onClick = {
                     if (isValid) {
                         onConfirm(amountVal, selectedAccountId)
@@ -1264,13 +1259,10 @@ fun SettleDebtBottomSheet(
                 },
                 enabled = isValid,
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .widthIn(min = 208.dp)
                     .heightIn(min = 56.dp),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = LimeGreen)
             ) {
-                Text(vaultText(VaultRes.string.ui_confirm_settlement), fontWeight = FontWeight.Bold, color = Color.Black)
+                Text(vaultText(VaultRes.string.ui_confirm_settlement), fontWeight = FontWeight.Bold)
             }
         }) {
             Text(

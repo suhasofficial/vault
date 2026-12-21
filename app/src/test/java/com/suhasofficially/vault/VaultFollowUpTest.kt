@@ -178,14 +178,42 @@ class VaultFollowUpTest {
         rule.onNodeWithText("Debt tracker").performScrollTo().performClick()
         rule.onNodeWithContentDescription("Add debt").performClick()
         rule.onNodeWithText("Ledger").assertDoesNotExist()
-        rule.onNodeWithText("Save Debt").assertIsDisplayed()
+        val save = rule.onNodeWithTag("entrySave").assertTextContains("Save Debt").assertIsDisplayed()
+        val bounds = save.getUnclippedBoundsInRoot()
+        assertTrue(bounds.right - bounds.left >= 320.dp)
     }
 
     private fun checkSaveGap() {
         rule.onNodeWithTag("entrySave").assertIsDisplayed()
         val viewport = rule.onNodeWithTag("entryViewport").getUnclippedBoundsInRoot()
         val save = rule.onNodeWithTag("entrySave").getUnclippedBoundsInRoot()
-        assertTrue("Save needs bottom space. Viewport $viewport, save $save", viewport.bottom - save.bottom >= 23.dp)
+        val gap = viewport.bottom - save.bottom
+        assertTrue("Unexpected save button gap: $gap", gap in 7.dp..9.dp)
+        assertTrue("Save action should span the form", save.right - save.left >= viewport.right - viewport.left - 37.dp)
+        val form = rule.onNode(hasScrollAction() and hasAnyDescendant(hasSetTextAction()))
+        assertTrue("Scroll viewport should continue behind Save, including with IME visible",
+            form.getUnclippedBoundsInRoot().bottom > save.bottom)
+    }
+
+    @Test fun categoryBudgetKeypadLeavesTheFullSaveActionReachable() {
+        val vm = MainViewModel(app)
+        val category = Category("food", "Food", "fastfood", "expense", "#EE6A28")
+        var dismissed = false
+        rule.setContent {
+            VaultTheme {
+                com.suhasofficially.vault.ui.theme.CategoryBudgetsBottomSheet(
+                    vm, listOf(category), emptyList(), "₹", { dismissed = true }, category
+                )
+            }
+        }
+        rule.onNodeWithText("4").performScrollTo().performClick()
+        rule.onNodeWithText("2").performScrollTo().performClick()
+        val save = rule.onNodeWithTag("entrySave").assertIsDisplayed().assertIsEnabled()
+        val bounds = save.getUnclippedBoundsInRoot()
+        assertTrue(bounds.right - bounds.left >= 320.dp)
+        save.performClick()
+        rule.waitUntil(5000) { runBlocking { app.database.budgetDao().getByCategory("Food")?.limit == 42.0 } }
+        assertTrue(dismissed)
     }
 
     @Test fun recurringSaveClearsNavigationBarAndKeyboard() {
@@ -230,10 +258,63 @@ class VaultFollowUpTest {
         checkSystemInsets()
     }
 
+    @Test fun addMoneyToGoalHasTransactionButtonAndSavesOnlyOnce() {
+        val goal = SavingsGoal("g", "Holiday", "target", 5000.0, 1200.0, "", "", "", false, "2026-01-01")
+        val dao = app.database.savingsGoalDao()
+        runBlocking { dao.insert(goal) }
+        val vm = MainViewModel(app)
+        rule.setContent { VaultTheme { AddMoneyBottomSheet(goal, vm) {} } }
+        rule.onNodeWithTag("entrySave").assertIsNotEnabled()
+        rule.onNode(hasSetTextAction()).performTextInput("90")
+        checkSystemInsets()
+        rule.onNodeWithTag("entrySave").assertIsEnabled().performClick()
+        rule.waitUntil(5000) { runBlocking { dao.getById("g")?.currentAmount == 1290.0 } }
+        assertTrue(runBlocking { app.database.transactionDao().getAll().first().isEmpty() })
+    }
+
+    @Test fun startupKeepsCustomCategoriesAndOnlyCleansDuplicateBudgets() {
+        val db = app.database
+        val custom = Category("1", "Coffee", "coffee", "expense", "#123456")
+        val small = Budget("small", "Coffee", 200.0)
+        val large = small.copy(id = "large", limit = 450.0)
+        val unique = Budget("travel", "Travel", 100.0)
+        runBlocking {
+            db.categoryDao().insert(custom)
+            listOf(small, large, unique).forEach { db.budgetDao().insert(it) }
+            assertEquals(setOf(small, large), db.budgetDao().duplicateCategories().toSet())
+        }
+        MainViewModel(app)
+        rule.waitUntil(5000) { runBlocking { db.budgetDao().duplicateCategories().isEmpty() } }
+        runBlocking {
+            assertEquals(listOf(custom), db.categoryDao().getAll().first())
+            assertEquals(setOf(large, unique), db.budgetDao().getAll().first().toSet())
+        }
+    }
+
     @Test fun goalsEditorClearsNavigationBarAndKeyboard() {
         val vm = MainViewModel(app)
         rule.setContent { VaultTheme { AddGoalBottomSheet(vm) {} } }
         checkSystemInsets()
+    }
+
+    @Test fun editGoalScrollsBehindSaveAndLastFieldCanBeSaved() {
+        val goal = SavingsGoal("g", "Holiday", "target", 5000.0, 1200.0, "", "", "Trip", false, "2026-01-31")
+        val dao = app.database.savingsGoalDao()
+        runBlocking { dao.insert(goal) }
+        val vm = MainViewModel(app)
+        rule.setContent { VaultTheme { AddGoalBottomSheet(vm, goal) {} } }
+        checkSaveGap()
+        val save = rule.onNodeWithTag("entrySave").assertTextContains(app.getString(R.string.goal_action_save))
+        val form = rule.onNode(hasScrollAction() and hasAnyDescendant(hasSetTextAction()))
+        assertTrue("Save should float over the scrolling form",
+            form.getUnclippedBoundsInRoot().bottom > save.getUnclippedBoundsInRoot().bottom)
+        form.performTouchInput { swipeUp() }
+        val note = rule.onNodeWithText("Trip").assertIsDisplayed()
+        assertTrue("Final field should clear Save", note.getUnclippedBoundsInRoot().bottom <= save.getUnclippedBoundsInRoot().top)
+        note.performTextReplacement("Summer trip")
+        save.assertIsEnabled().performClick()
+        rule.waitUntil(5000) { runBlocking { dao.getById(goal.id)?.note == "Summer trip" } }
+        assertEquals(goal.copy(note = "Summer trip"), runBlocking { dao.getById(goal.id) })
     }
 
     private fun checkSystemInsets() {
@@ -264,7 +345,13 @@ class VaultFollowUpTest {
         rule.onNodeWithText("Expense").assertIsSelected()
         rule.onNodeWithText("Transfer").performClick().assertIsSelected()
         rule.onNodeWithText("Expense").assertIsNotSelected()
+        rule.onNodeWithText("Expense").performClick()
+        val note = rule.onAllNodes(hasSetTextAction())[2]
+        note.performTextInput("Office")
         checkSystemInsets()
+        note.assertIsFocused().assertIsDisplayed()
+        assertTrue("Focused note should remain above the floating button",
+            note.getUnclippedBoundsInRoot().bottom <= rule.onNodeWithTag("entrySave").getUnclippedBoundsInRoot().top)
     }
 
     @Test fun oneTimeBillHidesCycleFieldsAndCanSwitchBack() {

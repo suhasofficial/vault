@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">時刻</string>
+  <string name="draft_templates">テンプレート</string>
+  <string name="draft_save_template">テンプレートとして保存</string>
+  <string name="draft_edit_template">テンプレートの編集</string>
+  <string name="draft_delete_template">このテンプレートを削除しますか? 保存されたトランザクションはあなたのレジャーに滞在します。</string>
+  <string name="draft_pin_template">トランザクションを追加するピン</string>
+  <string name="draft_empty_templates">トランザクションに記入し、ここで保存して再び使用してください。 空白の量を残すことができます。</string>
+  <string name="draft_template_note">テンプレートのみ保存されます。使用するたびに詳細を確認してください。</string>
+  <string name="draft_template_amount">金額 (オプション)</string>
+  <string name="draft_template_saved">保存したテンプレート</string>
+  <string name="draft_replace">現在の草案を置換しますか?</string>
+  <string name="draft_replace_body">テンプレートは、入力した詳細を置き換えます。トランザクションはまだ保存されません。</string>
+  <string name="draft_use_template">テンプレートを使用する</string>
+  <string name="draft_select_missing">保存する前に、欠落したアカウントまたはカテゴリを選択します。</string>
+  <string name="draft_add_destination">転送を受け取るために別のアカウントを追加します。</string>
+  <string name="draft_note_optional">注意: (オプション)</string>
+</resources>

@@ -14,8 +14,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -28,6 +28,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.suhasofficially.vault.ui.theme.FloatingAction
+import com.suhasofficially.vault.ui.theme.formViewport
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,9 +46,6 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.suhasofficially.vault.data.model.Currency
 import com.suhasofficially.vault.data.model.CurrencyData
-import com.suhasofficially.vault.ui.theme.DarkLimeGreen
-import com.suhasofficially.vault.ui.theme.LimeGreen
-import com.suhasofficially.vault.ui.theme.VaultBackground
 import com.suhasofficially.vault.ui.theme.VaultSurfaceElevated
 import com.suhasofficially.vault.utils.OnboardingManager
 import com.suhasofficially.vault.viewmodel.MainViewModel
@@ -55,35 +56,34 @@ fun OnboardingSetupScreen(
     onFinish: () -> Unit,
     onBackToSlides: () -> Unit
 ) {
-    val isDarkMode = isSystemInDarkTheme()
-    var currentStep by remember { mutableIntStateOf(1) }
+    val isDarkMode = MaterialTheme.colorScheme.background.luminance() < .5f
+    var currentStep by rememberSaveable { mutableIntStateOf(1) }
     
     // Step 1 Data
-    var userName by remember { mutableStateOf("") }
-    var userPhoto by remember { mutableStateOf("") }
+    var userName by rememberSaveable { mutableStateOf("") }
+    var userPhoto by rememberSaveable { mutableStateOf("") }
     
     // Step 2 Data
-    val privacyChecks = remember { mutableStateListOf(false, false, false) }
+    var privacyChecks by rememberSaveable { mutableStateOf(booleanArrayOf(false, false, false)) }
+    val goBack = { if (currentStep > 1) { currentStep -= 1 } else onBackToSlides() }
+    BackHandler { goBack() }
     
     // Step 3 Data
     val selectedCurrency by viewModel.selectedCurrency.collectAsState()
     val context = LocalContext.current
 
-    val backgroundColor = if (isDarkMode) VaultBackground else Color(0xFFF5F5F5)
-    // Use dynamic accent color if available, fallback to default onboarding green
-    val baseAccentColor by viewModel.accentColor.collectAsState()
-    val accentColor = if (isDarkMode) baseAccentColor else {
-        if (baseAccentColor == LimeGreen) Color(0xFF7AB800) else baseAccentColor
-    }
-    val textColor = if (isDarkMode) Color.White else Color(0xFF1A1A1A)
-    val secondaryTextColor = if (isDarkMode) Color.Gray else Color(0xFF4B5563)
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val accentColor = MaterialTheme.colorScheme.primary
+    val textColor = MaterialTheme.colorScheme.onBackground
+    val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(backgroundColor)
-            .safeDrawingPadding()
-            .padding(24.dp)
+            .formViewport()
+            .padding(horizontal = 22.dp)
+            .padding(top = 12.dp, bottom = 48.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Top Navigation & Progress
@@ -91,9 +91,7 @@ fun OnboardingSetupScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = {
-                    if (currentStep > 1) currentStep-- else onBackToSlides()
-                }) {
+                IconButton(onClick = goBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = vaultText(VaultRes.string.ui_back), tint = textColor)
                 }
                 
@@ -114,7 +112,10 @@ fun OnboardingSetupScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            LinearProgressIndicator(
+                progress = { currentStep / 3f },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+            )
 
             // Main Content Area with Animation
             Box(modifier = Modifier.weight(1f)) {
@@ -122,9 +123,9 @@ fun OnboardingSetupScreen(
                     targetState = currentStep,
                     transitionSpec = {
                         if (targetState > initialState) {
-                            (slideInHorizontally { it } + fadeIn()).togetherWith(slideOutHorizontally { -it } + fadeOut())
+                            (slideInHorizontally { it / 5 } + fadeIn()).togetherWith(slideOutHorizontally { -it / 5 } + fadeOut())
                         } else {
-                            (slideInHorizontally { -it } + fadeIn()).togetherWith(slideOutHorizontally { it } + fadeOut())
+                            (slideInHorizontally { -it / 5 } + fadeIn()).togetherWith(slideOutHorizontally { it / 5 } + fadeOut())
                         }
                     },
                     label = vaultText(VaultRes.string.ui_steptransition)
@@ -143,8 +144,8 @@ fun OnboardingSetupScreen(
                             backgroundColor = backgroundColor
                         )
                         2 -> SetupStepPrivacy(
-                            checks = privacyChecks,
-                            onCheckChange = { index, value -> privacyChecks[index] = value },
+                            checks = privacyChecks.toList(),
+                            onCheckChange = { index, value -> privacyChecks = privacyChecks.copyOf().also { it[index] = value } },
                             onNext = { currentStep = 3 },
                             isDarkMode = isDarkMode,
                             accentColor = accentColor,
@@ -318,29 +319,12 @@ fun SetupStepName(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        val interactionSource = remember { MutableInteractionSource() }
-        val isPressed by interactionSource.collectIsPressedAsState()
-        val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = vaultText(VaultRes.string.ui_buttonscale))
-
-        Button(
+        FloatingAction(
             onClick = onNext,
             enabled = name.isNotBlank(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .graphicsLayer(scaleX = buttonScale, scaleY = buttonScale),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = accentColor,
-                disabledContainerColor = if (isDarkMode) Color.Gray.copy(alpha = 0.3f) else Color.LightGray
-            ),
-            shape = RoundedCornerShape(12.dp),
-            interactionSource = interactionSource
+            modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(min = 208.dp)
         ) {
-            Text(
-                "Next \u2192",
-                color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
-                fontWeight = FontWeight.Bold
-            )
+            Text(vaultText(VaultRes.string.ui_next), fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -403,29 +387,12 @@ fun SetupStepPrivacy(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        val interactionSource = remember { MutableInteractionSource() }
-        val isPressed by interactionSource.collectIsPressedAsState()
-        val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = vaultText(VaultRes.string.ui_buttonscale))
-
-        Button(
+        FloatingAction(
             onClick = onNext,
             enabled = allChecked,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .graphicsLayer(scaleX = buttonScale, scaleY = buttonScale),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = accentColor,
-                disabledContainerColor = if (isDarkMode) Color.Gray.copy(alpha = 0.3f) else Color.LightGray
-            ),
-            shape = RoundedCornerShape(12.dp),
-            interactionSource = interactionSource
+            modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(min = 208.dp)
         ) {
-            Text(
-                vaultText(VaultRes.string.ui_i_agree),
-                color = if (allChecked) (if (accentColor.luminance() > 0.5f) Color.Black else Color.White) else textColor.copy(alpha = 0.5f),
-                fontWeight = FontWeight.Bold
-            )
+            Text(vaultText(VaultRes.string.ui_i_agree), fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -447,7 +414,8 @@ fun PrivacyItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
+            .heightIn(min = 48.dp)
+            .toggleable(checked, role = Role.Checkbox, onValueChange = onCheckedChange)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -492,7 +460,7 @@ fun SetupStepCurrency(
     textColor: Color,
     secondaryTextColor: Color
 ) {
-    var searchQuery by remember { mutableStateOf("") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     
     val popularCurrencies = remember {
         CurrencyData.allCurrencies.filter { it.code in listOf("INR", "USD", "EUR", "GBP", "JPY", "CAD", "AUD") }
@@ -510,45 +478,47 @@ fun SetupStepCurrency(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = vaultText(VaultRes.string.ui_select_your_currency),
-            color = textColor,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold
-        )
-        
-        Text(
-            text = vaultText(VaultRes.string.ui_choose_your_preferred_currency_for_transactions),
-            color = secondaryTextColor,
-            fontSize = 14.sp,
-            modifier = Modifier.padding(top = 8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(vaultText(VaultRes.string.ui_search_currency), color = secondaryTextColor) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = secondaryTextColor) },
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = accentColor,
-                unfocusedBorderColor = textColor.copy(alpha = 0.1f),
-                focusedContainerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
-                unfocusedContainerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
-                focusedTextColor = textColor,
-                unfocusedTextColor = textColor
-            )
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            item {
+                Text(
+                    text = vaultText(VaultRes.string.ui_select_your_currency),
+                    color = textColor,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    text = vaultText(VaultRes.string.ui_choose_your_preferred_currency_for_transactions),
+                    color = secondaryTextColor,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                OutlinedTextField(
+                    value = searchQuery,
+                    singleLine = true,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(vaultText(VaultRes.string.ui_search_currency), color = secondaryTextColor) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = secondaryTextColor) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = accentColor,
+                        unfocusedBorderColor = textColor.copy(alpha = 0.1f),
+                        focusedContainerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
+                        unfocusedContainerColor = if (isDarkMode) VaultSurfaceElevated else Color.White,
+                        focusedTextColor = textColor,
+                        unfocusedTextColor = textColor
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+            }
             if (searchQuery.isEmpty()) {
                 item {
                     Text(
@@ -594,25 +564,11 @@ fun SetupStepCurrency(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        val interactionSource = remember { MutableInteractionSource() }
-        val isPressed by interactionSource.collectIsPressedAsState()
-        val buttonScale by animateFloatAsState(if (isPressed) 0.96f else 1f, label = vaultText(VaultRes.string.ui_buttonscale))
-
-        Button(
+        FloatingAction(
             onClick = onFinish,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .graphicsLayer(scaleX = buttonScale, scaleY = buttonScale),
-            colors = ButtonDefaults.buttonColors(containerColor = accentColor),
-            shape = RoundedCornerShape(12.dp),
-            interactionSource = interactionSource
+            modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(min = 208.dp)
         ) {
-            Text(
-                vaultText(VaultRes.string.extra_get_started) + " →",
-                color = if (accentColor.luminance() > 0.5f) Color.Black else Color.White,
-                fontWeight = FontWeight.Bold
-            )
+            Text(vaultText(VaultRes.string.extra_get_started), fontWeight = FontWeight.Bold)
         }
     }
 }

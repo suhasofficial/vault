@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="ota_permission">السماح بالتركيب من Vault في Android عد إلى هنا لتأكيد تحديثك</string>
+  <string name="ota_installing">إعداد آخر المستجدات Android تأكيد…</string>
+  <string name="ota_cancelled">التركيب ملغى تحميلك جاهز إذا كنت تريد المحاولة مرة أخرى</string>
+  <string name="ota_failed">Android لا يمكن تركيب هذه التحديثات تفقد الرخصة للتخزين والتركيب ثم حاول مرة أخرى</string>
+  <string name="ota_success">Vault تم تحديثه.</string>
+  <string name="ota_retry">حاول مرة أخرى</string>
+  <string name="tour_sample">أسلوب الممارسة · لا شيء يُنقذ</string>
+  <string name="tour_record">إضافة مصاريف العينة</string>
+  <string name="tour_undo">Undo</string>
+  <string name="tour_spend">تخطي كيف تغير حسابك ميزانيتك و ميزانيتك</string>
+  <string name="tour_budget">عدل الحد الشهري لمعرفة كم بقيت.</string>
+  <string name="tour_hide">رصيد الاختباء</string>
+  <string name="tour_show">الرصيد العرضي</string>
+  <string name="tour_setup">أُنشئ Vault</string>
+  <string name="tour_try">حاول Vault</string>
+  <string name="tour_pages">الصفحة %1$d of %2$d</string>
+  <string name="tour_card">كل يوم</string>
+  <string name="tour_coffee">القهوة</string>
+  <string name="tour_home">انظر إلى أين تذهب أموالك، ابدأ بالممارسة السريعة أو اذهب مباشرة للتجهيز.</string>
+  <string name="tour_alerts">السماح للإخطارات بتلقي رسائل تذكيرية.</string>
+  <string name="backup_pick_hint">اختر ملفاً فرعياً مكتوباً، من قبيل الوثائق/ Vault. Android ويقيد الوصول إلى جذور التخزين.</string>
+  <string name="backup_pause_question">تغيير الوجهة سيوقف الدعم المقرر، ويشغلها مرة أخرى بعد اختيار الموقع الجديد</string>
+  <string name="backup_permission_lost">Vault لم يعد لديه إمكانية الوصول إلى هذا الملف إختاره مرة أخرى</string>
+  <string name="backup_change">حساب التغيير</string>
+  <string name="backup_reconnect">Reconnect Drive</string>
+  <string name="backup_drive_setup">(جوجل) رفض تشكيلة التطبيق هذه، تحقق من Android زبونة أووث، شهادة توقيع وسيارة API.</string>
+  <string name="backup_drive_network">Google Drive لا يمكن الوصول إليه تحقق من تواصلك وحاول مرة أخرى</string>
+  <string name="backup_drive_services">يجب أن تكون خدمات غوغل بلاي متاحة وحتى الآن لربط درايف.</string>
+  <string name="backup_drive_hint">دعم الجدول مباشرة إلى Google Drive-الدعم يتضمن سجلاتك المالية و إيصالاتك Vault لا يشفّر هذه الملفات.</string>
+  <string name="backup_last">آخر دعم</string>
+  <string name="tour_help">كيف تعمل القيودات</string>
+</resources>

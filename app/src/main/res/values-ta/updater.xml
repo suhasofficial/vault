@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="ota_permission">நிறுவல்களை அனுமதிக்கவும் Vault அதில் Android அமைப்புகள். உங்கள் புதுப்பிப்பை உறுதிப்படுத்த இங்கே திரும்பவும்.</string>
+  <string name="ota_installing">புதுப்பிப்பை தயார் செய்தல் Android உறுதிப்படுத்தல்…</string>
+  <string name="ota_cancelled">நிறுவல் ரத்து செய்யப்பட்டது. நீங்கள் மீண்டும் முயற்சிக்க விரும்பினால் உங்கள் பதிவிறக்கம் தயாராக உள்ளது.</string>
+  <string name="ota_failed">Android இந்த புதுப்பிப்பை நிறுவ முடியவில்லை. சேமிப்பு மற்றும் நிறுவல் அனுமதிகளை சரிபார்க்கவும் பின்னர் மீண்டும் முயற்சிக்கவும்.</string>
+  <string name="ota_success">Vault புதுப்பிக்கப்பட்டுள்ளது.</string>
+  <string name="ota_retry">மீண்டும் முயற்சிக்கவும்</string>
+  <string name="tour_sample">பயிற்சி முறை · எதுவும் சேமிக்கப்படவில்லை</string>
+  <string name="tour_record">ஒரு மாதிரி செலவைச் சேர்க்கவும்</string>
+  <string name="tour_undo">செயலிழக்கச் செய்யுங்கள்</string>
+  <string name="tour_spend">ஒரு செலவு உங்கள் இருப்பு மற்றும் வரவுசெலவுத் திட்டத்தை எவ்வாறு மாற்றுகிறது என்பதைப் பார்க்க தட்டவும்.</string>
+  <string name="tour_budget">உங்களிடம் எவ்வளவு மிச்சம் உள்ளது என்பதைப் பார்க்க மாதாந்திர வரம்பை சரிசெய்யவும்.</string>
+  <string name="tour_hide">சமநிலையை மறைக்கவும்</string>
+  <string name="tour_show">சமநிலையைக் காட்டு</string>
+  <string name="tour_setup">அமைக்கவும் Vault</string>
+  <string name="tour_try">முயற்சி செய்யுங்கள் Vault</string>
+  <string name="tour_pages">பக்கம் %1$d இருந்து %2$d</string>
+  <string name="tour_card">தினமும்</string>
+  <string name="tour_coffee">காபி</string>
+  <string name="tour_home">உங்கள் பணம் எங்கு செல்கிறது என்று பாருங்கள். ஒரு விரைவான பயிற்சி ஓட்டத்துடன் தொடங்குங்கள் அல்லது நேராக அமைப்புக்குச் செல்லுங்கள்.</string>
+  <string name="tour_alerts">நினைவூட்டல்களைப் பெற அறிவிப்புகளை அனுமதிக்கவும்.</string>
+  <string name="backup_pick_hint">ஆவணங்கள் / போன்ற எழுதக்கூடிய துணை அடைவைத் தேர்ந்தெடுக்கவும் Vault. Android சேமிப்பு வேர்களுக்கான அணுகலை கட்டுப்படுத்துகிறது.</string>
+  <string name="backup_pause_question">இலக்கை மாற்றுவது திட்டமிடப்பட்ட காப்புப்பிரதிகளை இடைநிறுத்தும். புதிய இடத்தை தேர்ந்தெடுத்த பிறகு அவற்றை மீண்டும் இயக்கவும்.</string>
+  <string name="backup_permission_lost">Vault இந்த கோப்புறையை இனி அணுக முடியாது. அதை மீண்டும் தேர்ந்தெடுக்கவும்.</string>
+  <string name="backup_change">கணக்கை மாற்றுங்கள்</string>
+  <string name="backup_reconnect">இயக்ககத்தை மீண்டும் இணைக்கவும்</string>
+  <string name="backup_drive_setup">கூகுள் இந்த பயன்பாட்டு உள்ளமைவை நிராகரித்தது Android OAuth கிளையன்ட் கையொப்பம் சான்றிதழ் மற்றும் டிரைவ் ஏபிஐ.</string>
+  <string name="backup_drive_network">Google Drive தொடர்பு கொள்ள முடியவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.</string>
+  <string name="backup_drive_services">டிரைவை இணைக்க கூகுள் பிளே சேவைகள் கிடைக்க வேண்டும் மற்றும் புதுப்பித்த நிலையில் இருக்க வேண்டும்.</string>
+  <string name="backup_drive_hint">காப்புப்பிரதிகளை நேரடியாக அட்டவணைப்படுத்துங்கள் Google Driveகாப்புப்பிரதிகளில் உங்கள் நிதி பதிவுகள் மற்றும் ரசீதுகள் அடங்கும். Vault இந்த கோப்புகளை குறியாக்கம் செய்யாது.</string>
+  <string name="backup_last">கடைசி காப்புப்பிரதி</string>
+  <string name="tour_help">உள்ளீடுகள் எவ்வாறு செயல்படுகின்றன</string>
+</resources>

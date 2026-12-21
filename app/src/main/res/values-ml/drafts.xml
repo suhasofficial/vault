@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <!-- Preview translations. Keep IDs, stored values and format arguments unchanged. -->
+  <string name="draft_time">സമയം</string>
+  <string name="draft_templates">ടെംപ്ലേറ്റുകൾ</string>
+  <string name="draft_save_template">ടെംപ്ലേറ്റായി സൂക്ഷിക്കുക</string>
+  <string name="draft_edit_template">ടെംപ്ലേറ്റ് എഡിറ്റ് ചെയ്യുക</string>
+  <string name="draft_delete_template">ഈ ടെംപ്ലേറ്റ് ഇല്ലാതാക്കുകഃ സേവ് ചെയ്ത ഇടപാടുകൾ നിങ്ങളുടെ ലെഡ്ജറിൽ തുടരും.</string>
+  <string name="draft_pin_template">ഇടപാട് ചേർക്കുന്നതിനുള്ള പിൻ</string>
+  <string name="draft_empty_templates">ഒരു ഇടപാട് പൂരിപ്പിച്ച് വീണ്ടും ഉപയോഗിക്കാൻ ഇവിടെ സേവ് ചെയ്യുക. നിങ്ങൾക്ക് തുക ശൂന്യമായി വയ്ക്കാം.</string>
+  <string name="draft_template_note">ടെംപ്ലേറ്റ് മാത്രമേ സേവ് ചെയ്യപ്പെടുകയുള്ളൂ. ഓരോ തവണയും നിങ്ങൾ അത് ഉപയോഗിക്കുമ്പോൾ വിശദാംശങ്ങൾ പരിശോധിക്കുക.</string>
+  <string name="draft_template_amount">തുക (ഓപ്ഷണൽ)</string>
+  <string name="draft_template_saved">ടെംപ്ലേറ്റ് സംരക്ഷിച്ചു</string>
+  <string name="draft_replace">നിലവിലെ കരട് മാറ്റുക</string>
+  <string name="draft_replace_body">നിങ്ങൾ നൽകിയ വിശദാംശങ്ങൾ ടെംപ്ലേറ്റ് മാറ്റിസ്ഥാപിക്കും. ഒരു ഇടപാടും ഇതുവരെ സേവ് ചെയ്യപ്പെടില്ല.</string>
+  <string name="draft_use_template">ടെംപ്ലേറ്റ് ഉപയോഗിക്കുക</string>
+  <string name="draft_select_missing">സേവ് ചെയ്യുന്നതിനുമുമ്പ് നഷ്ടപ്പെട്ട ഏതെങ്കിലും അക്കൌണ്ടോ വിഭാഗമോ തിരഞ്ഞെടുക്കുക.</string>
+  <string name="draft_add_destination">കൈമാറ്റം ലഭിക്കുന്നതിന് മറ്റൊരു അക്കൌണ്ട് ചേർക്കുക.</string>
+  <string name="draft_note_optional">കുറിപ്പ് (ഓപ്ഷണൽ)</string>
+</resources>

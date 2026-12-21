@@ -10,6 +10,9 @@ interface BudgetDao {
     @Query("SELECT * FROM Budget")
     fun getAll(): Flow<List<Budget>>
 
+    @Query("SELECT * FROM Budget WHERE category IN (SELECT category FROM Budget GROUP BY category HAVING COUNT(*) > 1)")
+    suspend fun duplicateCategories(): List<Budget>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(budget: Budget)
 
