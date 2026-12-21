@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallet_manage">Manage accounts</string>
+    <string name="wallet_manage_hint">Review, archive or restore wallets</string>
+    <string name="wallet_empty">Add a wallet in Ledger to get started.</string>
+    <string name="wallet_live">Active</string>
+    <string name="wallet_archived">Archived</string>
+    <string name="wallet_retire">Archive account</string>
+    <string name="wallet_restore">Restore account</string>
+    <string name="wallet_retired">Account archived</string>
+    <string name="wallet_restored">Account restored</string>
+    <string name="wallet_deleted">Account deleted</string>
+    <string name="wallet_restore_first">Restore this account in Manage accounts before changing its transactions or resuming its schedules.</string>
+    <string name="wallet_history">Your history and balance stay in Vault. This account disappears from new entries and quick actions.</string>
+    <string name="wallet_resume">Use this account for new entries again. Recurring entries stay paused until you resume them in Plan.</string>
+    <string name="wallet_keep">Keep this balance in net worth. To move the money first, go back and make a transfer.</string>
+    <string name="wallet_pause">Pause all active recurring entries that use this account, including incoming transfers.</string>
+    <string name="wallet_links">Linked activity</string>
+    <string name="wallet_transfers">Transfers</string>
+    <string name="wallet_loans">Loans</string>
+    <string name="wallet_debts">Debts</string>
+    <string name="wallet_goals">Savings goals</string>
+    <string name="wallet_rules">Recurring entries</string>
+    <string name="wallet_running">Active schedules</string>
+    <string name="wallet_templates">Templates</string>
+    <plurals name="wallet_pending">
+        <item quantity="one">%1$d pending bill across Vault. Choose an active wallet when paying it.</item>
+        <item quantity="other">%1$d pending bills across Vault. Choose an active wallet when paying each bill.</item>
+    </plurals>
+    <string name="wallet_blocked">Permanent deletion requires a zero balance and no linked history, transfers, plans or templates.</string>
+    <string name="wallet_remove">Delete permanently</string>
+    <string name="wallet_safety">Save a recovery backup before deleting this empty account. Choose a private location. The file includes all financial records and receipts and is not encrypted by Vault.</string>
+    <string name="wallet_save_recovery">Save recovery backup</string>
+    <string name="wallet_verified">Backup verified. Deleting %1$s removes the account from Vault. You can recover it by restoring your backup.</string>
+    <string name="wallet_backup_failed">Vault could not save or verify the recovery file. Nothing was deleted. Choose another location with read and write access and enough space.</string>
+    <string name="wallet_changed">The account or its links changed. Nothing was removed. Review the latest details and try again.</string>
+    <string name="wallet_failed">Vault could not finish this change. Your account was kept. Please try again.</string>
+    <string name="wallet_loading_failed">Could not load account details. Close this screen and try again.</string>
+    <string name="wallet_finish_edit">Save your changes or discard them before archiving.</string>
+    <string name="wallet_csv_archived">No rows were imported. A wallet is archived or unavailable. Restore it in Manage accounts and try again.</string>
+</resources>
