@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen
 
-internal const val VAULT_REVEAL_MS = 1000L
+internal const val VAULT_REVEAL_MS = 2000L
 private const val TURN_MS = 960L
 private const val HOLD = .70f
 private const val LOAD_TIMEOUT_MS = 8_000L
