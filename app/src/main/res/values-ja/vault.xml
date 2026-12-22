@@ -1294,7 +1294,6 @@
   </plurals>
   <string name="update_check">アップデートをチェックする</string>
   <string name="update_source">サインイン APK から GitHub リリース</string>
-  <string name="update_auto">インフォメーション GitHub 一日一回発売</string>
   <string name="update_title">Vault 新着情報</string>
   <string name="update_checking">チェックイン GitHub 更新情報…</string>
   <string name="update_found">新規リリースを予定しています。</string>

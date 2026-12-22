@@ -40,6 +40,7 @@ import com.suhasofficially.vault.ui.theme.*
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import com.suhasofficially.vault.widget.StreakWidgetProvider
 import com.suhasofficially.vault.widget.WidgetLaunchRequest
+import com.suhasofficially.vault.widget.WidgetPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -129,19 +130,26 @@ fun MainScreen(
     )
     var showBudgetInternal by remember { mutableStateOf(false) }
     var planningFeature by remember { mutableStateOf(PlanningFeature.MAIN) }
+    var planRootKey by remember { mutableIntStateOf(0) }
+    var statsRootKey by remember { mutableIntStateOf(0) }
     LaunchedEffect(widgetLaunchRequest) {
         val request = widgetLaunchRequest ?: return@LaunchedEffect
         currentSettingsScreen = SettingsScreenType.NONE
-        showBudgetInternal = false
-        selectedTab = if (request.openBills) 3 else 0
-        if (request.openBills) {
-            planningFeature = PlanningFeature.BILLS
-            onWidgetRequestHandled()
+        showStreakDetails = request.showStreaks
+        val page = request.page ?: if (request.openBills) WidgetPage.BILLS else null
+        showBudgetInternal = page == WidgetPage.BUDGET
+        planningFeature = when (page) {
+            WidgetPage.BILLS -> PlanningFeature.BILLS
+            WidgetPage.GOALS -> PlanningFeature.GOALS
+            else -> PlanningFeature.MAIN
         }
-        if (request.showStreaks) {
-            showStreakDetails = true
-            onWidgetRequestHandled()
+        selectedTab = when (page) {
+            WidgetPage.OVERVIEW -> { statsRootKey++; 2 }
+            null -> 0
+            else -> { planRootKey++; 3 }
         }
+        // Home consumes transaction shortcuts once its editor is mounted.
+        if (request.transactionType == null) onWidgetRequestHandled()
     }
 
     LaunchedEffect(viewModel) {
@@ -204,7 +212,6 @@ fun MainScreen(
             VaultBottomNavItem(vaultText(VaultRes.string.ui_stats), Icons.Default.PieChart),
             VaultBottomNavItem(vaultText(VaultRes.string.ui_plan), Icons.Default.TrackChanges)
         )
-    var planRootKey by remember { mutableIntStateOf(0) }
 
     Box(Modifier.fillMaxSize()) {
     Scaffold(
@@ -310,7 +317,7 @@ fun MainScreen(
                         currentSettingsScreen = SettingsScreenType.EDIT_ACCOUNT
                     }
                 )
-                2 -> StatsScreen(viewModel, onBack = { selectedTab = 0 })
+                2 -> key(statsRootKey) { StatsScreen(viewModel, onBack = { selectedTab = 0 }) }
                 3 -> {
                     if (showBudgetInternal) {
                         BudgetScreen(

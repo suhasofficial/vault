@@ -22,7 +22,6 @@
     </plurals>
     <string name="update_check">Check for updates</string>
     <string name="update_source">Signed APK from GitHub Releases</string>
-    <string name="update_auto">Check GitHub on launch once a day</string>
     <string name="update_title">Vault updates</string>
     <string name="update_checking">Checking GitHub for updates…</string>
     <string name="update_found">A new release is available.</string>

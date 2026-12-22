@@ -28,6 +28,7 @@ import com.suhasofficially.vault.utils.OnboardingManager
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import com.suhasofficially.vault.viewmodel.ThemeMode
 import com.suhasofficially.vault.widget.WidgetLaunchRequest
+import com.suhasofficially.vault.widget.WidgetPage
 import com.suhasofficially.vault.worker.ReleaseAlerts
 
 class MainActivity : AppCompatActivity() {
@@ -44,7 +45,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val started = android.os.SystemClock.elapsedRealtime()
         openUpdate = savedInstanceState?.getBoolean(ReleaseAlerts.OPEN) ?: (intent.action == ReleaseAlerts.OPEN)
-        widgetLaunchRequest = requestFromIntent(intent)
+        if (savedInstanceState == null || savedInstanceState.getBoolean("widgetPending")) {
+            widgetLaunchRequest = requestFromIntent(intent)
+        }
         val launch = installSplashScreen()
         super.onCreate(savedInstanceState)
         val target = if (savedInstanceState == null && widgetLaunchRequest == null && intent.action == Intent.ACTION_MAIN) {
@@ -167,6 +170,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(ReleaseAlerts.OPEN, openUpdate)
+        outState.putBoolean("widgetPending", widgetLaunchRequest != null)
         super.onSaveInstanceState(outState)
     }
 
@@ -180,6 +184,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestFromIntent(intent: Intent): WidgetLaunchRequest? {
         if (intent.action == Intent.ACTION_SEND) return null
+        WidgetPage.fromAction(intent.action)?.let { return WidgetLaunchRequest(page = it) }
         val transactionType = intent.getStringExtra(EXTRA_WIDGET_TRANSACTION_TYPE)
         val showStreaks = intent.getBooleanExtra(EXTRA_WIDGET_SHOW_STREAKS, false)
         val openBills = intent.hasExtra("OPEN_BILL_ID")

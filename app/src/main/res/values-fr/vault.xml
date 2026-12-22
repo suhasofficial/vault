@@ -1294,7 +1294,6 @@
   </plurals>
   <string name="update_check">Vérifier les mises à jour</string>
   <string name="update_source">Signé APK de GitHub Sorties</string>
-  <string name="update_auto">Vérifier GitHub au lancement une fois par jour</string>
   <string name="update_title">Vault mises à jour</string>
   <string name="update_checking">Vérification GitHub pour les mises à jour…</string>
   <string name="update_found">Une nouvelle version est disponible.</string>

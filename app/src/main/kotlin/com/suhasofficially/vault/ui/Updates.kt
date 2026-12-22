@@ -11,13 +11,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import android.content.pm.PackageInstaller
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -125,8 +123,6 @@ internal fun compatibleUpdate(
 class UpdateModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.updatePrefs
     private val file = File(app.cacheDir, "vault-update.apk")
-    var enabled by mutableStateOf(prefs.getBoolean("automatic", false))
-        private set
     var notifyReleases by mutableStateOf(ReleaseAlerts.enabled(app))
         private set
     fun notifications(value: Boolean) {
@@ -175,10 +171,6 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
         file.delete()
     }
 
-    fun automatic(value: Boolean) {
-        prefs.edit().putBoolean("automatic", value).apply()
-        enabled = value
-    }
     fun close() {
         if (message == R.string.ota_installing) return
         operation?.cancel()
@@ -186,29 +178,18 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
         release = null
         message = 0
     }
-    internal fun check(auto: Boolean = false, fetch: suspend () -> Release? = ::latestRelease) {
+    internal fun check(fetch: suspend () -> Release? = ::latestRelease) {
         if (message != 0) return
-        val now = System.currentTimeMillis()
-        if (auto && (!enabled || now - prefs.getLong("last", 0) in 0 until 86_400_000L)) return
-        if (!auto) message = R.string.update_checking
-        // A manual tap can take over a silent check already in progress.
-        if (operation?.isActive == true) return
+        message = R.string.update_checking
         operation = viewModelScope.launch {
             try {
                 val found = fetch()
-                prefs.edit().putLong("last", now).apply()
-                val silent = message == 0
-                val show = ReleaseAlerts.reviewed(getApplication(), found, silent)
-                release = found.takeIf { show }
-                message = when {
-                    show -> R.string.update_found
-                    silent -> 0
-                    else -> R.string.update_none
-                }
+                ensureActive()
+                ReleaseAlerts.reviewed(getApplication(), found)
+                release = found
+                message = if (found == null) R.string.update_none else R.string.update_found
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) {
-                if (message != 0) message = R.string.update_error
-            }
+            catch (_: Exception) { message = R.string.update_error }
         }
     }
 
@@ -314,15 +295,10 @@ internal val installable = setOf(R.string.update_ready, R.string.ota_permission,
 internal fun UpdatePreference(model: UpdateModel = viewModel()) {
     SettingsDetailItemInGroup(Icons.Default.SystemUpdate, stringResource(R.string.update_check),
         stringResource(R.string.update_source)) { model.check() }
-    Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.update_auto), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Switch(model.enabled, model::automatic)
-    }
-    UpdateAlertPreference(model)
 }
 
 @Composable
-internal fun UpdateAlertPreference(model: UpdateModel = viewModel()) {
+internal fun UpdateAlertPreference(model: UpdateModel) {
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(ReleaseAlerts.allowed(context)) }
     LifecycleResumeEffect(context) {
@@ -370,7 +346,7 @@ internal fun UpdateDialog(requested: Boolean, consumed: () -> Unit, model: Updat
                 R.string.update_invalid, R.string.ota_success)) model.close()
             model.check()
             consumed()
-        } else model.check(auto = true)
+        }
     }
     LaunchedEffect(model, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -379,5 +355,5 @@ internal fun UpdateDialog(requested: Boolean, consumed: () -> Unit, model: Updat
     }
     UpdatePrompt(model.message, model.release, model.progress, model::download, {
         model.install { settings.launch(it) }
-    }, model::retry, model::close)
+    }, model::retry, model::close, model)
 }

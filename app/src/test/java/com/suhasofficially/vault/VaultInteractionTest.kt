@@ -786,11 +786,54 @@ class VaultInteractionTest {
         assertFalse(prefs.isScheduledBackupEnabled)
     }
 
+    @Test fun profileAndGeneralNotificationsDoNotDuplicateTheReleaseSwitch() {
+        val vm = UpdateModel(app)
+        rule.setContent {
+            VaultTheme { Column { UpdatePreference(vm); NotificationControls() } }
+        }
+        rule.onNodeWithText(app.getString(R.string.update_check)).assertExists()
+        rule.onNodeWithText(app.getString(R.string.release_notify)).assertDoesNotExist()
+        rule.onNodeWithText(app.getString(R.string.quiet_backup)).assertExists()
+    }
+
+    @Test fun olderLaunchPreferenceCannotStartAGithubCheck() {
+        app.updatePrefs.edit().putBoolean("automatic", true).remove("last").commit()
+        val vm = UpdateModel(app)
+        rule.setContent { VaultTheme { UpdateDialog(false, {}, vm) } }
+        rule.waitForIdle()
+        assertEquals(0, vm.message)
+        assertFalse(app.updatePrefs.contains("last"))
+        rule.onNodeWithTag("otaContent").assertDoesNotExist()
+    }
+
+    @Test @Config(qualifiers = "w360dp-h480dp-xhdpi")
+    fun smallUpdateWindowKeepsOneAlertSwitchAndSpaceUnderTheAction() {
+        var tapped = false
+        val vm = UpdateModel(app)
+        rule.setContent {
+            VaultTheme { UpdatePrompt(R.string.update_error, null, 0, {}, {}, { tapped = true }, {}, vm) }
+        }
+        val label = app.getString(R.string.release_notify)
+        rule.onNodeWithTag("otaContent").performScrollToNode(hasContentDescription(label))
+        rule.onNodeWithContentDescription(label).assertIsDisplayed().assertIsOff().performClick()
+        rule.onNodeWithContentDescription(label).assertIsOn()
+        rule.waitForIdle()
+        assertTrue("Alert UI and model must agree", vm.notifyReleases)
+        assertTrue("Alert choice must survive reopening Vault updates", UpdateModel(app).notifyReleases)
+        rule.onNodeWithContentDescription(label).performClick()
+        val retry = rule.onNodeWithText(app.getString(R.string.ota_retry)).assertIsDisplayed()
+        val bounds = rule.onNodeWithTag("otaActions").getUnclippedBoundsInRoot()
+        assertTrue("Bottom action needs breathing room: $bounds", bounds.bottom <= 464.dp)
+        retry.performClick()
+        assertTrue(tapped)
+    }
+
     @Test fun checkingTheCurrentVersionShowsPositiveConfirmationWithoutInstallControls() {
         var dismissed = false
+        val vm = UpdateModel(app)
         rule.setContent {
             VaultTheme(darkTheme = false) {
-                UpdatePrompt(R.string.update_none, null, 0, { fail() }, { fail() }, { fail() }, { dismissed = true })
+                UpdatePrompt(R.string.update_none, null, 0, { fail() }, { fail() }, { fail() }, { dismissed = true }, vm)
             }
         }
         rule.onNodeWithText("You’re already on the latest version.").assertIsDisplayed()
@@ -803,10 +846,11 @@ class VaultInteractionTest {
 
     @Test fun formattedReleaseNotesScrollIndependentlyOfDownload() {
         val notes = "## Highlights\n\n- **Faster** startup\n" + "- Fixes\n".repeat(60) + "- Last item"
+        val vm = UpdateModel(app)
         rule.setContent {
             VaultTheme(darkTheme = true) {
                 UpdatePrompt(R.string.update_found, Release("v99.0.0", notes, "", 300000, ""), 0,
-                    {}, {}, {}, {})
+                    {}, {}, {}, {}, vm)
             }
         }
         rule.waitUntil(8_000L) { rule.onAllNodesWithText("Highlights").fetchSemanticsNodes().isNotEmpty() }
@@ -820,10 +864,11 @@ class VaultInteractionTest {
         var downloads = 0
         var installs = 0
         val state = androidx.compose.runtime.mutableIntStateOf(R.string.update_found)
+        val vm = UpdateModel(app)
         rule.setContent {
             VaultTheme {
                 UpdatePrompt(state.intValue, Release("v99.0.0", "", "", 300000, ""), 50,
-                    { downloads++ }, { installs++ }, {}, {})
+                    { downloads++ }, { installs++ }, {}, {}, vm)
             }
         }
         rule.onNodeWithTag("otaInstall").assertDoesNotExist()

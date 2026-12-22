@@ -66,7 +66,6 @@ fun AccountsScreen(
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
 
     var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
-    var showEditTxSheet by remember { mutableStateOf(false) }
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
     var transactionToDuplicate by remember { mutableStateOf<VaultTransaction?>(null) }
 
@@ -402,7 +401,6 @@ fun AccountsScreen(
             },
             onEdit = {
                 transactionToEdit = it
-                showEditTxSheet = true
                 selectedTransaction = null
             },
             onAttachReceipt = { tx, newPath ->
@@ -452,20 +450,8 @@ fun AccountsScreen(
     }
 
     // Edit Transaction Bottom Sheet
-    if (showEditTxSheet && transactionToEdit != null) {
-        EditTransactionBottomSheet(
-            viewModel = viewModel,
-            transaction = transactionToEdit!!,
-            onDismiss = {
-                showEditTxSheet = false
-                transactionToEdit = null
-            },
-            onSave = { updated ->
-                viewModel.updateTransaction(updated)
-                showEditTxSheet = false
-                transactionToEdit = null
-            }
-        )
+    transactionToEdit?.let { original ->
+        EditTransactionDialog(viewModel, original) { transactionToEdit = null }
     }
 }
 

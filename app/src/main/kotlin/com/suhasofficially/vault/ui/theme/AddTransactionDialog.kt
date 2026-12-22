@@ -57,8 +57,12 @@ import com.suhasofficially.vault.viewmodel.canTransfer
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+internal typealias AddEntry = (String, String, String, Double, String, String, String, String, String?, String?, String?, String?, Double?) -> Unit
+
 @Composable
 internal fun AddTransactionDialog(
     viewModel: MainViewModel,
@@ -69,8 +73,41 @@ internal fun AddTransactionDialog(
     receiptDraft: ReceiptDraft? = null,
     saving: Boolean = false,
     onDismiss: () -> Unit,
-    onAdd: (String, String, String, Double, String, String, String, String, String?, String?, String?, String?, Double?) -> Unit
+    onAdd: AddEntry
+) = TransactionForm(viewModel, accounts, initialType, transaction, initialDateMillis, receiptDraft,
+    saving, onDismiss, onAdd)
+
+@Composable
+internal fun EditTransactionDialog(viewModel: MainViewModel, transaction: VaultTransaction, onDismiss: () -> Unit) {
+    val accounts by viewModel.activeAccounts.collectAsState()
+    key(transaction.id) {
+        TransactionForm(viewModel, accounts, transaction = transaction, onDismiss = onDismiss, onAdd = null)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun TransactionForm(
+    viewModel: MainViewModel,
+    accounts: List<Account>,
+    initialType: String = "expense",
+    transaction: VaultTransaction? = null,
+    initialDateMillis: Long? = null,
+    receiptDraft: ReceiptDraft? = null,
+    saving: Boolean = false,
+    onDismiss: () -> Unit,
+    onAdd: AddEntry?
 ) {
+    // Duplicate passes a transaction AND an add callback. Only Edit can change the source row.
+    val original = if (onAdd == null) requireNotNull(transaction) else null
+    val editing = original != null
+    val legacyMove = original != null && original.internalMove && original.pairId == null && original.historyOnly != true
+    val fixedAmount = legacyMove || original?.loanId != null
+    val fixedType = original != null && (original.internalMove || original.debtId != null ||
+        original.loanId != null || original.linkedGoalId != null || original.refundOfTransactionId != null ||
+        original.isPassThrough)
+    val scope = rememberCoroutineScope()
+    var updating by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val currentAccent = MaterialTheme.colorScheme.primary
@@ -78,7 +115,8 @@ internal fun AddTransactionDialog(
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
     val dividerColor = if (isDarkMode) Color.White.copy(alpha = 0.05f) else LightDivider
 
-    // A duplicate starts a new transaction. A shared receipt keeps its retry-safe ID.
+    // A duplicate gets a fresh ID. Stage replacement receipts separately during edits
+    // so cancelling cannot overwrite the original file. Shared drafts keep their retry ID.
     val transactionId = rememberSaveable { receiptDraft?.id ?: UUID.randomUUID().toString() }
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val imported = receiptDraft?.fields
@@ -159,6 +197,7 @@ internal fun AddTransactionDialog(
     LaunchedEffect(filteredCategories, transaction, type) {
         if (selectedCategory == null && selectedCategoryId == null && !explicitChoices) {
             selectedCategoryId = when {
+                original?.type == type -> filteredCategories.firstOrNull { it.name == original.category }?.id
                 imported != null -> filteredCategories.singleOrNull()?.id
                     ?: filteredCategories.firstOrNull { it.name.equals("Other", true) }?.id
                 else -> filteredCategories.firstOrNull { it.name == transaction?.category }?.id
@@ -257,7 +296,7 @@ internal fun AddTransactionDialog(
     val allowTemplates = receiptDraft == null && receiptImagePath == null && transaction == null &&
         selectedLoan == null && selectedDebt == null
     val amountVal = amount.replace(",", ".").toDoubleOrNull() ?: 0.0
-    val hasCategory = (!explicitChoices && (imported == null || filteredCategories.isEmpty()) &&
+    val hasCategory = fixedType || (!explicitChoices && (imported == null || filteredCategories.isEmpty()) &&
         selectedCategoryId == null) || type == "transfer" ||
         selectedCategory != null || selectedDebt != null || selectedLoan != null
     val interestAmount = interest.toDoubleOrNull()
@@ -266,21 +305,49 @@ internal fun AddTransactionDialog(
         money(amountVal - interestAmount) <= loan.remainingAmount } ?: true
     val validDebt = selectedDebt?.let { it.repaymentType == type && amountVal <= it.remainingAmount } ?: true
     val isSaveEnabled = (debtId == null || selectedDebt != null) && (loanId == null || selectedLoan != null) &&
-        validLoan && validDebt && !saving && name.isNotBlank() && amountVal.isFinite() && amountVal > 0 &&
+        validLoan && validDebt && !saving && !updating && name.isNotBlank() && amountVal.isFinite() && amountVal > 0 &&
         hasCategory && selectableAccounts.any { it.id == selectedAccountId } &&
-        (type != "transfer" || (canTransfer(selectedAccountId, targetAccountId) &&
+        (editing || type != "transfer" || (canTransfer(selectedAccountId, targetAccountId) &&
             destinations.any { it.id == targetAccountId }))
     VaultEntryEditor(
-        title = vaultText(if (transaction == null) VaultRes.string.ui_add_transaction else VaultRes.string.ui_edit_transaction),
-        action = vaultText(if (transaction == null) VaultRes.string.choice_add_transaction else VaultRes.string.choice_update_transaction),
-        enabled = isSaveEnabled, onDismiss = onDismiss,
+        title = vaultText(if (!editing) VaultRes.string.ui_add_transaction else VaultRes.string.ui_edit_transaction),
+        action = vaultText(if (!editing) VaultRes.string.choice_add_transaction else VaultRes.string.choice_update_transaction),
+        enabled = isSaveEnabled, onDismiss = { if (!updating) onDismiss() },
         headerAction = {
             if (allowTemplates) IconButton(onClick = { showTemplates = true }) {
                 Icon(Icons.Default.Bookmarks, contentDescription = vaultText(VaultRes.string.draft_templates))
             }
         },
         onSave = {
-            if (type == "transfer") {
+            if (onAdd == null) {
+                val old = requireNotNull(original)
+                if (!updating) {
+                    val category = when {
+                        fixedType -> old.category
+                        selectedCategory != null -> selectedCategory.name
+                        type == old.type -> old.category
+                        else -> "Other"
+                    }
+                    val updated = old.copy(name = name, description = description, amount = amountVal,
+                        type = type, category = category, accountId = selectedAccountId,
+                        date = dateMillis.toString(), receiptImagePath = receiptImagePath)
+                    updating = true
+                    scope.launch(Dispatchers.Main.immediate) {
+                        try {
+                            viewModel.saveTransactionEdit(old, updated)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            Toast.makeText(context, VaultRes.string.post_failed, Toast.LENGTH_LONG).show()
+                            return@launch
+                        } finally {
+                            updating = false
+                        }
+                        Toast.makeText(context, VaultRes.string.ui_transaction_updated, Toast.LENGTH_SHORT).show()
+                        onDismiss()
+                    }
+                }
+            } else if (type == "transfer") {
                 onAdd(transactionId, name.ifEmpty { "Transfer" }, description, amountVal, "transfer", "Transfer", "$selectedAccountId->$targetAccountId", dateMillis.toString(), null, null, null, receiptImagePath, null)
             } else {
                 val finalCategory = if (selectedDebt != null) "Debt" else if (selectedLoan != null) "Loan" else (selectedCategory?.name ?: "Other")
@@ -288,7 +355,12 @@ internal fun AddTransactionDialog(
             }
         }
     ) {
-        TransactionTabs(type) {
+        if (fixedType) {
+            TransactionSectionHeading(
+                if (original.internalMove) Icons.Default.SwapHoriz else Icons.Default.Link,
+                if (original.internalMove) vaultText(VaultRes.string.screen_transfer) else original.category
+            )
+        } else TransactionTabs(type, allowTransfer = !editing) {
             if (type != it) {
                 type = it
                 selectedCategoryId = null
@@ -339,7 +411,7 @@ internal fun AddTransactionDialog(
                 label = { Text(vaultText(VaultRes.string.ui_what_is_this_for)) }
             )
             OutlinedTextField(
-                value = amount, onValueChange = {
+                value = amount, readOnly = fixedAmount, onValueChange = {
                     val value = it.replace(',', '.')
                     if (value.isEmpty() || value.toDoubleOrNull() != null) amount = value
                 },
@@ -348,7 +420,7 @@ internal fun AddTransactionDialog(
                 textStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 trailingIcon = {
-                    IconButton(onClick = { showCalculator = true }) {
+                    if (!fixedAmount) IconButton(onClick = { showCalculator = true }) {
                         Icon(Icons.Default.Calculate, vaultText(VaultRes.string.ui_calculator), tint = currentAccent)
                     }
                 }
@@ -366,6 +438,7 @@ internal fun AddTransactionDialog(
             ) {
                 // Date Field Card
                 Surface(
+                    enabled = !legacyMove,
                     onClick = { pickerFocus.clearFocus(); showDatePicker = true },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
@@ -402,6 +475,7 @@ internal fun AddTransactionDialog(
 
                 // Time Field Card
                 Surface(
+                    enabled = !legacyMove,
                     onClick = { pickerFocus.clearFocus(); showTimePicker = true },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
@@ -462,9 +536,11 @@ internal fun AddTransactionDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     selectableAccounts.forEach { acc ->
-                        AccountChip(acc, selectedAccountId == acc.id) { selectedAccountId = acc.id }
+                        if (!legacyMove || selectedAccountId == acc.id) {
+                            AccountChip(acc, selectedAccountId == acc.id) { selectedAccountId = acc.id }
+                        }
                     }
-                    AddChip(SetupField.Account) { setup = SetupField.Account }
+                    if (!legacyMove) AddChip(SetupField.Account) { setup = SetupField.Account }
                 }
             }
         }
@@ -472,7 +548,7 @@ internal fun AddTransactionDialog(
         Spacer(Modifier.height(14.dp))
 
         // TRANSFER DESTINATION ACCOUNT (IF TYPE == TRANSFER) OR CATEGORY CONTAINER CARD
-        if (type == "transfer") {
+        if (!editing && type == "transfer") {
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = if (isDarkMode) VaultSurfaceElevated else Color(0xFFF9FAFB),
@@ -500,7 +576,7 @@ internal fun AddTransactionDialog(
                     }
                 }
             }
-        } else {
+        } else if (!fixedType) {
             // CATEGORY CONTAINER CARD
             Surface(
                 shape = RoundedCornerShape(20.dp),
@@ -519,6 +595,10 @@ internal fun AddTransactionDialog(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
+                        if (original?.type == type && selectedCategoryId == null &&
+                            filteredCategories.none { it.name == original.category }) {
+                            Text(original.category, color = currentAccent)
+                        }
                         filteredCategories.forEach { category ->
                             CategoryChip(category, selectedCategory?.id == category.id) { selectedCategoryId = category.id }
                         }
@@ -529,7 +609,7 @@ internal fun AddTransactionDialog(
         }
 
         Spacer(Modifier.height(16.dp))
-        if (type != "transfer") {
+        if (!editing && type != "transfer") {
             // DEBT SECTION
             ExpandableSection(
                 icon = Icons.Default.Handshake,
@@ -682,7 +762,7 @@ internal fun AddTransactionDialog(
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        if (!editing) Spacer(modifier = Modifier.height(24.dp))
 
         selectedLoan?.let { linked ->
             val split = interest.toDoubleOrNull()
@@ -698,6 +778,7 @@ internal fun AddTransactionDialog(
                         currencySymbol, total - split))
                 })
         }
+        if (legacyMove) return@VaultEntryEditor
         // RECEIPT SECTION
         SectionHeader(vaultText(VaultRes.string.ui_receipt), isDarkMode, color = currentAccent)
         Row(

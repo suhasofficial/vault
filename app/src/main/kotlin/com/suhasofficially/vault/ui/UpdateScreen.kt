@@ -36,6 +36,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.BuildConfig
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.ui.theme.FloatingAction
+import com.suhasofficially.vault.ui.theme.formViewport
 import java.text.NumberFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -43,7 +44,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun UpdatePrompt(
     state: Int, release: Release?, progress: Int, download: () -> Unit, install: () -> Unit,
-    retry: () -> Unit, close: () -> Unit
+    retry: () -> Unit, close: () -> Unit, model: UpdateModel
 ) {
     if (state == 0) return
     val installing = state == R.string.ota_installing
@@ -58,7 +59,7 @@ internal fun UpdatePrompt(
         dismissOnClickOutside = false, dismissOnBackPress = !installing
     )) {
         Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            Column(Modifier.fillMaxSize().formViewport(),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -78,11 +79,9 @@ internal fun UpdatePrompt(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item("status") { ReleaseStatus(state, release, progress) }
-                    if (state == R.string.update_none || state == R.string.ota_success) {
-                        item("alerts") {
-                            Surface(Modifier.fillMaxWidth(), color = colors.surface, shape = RoundedCornerShape(24.dp)) {
-                                UpdateAlertPreference()
-                            }
+                    item("alerts") {
+                        Surface(Modifier.fillMaxWidth(), color = colors.surface, shape = RoundedCornerShape(24.dp)) {
+                            UpdateAlertPreference(model)
                         }
                     }
                     if (lines.isNotEmpty()) {
@@ -104,7 +103,8 @@ internal fun UpdatePrompt(
                     }
                 }
                 // Keep the action above system navigation regardless of the length of the notes.
-                if (!installing) Box(Modifier.widthIn(max = 600.dp).padding(horizontal = 18.dp, vertical = 8.dp)) {
+                if (!installing) Box(Modifier.widthIn(max = 600.dp).fillMaxWidth()
+                    .padding(horizontal = 18.dp).padding(top = 8.dp, bottom = 16.dp).testTag("otaActions")) {
                     when (state) {
                         R.string.update_found -> FloatingAction(download, Modifier.fillMaxWidth().testTag("otaDownload")) {
                             Icon(Icons.Default.Download, null)

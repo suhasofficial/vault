@@ -28,6 +28,80 @@ class TransactionDraftTest {
     private val bank = Account("a", "SBI", "Savings", 1000.0, "bank", "#493985")
     private var dismissed = false
 
+    private fun waitForEditResult(done: () -> Boolean) {
+        // Room posts the result to Dispatchers.Main. Drain Android's paused
+        // looper as well as advancing Compose's virtual frame clock.
+        rule.waitUntil(6000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            done()
+        }
+    }
+
+    @Test fun editingUsesHomeFormAndUpdatesTheOriginalOnce() {
+        val writer = com.suhasofficially.vault.data.LedgerWriter(db)
+        val original = VaultTransaction("one", "Coffee", "Original", 100.0, "expense", "Old café",
+            bank.id, "1700000000000", receiptImagePath = "/synthetic/receipt.pdf", recurringId = "rule",
+            sourceIcon = "restaurant")
+        runBlocking {
+            db.accountDao().insert(bank)
+            writer.post(original)
+        }
+        val vm = MainViewModel(app)
+        rule.setContent { VaultTheme { EditTransactionDialog(vm, original) { dismissed = true } } }
+        rule.onNodeWithTag("entryViewport").assertExists()
+        rule.onNodeWithText(app.getString(R.string.ui_edit_transaction)).assertExists()
+        waitFor(hasText(bank.name) and isSelected())
+        rule.onNodeWithText(app.getString(R.string.screen_date)).performScrollTo().performClick()
+        rule.onNodeWithTag("pickerCancel").performClick()
+        rule.onNodeWithText("Coffee").performTextReplacement("Breakfast")
+        rule.onAllNodes(hasSetTextAction())[1].performTextReplacement("125")
+        rule.onNodeWithTag("entrySave").assertIsEnabled().performClick()
+        waitForEditResult { dismissed }
+        runBlocking {
+            assertEquals(original.copy(name = "Breakfast", amount = 125.0), db.transactionDao().getAll().first().single())
+            assertEquals(875.0, db.accountDao().getById(bank.id)!!.balance, 0.0)
+            assertTrue(runCatching { vm.saveTransactionEdit(original, original.copy(amount = 80.0)) }.isFailure)
+            assertEquals(875.0, db.accountDao().getById(bank.id)!!.balance, 0.0)
+        }
+    }
+
+    @Test fun invalidEditStaysOpenAndLeavesBothTransferLegsIntact() {
+        val vm = MainViewModel(app)
+        val other = bank.copy(id = "b", name = "Pocket", balance = 0.0)
+        val debit = runBlocking {
+            db.accountDao().insert(bank)
+            db.accountDao().insert(other)
+            com.suhasofficially.vault.data.LedgerWriter(db).post(
+                VaultTransaction("move", "Transfer", "", 200.0, "transfer", "Transfer", bank.id,
+                    "1700000000000"), other.id)!!
+        }
+        rule.setContent { VaultTheme { EditTransactionDialog(vm, debit) { dismissed = true } } }
+        waitFor(hasText(bank.name) and isSelected())
+        rule.onNodeWithText(other.name).performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        rule.onNodeWithTag("entrySave").assertIsEnabled().performClick()
+        waitForEditResult {
+            org.robolectric.shadows.ShadowToast.getTextOfLatestToast() == app.getString(R.string.post_failed)
+        }
+        assertFalse(dismissed)
+        rule.onNodeWithTag("entrySave").assertIsEnabled()
+        runBlocking {
+            assertEquals(2, db.transactionDao().getAll().first().size)
+            assertEquals(800.0, db.accountDao().getById(bank.id)!!.balance, 0.0)
+            assertEquals(200.0, db.accountDao().getById(other.id)!!.balance, 0.0)
+        }
+    }
+
+    @Test fun archiveRetainsMonthAndFilterWithoutExportOrPhotoButton() {
+        val vm = MainViewModel(app)
+        rule.setContent { VaultTheme { TransactionArchiveScreen(vm) } }
+        rule.onNodeWithContentDescription(app.getString(R.string.ui_export)).assertDoesNotExist()
+        rule.onNodeWithContentDescription(app.getString(R.string.ui_receipts)).assertDoesNotExist()
+        rule.onNodeWithText(app.getString(R.string.extra_all_time)).assertIsDisplayed()
+        rule.onNodeWithText(app.getString(R.string.ui_filter)).performClick()
+        rule.onNodeWithText(app.getString(R.string.ui_filter_transactions)).assertExists()
+    }
+
+
     private fun editor(vm: MainViewModel, type: String = "expense") {
         rule.setContent {
             VaultTheme {

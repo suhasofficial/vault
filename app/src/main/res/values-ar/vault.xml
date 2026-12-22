@@ -1294,7 +1294,6 @@
   </plurals>
   <string name="update_check">التحقق من المستجدات</string>
   <string name="update_source">توقيع APK من GitHub الإطلاقات</string>
-  <string name="update_auto">تحقق GitHub يوم الإطلاق</string>
   <string name="update_title">Vault آخر المستجدات</string>
   <string name="update_checking">التحقق GitHub من أجل التحديثات…</string>
   <string name="update_found">ويمكن الحصول على إطلاق جديد.</string>

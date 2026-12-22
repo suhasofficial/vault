@@ -65,12 +65,11 @@ internal object ReleaseAlerts {
     }
 
     @Synchronized
-    fun reviewed(context: Context, release: Release?, automatic: Boolean): Boolean {
-        val first = release != null && unseen(context, release.tag)
-        if (first) context.updatePrefs.edit().putString(SEEN, requireNotNull(release).tag).apply()
-        if (automatic && !first) return false
+    fun reviewed(context: Context, release: Release?) {
+        if (release != null && unseen(context, release.tag)) {
+            context.updatePrefs.edit().putString(SEEN, release.tag).apply()
+        }
         dismiss(context)
-        return release != null
     }
 
     @Synchronized

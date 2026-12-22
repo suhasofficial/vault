@@ -4,40 +4,30 @@ import com.suhasofficially.vault.R as VaultRes
 import com.suhasofficially.vault.ui.theme.ledgerIcon
 import androidx.compose.ui.res.stringResource as vaultText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.theme.*
 import com.suhasofficially.vault.viewmodel.MainViewModel
-import java.io.File
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.*
 
@@ -47,7 +37,6 @@ fun TransactionArchiveScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit = {}
 ) {
-    val context = LocalContext.current
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val ledger by viewModel.ledger.collectAsStateWithLifecycle()
@@ -66,14 +55,11 @@ fun TransactionArchiveScreen(
     var accountFilter by remember { mutableStateOf("All accounts") }
 
     var showFilterSheet by remember { mutableStateOf(false) }
-    var showExportSheet by remember { mutableStateOf(false) }
     var showMonthDropdown by remember { mutableStateOf(false) }
 
     var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
-    var showEditSheet by remember { mutableStateOf(false) }
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
     var transactionToDuplicate by remember { mutableStateOf<VaultTransaction?>(null) }
-    var pdfPreviewFile by remember { mutableStateOf<File?>(null) }
 
     val currentAccent = if (isDarkMode) accentColor else Color(0xFF7AB800)
 
@@ -98,23 +84,6 @@ fun TransactionArchiveScreen(
     val ready = results?.filter == filter
     val filteredTransactions = results?.transactions.orEmpty()
     val groupedTransactions = results?.groups.orEmpty()
-    val exportScope = rememberCoroutineScope()
-    var exporting by remember { mutableStateOf(false) }
-
-    fun export(create: () -> File?, error: String, onReady: (File) -> Unit) {
-        showExportSheet = false
-        exporting = true
-        exportScope.launch {
-            try {
-                val file = withContext(Dispatchers.IO) { create() }
-                if (file != null) onReady(file)
-                else Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
-            } finally {
-                exporting = false
-            }
-        }
-    }
-
     val backgroundColor = if (isDarkMode) VaultBackground else LightBg
     val surfaceColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
@@ -147,17 +116,6 @@ fun TransactionArchiveScreen(
                     color = textColor,
                     modifier = Modifier.weight(1f).padding(start = 8.dp)
                 )
-
-                IconButton(onClick = {
-                    // Quick filter to transactions with receipt attachments
-                    searchQuery = ""
-                }) {
-                    Icon(
-                        imageVector = Icons.Default.PhotoLibrary,
-                        contentDescription = vaultText(VaultRes.string.ui_receipts),
-                        tint = textColor
-                    )
-                }
             }
         }
     ) { padding ->
@@ -281,55 +239,32 @@ fun TransactionArchiveScreen(
                     }
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Filter Button
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = surfaceColor,
-                        border = BorderStroke(1.dp, borderColor),
-                        modifier = Modifier
-                            .height(38.dp)
-                            .clickable { showFilterSheet = true }
+                // Filter Button
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = surfaceColor,
+                    border = BorderStroke(1.dp, borderColor),
+                    modifier = Modifier
+                        .height(38.dp)
+                        .clickable { showFilterSheet = true }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Default.Tune,
-                                contentDescription = null,
-                                tint = textColor,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = vaultText(VaultRes.string.ui_filter),
-                                color = textColor,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    // Export Button
-                    Surface(
-                        shape = CircleShape,
-                        color = surfaceColor,
-                        border = BorderStroke(1.dp, borderColor),
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clickable(enabled = ready && !exporting) { showExportSheet = true }
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.Upload,
-                                contentDescription = vaultText(VaultRes.string.ui_export),
-                                tint = textColor,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        Icon(
+                            Icons.Default.Tune,
+                            contentDescription = null,
+                            tint = textColor,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = vaultText(VaultRes.string.ui_filter),
+                            color = textColor,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
                 }
             }
@@ -337,7 +272,6 @@ fun TransactionArchiveScreen(
             Spacer(modifier = Modifier.height(18.dp))
 
             // Transactions Grouped by Date List
-            if (exporting) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (!ready && filteredTransactions.isEmpty()) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             } else if (filteredTransactions.isEmpty()) {
@@ -498,121 +432,6 @@ fun TransactionArchiveScreen(
         }
     }
 
-    // EXPORT BOTTOM SHEET (Matching Reference Screenshot 4)
-    if (showExportSheet && ready) {
-        ModalBottomSheet(
-            onDismissRequest = { showExportSheet = false },
-            containerColor = surfaceColor,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 32.dp)
-            ) {
-                // Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = vaultText(VaultRes.string.ui_export_current_view),
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp
-                            ),
-                            color = textColor
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = (if (selectedMonthFilter == "All time") vaultText(VaultRes.string.extra_all_time) else selectedMonthFilter) + " • " + androidx.compose.ui.res.pluralStringResource(VaultRes.plurals.ledger_rows, filteredTransactions.size, filteredTransactions.size),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                            color = textSecondary
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { showExportSheet = false },
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.08f))
-                    ) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = vaultText(VaultRes.string.ui_close),
-                            tint = textColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Option 1: PDF Document
-                ExportOptionRow(
-                    icon = Icons.Default.PictureAsPdf,
-                    iconBgColor = Color(0xFFDC2626).copy(alpha = 0.15f),
-                    iconTint = Color(0xFFEF4444),
-                    title = vaultText(VaultRes.string.ui_pdf_document_pdf),
-                    subtitle = vaultText(VaultRes.string.ui_formatted_statement_report),
-                    isPro = true,
-                    onClick = {
-                        export(
-                            create = { PdfExporter.exportTransactions(context, filteredTransactions, currencySymbol) },
-                            error = context.getString(VaultRes.string.extra_failed_to_generate_pdf)
-                        ) {
-                            pdfPreviewFile = it
-                        }
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Option 2: Excel Spreadsheet
-                ExportOptionRow(
-                    icon = Icons.Default.TableChart,
-                    iconBgColor = Color(0xFF16A34A).copy(alpha = 0.15f),
-                    iconTint = Color(0xFF22C55E),
-                    title = vaultText(VaultRes.string.ui_excel_spreadsheet_xls),
-                    subtitle = vaultText(VaultRes.string.ui_spreadsheet_table_format),
-                    isPro = true,
-                    onClick = {
-                        export(
-                            create = { TransactionExporter.exportExcel(context, filteredTransactions, currencySymbol) },
-                            error = context.getString(VaultRes.string.extra_failed_to_export_excel)
-                        ) {
-                            TransactionExporter.shareFile(context, it, "application/vnd.ms-excel", context.getString(VaultRes.string.extra_share_spreadsheet))
-                        }
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Option 3: CSV File
-                ExportOptionRow(
-                    icon = Icons.Default.InsertDriveFile,
-                    iconBgColor = Color(0xFF0284C7).copy(alpha = 0.15f),
-                    iconTint = Color(0xFF38BDF8),
-                    title = vaultText(VaultRes.string.ui_csv_file_csv),
-                    subtitle = vaultText(VaultRes.string.ui_raw_comma_separated_data),
-                    isPro = false,
-                    onClick = {
-                        export(
-                            create = { TransactionExporter.exportCsv(context, filteredTransactions, currencySymbol) },
-                            error = context.getString(VaultRes.string.extra_failed_to_export_csv)
-                        ) {
-                            TransactionExporter.shareFile(context, it, "text/csv", context.getString(VaultRes.string.extra_share_csv))
-                        }
-                    }
-                )
-            }
-        }
-    }
-
     // Filter Sheet
     if (showFilterSheet) {
         ModalBottomSheet(
@@ -670,19 +489,6 @@ fun TransactionArchiveScreen(
         }
     }
 
-    // PDF Preview Dialog
-    pdfPreviewFile?.let { file ->
-        PdfPreviewDialog(
-            pdfFile = file,
-            onDismiss = { pdfPreviewFile = null },
-            onConfirm = {
-                PdfExporter.saveToDownloads(context, file)
-                pdfPreviewFile = null
-            }
-        )
-    }
-
-    // Transaction Details & Edit Bottom Sheets
     if (selectedTransaction != null) {
         TransactionDetailBottomSheet(
             transaction = selectedTransaction!!,
@@ -700,7 +506,6 @@ fun TransactionArchiveScreen(
             },
             onEdit = {
                 transactionToEdit = it
-                showEditSheet = true
                 selectedTransaction = null
             },
             onAttachReceipt = { tx, newPath ->
@@ -748,107 +553,7 @@ fun TransactionArchiveScreen(
         )
     }
 
-    if (showEditSheet && transactionToEdit != null) {
-        EditTransactionBottomSheet(
-            viewModel = viewModel,
-            transaction = transactionToEdit!!,
-            onDismiss = {
-                showEditSheet = false
-                transactionToEdit = null
-            },
-            onSave = { updated ->
-                viewModel.updateTransaction(updated)
-                showEditSheet = false
-                transactionToEdit = null
-            }
-        )
-    }
-}
-
-@Composable
-private fun ExportOptionRow(
-    icon: ImageVector,
-    iconBgColor: Color,
-    iconTint: Color,
-    title: String,
-    subtitle: String,
-    isPro: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White.copy(alpha = 0.05f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(iconBgColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    ),
-                    color = Color.White
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                    color = Color(0xFF94A3B8)
-                )
-            }
-
-            if (isPro) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFFFEF3C7).copy(alpha = 0.15f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = vaultText(VaultRes.string.ui_pro),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFFBBF24)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = Color(0xFF64748B),
-                modifier = Modifier.size(18.dp)
-            )
-        }
+    transactionToEdit?.let { original ->
+        EditTransactionDialog(viewModel, original) { transactionToEdit = null }
     }
 }

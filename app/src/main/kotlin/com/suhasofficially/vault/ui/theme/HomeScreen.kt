@@ -62,7 +62,6 @@ import com.suhasofficially.vault.data.model.Category
 import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
-import com.suhasofficially.vault.ui.EditTransactionBottomSheet
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import com.suhasofficially.vault.viewmodel.ThemeMode
 import java.util.*
@@ -143,7 +142,6 @@ fun HomeScreen(
     }
 
     var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
-    var showEditTxSheet by remember { mutableStateOf(false) }
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
     var transactionToDuplicate by remember { mutableStateOf<VaultTransaction?>(null) }
 
@@ -536,7 +534,6 @@ fun HomeScreen(
             },
             onEdit = {
                 transactionToEdit = it
-                showEditTxSheet = true
                 selectedTransaction = null
             },
             onAttachReceipt = { tx, newPath ->
@@ -585,21 +582,8 @@ fun HomeScreen(
         )
     }
 
-    if (showEditTxSheet && transactionToEdit != null) {
-        EditTransactionBottomSheet(
-            viewModel = viewModel,
-            transaction = transactionToEdit!!,
-            onDismiss = {
-                showEditTxSheet = false
-                transactionToEdit = null
-            },
-            onSave = { updatedTx ->
-                viewModel.updateTransaction(updatedTx)
-                Toast.makeText(context, context.getString(VaultRes.string.ui_transaction_updated), Toast.LENGTH_SHORT).show()
-                showEditTxSheet = false
-                transactionToEdit = null
-            }
-        )
+    transactionToEdit?.let { original ->
+        EditTransactionDialog(viewModel, original) { transactionToEdit = null }
     }
 
     var managingWallets by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }

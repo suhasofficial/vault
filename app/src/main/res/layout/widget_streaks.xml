@@ -1,71 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:paddingHorizontal="13dp"
-    android:paddingVertical="11dp"
+    android:gravity="top"
+    android:clipToOutline="true"
+    android:outlineProvider="background"
     android:background="@drawable/widget_background"
-    android:id="@+id/widget_streak_container">
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
-        <ImageView
-            android:layout_width="30dp"
-            android:layout_height="32dp"
-            android:src="@drawable/widget_flame" />
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-            <TextView
-                android:id="@+id/widget_streak_count"
-                style="@style/VaultWidgetText"
-                android:text="@string/widget_default_1"
-                android:textColor="#F7F8FA"
-                android:textSize="17sp"
-                android:textStyle="bold" />
-            <TextView
-                android:id="@+id/widget_streak_subtitle"
-                style="@style/VaultWidgetText"
-                android:layout_marginTop="2dp"
-                android:text="@string/widget_default_2" />
-        </LinearLayout>
-        <TextView
-            android:id="@+id/widget_best"
-            style="@style/VaultWidgetBadge"
-            android:drawableStart="@drawable/widget_trophy"
-            android:drawablePadding="4dp"
-            android:text="@string/widget_default_3" />
-    </LinearLayout>
+    android:paddingHorizontal="13dp"
+    android:paddingVertical="9dp">
+    <include layout="@layout/widget_streak_heading" />
     <ImageView
         android:id="@+id/widget_streak_grid"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginVertical="9dp"
+        android:layout_marginVertical="4dp"
         android:scaleType="fitCenter"
         android:src="@drawable/widget_streak_preview"
         android:contentDescription="@string/widget_activity_chart" />
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-        <TextView
-            style="@style/VaultWidgetText"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:text="@string/widget_default_4" />
-        <TextView
-            style="@style/VaultWidgetText"
-            android:drawableStart="@drawable/widget_orange"
-            android:drawablePadding="5dp"
-            android:gravity="center_vertical"
-            android:text="@string/widget_default_5" />
-    </LinearLayout>
+    <include layout="@layout/widget_streak_legend" />
 </LinearLayout>

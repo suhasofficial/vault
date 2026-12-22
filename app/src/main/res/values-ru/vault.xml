@@ -1294,7 +1294,6 @@
   </plurals>
   <string name="update_check">Проверка обновлений</string>
   <string name="update_source">подписанный APK из GitHub выпуски</string>
-  <string name="update_auto">Проверить GitHub Запуск один раз в день</string>
   <string name="update_title">Vault обновления</string>
   <string name="update_checking">Проверка GitHub для обновлений…</string>
   <string name="update_found">Доступен новый релиз.</string>

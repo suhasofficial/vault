@@ -58,8 +58,54 @@
             </intent-filter>
         </activity>
 
+        <service
+            android:name=".widget.PanelListService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <receiver
+            android:name=".widget.GoalsWidgetProvider"
+            android:label="@string/planning_card_goals_title"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_goals_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.BillsWidgetProvider"
+            android:label="@string/bills_appbar_title"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_bills_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.BudgetWidgetProvider"
+            android:label="@string/budget_appbar_title"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_budget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.OverviewWidgetProvider"
+            android:label="@string/widget_overview_title"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_overview_info" />
+        </receiver>
+
         <receiver
             android:name=".widget.QuickTransactionWidgetProvider"
+            android:label="@string/widget_quick_transaction_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -71,6 +117,7 @@
 
         <receiver
             android:name=".widget.StreakWidgetProvider"
+            android:label="@string/widget_streaks_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

@@ -14,6 +14,8 @@ import com.suhasofficially.vault.data.AppDatabase
 
 class VaultApplication : Application(), Configuration.Provider {
 
+    internal val panelUpdates by lazy { com.suhasofficially.vault.widget.PanelUpdates(this) }
+
     val database: AppDatabase by lazy {
         Room.databaseBuilder(
             this,
@@ -40,12 +42,26 @@ class VaultApplication : Application(), Configuration.Provider {
             .build()
     }
 
+    private var nightMode = 0
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val mode = newConfig.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        if (nightMode != mode) {
+            nightMode = mode
+            if (getSharedPreferences("vault_prefs", MODE_PRIVATE).getString("theme_mode", "SYSTEM") == "SYSTEM")
+                panelUpdates.themeChanged()
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        nightMode = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
         initializeLanguage()
         com.suhasofficially.vault.worker.registerChannels(this)
         CoroutineScope(Dispatchers.IO).launch {
             com.suhasofficially.vault.worker.PlanningWorker.schedule(this@VaultApplication)
+            panelUpdates.refresh()
             com.suhasofficially.vault.worker.ReleaseAlerts.ensureScheduled(this@VaultApplication)
         }
     }

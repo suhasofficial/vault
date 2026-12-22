@@ -143,9 +143,7 @@ class ReleaseAlertTest {
         assertEquals(alerts.OPEN, intent.action)
         assertTrue(action.isImmutable)
         assertNull(intent.data)
-        assertFalse(alerts.reviewed(app, next, automatic = true))
-        assertEquals(1, active.size)
-        assertTrue(alerts.reviewed(app, next, automatic = false))
+        alerts.reviewed(app, next)
         assertTrue(active.isEmpty())
         assertFalse(alerts.post(app, next))
         assertTrue(alerts.post(app, next.copy(tag = "v99.2.0")))
@@ -155,7 +153,7 @@ class ReleaseAlertTest {
         assertFalse(alerts.post(app, next.copy(tag = "v99.3.0")))
     }
 
-    @Test fun manualAndSilentChecksHandleNoUpdateAndOfflineSeparately() {
+    @Test fun manualChecksHandleNoUpdateAndOfflineSeparately() {
         val vm = UpdateModel(app)
         vm.check { null }
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
@@ -169,11 +167,10 @@ class ReleaseAlertTest {
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         assertEquals(R.string.update_found, vm.message)
         vm.close()
-        vm.automatic(true)
-        app.updatePrefs.edit().remove("last").commit()
-        vm.check(auto = true) { next }
+        // Manual checks must still show the same release after the first review.
+        vm.check { next }
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-        assertEquals(0, vm.message)
+        assertEquals(R.string.update_found, vm.message)
     }
 
     @Test fun missingAndLongReleaseBodiesAreHandled() {

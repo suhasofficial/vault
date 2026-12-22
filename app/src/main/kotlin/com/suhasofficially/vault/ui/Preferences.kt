@@ -167,9 +167,9 @@ internal fun NotificationControls() {
             quiet = it
             context.getSharedPreferences("vault_prefs", 0).edit().putBoolean(QUIET_BACKUP, it).apply()
         }) })
-    UpdateAlertPreference()
     Text(stringResource(R.string.alert_settings), style = MaterialTheme.typography.bodySmall)
-    Alert.entries.forEach { kind ->
+    // Release notifications and their Android channel link live in Vault updates.
+    Alert.entries.filterNot { it == Alert.RELEASE }.forEach { kind ->
         val channel = channels.find { it.id == kind.channel } ?: return@forEach
         val muted = kind == Alert.BACKUP && quiet
         val on = stringResource(R.string.channel_on)

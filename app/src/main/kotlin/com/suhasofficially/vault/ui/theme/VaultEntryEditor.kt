@@ -41,11 +41,11 @@ import androidx.compose.ui.window.DialogProperties
 import com.suhasofficially.vault.R
 
 @Composable
-internal fun TransactionTabs(type: String, onChange: (String) -> Unit) {
-    val types = listOf("expense", "income", "transfer")
+internal fun TransactionTabs(type: String, allowTransfer: Boolean = true, onChange: (String) -> Unit) {
+    val types = if (allowTransfer) listOf("expense", "income", "transfer") else listOf("expense", "income")
     val colors = MaterialTheme.colorScheme
     VaultSegments(
-        stringArrayResource(R.array.rule_types).toList(), types.indexOf(type),
+        stringArrayResource(R.array.rule_types).take(types.size), types.indexOf(type),
         tint = when (type) {
             "expense" -> colors.error
             "income" -> colors.incomeColor

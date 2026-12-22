@@ -105,6 +105,8 @@ import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
+internal val streakMilestones = listOf(1, 11, 21, 50, 100)
+
 data class StreakSummary(
     val currentStreak: Int,
     val longestStreak: Int,
@@ -549,7 +551,7 @@ fun StreakDetailsDialog(
 private fun EvolutionSection(currentStreak: Int) {
     val text = MaterialTheme.colorScheme.onSurface
     val muted = text.copy(alpha = 0.62f)
-    val milestones = remember { listOf(1 to "1d", 11 to "11d", 21 to "21d", 50 to "50d", 100 to "100d") }
+    val milestones = remember { streakMilestones.map { it to "${it}d" } }
     val nextMilestone = milestones.firstOrNull { currentStreak < it.first }
     val remainingDays = nextMilestone?.let { it.first - currentStreak } ?: 0
 

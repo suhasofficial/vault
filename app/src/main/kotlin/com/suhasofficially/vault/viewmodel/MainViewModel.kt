@@ -669,7 +669,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun updateTransaction(tx: VaultTransaction) = writeLedger { writer.change(tx.id, tx) }
+    internal suspend fun saveTransactionEdit(original: VaultTransaction, updated: VaultTransaction) = db.withTransaction {
+        // A background restore or another editor may have changed or removed this row.
+        require(updated.id == original.id && db.transactionDao().getById(original.id) == original)
+        writer.change(original.id, updated)
+    }
+
     fun deleteTransaction(tx: VaultTransaction) = writeLedger { writer.change(tx.id, null) }
 
     fun getTransactionsForDebt(debtId: String): Flow<List<VaultTransaction>> {

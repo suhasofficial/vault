@@ -1294,7 +1294,6 @@
   </plurals>
   <string name="update_check">আপডেটের জন্য দেখুন</string>
   <string name="update_source">স্বাক্ষরিত APK থেকে GitHub মুক্তি</string>
-  <string name="update_auto">পরীক্ষা করুন GitHub দিনে একবার লঞ্চ</string>
   <string name="update_title">Vault আপডেট</string>
   <string name="update_checking">পরীক্ষা করা হচ্ছে GitHub আপডেটের জন্য…</string>
   <string name="update_found">একটি নতুন রিলিজ পাওয়া যায়।</string>
