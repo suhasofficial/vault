@@ -154,6 +154,15 @@ internal fun streakSummaryFromDates(
     val activity = dates.mapNotNull { value ->
         value.toLongOrNull()?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
     }.groupingBy { it }.eachCount()
+    return streakSummaryFromActivity(activity, transactionCount, today, noSpendDates)
+}
+
+internal fun streakSummaryFromActivity(
+    activity: Map<LocalDate, Int>,
+    transactionCount: Int,
+    today: LocalDate,
+    noSpendDates: Set<LocalDate>
+): StreakSummary {
     val activeDates = activity.keys + noSpendDates
     var cursor = when {
         today in activeDates -> today

@@ -63,7 +63,7 @@ class QuickTransactionWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    private fun updateQuickWidget(
+    internal fun updateQuickWidget(
         context: Context,
         manager: AppWidgetManager,
         widgetId: Int,
@@ -194,6 +194,27 @@ class StreakWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_REFRESH = "com.suhasofficially.vault.widget.REFRESH_STREAKS"
         private const val TAG = "VaultStreakWidget"
+
+        // Home already owns the complete index. Publishing that snapshot avoids
+        // a broadcast and another full transaction-date query from each widget.
+        internal fun publishHome(context: Context, history: com.suhasofficially.vault.ui.LedgerIndex,
+                                 noSpend: Set<LocalDate>) {
+            val manager = AppWidgetManager.getInstance(context)
+            val quick = manager.getAppWidgetIds(ComponentName(context, QuickTransactionWidgetProvider::class.java))
+            val streaks = manager.getAppWidgetIds(ComponentName(context, StreakWidgetProvider::class.java))
+            if (quick.isEmpty() && streaks.isEmpty()) return
+            val summary = com.suhasofficially.vault.ui.streakSummaryFromActivity(
+                history.activityCounts(), history.transactions.size, history.today, noSpend
+            )
+            if (quick.isNotEmpty()) {
+                val provider = QuickTransactionWidgetProvider()
+                quick.forEach { provider.updateQuickWidget(context, manager, it, summary.currentStreak) }
+            }
+            if (streaks.isNotEmpty()) {
+                val provider = StreakWidgetProvider()
+                streaks.forEach { manager.updateAppWidget(it, provider.widgetViews(context, it, summary)) }
+            }
+        }
 
         fun requestQuickRefresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context)

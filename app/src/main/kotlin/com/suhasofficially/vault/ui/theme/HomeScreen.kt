@@ -19,6 +19,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -323,12 +326,17 @@ fun HomeScreen(
                                     account = accounts[page],
                                     isBalanceVisible = isBalanceVisible,
                                     currencySymbol = currencySymbol,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().graphicsLayer {
+                                        // Follow the finger without recomposing the card or its amount.
+                                        val distance = kotlin.math.abs(pager.currentPage - page + pager.currentPageOffsetFraction).coerceAtMost(1f)
+                                        scaleY = 1f - .045f * distance
+                                        scaleX = 1f - .02f * distance
+                                    },
                                     onClick = { showWalletsSheet = true }
                                 )
                             }
                             if (accounts.size > 1) {
-                                CardPosition(pager.currentPage, accounts.size)
+                                CardPosition(pager, accounts.size)
                             }
                         }
                     }
@@ -1489,8 +1497,8 @@ fun ThemeOptionItem(
 }
 
 @Composable
-private fun CardPosition(index: Int, count: Int) {
-    val current = index.coerceIn(0, count - 1) + 1
+private fun CardPosition(pager: PagerState, count: Int) {
+    val current = pager.currentPage.coerceIn(0, count - 1) + 1
     val positionText = vaultText(VaultRes.string.display_account_of, current, count)
     val colors = MaterialTheme.colorScheme
     Row(
@@ -1501,12 +1509,21 @@ private fun CardPosition(index: Int, count: Int) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (count <= 9) {
-            repeat(count) { item ->
-                val active = item + 1 == current
-                Spacer(
-                    Modifier.size(if (active) 18.dp else 6.dp, 6.dp)
-                        .background(if (active) colors.primary else colors.onSurface.copy(alpha = 0.25f), CircleShape)
-                )
+            val inactive = colors.onSurface.copy(alpha = .25f)
+            Canvas(Modifier.size((12 * count + 6).dp, 6.dp)) {
+                // Keep the row width fixed as the active capsule slides between pages.
+                val position = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, count - 1f)
+                val gap = 6.dp.toPx()
+                val corner = CornerRadius(gap / 2)
+                var left = 0f
+                repeat(count) { item ->
+                    val weight = (1f - kotlin.math.abs(item - position)).coerceAtLeast(0f)
+                    val width = gap * (1f + 2f * weight)
+                    val x = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - left - width else left
+                    drawRoundRect(lerp(inactive, colors.primary, weight), androidx.compose.ui.geometry.Offset(x, 0f),
+                        androidx.compose.ui.geometry.Size(width, gap), corner)
+                    left += width + gap
+                }
             }
         } else {
             Text("$current / $count", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)

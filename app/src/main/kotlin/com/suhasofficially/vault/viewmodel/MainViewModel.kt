@@ -41,6 +41,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -176,11 +178,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // 💼 ROOM DATA
     // Reports, history, and net worth keep all accounts. Entry pickers use activeAccounts.
     val accounts = db.accountDao().getAll().uiState(accountsLoaded)
-    val activeAccounts = accounts.map { list -> list.filterNot { it.isArchived } }.uiState()
+    val activeAccounts by lazy { accounts.map { list -> list.filterNot { it.isArchived } }.uiState() }
     private val retirement = AccountRetirement(db)
     private val transactionRows = db.transactionDao().getAll().homeRows()
     val transactions = transactionRows.uiState()
-    val templates = db.templateDao().getAll().uiState()
+    val templates by lazy { db.templateDao().getAll().uiState() }
     suspend fun saveTemplate(template: TransactionTemplate) = db.withTransaction {
         val valid = template.validated()
         for (id in listOf(valid.accountId, valid.destinationId).filter { it.isNotBlank() }) {
@@ -197,12 +199,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // NEW PLANNING DATA
     private val billRows = db.billDao().getAllBills().homeRows()
     val bills = billRows.uiState()
-    val recurringTransactions = db.recurringTransactionDao().getAll().uiState()
-    val savingsGoals = db.savingsGoalDao().getAll().uiState()
-    val debts = db.debtDao().getAllDebts().uiState()
-    val loans = db.loanDao().getAll().uiState()
+    val recurringTransactions by lazy { db.recurringTransactionDao().getAll().uiState() }
+    val savingsGoals by lazy { db.savingsGoalDao().getAll().uiState() }
+    val debts by lazy { db.debtDao().getAllDebts().uiState() }
+    val loans by lazy { db.loanDao().getAll().uiState() }
 
-    val upcomingBills = db.billDao().getActiveBillsSorted().uiState()
+    val upcomingBills by lazy { db.billDao().getActiveBillsSorted().uiState() }
     val upcomingRecurring = db.recurringTransactionDao().getActiveRecurringSorted().uiState(upcomingLoaded)
 
     // 👤 USER PROFILE
@@ -363,7 +365,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             0.0
         }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, prefs.getFloat("monthly_budget", 0f).toDouble())
+    }.stateIn(dataScope, SharingStarted.Eagerly, _rawMonthlyBudget.value)
 
     private val _budgetCycleStartDay = MutableStateFlow(prefs.getInt("budget_cycle_start_day", 1))
     val budgetCycleStartDay = _budgetCycleStartDay.asStateFlow()
@@ -384,17 +386,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
     // Changing a limit or a bill must not reparse the whole transaction history.
     private val period = combine(ledger.filter(::isLedgerLoaded), budgetCycleStartDay) { history, day ->
-        BudgetPeriod(history.transactions, day)
+        BudgetPeriod(history, day)
     }
     internal val budgetSnapshot = combine(period, budgetRows, rawMonthlyBudget, billRows) {
         cycle, limits, monthly, allBills -> BudgetSnapshot(cycle, limits, monthly, allBills)
     }.stateIn(dataScope, whileVisible, initialBudget)
 
+    // Subscribe to the existing shared Room flows before the first Compose
+    // layout. Normal screen collectors take over within the sharing grace period.
+    internal suspend fun primeHome() = coroutineScope {
+        val warm = listOf(accounts.launchIn(this), categories.launchIn(this), upcomingRecurring.launchIn(this))
+        try {
+            awaitHomeData()
+        } finally {
+            warm.forEach { it.cancel() }
+        }
+    }
+
     internal suspend fun awaitHomeData() {
+        budgetSnapshot.first { it !== initialBudget }
         accountsLoaded.await()
         categoriesLoaded.await()
         upcomingLoaded.await()
-        budgetSnapshot.first { it !== initialBudget }
     }
 
     private val _isWeeklyBudgetCustom = MutableStateFlow(prefs.getBoolean("is_weekly_budget_custom", false))

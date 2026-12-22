@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.PlatformTextStyle
@@ -28,11 +29,13 @@ fun MoneyText(
     isVisible: Boolean = true,
     currencySymbol: String = "₹"
 ) {
-    val text = formatCurrency(
-        amount, currencySymbol,
-        prefix = if (isVisible && showSign && amount > 0) "+" else "",
-        isVisible = isVisible, decimalColor = color
-    )
+    val text = remember(amount, currencySymbol, showSign, isVisible, color, java.util.Locale.getDefault()) {
+        formatCurrency(
+            amount, currencySymbol,
+            prefix = if (isVisible && showSign && amount > 0) "+" else "",
+            isVisible = isVisible, decimalColor = color
+        )
+    }
     FittedAmount(text, fontSize, color, modifier)
 }
 

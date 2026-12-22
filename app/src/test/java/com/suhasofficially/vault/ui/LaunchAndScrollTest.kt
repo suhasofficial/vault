@@ -11,12 +11,12 @@ class LaunchAndScrollTest {
     @Test fun quickReadStillShowsTheSwirlAndOneFlight() {
         val timeline = LaunchTimeline()
         assertEquals(0f, timeline.frame(0, true), .001f)
-        assertEquals(.25f, timeline.frame(350, true), .001f)
-        assertEquals(.5f, timeline.frame(700, true), .001f)
-        assertEquals(.7f, timeline.frame(980, true), .001f)
-        assertEquals(.85f, timeline.frame(1190, true), .001f)
-        assertTrue(timeline.frame(1390, true) < 1f)
-        assertEquals(1f, timeline.frame(1400, true), .001f)
+        assertEquals(.25f, timeline.frame(250, true), .001f)
+        assertEquals(.5f, timeline.frame(500, true), .001f)
+        assertEquals(.7f, timeline.frame(700, true), .001f)
+        assertEquals(.85f, timeline.frame(850, true), .001f)
+        assertTrue(timeline.frame(990, true) < 1f)
+        assertEquals(1f, timeline.frame(1000, true), .001f)
     }
 
     @Test fun slowReadHoldsTheFullWalletAndStillGivesItTheWholeFlight() {
@@ -24,8 +24,8 @@ class LaunchAndScrollTest {
         assertEquals(.7f, timeline.frame(1000, false), .001f)
         assertEquals(.7f, timeline.frame(3100, false), .001f)
         assertEquals(.7f, timeline.frame(3210, true), .001f)
-        assertEquals(.85f, timeline.frame(3420, true), .001f)
-        assertEquals(1f, timeline.frame(3630, true), .001f)
+        assertEquals(.85f, timeline.frame(3360, true), .001f)
+        assertEquals(1f, timeline.frame(3510, true), .001f)
     }
 
     @Test fun rotationMatchesTheLaunchWindowAndKeepsMovingWhileHomeLoads() {

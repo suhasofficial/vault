@@ -144,6 +144,60 @@ class LedgerIndexTest {
         assertEquals(listOf(bill), updated.unpaidBills)
     }
 
+    @Test fun indexedBudgetKeepsTheOriginalOrderAndSkipsOldRowsAcrossCycleChanges() {
+        var reads = 0
+        val cycle = getBudgetCycleInfo(15)
+        val current = LedgerDate()
+        val rows = listOf(
+            tx("last", 14.0).copy(date = cycle.endMillis.toString()),
+            tx("first", 22.0).copy(date = cycle.startMillis.toString()),
+            tx("refund", 3.0, type = "income").copy(date = cycle.startMillis.toString(), refundOfTransactionId = "first"),
+            tx("outside", 10.0).copy(date = (cycle.startMillis - 1).toString()),
+            tx("old", 80.0).copy(date = "1"),
+            tx("oldest", 9.0).copy(date = "-1")
+        )
+        val counted = object : AbstractList<VaultTransaction>() {
+            override val size = rows.size
+            override fun get(index: Int): VaultTransaction { reads++; return rows[index] }
+        }
+        val history = LedgerIndex(counted, current)
+        assertEquals(rows.size, reads)
+        reads = 0
+        for (start in 1..28) {
+            val window = getBudgetCycleInfo(start)
+            assertEquals(BudgetPeriod(rows, start, window).expenses, BudgetPeriod(history, start, window).expenses)
+        }
+        assertEquals(0, reads)
+        assertEquals(listOf("last", "first", "refund"), BudgetPeriod(history, 15, cycle).expenses.map { it.id })
+        assertEquals(33.0, BudgetPeriod(history, 15, cycle).expenses.sumOf { it.amount }, .001)
+    }
+
+    @Test fun widgetCountsAndCalendarDatesSurviveDstAndOutOfOrderRows() {
+        val ny = ZoneId.of("America/New_York")
+        val anchor = LocalDate.of(2026, 11, 1)
+        val rows = listOf("2026-11-01T05:30:00Z", "2026-03-08T07:01:00Z", "2026-11-01T06:30:00Z",
+            "2026-03-08T06:59:00Z", "1969-12-31T23:59:59.999Z").mapIndexed { i, stamp ->
+            tx("t$i", 2.0).copy(date = java.time.Instant.parse(stamp).toEpochMilli().toString())
+        }
+        val legacy = tx("iso", 4.0).copy(date = anchor.toString())
+        val history = LedgerIndex(rows + legacy, LedgerDate(ny, anchor))
+        val expected = rows.groupingBy { java.time.Instant.ofEpochMilli(it.date.toLong()).atZone(ny).toLocalDate() }.eachCount()
+        assertEquals(expected, history.activityCounts())
+        assertEquals(3, history.byDay.getValue(anchor).size)
+        assertEquals(2, history.activityCounts()[anchor])
+        assertEquals(setOf(anchor, LocalDate.of(2026, 3, 8), LocalDate.of(1969, 12, 31)), history.expenseDates)
+        val ids = mutableListOf<String>()
+        history.forEachInRange(anchor, anchor) { _, tx -> ids.add(tx.id) }
+        assertEquals(listOf("t0", "t2"), ids)
+    }
+
+    @Test fun changingTheDayOfAnExistingExpenseUsesItsOldDayForConfirmation() {
+        val row = tx("same", 21.0)
+        val older = row.copy(date = tx("past", 1.0, today.minusDays(1)).date)
+        assertEquals(0.0, LedgerIndex(listOf(row), date).spendingWith(older).today, .001)
+        assertEquals(21.0, LedgerIndex(listOf(older), date).spendingWith(row).today, .001)
+    }
+
     @Test fun budgetAndUnpaidBillsRespectTheChosenCycle() {
         val cycle = getBudgetCycleInfo(15)
         val expenses = listOf(

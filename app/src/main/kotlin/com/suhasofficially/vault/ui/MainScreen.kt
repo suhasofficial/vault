@@ -1,11 +1,16 @@
 package com.suhasofficially.vault.ui
 
+import java.time.LocalDate
+
 import com.suhasofficially.vault.R as VaultRes
 import androidx.compose.ui.res.stringResource as vaultText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.selection.selectable
@@ -73,13 +78,14 @@ fun MainScreen(
     val latestCurrency = rememberUpdatedState(currencySymbol)
     val latestMonthlyBudget = rememberUpdatedState(monthlyBudget)
     val context = LocalContext.current
-    var noSpendDates by remember(context) { mutableStateOf(NoSpendDayStore.read(context)) }
+    var noSpendDates by remember(context) { mutableStateOf(emptySet<LocalDate>()) }
+    var markRevision by remember(context) { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(context) {
         val prefs = context.getSharedPreferences("vault_streaks", 0)
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            noSpendDates = NoSpendDayStore.read(context)
+            markRevision++
         }
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
@@ -88,7 +94,6 @@ fun MainScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshLedgerDate()
-                noSpendDates = NoSpendDayStore.read(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -101,12 +106,20 @@ fun MainScreen(
         delay(Duration.between(Instant.now(), midnight).toMillis().coerceAtLeast(1L) + 1L)
         viewModel.refreshLedgerDate()
     }
-    LaunchedEffect(ledger) {
-        // Use the existing lifecycle-aware collector and skip its initial placeholder.
+    LaunchedEffect(ledger, markRevision) {
         if (!viewModel.isLedgerLoaded(ledger)) return@LaunchedEffect
+        val days = withContext(Dispatchers.IO) {
+            NoSpendDayStore.clearDates(context, ledger.expenseDates)
+        }
+        noSpendDates = days
         withContext(Dispatchers.IO) {
-            if (ledger.expenseDates.isNotEmpty()) NoSpendDayStore.clearDates(context, ledger.expenseDates)
-            StreakWidgetProvider.requestRefresh(context)
+            try {
+                StreakWidgetProvider.publishHome(context, ledger, days)
+            } catch (failure: RuntimeException) {
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                // The launcher may remove a widget between enumeration and update.
+                android.util.Log.w("VaultWidgets", "Could not update the launcher widgets")
+            }
         }
     }
     var languageParent by rememberSaveable { mutableStateOf(SettingsScreenType.MANAGE_ACCOUNTS) }
@@ -213,15 +226,17 @@ fun MainScreen(
                             val selected = selectedTab == index
                             val tint by animateColorAsState(
                                 if (selected) colors.onPrimary else colors.onSurface,
+                                animationSpec = tween(145),
                                 label = vaultText(VaultRes.string.ui_navigation_content)
                             )
-                            val fill by animateColorAsState(
-                                if (selected) colors.primary else Color.Transparent,
+                            val fill = animateColorAsState(
+                                if (selected) colors.primary else colors.primary.copy(alpha = 0f),
+                                animationSpec = tween(145),
                                 label = vaultText(VaultRes.string.ui_navigation_background)
                             )
                             Column(
                                 modifier = Modifier.weight(1f).clip(CircleShape)
-                                    .background(fill)
+                                    .drawBehind { drawRect(fill.value) }
                                     .selectable(selected, role = Role.Tab) {
                                         if (selected && index == 3) planRootKey++
                                         selectedTab = index
@@ -232,7 +247,12 @@ fun MainScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
                             ) {
-                                Icon(item.icon, null, Modifier.size(22.dp), tint = tint)
+                                Icon(item.icon, null, Modifier.size(22.dp).graphicsLayer {
+                                    val focus = fill.value.alpha
+                                    scaleX = 1f + .06f * focus
+                                    scaleY = scaleX
+                                    translationY = -1.dp.toPx() * focus
+                                }, tint = tint)
                                 Text(
                                     item.label, style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold, color = tint, textAlign = TextAlign.Center
@@ -280,7 +300,6 @@ fun MainScreen(
                     noSpendDates = noSpendDates,
                     onMarkNoSpendToday = {
                         noSpendDates = NoSpendDayStore.markToday(context)
-                        StreakWidgetProvider.requestRefresh(context)
                     }
                 )
                 1 -> AccountsScreen(
@@ -433,7 +452,6 @@ fun MainScreen(
             noSpendDates = noSpendDates,
             onMarkNoSpendToday = {
                 noSpendDates = NoSpendDayStore.markToday(context)
-                StreakWidgetProvider.requestRefresh(context)
             }
         )
     }

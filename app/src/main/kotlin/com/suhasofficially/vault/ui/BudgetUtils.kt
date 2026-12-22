@@ -94,9 +94,16 @@ private fun List<VaultTransaction>.cycleExpenses(cycleInfo: BudgetCycleInfo) =
         else raw.reportEntry()?.takeIf { it.type.equals("expense", ignoreCase = true) }
     }
 
-internal class BudgetPeriod(transactions: List<VaultTransaction>, val startDay: Int) {
-    val cycle = getBudgetCycleInfo(startDay)
-    val expenses = transactions.cycleExpenses(cycle)
+internal class BudgetPeriod private constructor(
+    val startDay: Int,
+    val cycle: BudgetCycleInfo,
+    val expenses: List<VaultTransaction>
+) {
+    constructor(rows: List<VaultTransaction>, startDay: Int, cycle: BudgetCycleInfo = getBudgetCycleInfo(startDay)) :
+        this(startDay, cycle, rows.cycleExpenses(cycle))
+
+    constructor(history: LedgerIndex, startDay: Int, cycle: BudgetCycleInfo = getBudgetCycleInfo(startDay)) :
+        this(history.budgetRows(cycle), startDay, cycle)
 }
 
 internal class BudgetSnapshot(
@@ -118,14 +125,13 @@ internal class BudgetSnapshot(
 
     init {
         val expenses = period.expenses
-        val cycleStartDay = period.startDay
         summary = summarizeBudget(rawMonthlyBudget, budgets, cycle, expenses)
         spentByCategory = expenses.groupingBy { it.category }.fold(0.0) { total, tx -> total + tx.amount }
         // The limits editor historically counts only the exact "expense" type.
         categoryLimitsSpent = if (expenses.all { it.type == "expense" }) spentByCategory
         else expenses.filter { it.type == "expense" }
             .groupingBy { it.category }.fold(0.0) { total, tx -> total + tx.amount }
-        paidBillIds = bills.filter { isBillPaidForCurrentMonth(it, expenses, cycleStartDay) }
+        paidBillIds = bills.filter { isBillPaidForCurrentMonth(it, expenses, cycle) }
             .mapTo(mutableSetOf()) { it.id }
         val today = java.time.LocalDate.now()
         unpaidBills = bills.mapNotNull { bill ->
@@ -178,18 +184,16 @@ fun isBillPaidForCurrentMonth(
     bill: Bill,
     transactions: List<VaultTransaction>,
     cycleStartDay: Int = 1
+): Boolean = isBillPaidForCurrentMonth(bill, transactions, getBudgetCycleInfo(cycleStartDay))
+
+private fun isBillPaidForCurrentMonth(
+    bill: Bill, transactions: List<VaultTransaction>, cycleInfo: BudgetCycleInfo
 ): Boolean {
     if (bill.firstDue != null || bill.isPaid) return bill.covered(java.time.LocalDate.now())
     if (!bill.isActive) return false
 
-    val cycleInfo = getBudgetCycleInfo(cycleStartDay)
-
     val lastPaidMillis = bill.lastPaidDate.toLongOrNull() ?: 0L
     if (lastPaidMillis in cycleInfo.startMillis..cycleInfo.endMillis) {
-        return true
-    }
-
-    if (bill.isPaid) {
         return true
     }
 

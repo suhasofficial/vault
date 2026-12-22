@@ -16,7 +16,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.suhasofficially.vault.ui.*
 import com.suhasofficially.vault.receipt.ReceiptInbox
 import com.suhasofficially.vault.ui.theme.VaultTheme
@@ -27,6 +30,7 @@ import com.suhasofficially.vault.viewmodel.ThemeMode
 import com.suhasofficially.vault.widget.WidgetLaunchRequest
 
 class MainActivity : AppCompatActivity() {
+    private val vm by viewModels<MainViewModel>()
     private val receiptInbox by viewModels<ReceiptInbox>()
     private var widgetLaunchRequest by mutableStateOf<WidgetLaunchRequest?>(null)
 
@@ -36,16 +40,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val started = android.os.SystemClock.elapsedRealtime()
         widgetLaunchRequest = requestFromIntent(intent)
         val launch = installSplashScreen()
         super.onCreate(savedInstanceState)
         val target = if (savedInstanceState == null && widgetLaunchRequest == null && intent.action == Intent.ACTION_MAIN) {
             LaunchTarget().also { launch.animateVaultExit(window.decorView, it) }
         } else null
-        if (savedInstanceState == null) receiptInbox.receive(intent)
+        if (savedInstanceState == null && intent.action == Intent.ACTION_SEND) receiptInbox.receive(intent)
+        val onboardingComplete = OnboardingManager.isOnboardingCompleted(this)
+        if (target != null && onboardingComplete && !vm.isBiometricEnabled.value) {
+            if (BuildConfig.DEBUG) window.observeHomeLaunch(target, started)
+            lifecycleScope.launch(Dispatchers.Default) { vm.primeHome() }
+            if (android.animation.ValueAnimator.areAnimatorsEnabled()) lifecycleScope.launch {
+                val art = withContext(Dispatchers.Default) { LaunchArt(applicationContext) }
+                if (!target.finished.value && !target.inFlight.value) target.prepared = art
+            }
+        }
 
         setContent {
-            val vm: MainViewModel = viewModel()
             val themeMode by vm.themeMode.collectAsState()
             val accentColor by vm.accentColor.collectAsState()
             val isBiometricEnabled by vm.isBiometricEnabled.collectAsState()
@@ -66,7 +79,7 @@ class MainActivity : AppCompatActivity() {
             
             // Onboarding State
             var isOnboardingDone by remember {
-                mutableStateOf(OnboardingManager.isOnboardingCompleted(this@MainActivity))
+                mutableStateOf(onboardingComplete)
             }
             var askedForNotifications by rememberSaveable { mutableStateOf(false) }
 

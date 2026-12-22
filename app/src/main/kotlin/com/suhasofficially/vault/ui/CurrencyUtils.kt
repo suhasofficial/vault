@@ -14,13 +14,16 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 // DecimalFormat is mutable, so keep a separate formatter per calling thread.
-private val formats = ThreadLocal<Pair<Locale, DecimalFormat>>()
-private fun amountFormatter(): DecimalFormat {
+private class AmountFormat(val locale: Locale) {
+    private val symbols = DecimalFormatSymbols.getInstance(locale)
+    val separator = symbols.decimalSeparator
+    val numbers = DecimalFormat("#,##,##0.00", symbols)
+}
+private val formats = ThreadLocal<AmountFormat>()
+private fun amountFormatter(): AmountFormat {
     val locale = Locale.getDefault()
-    formats.get()?.let { if (it.first == locale) return it.second }
-    return DecimalFormat("#,##,##0.00", DecimalFormatSymbols.getInstance(locale)).also {
-        formats.set(locale to it)
-    }
+    formats.get()?.let { if (it.locale == locale) return it }
+    return AmountFormat(locale).also { formats.set(it) }
 }
 
 fun formatCurrency(
@@ -40,22 +43,21 @@ fun formatCurrency(
         }
     }
 
-    val decimalSeparator = amountFormatter().decimalFormatSymbols.decimalSeparator
-    val formatted = amountFormatter().format(kotlin.math.abs(amount))
-    val parts = formatted.split(decimalSeparator)
+    val format = amountFormatter()
+    val formatted = format.numbers.format(kotlin.math.abs(amount))
+    val separator = formatted.lastIndexOf(format.separator)
     
     return buildAnnotatedString {
         append(effectivePrefix)
         append(currencySymbol)
-        append(parts[0])
-        if (parts.size > 1) {
+        append(formatted, 0, if (separator < 0) formatted.length else separator)
+        if (separator >= 0) {
             val style = SpanStyle(
                 color = decimalColor?.copy(alpha = decimalAlpha) ?: Color.Unspecified,
                 fontSize = 0.65.em
             )
             withStyle(style = style) {
-                append(decimalSeparator)
-                append(parts[1])
+                append(formatted, separator, formatted.length)
             }
         }
     }
@@ -78,14 +80,14 @@ fun formatAmountAnnotated(
         }
     }
 
-    val formatted = amountFormatter().format(kotlin.math.abs(amount))
-    val parts = formatted.split(amountFormatter().decimalFormatSymbols.decimalSeparator)
-    val intPart = parts.getOrNull(0) ?: "0"
-    val decPart = parts.getOrNull(1) ?: "00"
+    val format = amountFormatter()
+    val formatted = format.numbers.format(kotlin.math.abs(amount))
+    val separator = formatted.lastIndexOf(format.separator)
 
     return buildAnnotatedString {
         if (amount < 0) append("−")
-        append("$currencySymbol$intPart")
+        append(currencySymbol)
+        append(formatted, 0, if (separator < 0) formatted.length else separator)
         withStyle(
             style = SpanStyle(
                 fontSize = decimalFontSize,
@@ -93,7 +95,7 @@ fun formatAmountAnnotated(
                 color = integerColor.copy(alpha = decimalAlpha)
             )
         ) {
-            append(".${decPart}")
+            if (separator >= 0) append(formatted, separator, formatted.length)
         }
     }
 }

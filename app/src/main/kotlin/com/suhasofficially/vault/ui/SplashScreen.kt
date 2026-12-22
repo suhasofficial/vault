@@ -9,6 +9,8 @@ import android.graphics.Shader
 import androidx.core.graphics.PathParser
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.PathInterpolator
@@ -32,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen
 
-internal const val VAULT_REVEAL_MS = 1400L
+internal const val VAULT_REVEAL_MS = 1000L
 private const val TURN_MS = 960L
 private const val HOLD = .70f
 private const val LOAD_TIMEOUT_MS = 8_000L
@@ -53,7 +55,7 @@ internal class LaunchTimeline {
 
     // Continue the native rotation, then let the folds drift under the wallet.
     fun rotation(elapsed: Long, systemLead: Long): Float {
-        val spin = minOf(elapsed, 460L) + (elapsed - 460L).coerceAtLeast(0L) * .14f
+        val spin = minOf(elapsed, 340L) + (elapsed - 340L).coerceAtLeast(0L) * .14f
         return (systemLead % TURN_MS + spin) * 360f / TURN_MS
     }
 }
@@ -64,7 +66,18 @@ internal class LaunchTarget {
     var centerY = 0f
     var size = 0f
     var homeExpected = false
+    var dataReadyAt = 0L
+        private set
     var dataReady = false
+        set(value) {
+            if (value && !field) dataReadyAt = SystemClock.elapsedRealtime()
+            field = value
+        }
+    var afterReveal: (() -> Unit)? = null
+    var overlayAt = 0L
+    var revealedAt = 0L
+    // Used by the launch view only. Release references when the overlay is installed.
+    var prepared: LaunchArt? = null
     val finished = mutableStateOf(false)
     val inFlight = mutableStateOf(false)
 }
@@ -83,20 +96,25 @@ internal fun Modifier.launchDestination(target: LaunchTarget?): Modifier {
 internal fun SplashScreen.animateVaultExit(decor: View, target: LaunchTarget) {
     // Some launchers bypass the starting window. They must not leave permission
     // prompts and update checks waiting for a callback that will never arrive.
-    val skipped = Runnable { target.finished.value = true }
+    val skipped = Runnable {
+        target.prepared = null
+        target.finished.value = true
+        target.afterReveal?.invoke()
+    }
     decor.postDelayed(skipped, LOAD_TIMEOUT_MS)
     setOnExitAnimationListener { splash ->
         decor.removeCallbacks(skipped)
         // Never cover the authentication screen, onboarding or external intents.
         if (target.finished.value || !target.homeExpected || decor !is ViewGroup || !decor.isAttachedToWindow ||
             decor.width == 0 || decor.height == 0 || !ValueAnimator.areAnimatorsEnabled()) {
-            target.finished.value = true
+            skipped.run()
             splash.remove()
             return@setOnExitAnimationListener
         }
         val started = splash.iconAnimationStartMillis
         val elapsed = if (started > 0) (System.currentTimeMillis() - started).coerceAtLeast(0L) else 0L
-        val mark = VaultLaunchMark(decor.context, target).apply {
+        target.overlayAt = SystemClock.elapsedRealtime()
+        val mark = VaultLaunchMark(decor.context, target, target.prepared).apply {
             // The platform can omit the icon for a launcher or system transition.
             initialRadius = ((splash.view as? android.window.SplashScreenView)?.iconView?.width ?: 0) * (76f / 240f)
             // Consume touches while the account actions underneath are hidden.
@@ -104,6 +122,7 @@ internal fun SplashScreen.animateVaultExit(decor: View, target: LaunchTarget) {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             layout(0, 0, decor.width, decor.height)
         }
+        target.prepared = null
         val timeline = LaunchTimeline()
         var readySince: Long? = null
         target.inFlight.value = true
@@ -126,8 +145,10 @@ internal fun SplashScreen.animateVaultExit(decor: View, target: LaunchTarget) {
         var detached = false
         motion.doOnEnd {
             decor.removeCallbacks(timeout)
+            target.revealedAt = SystemClock.elapsedRealtime()
             target.inFlight.value = false
             target.finished.value = true
+            target.afterReveal?.invoke()
             // Detach during Activity teardown must not modify the child array mid-iteration.
             if (!detached) decor.removeView(mark)
         }
@@ -140,25 +161,60 @@ internal fun SplashScreen.animateVaultExit(decor: View, target: LaunchTarget) {
     }
 }
 
-/**
- * Two folded sweeps expand past the corners, then peel away to reveal Home.
- * The upright wallet is a separate layer all the way into the real header.
- * No per-frame bitmap allocation, shader compilation or Compose state changes.
- */
-internal class VaultLaunchMark(context: Context, private val target: LaunchTarget? = null) : View(context) {
-    private val curl = requireNotNull(PathParser.createPathFromPathData(
-        resources.getString(R.string.vault_launch_curl)
-    ))
-    private val paper = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-    private val lime = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFC6FF00.toInt() }
-    private val fold = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+// A single eight-bit coverage mask is shared by the four colour passes.
+// Upload it once instead of asking the renderer to tessellate curves several
+// times the size of the display on every frame of the launch animation.
+internal class LaunchArt(context: Context) {
+    private val metrics = context.resources.displayMetrics
+    private val edge = minOf(metrics.widthPixels, metrics.heightPixels).coerceIn(512, 1024)
+    val mask = Bitmap.createBitmap(edge, edge, Bitmap.Config.ALPHA_8).apply {
+        val curl = requireNotNull(PathParser.createPathFromPathData(
+            context.getString(R.string.vault_launch_curl)
+        ))
+        val canvas = Canvas(this)
+        canvas.translate(edge / 2f, edge / 2f)
+        canvas.scale(edge / 160f, edge / 160f)
+        canvas.drawPath(curl, Paint(Paint.ANTI_ALIAS_FLAG))
+        prepareToDraw()
+    }
+
+    // vault_ has transparent margins. Keep only its central half in memory.
+    val wallet = makeWallet(context, walletSide(metrics.widthPixels, metrics.heightPixels, metrics.density))
+
+    companion object {
+        fun walletSide(w: Int, h: Int, density: Float) =
+            minOf(minOf(w, h) * .48f, density * 205f).toInt().coerceAtLeast(2)
+
+        fun makeWallet(context: Context, side: Int): Bitmap {
+            val image = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            val start = -side / 2
+            requireNotNull(context.getDrawable(R.drawable.vault_)).mutate().apply {
+                setBounds(start, start, start + side * 2, start + side * 2)
+                draw(Canvas(image))
+            }
+            image.prepareToDraw()
+            return image
+        }
+    }
+}
+
+internal class VaultLaunchMark(
+    context: Context,
+    private val target: LaunchTarget? = null,
+    prepared: LaunchArt? = null
+) : View(context) {
+    private val art = prepared ?: LaunchArt(context)
+    private val curlBounds = RectF(-80f, -80f, 80f, 80f)
+    private val paper = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { color = Color.WHITE }
+    private val lime = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { color = 0xFFC6FF00.toInt() }
+    private val fold = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
         shader = LinearGradient(-45f, -55f, 62f, 55f, 0xFFE9FF96.toInt(), 0xFF99CA00.toInt(), Shader.TileMode.CLAMP)
     }
-    private val shine = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE4FF76.toInt() }
+    private val shine = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { color = 0xFFE4FF76.toInt() }
     private val walletPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val flightEasing = PathInterpolator(.25f, .1f, .25f, 1f)
     private val density = resources.displayMetrics.density
-    private lateinit var wallet: Bitmap
+    private var wallet = art.wallet
     private var logoSide = 0f
     private var coverScale = 0f
     var initialRadius = 0f
@@ -173,17 +229,9 @@ internal class VaultLaunchMark(context: Context, private val target: LaunchTarge
         if (w == 0 || h == 0) return
         // The inner edge of the curl stays at least 24 viewport units from its centre.
         coverScale = kotlin.math.hypot(w / 2f, h / 2f) / 24f
-        // vault_ includes transparent adaptive-icon margins. Render only the middle
-        // half at its largest displayed size, then move that texture without resizing it.
-        val side = minOf(minOf(w, h) * .48f, density * 205f).toInt().coerceAtLeast(2)
+        val side = LaunchArt.walletSide(w, h, density)
         logoSide = side * 2f
-        if (::wallet.isInitialized && wallet.width == side) return
-        wallet = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
-        val origin = -side / 2
-        requireNotNull(context.getDrawable(R.drawable.vault_)).mutate().apply {
-            setBounds(origin, origin, origin + side * 2, origin + side * 2)
-            draw(Canvas(wallet))
-        }
+        if (wallet.width != side) wallet = LaunchArt.makeWallet(context, side)
     }
 
     private fun ease(value: Float): Float {
@@ -195,13 +243,13 @@ internal class VaultLaunchMark(context: Context, private val target: LaunchTarge
         val save = canvas.save()
         canvas.rotate(degrees)
         canvas.scale(scale, scale)
-        canvas.drawPath(curl, paint)
+        canvas.drawBitmap(art.mask, null, curlBounds, paint)
         canvas.restoreToCount(save)
     }
 
     override fun onDraw(canvas: Canvas) {
         val t = progress
-        if (t >= 1f || !::wallet.isInitialized) return
+        if (t >= 1f || logoSide == 0f) return
         val exit = ((t - HOLD) / (1f - HOLD)).coerceIn(0f, 1f)
         val travel = flightEasing.getInterpolation(exit)
         val destination = target?.takeIf { it.size > 0f }

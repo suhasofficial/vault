@@ -44,9 +44,20 @@ internal class LedgerIndex(
 ) {
     val today = date.today
     val byDay: Map<LocalDate, List<VaultTransaction>>
-    private val datesById: Map<String, LocalDate>
+    // Confirmations only need to know whether the old expense was today.
+    // Keeping a date hash entry for every transaction made launch scale with history.
+    private val todayExpenseIds = HashSet<String>()
+    private val calendarOnly = HashSet<String>()
     val expenseDates: Set<LocalDate>
     private val activeDates: Set<LocalDate>
+    // Any cycle containing today starts this month or last and ends this
+    // month or next. Keep references in DAO order to preserve sum order.
+    private val windowStart = today.withDayOfMonth(1).minusMonths(1).atStartOfDay(date.zone).toInstant().toEpochMilli()
+    private val windowEnd = today.withDayOfMonth(1).plusMonths(2).atStartOfDay(date.zone).toInstant().toEpochMilli()
+    private val recentRows = ArrayList<VaultTransaction>()
+    internal fun budgetRows(cycle: BudgetCycleInfo): List<VaultTransaction> =
+        if (cycle.startMillis >= windowStart && cycle.endMillis < windowEnd) recentRows else transactions
+
     private val monthExpenses = HashMap<String, Double>()
     private val monthToDate: Spending
     private val week = OverviewSeries(7)
@@ -55,27 +66,48 @@ internal class LedgerIndex(
 
     init {
         val days = mutableMapOf<LocalDate, MutableList<VaultTransaction>>()
-        val dates = HashMap<String, LocalDate>(transactions.size)
         val active = mutableSetOf<LocalDate>()
         val expenses = mutableSetOf<LocalDate>()
         val firstDay = today.minusDays(6)
         var dayTotal = 0.0
         var monthTotal = 0.0
+        val rules = date.zone.rules
+        val fixedOffset = if (rules.isFixedOffset) rules.getOffset(Instant.EPOCH).totalSeconds else null
+        var lastEpochDay = Long.MIN_VALUE
+        var lastDay = today
+        var lastExpenseDay: LocalDate? = null
+        var bucket = mutableListOf<VaultTransaction>()
         for (tx in transactions) {
             val millis = tx.date.toLongOrNull()
             // Legacy ISO dates have always appeared in the calendar only.
-            val day = if (millis == null) {
-                runCatching { LocalDate.parse(tx.date) }.getOrNull() ?: continue
-            } else {
-                Instant.ofEpochMilli(millis).atZone(date.zone).toLocalDate()
+            if (millis == null) {
+                val legacy = runCatching { LocalDate.parse(tx.date) }.getOrNull() ?: continue
+                days.getOrPut(legacy) { mutableListOf() }.add(tx)
+                calendarOnly.add(tx.id)
+                continue
             }
-            days.getOrPut(day) { mutableListOf() }.add(tx)
-            if (millis == null) continue
-            dates[tx.id] = day
-            active += day
+            // Use the offset at each transaction, including DST and pre-epoch dates.
+            val seconds = Math.floorDiv(millis, 1000L)
+            val offset = fixedOffset ?: rules.getOffset(Instant.ofEpochMilli(millis)).totalSeconds
+            val epochDay = Math.floorDiv(seconds + offset, 86400L)
+            if (epochDay != lastEpochDay) {
+                lastDay = LocalDate.ofEpochDay(epochDay)
+                lastEpochDay = epochDay
+                bucket = days.getOrPut(lastDay) { mutableListOf() }
+                active += lastDay
+            }
+            val day = lastDay
+            bucket.add(tx)
+            if (millis >= windowStart && millis < windowEnd) recentRows.add(tx)
+            // Outside both chart windows, only the first qualifying expense per day matters.
+            val inWeek = day >= firstDay && day <= today
+            if (!inWeek && day.year != today.year && (tx.type != "expense" || day == lastExpenseDay)) continue
             val report = tx.reportEntry() ?: continue
-            if (tx.type == "expense" && report.type.equals("expense", true) && report.amount > 0) expenses += day
-            if (day >= firstDay && day <= today) {
+            if (tx.type == "expense" && report.type.equals("expense", true) && report.amount > 0 && day != lastExpenseDay) {
+                expenses += day
+                lastExpenseDay = day
+            }
+            if (inWeek) {
                 week.add((day.toEpochDay() - firstDay.toEpochDay()).toInt(), report)
             }
             if (day.year == today.year) {
@@ -85,26 +117,29 @@ internal class LedgerIndex(
                     if (day <= today && report.type.equals("expense", true)) {
                         monthExpenses[tx.id] = report.amount
                         monthTotal += report.amount
-                        if (day == today) dayTotal += report.amount
+                        if (day == today) {
+                            todayExpenseIds.add(tx.id)
+                            dayTotal += report.amount
+                        }
                     }
                 }
             }
         }
         monthToDate = Spending(dayTotal, monthTotal)
-        datesById = dates
         byDay = days
         activeDates = active
         expenseDates = expenses
     }
 
-    fun dateOf(tx: VaultTransaction): LocalDate? = datesById[tx.id]
+    fun dateOf(tx: VaultTransaction): LocalDate? =
+        tx.date.toLongOrNull()?.let { LocalDate.ofInstant(Instant.ofEpochMilli(it), date.zone) }
 
     // Reuse the calendar buckets instead of scanning years of unrelated history for every filter.
     internal inline fun forEachInRange(start: LocalDate, end: LocalDate, visit: (LocalDate, VaultTransaction) -> Unit) {
         var day = start
         while (day <= end) {
             for (row in byDay[day].orEmpty()) {
-                if (dateOf(row) != null) visit(day, row)
+                if (row.id !in calendarOnly) visit(day, row)
             }
             day = day.plusDays(1)
         }
@@ -114,6 +149,12 @@ internal class LedgerIndex(
         "W" -> week
         "M" -> month
         else -> year
+    }
+
+    // Widget activity counts exclude ISO-only rows just like streakSummaryFromDates.
+    internal fun activityCounts(): Map<LocalDate, Int> = activeDates.associateWith { day ->
+        val rows = byDay.getValue(day)
+        if (calendarOnly.isEmpty()) rows.size else rows.count { it.id !in calendarOnly }
     }
 
     fun currentStreak(noSpendDates: Set<LocalDate>): Int {
@@ -134,7 +175,7 @@ internal class LedgerIndex(
         val day = saved.date.toLongOrNull()?.let { Instant.ofEpochMilli(it).atZone(date.zone).toLocalDate() }
         val amount = if (day != null && day in today.withDayOfMonth(1)..today) saved.spending else 0.0
         return Spending(
-            monthToDate.today - (if (dateOf(saved) == today) old else 0.0) + (if (day == today) amount else 0.0),
+            monthToDate.today - (if (saved.id in todayExpenseIds) old else 0.0) + (if (day == today) amount else 0.0),
             monthToDate.month - old + amount
         )
     }

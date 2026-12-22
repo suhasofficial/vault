@@ -264,6 +264,22 @@ class VaultInteractionTest {
         assertEquals("", vm.userPhoto.value)
     }
 
+    @Test fun emptyHomeCanPreloadBeforeComposeSubscribes() {
+        val vm = MainViewModel(app)
+        val placeholder = vm.budgetSnapshot.value
+        runBlocking(kotlinx.coroutines.Dispatchers.Default) {
+            kotlinx.coroutines.withTimeout(8_000L) { vm.primeHome() }
+        }
+        assertTrue(vm.isLedgerLoaded(vm.ledger.value))
+        assertNotSame(placeholder, vm.budgetSnapshot.value)
+        assertTrue(vm.accounts.value.isEmpty())
+        val cached = vm.ledger.value
+        val target = LaunchTarget()
+        rule.setContent { CompositionLocalProvider(LocalLaunchTarget provides target) { HomeScreen(vm) } }
+        awaitProfile { target.dataReady }
+        assertSame(cached, vm.ledger.value)
+    }
+
     @Test fun emptyHomeReachesTheLaunchDestinationAfterRoomLoads() {
         val vm = MainViewModel(app)
         val target = LaunchTarget()
@@ -292,6 +308,25 @@ class VaultInteractionTest {
         assertEquals(account, vm.accounts.value.single())
         assertEquals(entry, vm.ledger.value.transactions.single())
         assertEquals(10.0, vm.budgetSnapshot.value.spentByCategory.getValue("Food"), .001)
+    }
+
+    @Test fun swipingBetweenAccountsUpdatesTheAccessiblePageIndicator() {
+        val first = Account("a", "Savings", "bank", 90.0, "wallet", "#336699")
+        val second = first.copy(id = "b", name = "Travel")
+        runBlocking {
+            app.database.accountDao().insert(first)
+            app.database.accountDao().insert(second)
+        }
+        val vm = MainViewModel(app)
+        val target = LaunchTarget()
+        rule.setContent { CompositionLocalProvider(LocalLaunchTarget provides target) { HomeScreen(vm) } }
+        awaitProfile { target.dataReady && vm.accounts.value.size == 2 }
+        rule.onNodeWithContentDescription(app.getString(R.string.display_account_of, 1, 2)).assertIsDisplayed()
+        val pager = SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.HorizontalScrollAxisRange)
+        rule.onNode(pager and hasScrollToIndexAction()).performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription(app.getString(R.string.display_account_of, 2, 2)).assertIsDisplayed()
+        rule.onNodeWithText(vm.accounts.value.last().name).assertIsDisplayed()
     }
 
     @Test fun draggingPastEitherEndRevealsAnEdgeAndReleasingClosesIt() {
@@ -554,7 +589,8 @@ class VaultInteractionTest {
         nativeIcon.setBounds(0, 0, size, size)
         nativeIcon.draw(canvas)
         val first = pixels()
-        val mark = VaultLaunchMark(app)
+        val prepared = runBlocking(kotlinx.coroutines.Dispatchers.Default) { LaunchArt(app) }
+        val mark = VaultLaunchMark(app, prepared = prepared)
         mark.initialRadius = 76f
         mark.layout(0, 0, size, size)
         mark.draw(canvas)
