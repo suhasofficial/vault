@@ -28,10 +28,12 @@ import com.suhasofficially.vault.utils.OnboardingManager
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import com.suhasofficially.vault.viewmodel.ThemeMode
 import com.suhasofficially.vault.widget.WidgetLaunchRequest
+import com.suhasofficially.vault.worker.ReleaseAlerts
 
 class MainActivity : AppCompatActivity() {
     private val vm by viewModels<MainViewModel>()
     private val receiptInbox by viewModels<ReceiptInbox>()
+    private var openUpdate by mutableStateOf(false)
     private var widgetLaunchRequest by mutableStateOf<WidgetLaunchRequest?>(null)
 
     companion object {
@@ -41,6 +43,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val started = android.os.SystemClock.elapsedRealtime()
+        openUpdate = savedInstanceState?.getBoolean(ReleaseAlerts.OPEN) ?: (intent.action == ReleaseAlerts.OPEN)
         widgetLaunchRequest = requestFromIntent(intent)
         val launch = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -145,7 +148,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     else -> {
                         if (launchFinished) {
-                            UpdateDialog()
+                            UpdateDialog(requested = openUpdate, consumed = { openUpdate = false })
                             LanguageRevertDialog()
                         }
                         CompositionLocalProvider(LocalLaunchTarget provides homeLaunch) {
@@ -162,9 +165,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(ReleaseAlerts.OPEN, openUpdate)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        openUpdate = intent.action == ReleaseAlerts.OPEN
         receiptInbox.receive(intent)
         widgetLaunchRequest = requestFromIntent(intent)
     }

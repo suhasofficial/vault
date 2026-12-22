@@ -1298,7 +1298,7 @@
   <string name="update_title">Vault ನವೀಕರಣಗಳು</string>
   <string name="update_checking">ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ GitHub ನವೀಕರಣಗಳಿಗಾಗಿ…</string>
   <string name="update_found">ಹೊಸ ಬಿಡುಗಡೆ ಲಭ್ಯವಿದೆ.</string>
-  <string name="update_none">ಯಾವುದೇ ಹೊಸ ಸಾರ್ವಜನಿಕ ಬಿಡುಗಡೆ ಕಂಡುಬಂದಿಲ್ಲ.</string>
+  <string name="update_none">ನೀವು ಈಗಾಗಲೇ ಇತ್ತೀಚಿನ ಆವೃತ್ತಿಯನ್ನು ಬಳಸುತ್ತಿದ್ದೀರಿ.</string>
   <string name="update_error">ಹೊಂದಾಣಿಕೆಯ ಬಿಡುಗಡೆಯನ್ನು ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
   <string name="update_downloading">ನವೀಕರಣವನ್ನು ಡೌನ್ಲೋಡ್ ಮಾಡಿ ಮತ್ತು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…</string>
   <string name="update_download">ಡೌನ್ಲೋಡ್ ಮಾಡಿ</string>

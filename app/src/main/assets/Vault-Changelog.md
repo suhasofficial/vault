@@ -2,6 +2,10 @@
 
 Release notes for Vault on Android
 
+## 1.5.1 (build 9)
+
+Release notes are easier to read. Turn on new version alerts in Notifications to hear about updates, even when Vault is closed.
+
 ## 1.5.0 (build 8) · 21 December 2026
 
 Archive a wallet from Ledger or Manage profile → Manage accounts. The balance still counts toward net worth, and you can search its history. Restore it at any time. Recurring entries stay paused until you resume them.

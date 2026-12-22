@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">Расписание резервных копий непосредственно на Google DriveРезервные копии включают ваши финансовые отчеты и квитанции. Vault Не шифрует эти файлы.</string>
   <string name="backup_last">Последняя резервная копия</string>
   <string name="tour_help">Как работают записи</string>
+    <string name="release_notify">Уведомления о новых версиях</string>
+    <string name="release_schedule">Ежедневно проверять GitHub в фоновом режиме. Сообщать только о новых версиях.</string>
+    <string name="release_available">Доступна версия Vault %1$s</string>
+    <string name="release_open">Нажмите, чтобы посмотреть изменения и сведения об обновлении.</string>
 </resources>

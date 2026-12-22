@@ -46,6 +46,7 @@ class VaultApplication : Application(), Configuration.Provider {
         com.suhasofficially.vault.worker.registerChannels(this)
         CoroutineScope(Dispatchers.IO).launch {
             com.suhasofficially.vault.worker.PlanningWorker.schedule(this@VaultApplication)
+            com.suhasofficially.vault.worker.ReleaseAlerts.ensureScheduled(this@VaultApplication)
         }
     }
 

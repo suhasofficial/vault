@@ -1298,7 +1298,7 @@
   <string name="update_title">Vault আপডেট</string>
   <string name="update_checking">পরীক্ষা করা হচ্ছে GitHub আপডেটের জন্য…</string>
   <string name="update_found">একটি নতুন রিলিজ পাওয়া যায়।</string>
-  <string name="update_none">কোনও নতুন প্রকাশ পাওয়া যায়নি।</string>
+  <string name="update_none">আপনি ইতিমধ্যেই সর্বশেষ সংস্করণ ব্যবহার করছেন।</string>
   <string name="update_error">একটি সামঞ্জস্যপূর্ণ রিলিজ পরীক্ষা করা যায়নি। আপনার সংযোগটি পরীক্ষা করুন এবং আবার চেষ্টা করুন।</string>
   <string name="update_downloading">আপডেট ডাউনলোড এবং যাচাই করা হচ্ছে…</string>
   <string name="update_download">ডাউনলোড করুন</string>

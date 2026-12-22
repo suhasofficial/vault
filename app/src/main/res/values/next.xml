@@ -26,7 +26,7 @@
     <string name="update_title">Vault updates</string>
     <string name="update_checking">Checking GitHub for updates…</string>
     <string name="update_found">A new release is available.</string>
-    <string name="update_none">No newer public release was found.</string>
+    <string name="update_none">You’re already on the latest version.</string>
     <string name="update_error">Could not check for a compatible release. Check your connection and try again.</string>
     <string name="update_downloading">Downloading and verifying the update…</string>
     <string name="update_download">Download</string>

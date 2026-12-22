@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">నేరుగా బ్యాకప్లను షెడ్యూల్ చేయండి Google Driveబ్యాకప్లలో మీ ఆర్థిక రికార్డులు మరియు రసీదులు ఉంటాయి. Vault ఈ ఫైళ్ళను ఎన్క్రిప్ట్ చేయదు.</string>
   <string name="backup_last">చివరి బ్యాకప్</string>
   <string name="tour_help">ఎంట్రీలు ఎలా పనిచేస్తాయి</string>
+    <string name="release_notify">కొత్త వెర్షన్ నోటిఫికేషన్‌లు</string>
+    <string name="release_schedule">రోజూ నేపథ్యంలో GitHub తనిఖీ చేయండి. కొత్త వెర్షన్ వచ్చినప్పుడు మాత్రమే తెలియజేయండి.</string>
+    <string name="release_available">Vault %1$s అందుబాటులో ఉంది</string>
+    <string name="release_open">మార్పులు, అప్‌డేట్ వివరాలు చూడటానికి నొక్కండి.</string>
 </resources>

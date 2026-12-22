@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">બેકઅપને સીધા જ સુનિશ્ચિત કરો Google Driveબેકઅપમાં તમારા નાણાકીય રેકોર્ડ અને રસીદોનો સમાવેશ થાય છે. Vault આ ફાઇલોને એન્ક્રિપ્ટ કરતું નથી.</string>
   <string name="backup_last">છેલ્લો બેકઅપ</string>
   <string name="tour_help">એન્ટ્રીઓ કેવી રીતે કામ કરે છે</string>
+    <string name="release_notify">નવા વર્ઝનની સૂચનાઓ</string>
+    <string name="release_schedule">દરરોજ પૃષ્ઠભૂમિમાં GitHub તપાસો. નવું વર્ઝન આવે ત્યારે જ જાણ કરો.</string>
+    <string name="release_available">Vault %1$s ઉપલબ્ધ છે</string>
+    <string name="release_open">ફેરફારો અને અપડેટ જોવા ટૅપ કરો.</string>
 </resources>

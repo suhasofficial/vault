@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">将备份直接排到 Google Drive。备份包括您的财务记录和收据。 Vault 不加密这些文件。</string>
   <string name="backup_last">上次备份</string>
   <string name="tour_help">条目如何工作</string>
+    <string name="release_notify">新版本通知</string>
+    <string name="release_schedule">每天在后台检查 GitHub，仅在有新版本时通知我。</string>
+    <string name="release_available">Vault %1$s 已推出</string>
+    <string name="release_open">点按查看新功能和更新详情。</string>
 </resources>

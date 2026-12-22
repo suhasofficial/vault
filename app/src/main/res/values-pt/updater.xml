@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">Agendar backups diretamente para Google Drive. Os backups incluem seus registros financeiros e recibos. Vault não criptografa estes arquivos.</string>
   <string name="backup_last">Última cópia de segurança</string>
   <string name="tour_help">Como as entradas funcionam</string>
+    <string name="release_notify">Alertas de novas versões</string>
+    <string name="release_schedule">Verificar o GitHub diariamente em segundo plano. Avisar apenas quando houver uma nova versão.</string>
+    <string name="release_available">Vault %1$s está disponível</string>
+    <string name="release_open">Toque para ver as novidades e conferir a atualização.</string>
 </resources>

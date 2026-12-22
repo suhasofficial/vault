@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">バックアップを直接スケジュールする Google Drive. バックアップには、財務記録と領収書が含まれます。 Vault これらのファイルを暗号化しません。</string>
   <string name="backup_last">最終バックアップ</string>
   <string name="tour_help">エントリーの仕組み</string>
+    <string name="release_notify">新バージョンの通知</string>
+    <string name="release_schedule">毎日バックグラウンドで GitHub を確認し、新しいバージョンがあるときだけ通知します。</string>
+    <string name="release_available">Vault %1$s が利用可能です</string>
+    <string name="release_open">タップして変更点とアップデートの詳細を確認できます。</string>
 </resources>

@@ -1298,7 +1298,7 @@
   <string name="update_title">Vault புதுப்பிப்புகள்</string>
   <string name="update_checking">சரிபார்ப்பு GitHub புதுப்பிப்புகளுக்கு…</string>
   <string name="update_found">ஒரு புதிய வெளியீடு கிடைக்கிறது.</string>
-  <string name="update_none">புதிய பொது வெளியீடு எதுவும் கண்டுபிடிக்கப்படவில்லை.</string>
+  <string name="update_none">நீங்கள் ஏற்கெனவே சமீபத்திய பதிப்பைப் பயன்படுத்துகிறீர்கள்.</string>
   <string name="update_error">இணக்கமான வெளியீட்டை சரிபார்க்க முடியவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.</string>
   <string name="update_downloading">புதுப்பிப்பைப் பதிவிறக்கி சரிபார்க்கவும்…</string>
   <string name="update_download">பதிவிறக்கம் செய்யுங்கள்</string>

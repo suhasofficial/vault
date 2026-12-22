@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">Programar copias de seguridad directamente a Google Drive. Los fondos incluyen sus registros financieros y recibos. Vault no encripta estos archivos.</string>
   <string name="backup_last">Último respaldo</string>
   <string name="tour_help">Cómo funcionan las entradas</string>
+    <string name="release_notify">Avisos de nuevas versiones</string>
+    <string name="release_schedule">Consultar GitHub a diario en segundo plano. Avisar solo cuando haya una nueva versión.</string>
+    <string name="release_available">Vault %1$s está disponible</string>
+    <string name="release_open">Toca para ver las novedades y revisar la actualización.</string>
 </resources>

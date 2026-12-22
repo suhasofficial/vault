@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">دعم الجدول مباشرة إلى Google Drive-الدعم يتضمن سجلاتك المالية و إيصالاتك Vault لا يشفّر هذه الملفات.</string>
   <string name="backup_last">آخر دعم</string>
   <string name="tour_help">كيف تعمل القيودات</string>
+    <string name="release_notify">تنبيهات الإصدارات الجديدة</string>
+    <string name="release_schedule">التحقق من GitHub يوميًا في الخلفية وإشعاري فقط عند توفّر إصدار جديد.</string>
+    <string name="release_available">يتوفّر Vault %1$s</string>
+    <string name="release_open">اضغط للاطلاع على الميزات الجديدة ومراجعة التحديث.</string>
 </resources>

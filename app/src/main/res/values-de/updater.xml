@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">Planen Sie Backups direkt auf Google DriveBackups enthalten Ihre Finanzunterlagen und Quittungen. Vault Diese Dateien werden nicht verschlüsselt.</string>
   <string name="backup_last">Letztes Backup</string>
   <string name="tour_help">Wie Einträge funktionieren</string>
+    <string name="release_notify">Hinweise auf neue Versionen</string>
+    <string name="release_schedule">GitHub täglich im Hintergrund prüfen. Nur bei neuen Versionen benachrichtigen.</string>
+    <string name="release_available">Vault %1$s ist verfügbar</string>
+    <string name="release_open">Tippe hier, um Neuerungen und Update-Details anzusehen.</string>
 </resources>

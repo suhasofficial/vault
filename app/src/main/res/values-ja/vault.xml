@@ -1298,7 +1298,7 @@
   <string name="update_title">Vault 新着情報</string>
   <string name="update_checking">チェックイン GitHub 更新情報…</string>
   <string name="update_found">新規リリースを予定しています。</string>
-  <string name="update_none">新規リリースが見つかりませんでした。</string>
+  <string name="update_none">すでに最新バージョンをお使いです。</string>
   <string name="update_error">互換性のあるリリースは確認できません。接続を確認してもう一度お試しください。</string>
   <string name="update_downloading">アップデートのダウンロードと検証…</string>
   <string name="update_download">ダウンロード</string>

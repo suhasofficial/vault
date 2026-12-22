@@ -167,6 +167,7 @@ internal fun NotificationControls() {
             quiet = it
             context.getSharedPreferences("vault_prefs", 0).edit().putBoolean(QUIET_BACKUP, it).apply()
         }) })
+    UpdateAlertPreference()
     Text(stringResource(R.string.alert_settings), style = MaterialTheme.typography.bodySmall)
     Alert.entries.forEach { kind ->
         val channel = channels.find { it.id == kind.channel } ?: return@forEach

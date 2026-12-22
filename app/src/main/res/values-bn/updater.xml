@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">সরাসরি ব্যাকআপের সময়সূচী তৈরি করুন Google Driveব্যাকআপের মধ্যে আপনার আর্থিক রেকর্ড এবং রসিদ অন্তর্ভুক্ত থাকে। Vault এই ফাইলগুলি এনক্রিপ্ট করে না।</string>
   <string name="backup_last">শেষ ব্যাকআপ</string>
   <string name="tour_help">কিভাবে এন্ট্রি কাজ করে</string>
+    <string name="release_notify">নতুন সংস্করণের বিজ্ঞপ্তি</string>
+    <string name="release_schedule">প্রতিদিন ব্যাকগ্রাউন্ডে GitHub দেখুন। নতুন সংস্করণ এলেই শুধু জানান।</string>
+    <string name="release_available">Vault %1$s পাওয়া যাচ্ছে</string>
+    <string name="release_open">পরিবর্তন ও আপডেট দেখতে ট্যাপ করুন।</string>
 </resources>

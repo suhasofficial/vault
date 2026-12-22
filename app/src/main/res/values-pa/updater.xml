@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">ਸਿੱਧੇ ਤੌਰ ਉੱਤੇ ਬੈਕਅੱਪ ਤਹਿ ਕਰੋ Google Driveਬੈਕਅੱਪ ਵਿੱਚ ਤੁਹਾਡੇ ਵਿੱਤੀ ਰਿਕਾਰਡ ਅਤੇ ਰਸੀਦਾਂ ਸ਼ਾਮਲ ਹੁੰਦੀਆਂ ਹਨ। Vault ਇਹਨਾਂ ਫਾਈਲਾਂ ਨੂੰ ਇੰਕ੍ਰਿਪਟ ਨਹੀਂ ਕਰਦਾ।</string>
   <string name="backup_last">ਆਖਰੀ ਬੈਕਅੱਪ</string>
   <string name="tour_help">ਐਂਟਰੀਆਂ ਕਿਵੇਂ ਕੰਮ ਕਰਦੀਆਂ ਹਨ</string>
+    <string name="release_notify">ਨਵੇਂ ਵਰਜਨ ਦੀਆਂ ਸੂਚਨਾਵਾਂ</string>
+    <string name="release_schedule">ਹਰ ਰੋਜ਼ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ GitHub ਦੇਖੋ। ਨਵਾਂ ਵਰਜਨ ਆਉਣ ’ਤੇ ਹੀ ਸੂਚਨਾ ਦਿਓ।</string>
+    <string name="release_available">Vault %1$s ਉਪਲਬਧ ਹੈ</string>
+    <string name="release_open">ਬਦਲਾਅ ਅਤੇ ਅੱਪਡੇਟ ਦੇਖਣ ਲਈ ਟੈਪ ਕਰੋ।</string>
 </resources>

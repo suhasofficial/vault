@@ -1298,7 +1298,7 @@
   <string name="update_title">Vault обновления</string>
   <string name="update_checking">Проверка GitHub для обновлений…</string>
   <string name="update_found">Доступен новый релиз.</string>
-  <string name="update_none">Новых публичных релизов обнаружено не было.</string>
+  <string name="update_none">У вас уже установлена последняя версия.</string>
   <string name="update_error">Не могу проверить, совместим ли релиз. Проверь соединение и попробуй еще раз.</string>
   <string name="update_downloading">Загрузка и проверка обновления…</string>
   <string name="update_download">скачать</string>

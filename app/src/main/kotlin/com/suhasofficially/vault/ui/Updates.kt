@@ -7,8 +7,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.*
@@ -16,6 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import android.content.pm.PackageInstaller
@@ -24,8 +24,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.compose.ui.platform.testTag
-import com.suhasofficially.vault.ui.theme.FloatingAction
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.suhasofficially.vault.worker.ReleaseAlerts
+import com.suhasofficially.vault.worker.Alert
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -38,6 +39,7 @@ import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
 private const val PROJECT = "suhasofficial/vault"
+internal const val MAX_NOTES = 65_536
 private const val MAX_APK = 350L * 1024 * 1024
 internal data class Release(val tag: String, val notes: String, val url: String, val size: Long, val hash: String)
 
@@ -66,7 +68,7 @@ internal fun releaseFor(json: JSONObject, installed: String): Release? {
     val digest = apk.getString("digest")
     require(url.startsWith("https://github.com/$PROJECT/releases/download/$tag/") && size in 1..MAX_APK)
     require(digest.matches(Regex("sha256:[a-fA-F0-9]{64}")))
-    return Release(tag, json.optString("body").take(2000), url, size, digest.substringAfter(':'))
+    return Release(tag, (if (json.isNull("body")) "" else json.getString("body")).take(MAX_NOTES), url, size, digest.substringAfter(':'))
 }
 
 private suspend fun <T> github(url: String, missing: (() -> T)? = null, read: suspend (HttpsURLConnection) -> T): T {
@@ -84,11 +86,19 @@ private suspend fun <T> github(url: String, missing: (() -> T)? = null, read: su
                 200 -> return read(request)
                 301,302,303,307,308 -> next = URL(next, request.getHeaderField("Location"))
                 404 -> if (missing != null) return missing() else error("Asset unavailable")
-                else -> error("Update request failed")
+                else -> throw java.io.IOException("Update request failed")
             }
         } finally { request.disconnect() }
     }
     error("Too many redirects")
+}
+
+// One release policy for user checks, launch checks and background notifications.
+internal suspend fun latestRelease(): Release? = withContext(Dispatchers.IO) {
+    github<Release?>("https://api.github.com/repos/$PROJECT/releases/latest", { null }) {
+        val body = it.inputStream.bufferedReader().use { reader -> reader.readText() }
+        releaseFor(JSONObject(body), BuildConfig.VERSION_NAME)
+    }
 }
 
 private fun verifyArchive(context: Context, file: File, release: Release) {
@@ -117,6 +127,12 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
     private val file = File(app.cacheDir, "vault-update.apk")
     var enabled by mutableStateOf(prefs.getBoolean("automatic", false))
         private set
+    var notifyReleases by mutableStateOf(ReleaseAlerts.enabled(app))
+        private set
+    fun notifications(value: Boolean) {
+        ReleaseAlerts.configure(getApplication(), value)
+        notifyReleases = value
+    }
     var message by mutableIntStateOf(0)
         private set
     internal var release by mutableStateOf<Release?>(null)
@@ -135,7 +151,7 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
             if (!newer || size !in 1..MAX_APK || file.length() != size || hash.length != 64) {
                 discardDownload()
             } else {
-                release = Release(tag, "", "", size, hash)
+                release = Release(tag, prefs.getString("notes", null).orEmpty(), "", size, hash)
                 message = when (prefs.getInt(RESULT, PackageInstaller.STATUS_PENDING_USER_ACTION)) {
                     PackageInstaller.STATUS_PENDING_USER_ACTION -> R.string.update_ready
                     PackageInstaller.STATUS_FAILURE_ABORTED -> R.string.ota_cancelled
@@ -155,7 +171,7 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
 
     private fun discardDownload() {
         clearSession()
-        prefs.edit().remove("downloaded").remove("bytes").remove("sha").apply()
+        prefs.edit().remove("downloaded").remove("bytes").remove("sha").remove("notes").apply()
         file.delete()
     }
 
@@ -170,29 +186,29 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
         release = null
         message = 0
     }
-    fun check(auto: Boolean = false) {
-        if (message != 0 || operation?.isCompleted == false) return
+    internal fun check(auto: Boolean = false, fetch: suspend () -> Release? = ::latestRelease) {
+        if (message != 0) return
         val now = System.currentTimeMillis()
-        if (auto && (!enabled || now - prefs.getLong("last",0) in 0 until 86_400_000L)) return
-        if (auto) prefs.edit().putLong("last", now).apply()
-        else message = R.string.update_checking
+        if (auto && (!enabled || now - prefs.getLong("last", 0) in 0 until 86_400_000L)) return
+        if (!auto) message = R.string.update_checking
+        // A manual tap can take over a silent check already in progress.
+        if (operation?.isActive == true) return
         operation = viewModelScope.launch {
             try {
-                val found = withContext(Dispatchers.IO) {
-                    github<Release?>("https://api.github.com/repos/$PROJECT/releases/latest", { null }) {
-                        val body = it.inputStream.bufferedReader().use { reader -> reader.readText() }
-                        releaseFor(JSONObject(body), BuildConfig.VERSION_NAME)
-                    }
-                }
-                prefs.edit().putLong("last",now).apply()
-                release = found
+                val found = fetch()
+                prefs.edit().putLong("last", now).apply()
+                val silent = message == 0
+                val show = ReleaseAlerts.reviewed(getApplication(), found, silent)
+                release = found.takeIf { show }
                 message = when {
-                    found != null -> R.string.update_found
-                    auto -> 0
+                    show -> R.string.update_found
+                    silent -> 0
                     else -> R.string.update_none
                 }
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { message = if (auto) 0 else R.string.update_error }
+            catch (_: Exception) {
+                if (message != 0) message = R.string.update_error
+            }
         }
     }
 
@@ -218,7 +234,7 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
                     ensureActive()
                     kotlin.check(temp.renameTo(file))
                     prefs.edit().putString("downloaded", info.tag).putString("sha", info.hash)
-                        .putLong("bytes", info.size).apply()
+                        .putLong("bytes", info.size).putString("notes", info.notes).apply()
                     message = R.string.update_ready
                 } finally { temp.delete() }
             } catch (e: CancellationException) { throw e }
@@ -291,7 +307,7 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-private val installable = setOf(R.string.update_ready, R.string.ota_permission,
+internal val installable = setOf(R.string.update_ready, R.string.ota_permission,
     R.string.ota_failed, R.string.ota_cancelled)
 
 @Composable
@@ -302,16 +318,60 @@ internal fun UpdatePreference(model: UpdateModel = viewModel()) {
         Text(stringResource(R.string.update_auto), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Switch(model.enabled, model::automatic)
     }
+    UpdateAlertPreference(model)
 }
 
 @Composable
-internal fun UpdateDialog(model: UpdateModel = viewModel()) {
+internal fun UpdateAlertPreference(model: UpdateModel = viewModel()) {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(ReleaseAlerts.allowed(context)) }
+    LifecycleResumeEffect(context) {
+        allowed = ReleaseAlerts.allowed(context)
+        onPauseOrDispose { }
+    }
+    val label = stringResource(R.string.release_notify)
+    ListItem(
+        headlineContent = { Text(label) },
+        supportingContent = {
+            Column {
+                Text(stringResource(R.string.release_schedule))
+                if (!allowed) TextButton(onClick = {
+                    val appSettings = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    val channelSettings = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        .putExtra(Settings.EXTRA_CHANNEL_ID, Alert.RELEASE.channel)
+                    val manager = context.getSystemService(android.app.NotificationManager::class.java)
+                    val intent = if (manager?.areNotificationsEnabled() == true &&
+                        channelSettings.resolveActivity(context.packageManager) != null) channelSettings else appSettings
+                    if (intent.resolveActivity(context.packageManager) != null) context.startActivity(intent)
+                }) { Text(stringResource(R.string.blocked_channel)) }
+            }
+        },
+        trailingContent = {
+            Switch(model.notifyReleases, model::notifications, Modifier.semantics { contentDescription = label })
+        },
+        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent)
+    )
+}
+
+@Composable
+internal fun UpdateDialog(requested: Boolean, consumed: () -> Unit, model: UpdateModel = viewModel()) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val settings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         model.returnedFromSettings()
     }
-    LaunchedEffect(model) { model.check(auto = true) }
+    LaunchedEffect(model, requested) {
+        if (requested) {
+            // A warm activity may still be showing yesterday’s result. Never interrupt
+            // an active download, a verified APK or the Android installer.
+            if (model.message in setOf(R.string.update_none, R.string.update_error, R.string.update_found,
+                R.string.update_invalid, R.string.ota_success)) model.close()
+            model.check()
+            consumed()
+        } else model.check(auto = true)
+    }
     LaunchedEffect(model, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             for (event in installResults) model.result(event) { context.startActivity(it) }
@@ -320,51 +380,4 @@ internal fun UpdateDialog(model: UpdateModel = viewModel()) {
     UpdatePrompt(model.message, model.release, model.progress, model::download, {
         model.install { settings.launch(it) }
     }, model::retry, model::close)
-}
-
-@Composable
-internal fun UpdatePrompt(
-    state: Int, release: Release?, progress: Int, download: () -> Unit, install: () -> Unit,
-    retry: () -> Unit, close: () -> Unit
-) {
-    if (state == 0) return
-    val context = LocalContext.current
-    val busy = state == R.string.ota_installing
-    AlertDialog(onDismissRequest = close,
-        icon = { Icon(Icons.Default.SystemUpdate, null, tint = MaterialTheme.colorScheme.primary) },
-        title = { Text(stringResource(R.string.update_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                release?.let {
-                    Text(it.tag + " · " + android.text.format.Formatter.formatFileSize(context, it.size),
-                        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                }
-                Text(if (state in installable) reviewText(state) else stringResource(state))
-                if (state == R.string.update_found && !release?.notes.isNullOrBlank()) Text(release.notes)
-                if (state == R.string.update_downloading) {
-                    LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
-                    Text(java.text.NumberFormat.getPercentInstance().format(progress / 100.0))
-                } else if (busy || state == R.string.update_checking) LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
-        },
-        confirmButton = {
-            when (state) {
-                R.string.update_found -> FloatingAction(download, Modifier.testTag("otaDownload")) {
-                    Text(stringResource(R.string.update_download))
-                }
-                in installable -> FloatingAction(install, Modifier.testTag("otaInstall")) {
-                    Text(stringResource(R.string.update_install))
-                }
-                R.string.update_invalid, R.string.update_error -> FloatingAction(retry) {
-                    Text(stringResource(R.string.ota_retry))
-                }
-                else -> Unit
-            }
-        },
-        dismissButton = {
-            if (!busy) TextButton(onClick = close) {
-                Text(stringResource(if (state == R.string.update_none || state == R.string.ota_success)
-                    R.string.ui_close else R.string.common_cancel))
-            }
-        })
 }

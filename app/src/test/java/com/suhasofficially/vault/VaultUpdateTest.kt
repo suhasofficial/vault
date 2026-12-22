@@ -109,3 +109,80 @@ class VaultUpdateTest {
         assertFalse(app.updatePrefs.contains(SESSION))
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = VaultApplication::class)
+class ReleaseAlertTest {
+    private val app get() = RuntimeEnvironment.getApplication() as VaultApplication
+    private val alerts get() = com.suhasofficially.vault.worker.ReleaseAlerts
+    private val manager get() = app.getSystemService(android.app.NotificationManager::class.java)!!
+    private val next = Release("v99.1.0", "notes", "", 1234, "f".repeat(64))
+    private val active get() = manager.activeNotifications.filter { it.notification.channelId == "vault_releases" }
+
+    @Test fun backgroundChecksRequireConsentAndPermissionAndDeduplicateByVersion() {
+        val shadow = org.robolectric.Shadows.shadowOf(app)
+        shadow.grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        assertFalse(alerts.enabled(app))
+        assertFalse(alerts.post(app, next))
+        alerts.configure(app, true)
+        alerts.ensureScheduled(app)
+        val work = androidx.work.WorkManager.getInstance(app).getWorkInfosForUniqueWork(alerts.WORK)
+            .get(8, java.util.concurrent.TimeUnit.SECONDS).filterNot { it.state.isFinished }
+        assertEquals(1, work.size)
+        assertEquals(androidx.work.NetworkType.CONNECTED, work.single().constraints.requiredNetworkType)
+        shadow.denyPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        assertFalse(alerts.post(app, next))
+        shadow.grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        assertFalse(alerts.post(app, next.copy(tag = "v" + BuildConfig.VERSION_NAME)))
+        assertTrue(alerts.post(app, next))
+        assertFalse(alerts.post(app, next.copy(tag = "99.1.0")))
+        assertEquals(1, active.size)
+        val action = active.single().notification.contentIntent
+        val intent = org.robolectric.Shadows.shadowOf(action).savedIntent
+        assertEquals(MainActivity::class.java.name, intent.component!!.className)
+        assertEquals(alerts.OPEN, intent.action)
+        assertTrue(action.isImmutable)
+        assertNull(intent.data)
+        assertFalse(alerts.reviewed(app, next, automatic = true))
+        assertEquals(1, active.size)
+        assertTrue(alerts.reviewed(app, next, automatic = false))
+        assertTrue(active.isEmpty())
+        assertFalse(alerts.post(app, next))
+        assertTrue(alerts.post(app, next.copy(tag = "v99.2.0")))
+        assertEquals(1, active.size)
+        alerts.configure(app, false)
+        assertTrue(active.isEmpty())
+        assertFalse(alerts.post(app, next.copy(tag = "v99.3.0")))
+    }
+
+    @Test fun manualAndSilentChecksHandleNoUpdateAndOfflineSeparately() {
+        val vm = UpdateModel(app)
+        vm.check { null }
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals(R.string.update_none, vm.message)
+        vm.close()
+        vm.check { throw java.io.IOException() }
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals(R.string.update_error, vm.message)
+        vm.close()
+        vm.check { next }
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals(R.string.update_found, vm.message)
+        vm.close()
+        vm.automatic(true)
+        app.updatePrefs.edit().remove("last").commit()
+        vm.check(auto = true) { next }
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals(0, vm.message)
+    }
+
+    @Test fun missingAndLongReleaseBodiesAreHandled() {
+        val asset = org.json.JSONObject().put("name", "app-release.apk").put("size", 1234)
+            .put("digest", "sha256:" + "f".repeat(64))
+            .put("browser_download_url","https://github.com/suhasofficial/vault/releases/download/v99.1.0/app-release.apk")
+        val doc = org.json.JSONObject().put("tag_name", next.tag).put("assets", org.json.JSONArray().put(asset))
+        assertEquals("", releaseFor(doc.put("body", org.json.JSONObject.NULL), "1.5.1")!!.notes)
+        val body = "• Content\n".repeat(350) + "## Last section"
+        assertEquals(body, releaseFor(doc.put("body", body), "1.5.1")!!.notes)
+    }
+}

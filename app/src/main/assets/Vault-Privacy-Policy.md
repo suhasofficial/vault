@@ -36,7 +36,7 @@ If you connect Google Drive, Google Play services asks for permission to manage 
 
 ## App updates
 
-When you check for updates or enable launch checks, Vault requests public release information from GitHub. GitHub receives connection information including your IP address and app version. It receives no ledger records from the updater. Downloading an update fetches an APK from GitHub. Vault verifies its file digest, package, version and signing certificate before opening the Android installer.
+When you check for updates, enable launch checks or turn on new version alerts, Vault requests public release information from GitHub. With new version alerts enabled, Vault checks GitHub in the background about once a day. Turn them off in Notifications at any time. GitHub receives connection information including your IP address and app version. It receives no ledger records from the updater. Downloading an update fetches an APK from GitHub. Vault verifies its file digest, package, version and signing certificate before opening the Android installer.
 
 ## System backups
 

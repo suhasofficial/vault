@@ -1298,7 +1298,7 @@
   <string name="update_title">Vault నవీకరణలు</string>
   <string name="update_checking">తనిఖీ GitHub నవీకరణల కోసం…</string>
   <string name="update_found">ఒక కొత్త విడుదల అందుబాటులో ఉంది.</string>
-  <string name="update_none">కొత్త బహిరంగ విడుదల కనుగొనబడలేదు.</string>
+  <string name="update_none">మీరు ఇప్పటికే తాజా వెర్షన్‌ను ఉపయోగిస్తున్నారు.</string>
   <string name="update_error">అనుకూలమైన విడుదల కోసం తనిఖీ చేయలేకపోయింది. మీ కనెక్షన్ను తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.</string>
   <string name="update_downloading">నవీకరణను డౌన్లోడ్ చేసి ధృవీకరించండి…</string>
   <string name="update_download">డౌన్లోడ్ చేయండి</string>

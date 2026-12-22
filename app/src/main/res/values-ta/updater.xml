@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">காப்புப்பிரதிகளை நேரடியாக அட்டவணைப்படுத்துங்கள் Google Driveகாப்புப்பிரதிகளில் உங்கள் நிதி பதிவுகள் மற்றும் ரசீதுகள் அடங்கும். Vault இந்த கோப்புகளை குறியாக்கம் செய்யாது.</string>
   <string name="backup_last">கடைசி காப்புப்பிரதி</string>
   <string name="tour_help">உள்ளீடுகள் எவ்வாறு செயல்படுகின்றன</string>
+    <string name="release_notify">புதிய பதிப்பு அறிவிப்புகள்</string>
+    <string name="release_schedule">தினமும் பின்னணியில் GitHub ஐச் சரிபார்க்கவும். புதிய பதிப்பு வந்தால் மட்டும் அறிவிக்கவும்.</string>
+    <string name="release_available">Vault %1$s கிடைக்கிறது</string>
+    <string name="release_open">மாற்றங்களையும் புதுப்பிப்பையும் பார்க்கத் தட்டவும்.</string>
 </resources>

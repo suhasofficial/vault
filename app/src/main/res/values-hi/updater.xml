@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">सीधे बैकअप निर्धारित करें Google Drive. बैकअप में आपके वित्तीय रिकॉर्ड और रसीदें शामिल हैं। Vault इन फ़ाइलों को कूटबद्ध नहीं करता है।</string>
   <string name="backup_last">पिछला बैकअप</string>
   <string name="tour_help">प्रविष्टियाँ कैसे काम करती हैं</string>
+    <string name="release_notify">नए संस्करण की सूचनाएँ</string>
+    <string name="release_schedule">हर दिन बैकग्राउंड में GitHub जाँचें। नया संस्करण आने पर ही सूचना दें।</string>
+    <string name="release_available">Vault %1$s उपलब्ध है</string>
+    <string name="release_open">बदलाव देखने और अपडेट की समीक्षा करने के लिए टैप करें।</string>
 </resources>

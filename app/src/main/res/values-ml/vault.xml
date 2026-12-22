@@ -1298,7 +1298,7 @@
   <string name="update_title">Vault അപ്ഡേറ്റ്സ്</string>
   <string name="update_checking">പരിശോധിക്കുന്നു GitHub അപ്ഡേറ്റുകൾക്കായി…</string>
   <string name="update_found">ഒരു പുതിയ പതിപ്പ് ലഭ്യമാണ്.</string>
-  <string name="update_none">പുതിയ പൊതു പ്രകാശനം കണ്ടെത്തിയിട്ടില്ല.</string>
+  <string name="update_none">നിങ്ങൾ ഇതിനകം ഏറ്റവും പുതിയ പതിപ്പാണ് ഉപയോഗിക്കുന്നത്.</string>
   <string name="update_error">അനുയോജ്യമായ ഒരു പതിപ്പ് പരിശോധിക്കാൻ കഴിഞ്ഞില്ല. നിങ്ങളുടെ കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
   <string name="update_downloading">അപ്ഡേറ്റ് ഡൌൺലോഡ് ചെയ്യുകയും പരിശോധിക്കുകയും ചെയ്യുന്നു…</string>
   <string name="update_download">ഡൌൺലോഡ് ചെയ്യുക</string>

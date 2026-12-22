@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">बॅकअपचे थेट वेळापत्रक करा Google Driveबॅकअपमध्ये तुमच्या आर्थिक नोंदी आणि पावत्या समाविष्ट असतात. Vault या फाईल्स एन्क्रिप्ट करत नाही.</string>
   <string name="backup_last">शेवटचा बॅकअप</string>
   <string name="tour_help">नोंदी कशा काम करतात</string>
+    <string name="release_notify">नवीन आवृत्तीच्या सूचना</string>
+    <string name="release_schedule">दररोज पार्श्वभूमीत GitHub तपासा. नवीन आवृत्ती आल्यावरच कळवा.</string>
+    <string name="release_available">Vault %1$s उपलब्ध आहे</string>
+    <string name="release_open">बदल आणि अपडेट पाहण्यासाठी टॅप करा.</string>
 </resources>

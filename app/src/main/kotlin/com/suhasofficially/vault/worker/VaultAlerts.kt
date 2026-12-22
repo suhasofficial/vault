@@ -12,7 +12,8 @@ internal enum class Alert(val channel: String, val label: Int) {
     BILLS("planning_reminders", R.string.bills_channel),
     BACKUP("backup_channel", R.string.backup_channel),
     RECURRING("recurring_updates", R.string.recurring_channel),
-    SAVED("transaction_updates", R.string.saved_channel)
+    SAVED("transaction_updates", R.string.saved_channel),
+    RELEASE("vault_releases", R.string.update_title)
 }
 
 internal const val QUIET_BACKUP = "quiet_backup"

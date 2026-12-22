@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">Planifier les sauvegardes directement à Google Drive. Les sauvegardes comprennent vos dossiers financiers et vos reçus. Vault ne chiffre pas ces fichiers.</string>
   <string name="backup_last">Dernière sauvegarde</string>
   <string name="tour_help">Comment les entrées fonctionnent</string>
+    <string name="release_notify">Alertes de nouvelle version</string>
+    <string name="release_schedule">Vérifier GitHub chaque jour en arrière-plan. M’avertir uniquement si une nouvelle version est disponible.</string>
+    <string name="release_available">Vault %1$s est disponible</string>
+    <string name="release_open">Appuyez pour découvrir les nouveautés et consulter la mise à jour.</string>
 </resources>

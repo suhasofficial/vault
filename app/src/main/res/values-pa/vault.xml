@@ -1298,7 +1298,7 @@
   <string name="update_title">Vault ਅੱਪਡੇਟ</string>
   <string name="update_checking">ਜਾਂਚ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ GitHub ਅੱਪਡੇਟ ਲਈ…</string>
   <string name="update_found">ਇੱਕ ਨਵਾਂ ਰੀਲੀਜ਼ ਉਪਲਬਧ ਹੈ।</string>
-  <string name="update_none">ਕੋਈ ਨਵੀਂ ਜਨਤਕ ਰਿਲੀਜ਼ ਨਹੀਂ ਮਿਲੀ।</string>
+  <string name="update_none">ਤੁਸੀਂ ਪਹਿਲਾਂ ਹੀ ਨਵਾਂ ਵਰਜਨ ਵਰਤ ਰਹੇ ਹੋ।</string>
   <string name="update_error">ਅਨੁਕੂਲ ਰੀਲੀਜ਼ ਦੀ ਜਾਂਚ ਨਹੀਂ ਕੀਤੀ ਜਾ ਸਕੀ। ਆਪਣਾ ਕੁਨੈਕਸ਼ਨ ਚੈੱਕ ਕਰੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
   <string name="update_downloading">ਅੱਪਡੇਟ ਨੂੰ ਡਾਊਨਲੋਡ ਅਤੇ ਤਸਦੀਕ ਕਰਨਾ…</string>
   <string name="update_download">ਡਾਊਨਲੋਡ ਕਰੋ</string>

@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">ನೇರವಾಗಿ ಬ್ಯಾಕ್ಅಪ್ಗಳನ್ನು ನಿಗದಿಪಡಿಸಿ Google Driveಬ್ಯಾಕ್ಅಪ್ಗಳಲ್ಲಿ ನಿಮ್ಮ ಹಣಕಾಸಿನ ದಾಖಲೆಗಳು ಮತ್ತು ರಶೀದಿಗಳು ಸೇರಿವೆ. Vault ಈ ಕಡತಗಳನ್ನು ಎನ್ಕ್ರಿಪ್ಟ್ ಮಾಡುವುದಿಲ್ಲ.</string>
   <string name="backup_last">ಕೊನೆಯ ಬ್ಯಾಕ್ಅಪ್</string>
   <string name="tour_help">ನಮೂದುಗಳು ಹೇಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ</string>
+    <string name="release_notify">ಹೊಸ ಆವೃತ್ತಿಯ ಸೂಚನೆಗಳು</string>
+    <string name="release_schedule">ಪ್ರತಿದಿನ ಹಿನ್ನೆಲೆಯಲ್ಲಿ GitHub ಪರಿಶೀಲಿಸಿ. ಹೊಸ ಆವೃತ್ತಿ ಬಂದಾಗ ಮಾತ್ರ ತಿಳಿಸಿ.</string>
+    <string name="release_available">Vault %1$s ಲಭ್ಯವಿದೆ</string>
+    <string name="release_open">ಹೊಸ ಬದಲಾವಣೆಗಳನ್ನು ನೋಡಲು ಮತ್ತು ನವೀಕರಣ ಪರಿಶೀಲಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
 </resources>

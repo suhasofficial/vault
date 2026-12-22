@@ -30,4 +30,8 @@
     <string name="backup_drive_hint">Schedule backups directly to Google Drive. Backups include your financial records and receipts. Vault does not encrypt these files.</string>
     <string name="backup_last">Last backup</string>
     <string name="tour_help">How entries work</string>
+    <string name="release_notify">New version alerts</string>
+    <string name="release_schedule">Check GitHub daily in the background. Only notify me when a new version is available.</string>
+    <string name="release_available">Vault %1$s is available</string>
+    <string name="release_open">Tap to read what’s new and review the update.</string>
 </resources>

@@ -1298,7 +1298,7 @@
   <string name="update_title">Vault آخر المستجدات</string>
   <string name="update_checking">التحقق GitHub من أجل التحديثات…</string>
   <string name="update_found">ويمكن الحصول على إطلاق جديد.</string>
-  <string name="update_none">لم يعثر على إطلاق عام جديد.</string>
+  <string name="update_none">أنت تستخدم أحدث إصدار بالفعل.</string>
   <string name="update_error">لا يمكن التحقق من إطلاق متوافق تحقق من إتصالك وحاول مرة أخرى</string>
   <string name="update_downloading">تحميل المعلومات المستكملة والتحقق منها…</string>
   <string name="update_download">الحمولة</string>

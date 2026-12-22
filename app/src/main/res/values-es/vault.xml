@@ -1298,7 +1298,7 @@
   <string name="update_title">Vault actualizaciones</string>
   <string name="update_checking">Verificación GitHub para actualizaciones…</string>
   <string name="update_found">Hay disponible una nueva versión.</string>
-  <string name="update_none">No se encontró ninguna nueva liberación pública.</string>
+  <string name="update_none">Ya tienes la última versión.</string>
   <string name="update_error">No se puede comprobar para una versión compatible. Revise su conexión e inténtelo de nuevo.</string>
   <string name="update_downloading">Descarga y verificación de la actualización…</string>
   <string name="update_download">Descargar</string>

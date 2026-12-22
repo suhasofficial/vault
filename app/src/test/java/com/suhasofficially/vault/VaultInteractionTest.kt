@@ -786,6 +786,36 @@ class VaultInteractionTest {
         assertFalse(prefs.isScheduledBackupEnabled)
     }
 
+    @Test fun checkingTheCurrentVersionShowsPositiveConfirmationWithoutInstallControls() {
+        var dismissed = false
+        rule.setContent {
+            VaultTheme(darkTheme = false) {
+                UpdatePrompt(R.string.update_none, null, 0, { fail() }, { fail() }, { fail() }, { dismissed = true })
+            }
+        }
+        rule.onNodeWithText("You’re already on the latest version.").assertIsDisplayed()
+        rule.onNodeWithContentDescription(app.getString(R.string.release_notify)).assertIsDisplayed().assertIsOff()
+        rule.onNodeWithTag("otaDownload").assertDoesNotExist()
+        rule.onNodeWithTag("otaInstall").assertDoesNotExist()
+        rule.onNodeWithText(app.getString(R.string.ui_close)).performClick()
+        assertTrue(dismissed)
+    }
+
+    @Test fun formattedReleaseNotesScrollIndependentlyOfDownload() {
+        val notes = "## Highlights\n\n- **Faster** startup\n" + "- Fixes\n".repeat(60) + "- Last item"
+        rule.setContent {
+            VaultTheme(darkTheme = true) {
+                UpdatePrompt(R.string.update_found, Release("v99.0.0", notes, "", 300000, ""), 0,
+                    {}, {}, {}, {})
+            }
+        }
+        rule.waitUntil(8_000L) { rule.onAllNodesWithText("Highlights").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Faster startup").assertIsDisplayed()
+        rule.onNodeWithTag("otaContent").performScrollToNode(hasText("Last item"))
+        rule.onNodeWithText("Last item").assertIsDisplayed()
+        rule.onNodeWithTag("otaDownload").assertIsDisplayed()
+    }
+
     @Test fun updatePromptRequiresSeparateDownloadAndInstallActions() {
         var downloads = 0
         var installs = 0

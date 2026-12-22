@@ -32,4 +32,8 @@
   <string name="backup_drive_hint">ബാക്കപ്പുകൾ നേരിട്ട് ഷെഡ്യൂൾ ചെയ്യുക Google Driveബാക്കപ്പുകളിൽ നിങ്ങളുടെ സാമ്പത്തിക രേഖകളും രസീതുകളും ഉൾപ്പെടുന്നു. Vault ഈ ഫയലുകൾ എൻക്രിപ്റ്റ് ചെയ്യുന്നില്ല.</string>
   <string name="backup_last">അവസാനത്തെ ബാക്കപ്പ്</string>
   <string name="tour_help">എൻട്രികൾ എങ്ങനെ പ്രവർത്തിക്കുന്നു</string>
+    <string name="release_notify">പുതിയ പതിപ്പിന്റെ അറിയിപ്പുകൾ</string>
+    <string name="release_schedule">ദിവസവും പശ്ചാത്തലത്തിൽ GitHub പരിശോധിക്കുക. പുതിയ പതിപ്പ് വരുമ്പോൾ മാത്രം അറിയിക്കുക.</string>
+    <string name="release_available">Vault %1$s ലഭ്യമാണ്</string>
+    <string name="release_open">മാറ്റങ്ങളും അപ്‌ഡേറ്റും പരിശോധിക്കാൻ ടാപ്പ് ചെയ്യുക.</string>
 </resources>

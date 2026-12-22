@@ -1298,7 +1298,7 @@
   <string name="update_title">Vault अद्यतने</string>
   <string name="update_checking">तपासणे GitHub अद्ययावत माहितीसाठी…</string>
   <string name="update_found">एक नवीन प्रकाशन उपलब्ध आहे.</string>
-  <string name="update_none">कोणतेही नवीन सार्वजनिक प्रकाशन सापडले नाही.</string>
+  <string name="update_none">तुम्ही आधीच नवीनतम आवृत्ती वापरत आहात.</string>
   <string name="update_error">सुसंगत प्रकाशन तपासणे शक्य झाले नाही. आपले जोडणी तपासा आणि पुन्हा प्रयत्न करा.</string>
   <string name="update_downloading">अद्ययावत डाउनलोड आणि पडताळणी…</string>
   <string name="update_download">डाउनलोड करा</string>

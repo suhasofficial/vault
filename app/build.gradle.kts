@@ -65,6 +65,8 @@ dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation(libs.androidx.work.runtime.ktx)
+    implementation("org.commonmark:commonmark:0.24.0")
+    implementation("org.commonmark:commonmark-ext-gfm-strikethrough:0.24.0")
     implementation("androidx.documentfile:documentfile:1.1.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")
 

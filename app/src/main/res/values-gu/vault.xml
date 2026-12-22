@@ -1298,7 +1298,7 @@
   <string name="update_title">Vault સુધારાઓ</string>
   <string name="update_checking">તપાસ કરી રહ્યા છે GitHub અપડેટ્સ માટે…</string>
   <string name="update_found">એક નવું પ્રકાશન ઉપલબ્ધ છે.</string>
-  <string name="update_none">કોઈ નવી જાહેર રજૂઆત મળી ન હતી.</string>
+  <string name="update_none">તમે પહેલેથી જ નવીનતમ વર્ઝન વાપરી રહ્યા છો.</string>
   <string name="update_error">સુસંગત પ્રકાશન માટે ચકાસી શકાયું નથી. તમારું જોડાણ તપાસો અને ફરીથી પ્રયાસ કરો.</string>
   <string name="update_downloading">અપડેટને ડાઉનલોડ અને ચકાસી રહ્યા છીએ…</string>
   <string name="update_download">ડાઉનલોડ કરો</string>
