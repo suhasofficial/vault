@@ -14,5 +14,6 @@
 .cxx
 local.properties
 /.kotlin/errors/errors-1796738285032.log
-/.kotlin/sessions/kotlin-compiler-13400082975652706540.salive
 .jks
+# Kotlin compiler session files
+.kotlin/sessions/*.salive
