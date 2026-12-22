@@ -1597,4 +1597,6 @@
     <item quantity="one">%1$d アクティブな日</item>
     <item quantity="other">%1$d 有効日</item>
   </plurals>
+    <string name="avatar_unavailable">プロフィール写真を読み込めません。もう一度写真を選択してください。</string>
+    <string name="tour_have_backup">Vault のバックアップをお持ちですか？</string>
 </resources>

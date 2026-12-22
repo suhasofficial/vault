@@ -206,7 +206,7 @@ fun GoalsSummaryCard(
     
     val animatedOverallProgress by animateFloatAsState(
         targetValue = overallProgress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 1000),
+        animationSpec = tween(durationMillis = 260),
         label = vaultText(VaultRes.string.ui_overallgoalprogress)
     )
 
@@ -269,7 +269,7 @@ fun GoalCard(
     
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
-        animationSpec = tween(durationMillis = 1000),
+        animationSpec = tween(durationMillis = 260),
         label = vaultText(VaultRes.string.ui_goalcardprogress)
     )
     

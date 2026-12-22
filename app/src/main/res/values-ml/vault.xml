@@ -1597,4 +1597,6 @@
     <item quantity="one">%1$d സജീവമായ ദിവസം</item>
     <item quantity="other">%1$d സജീവമായ ദിവസങ്ങൾ</item>
   </plurals>
+    <string name="avatar_unavailable">പ്രൊഫൈൽ ഫോട്ടോ ലഭ്യമല്ല. ഫോട്ടോ വീണ്ടും തിരഞ്ഞെടുക്കുക.</string>
+    <string name="tour_have_backup">നിങ്ങളുടെ കൈയിൽ Vault ബാക്കപ്പ് ഉണ്ടോ?</string>
 </resources>

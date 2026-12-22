@@ -126,7 +126,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
 
             val animatedTotalPercent by animateFloatAsState(
                 targetValue = totalPercent.coerceIn(0f, 1f),
-                animationSpec = tween(durationMillis = 1000),
+                animationSpec = tween(durationMillis = 260),
                 label = vaultText(VaultRes.string.ui_totalbudgetprogress)
             )
 
@@ -214,7 +214,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     
                     val animatedPercent by animateFloatAsState(
                         targetValue = percent.coerceIn(0f, 1f),
-                        animationSpec = tween(durationMillis = 1000),
+                        animationSpec = tween(durationMillis = 260),
                         label = vaultText(VaultRes.string.ui_categorybudgetprogress)
                     )
 

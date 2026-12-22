@@ -371,8 +371,9 @@ fun MainScreen(
                             accentColor = accentColor,
                             onBack = { currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS },
                             onSave = { name, photo ->
-                                viewModel.updateProfile(name, photo)
-                                currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS
+                                viewModel.updateProfile(name, photo) {
+                                    currentSettingsScreen = SettingsScreenType.MANAGE_ACCOUNTS
+                                }
                             }
                         )
                         SettingsScreenType.PERSONALISATION -> PersonalisationScreen(

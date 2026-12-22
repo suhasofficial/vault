@@ -22,7 +22,7 @@ internal fun quietBackup(context: Context) =
 internal fun registerChannels(context: Context) {
     val prefs = context.getSharedPreferences("vault_prefs", 0)
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
-    Alert.entries.forEach { group ->
+    val channels = Alert.entries.map { group ->
         // Reuse existing ids. Recreating or rotating ids to change a tone bypasses user overrides.
         val channel = NotificationChannel(group.channel, context.getString(group.label),
             if (group == Alert.BILLS) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT)
@@ -31,8 +31,9 @@ internal fun registerChannels(context: Context) {
             if (!prefs.getBoolean("is_notification_sound_enabled", true)) channel.setSound(null, null)
             channel.enableVibration(prefs.getBoolean("is_notification_vibrate_enabled", true))
         }
-        manager.createNotificationChannel(channel)
+        channel
     }
+    manager.createNotificationChannels(channels)
 }
 
 internal fun Context.alert(group: Alert, id: Int, title: String, body: String,

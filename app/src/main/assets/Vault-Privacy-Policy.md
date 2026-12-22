@@ -30,7 +30,7 @@ Vault keeps its database, preferences and saved attachments in app storage prote
 
 ## Backups and exports
 
-A .vault backup can contain financial records, settings and files in the receipts folder. If you choose Google Drive, another file provider or a scheduled backup folder, that provider can store and process those copies. Vault can remember the selected Google account email, folder and backup preferences on this device.
+A .vault backup can contain your profile name, a resized copy of your chosen profile photo, financial records, settings and files in the receipts folder. If you choose Google Drive, another file provider or a scheduled backup folder, that provider can store and process those copies. Vault can remember the selected Google account email, folder and backup preferences on this device.
 
 If you connect Google Drive, Google Play services asks for permission to manage files created or opened with Vault. Vault verifies the selected account and stores backups in My Drive / Vault. Enabling a Drive schedule allows uploads in the background. Retention settings can move older scheduled copies to Drive trash. You can turn off the schedule in Vault and revoke access in your Google account.
 

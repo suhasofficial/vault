@@ -1597,4 +1597,6 @@
     <item quantity="one">%1$d día activo</item>
     <item quantity="other">%1$d días activos</item>
   </plurals>
+    <string name="avatar_unavailable">La foto de perfil no está disponible. Vuelve a elegirla.</string>
+    <string name="tour_have_backup">¿Ya tienes una copia de seguridad de Vault?</string>
 </resources>

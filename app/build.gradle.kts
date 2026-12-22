@@ -59,7 +59,6 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
-    implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.coil.compose)
     implementation("androidx.biometric:biometric:1.1.0")

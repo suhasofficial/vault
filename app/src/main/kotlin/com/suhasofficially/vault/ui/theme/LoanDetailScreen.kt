@@ -69,7 +69,7 @@ fun LoanDetailScreen(
     
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
-        animationSpec = tween(durationMillis = 1000),
+        animationSpec = tween(durationMillis = 260),
         label = vaultText(VaultRes.string.ui_loandetailprogress)
     )
 

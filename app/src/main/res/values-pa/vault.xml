@@ -1597,4 +1597,6 @@
     <item quantity="one">%1$d ਸਰਗਰਮ ਦਿਨ</item>
     <item quantity="other">%1$d ਸਰਗਰਮ ਦਿਨ</item>
   </plurals>
+    <string name="avatar_unavailable">ਪ੍ਰੋਫਾਈਲ ਫੋਟੋ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਫੋਟੋ ਦੁਬਾਰਾ ਚੁਣੋ।</string>
+    <string name="tour_have_backup">ਕੀ ਤੁਹਾਡੇ ਕੋਲ Vault ਦਾ ਬੈਕਅੱਪ ਹੈ?</string>
 </resources>

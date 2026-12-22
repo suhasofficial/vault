@@ -95,6 +95,32 @@ class LedgerIndexTest {
         assertEquals(6.0, report.rows.single().amount, 0.0)
     }
 
+    @Test fun pastWeekUsesIndexedDatesWithCurrentBudgetAndOriginalRefunds() {
+        val start = today.minusWeeks(8)
+        val old = List(10000) { tx(it.toString(), 1.0, today.minusYears(3)) }
+        val refund = tx("refund", 20.0, start.plusDays(3), "income").copy(refundOfTransactionId = "dinner")
+        val source = old + listOf(tx("dinner", 70.0, start), refund, tx("last", 12.0, start.minusWeeks(1)),
+            tx("new", 15.0), tx("other", 9.0).copy(accountId = "other"), tx("iso", 40.0).copy(date = start.toString()))
+        var reads = 0
+        val counted = object : AbstractList<VaultTransaction>() {
+            override val size get() = source.size
+            override fun get(index: Int): VaultTransaction {
+                reads++
+                return source[index]
+            }
+        }
+        val index = LedgerIndex(counted, date)
+        assertEquals(source.size, reads)
+        reads = 0
+        val result = StatsRequest(index, StatsPeriod.WEEK, start, start.plusDays(6), StatsKind.EXPENSE,
+            "sbi", emptyList(), 100.0, emptyList(), Color.Gray).calculate()
+        assertEquals(0, reads)
+        assertEquals(50.0, result.summary.outflow, 0.0)
+        assertEquals(15.0, result.summary.monthSpend, 0.0)
+        assertEquals(12.0, result.prior.first(), 0.0)
+        assertEquals(refund, result.byCategory.getValue("Food").single { it.id == "refund" })
+    }
+
     @Test fun budgetAndUnpaidBillsRespectTheChosenCycle() {
         val cycle = getBudgetCycleInfo(15)
         val expenses = listOf(

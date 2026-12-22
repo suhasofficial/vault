@@ -1,7 +1,6 @@
 package com.suhasofficially.vault
 
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -12,19 +11,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.animation.*
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.suhasofficially.vault.ui.*
 import com.suhasofficially.vault.receipt.ReceiptInbox
-import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.VaultTheme
 import com.suhasofficially.vault.utils.BiometricHelper
 import com.suhasofficially.vault.utils.OnboardingManager
@@ -45,22 +39,15 @@ class MainActivity : AppCompatActivity() {
         widgetLaunchRequest = requestFromIntent(intent)
         val launch = installSplashScreen()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null && widgetLaunchRequest == null && intent.action == Intent.ACTION_MAIN) {
-            launch.animateVaultExit(window.decorView)
-        }
+        val target = if (savedInstanceState == null && widgetLaunchRequest == null && intent.action == Intent.ACTION_MAIN) {
+            LaunchTarget().also { launch.animateVaultExit(window.decorView, it) }
+        } else null
         if (savedInstanceState == null) receiptInbox.receive(intent)
-
-        // Read initial theme values synchronously to prevent white flash
-        val prefs = getSharedPreferences("vault_prefs", Context.MODE_PRIVATE)
-        val initialModeName = prefs.getString("theme_mode", ThemeMode.SYSTEM.name) ?: ThemeMode.SYSTEM.name
-        val initialThemeMode = ThemeMode.valueOf(initialModeName)
-        val initialAccentColorInt = prefs.getInt("accent_color", LimeGreen.toArgb())
-        val initialAccentColor = Color(initialAccentColorInt)
 
         setContent {
             val vm: MainViewModel = viewModel()
-            val themeMode by vm.themeMode.collectAsState(initial = initialThemeMode)
-            val accentColor by vm.accentColor.collectAsState(initial = initialAccentColor)
+            val themeMode by vm.themeMode.collectAsState()
+            val accentColor by vm.accentColor.collectAsState()
             val isBiometricEnabled by vm.isBiometricEnabled.collectAsState()
             
             val isSystemDark = isSystemInDarkTheme()
@@ -81,7 +68,6 @@ class MainActivity : AppCompatActivity() {
             var isOnboardingDone by remember {
                 mutableStateOf(OnboardingManager.isOnboardingCompleted(this@MainActivity))
             }
-            var showSetup by rememberSaveable { mutableStateOf(false) }
             var askedForNotifications by rememberSaveable { mutableStateOf(false) }
 
             // Permission handling for Android 13+
@@ -122,27 +108,9 @@ class MainActivity : AppCompatActivity() {
 
             VaultTheme(darkTheme = isDarkMode, accentColor = accentColor) {
                 when {
-                    !isOnboardingDone -> {
-                        val screens = rememberSaveableStateHolder()
-                        AnimatedContent(showSetup, transitionSpec = {
-                            (fadeIn() + slideInHorizontally { if (targetState) it / 6 else -it / 6 })
-                                .togetherWith(fadeOut())
-                        }, label = "Vault setup") { setup ->
-                            screens.SaveableStateProvider(setup) {
-                                if (!setup) {
-                                    OnboardingScreen(onSkip = { showSetup = true }, onFinish = { showSetup = true })
-                                } else {
-                                    OnboardingSetupScreen(
-                                        viewModel = vm,
-                                        onFinish = {
-                                            isOnboardingDone = true
-                                            isAuthenticated = true
-                                        },
-                                        onBackToSlides = { showSetup = false }
-                                    )
-                                }
-                            }
-                        }
+                    !isOnboardingDone -> FirstRun(vm) {
+                        isAuthenticated = !vm.isBiometricEnabled.value
+                        isOnboardingDone = true
                     }
                     !isAuthenticated -> {
                         LockScreen(
@@ -161,11 +129,13 @@ class MainActivity : AppCompatActivity() {
                     else -> {
                         com.suhasofficially.vault.ui.UpdateDialog()
                         com.suhasofficially.vault.ui.LanguageRevertDialog()
-                        MainScreen(
-                            viewModel = vm,
-                            widgetLaunchRequest = widgetLaunchRequest,
-                            onWidgetRequestHandled = { widgetLaunchRequest = null }
-                        )
+                        CompositionLocalProvider(LocalLaunchTarget provides target) {
+                            MainScreen(
+                                viewModel = vm,
+                                widgetLaunchRequest = widgetLaunchRequest,
+                                onWidgetRequestHandled = { widgetLaunchRequest = null }
+                            )
+                        }
                         ReceiptReview(receiptInbox, vm)
                     }
                 }

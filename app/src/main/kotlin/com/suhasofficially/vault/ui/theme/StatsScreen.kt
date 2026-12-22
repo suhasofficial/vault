@@ -619,7 +619,7 @@ private fun CategoryDonut(
 ) {
     var drawDonut by remember(rows) { mutableStateOf(false) }
     LaunchedEffect(rows) { drawDonut = true }
-    val sweep by animateFloatAsState(if (drawDonut && rows.isNotEmpty()) 1f else 0f, animationSpec = tween(850), label = vaultText(VaultRes.string.ui_donutsweep))
+    val sweep by animateFloatAsState(if (drawDonut && rows.isNotEmpty()) 1f else 0f, animationSpec = tween(300), label = vaultText(VaultRes.string.ui_donutsweep))
     Canvas(modifier.pointerInput(rows) {
         detectTapGestures { position ->
             val dx = position.x - size.width / 2f

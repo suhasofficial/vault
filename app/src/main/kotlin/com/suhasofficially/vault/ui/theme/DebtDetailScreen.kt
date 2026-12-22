@@ -79,7 +79,7 @@ fun DebtDetailScreen(
     val targetProgress = if (currentTotal > 0) (debt.paidAmount / currentTotal).toFloat().coerceIn(0f, 1f) else 0f
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
-        animationSpec = tween(durationMillis = 1000),
+        animationSpec = tween(durationMillis = 260),
         label = vaultText(VaultRes.string.ui_debtprogress)
     )
 

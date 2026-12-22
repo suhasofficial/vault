@@ -22,8 +22,7 @@ internal class OverviewSeries(size: Int) {
     var totalExpense = 0.0
         private set
 
-    fun add(index: Int, raw: VaultTransaction) {
-        val tx = raw.reportEntry() ?: return
+    fun add(index: Int, tx: VaultTransaction) {
         when {
             tx.type.equals("income", true) -> incomes[index] += tx.amount
             tx.type.equals("expense", true) -> expenses[index] += tx.amount
@@ -48,6 +47,8 @@ internal class LedgerIndex(
     private val datesById: Map<String, LocalDate>
     val expenseDates: Set<LocalDate>
     private val activeDates: Set<LocalDate>
+    private val monthExpenses = HashMap<String, Double>()
+    private val monthToDate: Spending
     private val week = OverviewSeries(7)
     private val month = OverviewSeries(4)
     private val year = OverviewSeries(12)
@@ -58,6 +59,8 @@ internal class LedgerIndex(
         val active = mutableSetOf<LocalDate>()
         val expenses = mutableSetOf<LocalDate>()
         val firstDay = today.minusDays(6)
+        var dayTotal = 0.0
+        var monthTotal = 0.0
         for (tx in transactions) {
             val millis = tx.date.toLongOrNull()
             // Legacy ISO dates have always appeared in the calendar only.
@@ -70,17 +73,24 @@ internal class LedgerIndex(
             if (millis == null) continue
             dates[tx.id] = day
             active += day
-            if (tx.type == "expense" && tx.spending > 0) expenses += day
+            val report = tx.reportEntry() ?: continue
+            if (tx.type == "expense" && report.type.equals("expense", true) && report.amount > 0) expenses += day
             if (day >= firstDay && day <= today) {
-                week.add((day.toEpochDay() - firstDay.toEpochDay()).toInt(), tx)
+                week.add((day.toEpochDay() - firstDay.toEpochDay()).toInt(), report)
             }
             if (day.year == today.year) {
-                year.add(day.monthValue - 1, tx)
+                year.add(day.monthValue - 1, report)
                 if (day.month == today.month) {
-                    month.add((day.dayOfMonth - 1) * 4 / today.lengthOfMonth(), tx)
+                    month.add((day.dayOfMonth - 1) * 4 / today.lengthOfMonth(), report)
+                    if (day <= today && report.type.equals("expense", true)) {
+                        monthExpenses[tx.id] = report.amount
+                        monthTotal += report.amount
+                        if (day == today) dayTotal += report.amount
+                    }
                 }
             }
         }
+        monthToDate = Spending(dayTotal, monthTotal)
         datesById = dates
         byDay = days
         activeDates = active
@@ -88,6 +98,17 @@ internal class LedgerIndex(
     }
 
     fun dateOf(tx: VaultTransaction): LocalDate? = datesById[tx.id]
+
+    // Reuse the calendar buckets instead of scanning years of unrelated history for every filter.
+    internal inline fun forEachInRange(start: LocalDate, end: LocalDate, visit: (LocalDate, VaultTransaction) -> Unit) {
+        var day = start
+        while (day <= end) {
+            for (row in byDay[day].orEmpty()) {
+                if (dateOf(row) != null) visit(day, row)
+            }
+            day = day.plusDays(1)
+        }
+    }
 
     fun overview(timeFrame: String) = when (timeFrame) {
         "W" -> week
@@ -108,22 +129,13 @@ internal class LedgerIndex(
 
     // Room may publish the saved row before or after the confirmation event.
     fun spendingWith(saved: VaultTransaction): Spending {
-        var dayTotal = 0.0
-        var monthTotal = 0.0
-        for (day in 1..today.dayOfMonth) {
-            val total = byDay[today.withDayOfMonth(day)].orEmpty().sumOf { tx ->
-                if (tx.id != saved.id && dateOf(tx) != null) tx.spending else 0.0
-            }
-            monthTotal += total
-            if (day == today.dayOfMonth) dayTotal = total
-        }
-        if (saved.spending != 0.0) {
-            saved.date.toLongOrNull()?.let {
-                val savedDay = Instant.ofEpochMilli(it).atZone(date.zone).toLocalDate()
-                if (savedDay == today) dayTotal += saved.spending
-                if (savedDay >= today.withDayOfMonth(1) && savedDay <= today) monthTotal += saved.spending
-            }
-        }
-        return Spending(dayTotal, monthTotal)
+        // Replace an older value for the same ID without walking a month of rows on the UI thread.
+        val old = monthExpenses[saved.id] ?: 0.0
+        val day = saved.date.toLongOrNull()?.let { Instant.ofEpochMilli(it).atZone(date.zone).toLocalDate() }
+        val amount = if (day != null && day in today.withDayOfMonth(1)..today) saved.spending else 0.0
+        return Spending(
+            monthToDate.today - (if (dateOf(saved) == today) old else 0.0) + (if (day == today) amount else 0.0),
+            monthToDate.month - old + amount
+        )
     }
 }

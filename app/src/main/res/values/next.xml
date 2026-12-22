@@ -213,4 +213,6 @@
     <string name="extra_share_spreadsheet">Share Spreadsheet</string>
     <string name="extra_all_time">All time</string>
     <string name="extra_goal_created">Goal created!</string>
+    <string name="avatar_unavailable">Profile photo unavailable. Please choose the photo again.</string>
+    <string name="tour_have_backup">Already have a Vault backup?</string>
 </resources>

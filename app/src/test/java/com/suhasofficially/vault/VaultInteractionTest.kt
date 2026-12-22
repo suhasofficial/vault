@@ -174,7 +174,120 @@ class VaultInteractionTest {
         rule.onNodeWithTag("backupSwitch").performScrollTo()
     }
 
-    private fun backupPicker(vm: MainViewModel, result: (Intent) -> Uri?) {
+    private fun awaitProfile(condition: () -> Boolean) {
+        // Resume viewModelScope callbacks queued by Room and image IO on the paused Android looper.
+        rule.waitUntil(8000) {
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            condition()
+        }
+    }
+
+    @Test fun firstRunRestoresAStandalonePhotoAndProfileOnlyAfterConfirmation() {
+        val vm = MainViewModel(app)
+        val image = java.io.File(app.cacheDir, "source.jpg")
+        val avatar = android.graphics.Bitmap.createBitmap(1200, 800, android.graphics.Bitmap.Config.ARGB_8888)
+        avatar.eraseColor(0xFF87AF19.toInt())
+        image.outputStream().use { assertTrue(avatar.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it)) }
+        avatar.recycle()
+        var saved = false
+        vm.updateProfile("ಸಹಸ್ Rao", Uri.fromFile(image).toString()) { saved = true }
+        awaitProfile { saved }
+        val owned = java.io.File(requireNotNull(Uri.parse(vm.userPhoto.value).path))
+        assertNotEquals(image, owned)
+        assertTrue(image.delete())
+        val file = java.io.File(app.cacheDir, "first-run.vault")
+        runBlocking { vm.writeZipBackupToStream(file.outputStream(), app) }
+        java.util.zip.ZipFile(file).use { archive ->
+            val data = archive.getInputStream(archive.getEntry("backup_data.json")).bufferedReader().use { it.readText() }
+            val profile = org.json.JSONObject(data).getJSONObject("profile")
+            assertEquals("ಸಹಸ್ Rao", profile.getString("name"))
+            assertTrue(profile.getString("photoJpeg").isNotEmpty())
+            assertFalse(data.contains(owned.name))
+        }
+        assertTrue(owned.delete())
+        vm.updateProfile("New install", "")
+        var finished = false
+        var pick = false
+        backupPicker(vm, content = { FirstRun(vm) { finished = true } }) { request ->
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT, request.action)
+            if (pick) Uri.fromFile(file) else null
+        }
+        rule.onNodeWithTag("tourRestore").assertIsDisplayed().performClick()
+        rule.onNodeWithTag("tourNext").assertIsDisplayed()
+        assertFalse(finished)
+        pick = true
+        rule.onNodeWithTag("tourRestore").performClick()
+        rule.onNodeWithText(app.getString(R.string.ui_i_agree)).assertIsNotEnabled()
+        val checks = rule.onAllNodes(isToggleable()).assertCountEquals(3)
+        for (index in 0..2) checks[index].performScrollTo().performClick()
+        rule.onNodeWithText(app.getString(R.string.ui_i_agree)).performClick()
+        assertEquals("New install", vm.userName.value)
+        assertFalse(com.suhasofficially.vault.utils.OnboardingManager.isOnboardingCompleted(app))
+        rule.onNodeWithTag("confirmRestore").performClick()
+        awaitProfile { vm.setupRestore.value != com.suhasofficially.vault.viewmodel.SetupRestore.WORKING }
+        assertEquals(com.suhasofficially.vault.viewmodel.SetupRestore.COMPLETE, vm.setupRestore.value)
+        rule.waitForIdle()
+        assertTrue(finished)
+        assertTrue(com.suhasofficially.vault.utils.OnboardingManager.isOnboardingCompleted(app))
+        val reopened = MainViewModel(app)
+        assertEquals("ಸಹಸ್ Rao", reopened.userName.value)
+        val restored = requireNotNull(android.graphics.BitmapFactory.decodeFile(Uri.parse(reopened.userPhoto.value).path))
+        assertEquals(640, restored.width)
+        assertTrue(restored.height in 425..428)
+        assertTrue(android.graphics.Color.green(restored.getPixel(30, 30)) > 150)
+        restored.recycle()
+    }
+
+    @Test fun corruptAvatarLeavesSetupOpenAndLegacyPhotoLinksAreNeverOpened() {
+        val vm = MainViewModel(app)
+        vm.updateProfile("Keep me", "")
+        val file = java.io.File(app.cacheDir, "legacy.vault")
+        val profile = org.json.JSONObject().put("name", "Restored").put("photoJpeg", "dGVzdA==")
+        val data = org.json.JSONObject().put("accounts", org.json.JSONArray())
+            .put("transactions", org.json.JSONArray()).put("profile", profile)
+        file.writeText(data.toString())
+        vm.restoreData(Uri.fromFile(file), app, duringSetup = true)
+        awaitProfile { vm.setupRestore.value == com.suhasofficially.vault.viewmodel.SetupRestore.FAILED }
+        assertFalse(com.suhasofficially.vault.utils.OnboardingManager.isOnboardingCompleted(app))
+        assertEquals("Keep me", vm.userName.value)
+        profile.remove("photoJpeg")
+        profile.put("photo", "content://other.device/missing")
+        file.writeText(data.toString())
+        vm.restoreData(Uri.fromFile(file), app, duringSetup = true)
+        awaitProfile { vm.setupRestore.value == com.suhasofficially.vault.viewmodel.SetupRestore.COMPLETE }
+        assertEquals("Restored", vm.userName.value)
+        assertEquals("", vm.userPhoto.value)
+    }
+
+    @Test fun launchCollapsesIntoAnOrbAndReformsAtTheMeasuredHeader() {
+        val target = LaunchTarget().apply { centerX = 64f; centerY = 78f; size = 112f }
+        val mark = VaultLaunchMark(app, target)
+        mark.layout(0, 0, 480, 960)
+        val bitmap = android.graphics.Bitmap.createBitmap(480, 960, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        fun frame(t: Float) {
+            bitmap.eraseColor(android.graphics.Color.TRANSPARENT)
+            mark.progress = t
+            mark.draw(canvas)
+        }
+        frame(.53f)
+        assertEquals(0xFFC6FF00.toInt(), bitmap.getPixel(240, 480))
+        frame(.995f)
+        assertEquals(0, bitmap.getPixel(240, 480))
+        val header = IntArray(112 * 112)
+        bitmap.getPixels(header, 0, 112, 8, 22, 112, 112)
+        assertTrue(header.any { it == 0xFFC6FF00.toInt() })
+        assertTrue(header.any { it == android.graphics.Color.WHITE })
+        frame(1f)
+        assertEquals(0, bitmap.getPixel(64, 78))
+        bitmap.recycle()
+    }
+
+    private fun backupPicker(
+        vm: MainViewModel,
+        content: @androidx.compose.runtime.Composable () -> Unit = { DataBackupScreen(vm, {}, {}) },
+        result: (Intent) -> Uri?
+    ) {
         val owner = object : ActivityResultRegistryOwner {
             override val activityResultRegistry = object : ActivityResultRegistry() {
                 override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>,
@@ -189,7 +302,7 @@ class VaultInteractionTest {
         }
         rule.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
-                VaultTheme { DataBackupScreen(vm, {}, {}) }
+                VaultTheme { content() }
             }
         }
     }

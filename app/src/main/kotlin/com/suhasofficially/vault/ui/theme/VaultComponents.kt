@@ -28,6 +28,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.R
+import com.suhasofficially.vault.ui.LocalLaunchTarget
+import com.suhasofficially.vault.ui.launchDestination
 
 internal val ColorScheme.incomeColor: Color
     get() = if (surface.luminance() < 0.5f) Color(0xFF81E9B6) else LightIncome
@@ -60,7 +62,7 @@ internal fun VaultPageHeader(
                 Image(
                     painter = painterResource(R.drawable.vault_),
                     contentDescription = vaultText(VaultRes.string.ui_vault_logo),
-                    modifier = Modifier.size(42.dp).requiredSize(90.dp)
+                    modifier = Modifier.size(42.dp).requiredSize(90.dp).launchDestination(LocalLaunchTarget.current)
                 )
             },
             actions = actions,

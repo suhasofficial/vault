@@ -4,6 +4,8 @@ Vault for Android · 1.5.0
 
 ## Your first day in Vault
 
+Returning to Vault? On the first screen, tap Restore from file. Select your .vault backup, review the privacy information and confirm. Vault restores your saved profile and currency. If an older backup only saved a link to a photo, choose the picture again under Manage profile.
+
 Start with one wallet and one expense. This guide follows a ₹250 lunch from Home to Ledger and Stats. The amounts and names are examples.
 
 Use the arrows to change pages. Tap the page number to jump to a topic. Choose Text for larger, adjustable text or use the download icon to save the PDF.
@@ -130,7 +132,7 @@ Open Manage profile and choose Backup & Restore before changing phones.
 
 3. To restore, first back up your current records. Tap Restore, choose the right .vault file and review the warning before confirming.
 
-Restoring can overwrite current data. A backup can include receipts and has no separate Vault encryption.
+Restoring can overwrite current data. A backup can include your profile name, a smaller copy of your profile photo and receipts. Vault does not separately encrypt this file.
 
 ## When something looks off
 

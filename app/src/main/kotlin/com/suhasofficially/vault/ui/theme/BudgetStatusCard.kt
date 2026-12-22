@@ -136,7 +136,7 @@ internal fun BudgetStatusCard(
                     ) {
                         val animatedMonthlyPercent by animateFloatAsState(
                             targetValue = if (animationPlayed) totalPercent else 0f,
-                            animationSpec = if (animateOnThisVisit) tween(800) else snap(),
+                            animationSpec = if (animateOnThisVisit) tween(260) else snap(),
                             label = vaultText(VaultRes.string.ui_monthlypercent)
                         )
 
@@ -331,7 +331,7 @@ private fun CategoryBudgetRow(
 
             val animatedPercent by animateFloatAsState(
                 targetValue = if (animationPlayed) info.percent else 0f,
-                animationSpec = if (animateOnThisVisit) tween(800) else snap(),
+                animationSpec = if (animateOnThisVisit) tween(260) else snap(),
                 label = vaultText(VaultRes.string.ui_categorypercent)
             )
 

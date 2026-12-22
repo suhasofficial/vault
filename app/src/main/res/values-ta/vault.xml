@@ -1597,4 +1597,6 @@
     <item quantity="one">%1$d செயலில் உள்ள நாள்</item>
     <item quantity="other">%1$d செயலில் உள்ள நாட்கள்</item>
   </plurals>
+    <string name="avatar_unavailable">சுயவிவரப் படம் கிடைக்கவில்லை. படத்தை மீண்டும் தேர்ந்தெடுக்கவும்.</string>
+    <string name="tour_have_backup">உங்களிடம் Vault காப்புப்பிரதி உள்ளதா?</string>
 </resources>

@@ -41,7 +41,7 @@ import kotlin.math.roundToInt
 
 /** This tour deliberately has no ViewModel, database or permissions. All values are examples. */
 @Composable
-fun OnboardingScreen(onSkip: () -> Unit, onFinish: () -> Unit) {
+fun OnboardingScreen(onSkip: () -> Unit, onFinish: () -> Unit, onRestore: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val slides = localizedSlides()
     val pager = rememberPagerState { 4 }
@@ -60,7 +60,7 @@ fun OnboardingScreen(onSkip: () -> Unit, onFinish: () -> Unit) {
     val spent = if (recorded) 120 else 0
     val index = pager.currentPage
     fun move(step: Int) {
-        if (!pager.isScrollInProgress) scope.launch { pager.animateScrollToPage(step, animationSpec = tween(320)) }
+        if (!pager.isScrollInProgress) scope.launch { pager.animateScrollToPage(step, animationSpec = tween(195)) }
     }
     BackHandler(enabled = index > 0) { move(index - 1) }
     Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
@@ -134,6 +134,8 @@ fun OnboardingScreen(onSkip: () -> Unit, onFinish: () -> Unit) {
                             hidden = false
                         }
                     }
+                    if (page < 3) Text(stringResource(R.string.tour_sample),
+                        style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                     when (page) {
                         0 -> TourDetails(listOf(slides[1]))
                         1 -> TourDetails(listOf(slides[2].copy(title = stringResource(R.string.tour_help))))
@@ -142,12 +144,22 @@ fun OnboardingScreen(onSkip: () -> Unit, onFinish: () -> Unit) {
                     }
                 }
             }
-            if (index < 3) Text(stringResource(R.string.tour_sample),
-                style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            if (index == 0 && onRestore != null) {
+                OutlinedButton(onClick = onRestore, modifier = Modifier.fillMaxWidth()
+                    .heightIn(min = 48.dp).testTag("tourRestore")) {
+                    Icon(Icons.Default.Restore, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.tour_have_backup), style = MaterialTheme.typography.labelMedium,
+                            color = colors.onSurfaceVariant)
+                        Text(stringResource(R.string.drive_restore_old), fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
             Spacer(Modifier.height(12.dp))
             FloatingAction(onClick = {
                 if (index == 3) onFinish() else move(index + 1)
-            }, modifier = Modifier.widthIn(min = 220.dp).padding(bottom = 48.dp).testTag("tourNext")) {
+            }, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("tourNext")) {
                 Text(stringResource(when (index) {
                     0 -> R.string.tour_try
                     3 -> R.string.tour_setup

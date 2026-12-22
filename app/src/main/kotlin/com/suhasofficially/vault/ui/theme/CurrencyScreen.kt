@@ -26,8 +26,6 @@ import androidx.compose.ui.unit.sp
 import com.suhasofficially.vault.data.model.Currency
 import com.suhasofficially.vault.data.model.CurrencyData
 import com.suhasofficially.vault.viewmodel.MainViewModel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -44,7 +42,11 @@ fun CurrencyPickerScreen(
     val context = LocalContext.current
     
     var searchQuery by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
+    fun select(currency: Currency) {
+        viewModel.setCurrency(currency)
+        Toast.makeText(context, context.getString(VaultRes.string.extra_currency_changed_to_1_s, currency.symbol), Toast.LENGTH_SHORT).show()
+        onBack()
+    }
 
     val filteredCurrencies by remember(searchQuery) {
         derivedStateOf {
@@ -160,14 +162,7 @@ fun CurrencyPickerScreen(
                         currency = currency,
                         isSelected = selectedCurrency.code == currency.code,
                         accentColor = currentAccent,
-                        onClick = {
-                            viewModel.setCurrency(currency)
-                            Toast.makeText(context, context.getString(VaultRes.string.extra_currency_changed_to_1_s, currency.symbol), Toast.LENGTH_SHORT).show()
-                            scope.launch {
-                                delay(1000)
-                                onBack()
-                            }
-                        }
+                        onClick = { select(currency) }
                     )
                 }
 
@@ -206,14 +201,7 @@ fun CurrencyPickerScreen(
                             currency = currency,
                             isSelected = selectedCurrency.code == currency.code,
                             accentColor = currentAccent,
-                            onClick = {
-                                viewModel.setCurrency(currency)
-                                Toast.makeText(context, context.getString(VaultRes.string.extra_currency_changed_to_1_s, currency.symbol), Toast.LENGTH_SHORT).show()
-                                scope.launch {
-                                    delay(1000)
-                                    onBack()
-                                }
-                            }
+                            onClick = { select(currency) }
                         )
                     }
                 }
@@ -237,14 +225,7 @@ fun CurrencyPickerScreen(
                             currency = currency,
                             isSelected = selectedCurrency.code == currency.code,
                             accentColor = currentAccent,
-                            onClick = {
-                                viewModel.setCurrency(currency)
-                                Toast.makeText(context, context.getString(VaultRes.string.extra_currency_changed_to_1_s, currency.symbol), Toast.LENGTH_SHORT).show()
-                                scope.launch {
-                                    delay(1000)
-                                    onBack()
-                                }
-                            }
+                            onClick = { select(currency) }
                         )
                     }
                 }

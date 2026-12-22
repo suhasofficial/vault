@@ -202,7 +202,7 @@ fun DebtScreen(
                     contentPadding = PaddingValues(top = 16.dp, bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    items(if (selectedTab == 0) lentDebts else borrowedDebts) { debt ->
+                    items(if (selectedTab == 0) lentDebts else borrowedDebts, key = { it.id }) { debt ->
                         DebtCard(
                             debt = debt,
                             currencySymbol = currencySymbol,

@@ -1597,4 +1597,6 @@
     <item quantity="one">%1$d ಸಕ್ರಿಯ ದಿನ</item>
     <item quantity="other">%1$d ಸಕ್ರಿಯ ದಿನಗಳು</item>
   </plurals>
+    <string name="avatar_unavailable">ಪ್ರೊಫೈಲ್ ಫೋಟೋ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಫೋಟೋವನ್ನು ಮತ್ತೆ ಆಯ್ಕೆಮಾಡಿ.</string>
+    <string name="tour_have_backup">ನಿಮ್ಮ ಬಳಿ Vault ಬ್ಯಾಕಪ್ ಇದೆಯೇ?</string>
 </resources>

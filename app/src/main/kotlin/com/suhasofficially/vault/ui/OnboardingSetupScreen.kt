@@ -2,8 +2,6 @@ package com.suhasofficially.vault.ui
 
 import com.suhasofficially.vault.R as VaultRes
 import androidx.compose.ui.res.stringResource as vaultText
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
@@ -122,11 +120,7 @@ fun OnboardingSetupScreen(
                 AnimatedContent(
                     targetState = currentStep,
                     transitionSpec = {
-                        if (targetState > initialState) {
-                            (slideInHorizontally { it / 5 } + fadeIn()).togetherWith(slideOutHorizontally { -it / 5 } + fadeOut())
-                        } else {
-                            (slideInHorizontally { -it / 5 } + fadeIn()).togetherWith(slideOutHorizontally { it / 5 } + fadeOut())
-                        }
+                        setupTransition(targetState > initialState)
                     },
                     label = vaultText(VaultRes.string.ui_steptransition)
                 ) { step ->
@@ -156,9 +150,10 @@ fun OnboardingSetupScreen(
                             viewModel = viewModel,
                             selectedCurrency = selectedCurrency,
                             onFinish = {
-                                viewModel.updateProfile(userName, userPhoto)
-                                OnboardingManager.markOnboardingCompleted(context)
-                                onFinish()
+                                viewModel.updateProfile(userName, userPhoto) {
+                                    OnboardingManager.markOnboardingCompleted(context)
+                                    onFinish()
+                                }
                             },
                             isDarkMode = isDarkMode,
                             accentColor = accentColor,
@@ -185,16 +180,8 @@ fun SetupStepName(
     secondaryTextColor: Color,
     backgroundColor: Color
 ) {
-    val context = LocalContext.current
-    val photoLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri ->
-        uri?.let {
-            try {
-                context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (e: Exception) { e.printStackTrace() }
-            onPhotoChange(it.toString())
-        }
+    val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let { onPhotoChange(it.toString()) }
     }
 
     Column(

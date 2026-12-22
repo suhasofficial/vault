@@ -1321,7 +1321,7 @@
   <string name="drive_switch">توقف الحسابات المتغيّرة عن الدفعات الإحتياطيّة، إجعلها مجدّداً بعد ربط الحساب الجديد.</string>
   <string name="drive_confirm">عودوا %1$s?</string>
   <string name="drive_start">تراجعوا</string>
-  <string name="drive_restore_old">Restore from file</string>
+  <string name="drive_restore_old">استعادة من ملف</string>
   <string name="draft_hint_0">قد يكون الدفع غير كامل، تحقق من مركزه قبل إضافةه.</string>
   <string name="draft_hint_1">لا يمكن أن يرفق هذا الإيصال تفقد التفاصيل أو تختار ملفا آخر</string>
   <string name="draft_hint_2">تحقق من الإيصال و أدخل المبلغ قبل الادخار</string>
@@ -1597,4 +1597,6 @@
     <item quantity="one">%1$d يوم العمل</item>
     <item quantity="other">%1$d أيام العمل</item>
   </plurals>
+    <string name="avatar_unavailable">صورة الملف الشخصي غير متاحة. يرجى اختيار الصورة مرة أخرى.</string>
+    <string name="tour_have_backup">هل لديك نسخة احتياطية من Vault؟</string>
 </resources>

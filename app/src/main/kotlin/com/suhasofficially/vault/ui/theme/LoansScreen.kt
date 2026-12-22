@@ -155,7 +155,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     contentPadding = PaddingValues(top = 16.dp, bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(loans) { loan ->
+                    items(loans, key = { it.id }) { loan ->
                         LoanCard(
                             loan = loan,
                             currencySymbol = currencySymbol,
@@ -200,7 +200,7 @@ fun LoanCard(
     
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
-        animationSpec = tween(durationMillis = 1000),
+        animationSpec = tween(durationMillis = 260),
         label = vaultText(VaultRes.string.ui_loanprogress)
     )
     

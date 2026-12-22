@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.*
 import androidx.work.*
 import com.suhasofficially.vault.VaultApplication
+import com.suhasofficially.vault.utils.OnboardingManager
+import com.suhasofficially.vault.utils.ProfilePhotos
 import com.suhasofficially.vault.data.AppDatabase
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.data.model.Currency
@@ -52,6 +54,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlin.math.pow
+
+internal enum class SetupRestore { READY, WORKING, FAILED, COMPLETE }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -94,7 +98,7 @@ fun deriveStats(
     val expensesByDay = periodTransactions.filter { it.type.equals("expense", true) }
         .groupBy(dateOf)
     val visibleByDay = visibleTransactions.groupBy(dateOf)
-    val dailyValues = visibleByDay.values.map { txs -> txs.sumOf { it.amount } }
+    val dailyValues = visibleByDay.mapValues { (_, txs) -> txs.sumOf { it.amount } }
     val weekdays = visibleByDay.filterKeys { it?.dayOfWeek?.value in 1..5 }.values.flatten()
     val weekends = visibleByDay.filterKeys { it?.dayOfWeek?.value in 6..7 }.values.flatten()
     var weekdayCount = 0
@@ -104,7 +108,6 @@ fun deriveStats(
         if (cursor.dayOfWeek.value <= 5) weekdayCount++ else weekendCount++
         cursor = cursor.plusDays(1)
     }
-    val allIncome = monthTransactions.filter { it.type.equals("income", true) }.sumOf { it.amount }
     val allExpense = monthTransactions.filter { it.type.equals("expense", true) }.sumOf { it.amount }
     val categoryTotals = visibleTransactions.groupBy { it.category }.mapValues { (_, txs) -> txs.sumOf { it.amount } }
     val top = categoryTotals.maxByOrNull { it.value }
@@ -116,7 +119,7 @@ fun deriveStats(
     }
     val elapsed = elapsedDays.coerceAtLeast(1)
     val noSpend = (elapsed - expensesByDay.size).coerceAtLeast(0)
-    val labelDate = visibleByDay.maxByOrNull { it.value.sumOf { tx -> tx.amount } }?.key
+    val largestDay = dailyValues.maxByOrNull { it.value }
     return StatsDerivedData(
         visibleTotal = visibleTotal,
         outflow = outflow,
@@ -127,8 +130,8 @@ fun deriveStats(
         safePerDay = (monthlyBudget - allExpense).coerceAtLeast(0.0) / remainingDays.coerceAtLeast(1),
         weekdayAverage = if (weekdayCount == 0) 0.0 else weekdays.sumOf { it.amount } / weekdayCount,
         weekendAverage = if (weekendCount == 0) 0.0 else weekends.sumOf { it.amount } / weekendCount,
-        biggestDayAmount = dailyValues.maxOrNull() ?: 0.0,
-        biggestDayLabel = labelDate?.format(java.time.format.DateTimeFormatter.ofPattern("dd MMM")) ?: "No data",
+        biggestDayAmount = largestDay?.value ?: 0.0,
+        biggestDayLabel = largestDay?.key?.format(java.time.format.DateTimeFormatter.ofPattern("dd MMM")) ?: "No data",
         noSpendDays = noSpend,
         noSpendPercent = noSpend * 100.0 / elapsed,
         phaseAmounts = phases,
@@ -187,10 +190,39 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _userPhoto = MutableStateFlow(prefs.getString("user_photo", "") ?: "")
     val userPhoto = _userPhoto.asStateFlow()
 
-    fun updateProfile(name: String, photoUri: String) {
+    private val _setupRestore = MutableStateFlow(SetupRestore.READY)
+    internal val setupRestore = _setupRestore.asStateFlow()
+    private var savingProfile = false
+
+    fun updateProfile(name: String, photoUri: String, onSaved: () -> Unit = {}) {
+        if (savingProfile) return
+        savingProfile = true
+        viewModelScope.launch {
+            val context = getApplication<Application>()
+            try {
+                val photo = if (photoUri.isBlank() || photoUri == _userPhoto.value) photoUri
+                else withContext(Dispatchers.IO) { ProfilePhotos.copySelection(context, Uri.parse(photoUri)) }
+                commitProfile(name, photo)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                android.widget.Toast.makeText(context, R.string.avatar_unavailable, android.widget.Toast.LENGTH_LONG).show()
+                return@launch
+            } finally {
+                savingProfile = false
+            }
+            onSaved()
+        }
+    }
+
+    private fun commitProfile(name: String, photo: String) {
+        val old = _userPhoto.value
+        prefs.edit().putString("user_name", name).putString("user_photo", photo).apply()
         _userName.value = name
-        _userPhoto.value = photoUri
-        prefs.edit().putString("user_name", name).putString("user_photo", photoUri).apply()
+        _userPhoto.value = photo
+        if (old.isNotEmpty() && old != photo) viewModelScope.launch(Dispatchers.IO) {
+            ProfilePhotos.discard(getApplication(), old)
+        }
     }
 
     // 💰 CURRENCY STATE
@@ -525,9 +557,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     internal suspend fun saveRecovery(review: AccountImpact, uri: Uri) = withContext(Dispatchers.IO) {
         val app = getApplication<Application>()
         // Snapshot the reviewed account inside Room. Never hold a write lock during provider I/O.
+        val profile = ProfilePhotos.snapshot(app)
         val snapshot = db.withTransaction {
             retirement.checkDeletion(review)
-            getBackupData()
+            getBackupData(profile)
         }
         VerifiedRecovery.create(review, app.contentResolver, uri) { output ->
             writeZipBackupToStream(output, app, snapshot)
@@ -921,6 +954,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     suspend fun getBackupData(): String {
+        val profile = withContext(Dispatchers.IO) { ProfilePhotos.snapshot(getApplication()) }
+        return getBackupData(profile)
+    }
+
+    private suspend fun getBackupData(profile: JSONObject): String {
         return db.withTransaction {
             val accList = db.accountDao().getAll().first()
             val txList = db.transactionDao().getAll().first()
@@ -938,10 +976,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     db.templateDao().getAll().first().forEach { put(it.toJson()) }
                 })
                 
-                put("profile", JSONObject().apply {
-                    put("name", _userName.value)
-                    put("photo", _userPhoto.value)
-                })
+                put("profile", profile)
 
                 put("settings", JSONObject().apply {
                     put("currency_symbol", _currencySymbol.value)
@@ -1099,7 +1134,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 })
             }
-            backupJson.toString(4)
+            backupJson.toString()
         }
     }
 
@@ -1111,9 +1146,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun JSONObject.optionalLink(key: String): String? =
         optString(key, "").takeUnless { it.isBlank() || it == "null" }
 
-    fun restoreData(uri: Uri, context: Context, temporaryDriveFile: Boolean = false) {
+    fun restoreData(uri: Uri, context: Context, temporaryDriveFile: Boolean = false, duringSetup: Boolean = false) {
+        if (duringSetup) {
+            if (_setupRestore.value == SetupRestore.WORKING || _setupRestore.value == SetupRestore.COMPLETE) return
+            _setupRestore.value = SetupRestore.WORKING
+        }
         viewModelScope.launch(Dispatchers.IO) {
             val imported = mutableMapOf<String, File>()
+            var avatar: File? = null
             var committed = false
             try {
                 val receiptsDir = File(context.filesDir, "receipts")
@@ -1152,6 +1192,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val version = json.optInt("vault_backup_version", 1)
 
                     require(version in 1..8 && json.optJSONArray("accounts") != null && json.optJSONArray("transactions") != null)
+                    val profile = json.optJSONObject("profile")
+                    avatar = ProfilePhotos.stage(context, profile)
                     db.withTransaction {
                     val accArray = json.optJSONArray("accounts") ?: JSONArray()
                     for (i in 0 until accArray.length()) {
@@ -1324,9 +1366,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                     }
                     committed = true
-                    json.optJSONObject("profile")?.let { p ->
+                    if (profile != null) {
+                        val restoredName = profile.optionalLink("name") ?: _userName.value
+                        val restoredPhoto = avatar?.let { Uri.fromFile(it).toString() }
+                        // An old backup may contain only a gallery URI. Never open that URI.
+                        val missing = profile.optionalLink("photo") != null || profile.optBoolean("photoUnavailable")
                         withContext(Dispatchers.Main) {
-                            updateProfile(p.optString("name", "User"), p.optString("photo", ""))
+                            val fallback = if (missing && restoredName == _userName.value) _userPhoto.value else ""
+                            commitProfile(restoredName, restoredPhoto ?: fallback)
+                            if (missing && restoredPhoto == null && fallback.isEmpty()) {
+                                android.widget.Toast.makeText(context, R.string.avatar_unavailable, android.widget.Toast.LENGTH_LONG).show()
+                            }
                         }
                     }
 
@@ -1367,6 +1417,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
 
                     withContext(Dispatchers.Main) {
+                        if (duringSetup) {
+                            OnboardingManager.markOnboardingCompleted(context)
+                            _setupRestore.value = SetupRestore.COMPLETE
+                        }
                         context.backupResult(true, true)
                         android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_data_restored_successfully), android.widget.Toast.LENGTH_SHORT).show()
                     }
@@ -1379,13 +1433,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     else -> R.string.ui_select_a_previously_exported_vault_file_to
                 }
                 withContext(Dispatchers.Main) {
+                    if (duringSetup) _setupRestore.value = SetupRestore.FAILED
                     context.backupResult(true, false, context.getString(detail))
                     android.widget.Toast.makeText(context,
                         context.getString(R.string.restore_failure) + "\n" + context.getString(detail),
                         android.widget.Toast.LENGTH_LONG).show()
                 }
             } finally {
-                if (!committed) imported.values.forEach { it.delete() }
+                if (!committed) {
+                    imported.values.forEach { it.delete() }
+                    avatar?.delete()
+                }
                 if (temporaryDriveFile) com.suhasofficially.vault.utils.discardDriveDownload(context, uri)
             }
         }
@@ -1424,12 +1482,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val txList = db.transactionDao().getAll().first()
-                val accList = db.accountDao().getAll().first()
+                val accountsById = db.accountDao().getAll().first().associateBy { it.id }
                 val csvContent = StringBuilder()
                 csvContent.append("# VAULT_APP_TRANSACTIONS_CSV_V1\n")
                 csvContent.append("Date,Title,Description,Amount,Type,Category,Account\n")
                 txList.forEach { tx ->
-                    val accName = accList.find { it.id == tx.accountId }?.name ?: "Unknown"
+                    val accName = accountsById[tx.accountId]?.name ?: "Unknown"
                     val cleanTitle = tx.name.replace("\"", "\"\"")
                     val cleanDesc = tx.description.replace("\"", "\"\"")
                     val cleanCat = tx.category.replace("\"", "\"\"")
@@ -1593,6 +1651,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun clearAllData() {
         viewModelScope.launch(Dispatchers.IO) {
             db.clearAllTables()
+            ProfilePhotos.discard(getApplication(), _userPhoto.value)
             prefs.edit().clear().apply()
             withContext(Dispatchers.Main) {
                 _userName.value = "User"

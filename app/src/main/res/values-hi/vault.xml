@@ -1539,4 +1539,6 @@
     <item quantity="one">%1$d सक्रिय दिन</item>
     <item quantity="other">%1$d सक्रिय दिन</item>
   </plurals>
+    <string name="avatar_unavailable">प्रोफ़ाइल फ़ोटो उपलब्ध नहीं है। कृपया फ़ोटो फिर से चुनें।</string>
+    <string name="tour_have_backup">क्या आपके पास Vault का बैकअप है?</string>
 </resources>

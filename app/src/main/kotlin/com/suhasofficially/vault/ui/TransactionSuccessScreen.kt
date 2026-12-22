@@ -4,11 +4,11 @@ import com.suhasofficially.vault.R as VaultRes
 import androidx.compose.ui.res.stringResource as vaultText
 import android.media.AudioManager
 import android.media.ToneGenerator
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -37,12 +37,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,24 +60,21 @@ fun TransactionSuccessScreen(
     amountLeftThisMonth: Double,
     onContinue: () -> Unit
 ) {
-    var showContent by remember { mutableStateOf(false) }
-    val successTone = remember(transaction.id) {
-        runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }.getOrNull()
+    val entrance = remember(transaction.id) { Animatable(0f) }
+    LaunchedEffect(transaction.id) {
+        entrance.animateTo(1f, tween(220))
     }
-    DisposableEffect(successTone) {
-        onDispose { successTone?.release() }
+    LaunchedEffect(transaction.id) {
+        withContext(Dispatchers.IO) {
+            val tone = runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }.getOrNull()
+                ?: return@withContext
+            try {
+                if (tone.startTone(ToneGenerator.TONE_PROP_ACK, 260)) delay(260)
+            } finally {
+                tone.release()
+            }
+        }
     }
-    LaunchedEffect(transaction.id, successTone) {
-        successTone?.startTone(ToneGenerator.TONE_PROP_ACK, 260)
-        showContent = false
-        delay(80)
-        showContent = true
-    }
-    val checkScale by animateFloatAsState(
-        targetValue = if (showContent) 1f else .72f,
-        animationSpec = spring(dampingRatio = .58f, stiffness = 260f),
-        label = vaultText(VaultRes.string.ui_successcheck)
-    )
     val isIncome = transaction.type.equals("income", true)
     val successGreen = Color(0xFF20C66B)
 
@@ -96,14 +89,17 @@ fun TransactionSuccessScreen(
             }
         }) {
             Spacer(Modifier.height(32.dp))
-            AnimatedVisibility(visible = showContent, enter = fadeIn() + scaleIn(initialScale = .72f)) {
-                Box(
-                    Modifier.size(142.dp).shadow(26.dp, CircleShape, ambientColor = successGreen.copy(alpha = .4f), spotColor = successGreen.copy(alpha = .35f))
-                        .clip(CircleShape).background(successGreen).border(1.dp, Color.White.copy(alpha = .18f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.Check, contentDescription = vaultText(VaultRes.string.ui_saved), tint = Color.White, modifier = Modifier.size((78 * checkScale).dp))
-                }
+            Box(
+                Modifier.size(142.dp).graphicsLayer {
+                    alpha = entrance.value
+                    scaleX = .72f + .28f * entrance.value
+                    scaleY = scaleX
+                }.shadow(26.dp, CircleShape, ambientColor = successGreen.copy(alpha = .4f), spotColor = successGreen.copy(alpha = .35f))
+                    .clip(CircleShape).background(successGreen).border(1.dp, Color.White.copy(alpha = .18f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Check, contentDescription = vaultText(VaultRes.string.ui_saved),
+                    tint = Color.White, modifier = Modifier.size(78.dp))
             }
             Spacer(Modifier.height(34.dp))
             Text(

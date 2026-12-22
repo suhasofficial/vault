@@ -8,8 +8,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suhasofficially.vault.ui.theme.*
 
 import android.app.TimePickerDialog
-import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -62,25 +60,14 @@ import com.suhasofficially.vault.data.model.VaultTransaction
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.ui.TransactionDetailBottomSheet
 import com.suhasofficially.vault.ui.EditTransactionBottomSheet
-import com.suhasofficially.vault.ui.VaultDateUtils
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import com.suhasofficially.vault.viewmodel.ThemeMode
-import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.viewinterop.AndroidView
-import com.github.mikephil.charting.charts.LineChart
-import com.github.mikephil.charting.data.Entry
-import com.github.mikephil.charting.data.LineData
-import com.github.mikephil.charting.data.LineDataSet
-import com.github.mikephil.charting.formatter.ValueFormatter
-import com.github.mikephil.charting.components.XAxis
-import android.graphics.drawable.GradientDrawable
-import androidx.compose.ui.graphics.toArgb
 import java.time.LocalDate
 
 enum class SettingsScreenType { NONE, MANAGE_ACCOUNTS, SETTINGS, PERSONALISATION, BACKUP, LANGUAGE, CURRENCY, CATEGORIES, PROFILE_EDIT, ADD_ACCOUNT, EDIT_ACCOUNT, BACKUP_HISTORY, NOTIFICATIONS }
@@ -166,7 +153,7 @@ fun HomeScreen(
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                Box(Modifier.padding(horizontal = 16.dp).homeEntrance(entrance, HomePart.HEADER)) {
+                Box(Modifier.padding(horizontal = 16.dp)) {
                     VaultPageHeader("", showLogo = true) {
                         val days = streakDays
                         val streakDescription = vaultText(VaultRes.string.display_view_streak_days, days)
@@ -658,20 +645,6 @@ fun HomeScreen(
     }
 }
 
-fun groupTransactionsByDate(transactions: List<VaultTransaction>): Map<String, List<VaultTransaction>> {
-    val grouped = mutableMapOf<String, MutableList<VaultTransaction>>()
-
-    transactions.forEach { tx ->
-        val header = VaultDateUtils.formatDateHeader(tx.date)
-
-        if (!grouped.containsKey(header)) {
-            grouped[header] = mutableListOf()
-        }
-        grouped[header]?.add(tx)
-    }
-    return grouped
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManageProfileScreen(
@@ -895,22 +868,12 @@ fun ProfileEditScreen(
     onBack: () -> Unit,
     onSave: (String, String) -> Unit
 ) {
-    var name by remember { mutableStateOf(userName) }
-    var photoUri by remember { mutableStateOf(userPhoto) }
-    val context = LocalContext.current
+    var name by rememberSaveable { mutableStateOf(userName) }
+    var photoUri by rememberSaveable { mutableStateOf(userPhoto) }
     val textColor = MaterialTheme.colorScheme.onSurface
-    val isDarkMode = textColor.luminance() > 0.5f
     val currentAccent = MaterialTheme.colorScheme.primary
-
-    val photoLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let {
-            try {
-                context.contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (e: Exception) { e.printStackTrace() }
-            photoUri = it.toString()
-        }
+    val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let { photoUri = it.toString() }
     }
 
     Scaffold(
@@ -1661,50 +1624,6 @@ fun AddAccountCard(onClick: () -> Unit) {
 }
 
 @Composable
-fun QuickActionItem(
-    icon: ImageVector,
-    label: String,
-    iconColor: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val isDarkMode = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val bgColor = if (isDarkMode) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f) else Color(0xFFF0F0F0)
-
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(bgColor)
-            .clickable { onClick() }
-            .padding(vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(iconColor.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = iconColor,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-            fontWeight = FontWeight.Medium
-        )
-    }
-}
-
-@Composable
 internal fun SpendingOverviewCard(
     ledger: LedgerIndex,
     currencySymbol: String,
@@ -1766,154 +1685,4 @@ internal fun SpendingOverviewCard(
             }
         }
     }
-}
-
-@Composable
-fun TransactionLineChart(transactions: List<VaultTransaction>, isDarkMode: Boolean, currencySymbol: String, timeFrame: String, accentColor: Color) {
-    val labels = mutableListOf<String>()
-    val incomeEntries = mutableListOf<Entry>()
-    val expenseEntries = mutableListOf<Entry>()
-    val currentAccent = accentColor
-
-    when (timeFrame) {
-        "W" -> {
-            val df = SimpleDateFormat("EEE", Locale.getDefault())
-            for (i in 6 downTo 0) {
-                val date = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -i) }
-                labels.add(df.format(date.time))
-
-                val start = Calendar.getInstance().apply { time = date.time; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
-                val end = Calendar.getInstance().apply { time = date.time; set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999) }.timeInMillis
-
-                val dayTxs = transactions.filter { (it.date.toLongOrNull() ?: 0L) in start..end }
-                incomeEntries.add(Entry((6 - i).toFloat(), dayTxs.mapNotNull { it.reportEntry() }.filter { it.type == "income" }.sumOf { it.amount }.toFloat()))
-                expenseEntries.add(Entry((6 - i).toFloat(), dayTxs.mapNotNull { it.reportEntry() }.filter { it.type == "expense" }.sumOf { it.amount }.toFloat()))
-            }
-        }
-        "M" -> {
-            // Group by Week numbers for the month (last 4 weeks)
-            for (i in 0..3) {
-                labels.add("Week ${i + 1}")
-
-                val start = Calendar.getInstance().apply {
-                    add(Calendar.DAY_OF_YEAR, -(3 - i) * 7 - 6)
-                    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-                }.timeInMillis
-
-                val end = Calendar.getInstance().apply {
-                    add(Calendar.DAY_OF_YEAR, -(3 - i) * 7)
-                    set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999)
-                }.timeInMillis
-
-                val weekTxs = transactions.filter { (it.date.toLongOrNull() ?: 0L) in start..end }
-                incomeEntries.add(Entry(i.toFloat(), weekTxs.mapNotNull { it.reportEntry() }.filter { it.type == "income" }.sumOf { it.amount }.toFloat()))
-                expenseEntries.add(Entry(i.toFloat(), weekTxs.mapNotNull { it.reportEntry() }.filter { it.type == "expense" }.sumOf { it.amount }.toFloat()))
-            }
-        }
-        "Y" -> {
-            val df = SimpleDateFormat("MMM", Locale.getDefault())
-            for (i in 11 downTo 0) {
-                val date = Calendar.getInstance().apply { add(Calendar.MONTH, -i) }
-                labels.add(df.format(date.time))
-
-                val start = Calendar.getInstance().apply {
-                    time = date.time
-                    set(Calendar.DAY_OF_MONTH, 1)
-                    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-                }.timeInMillis
-
-                val end = Calendar.getInstance().apply {
-                    time = date.time
-                    set(Calendar.DAY_OF_MONTH, this.getActualMaximum(Calendar.DAY_OF_MONTH))
-                    set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999)
-                }.timeInMillis
-
-                val monthTxs = transactions.filter { (it.date.toLongOrNull() ?: 0L) in start..end }
-                incomeEntries.add(Entry((11 - i).toFloat(), monthTxs.mapNotNull { it.reportEntry() }.filter { it.type == "income" }.sumOf { it.amount }.toFloat()))
-                expenseEntries.add(Entry((11 - i).toFloat(), monthTxs.mapNotNull { it.reportEntry() }.filter { it.type == "expense" }.sumOf { it.amount }.toFloat()))
-            }
-        }
-    }
-
-    val accentHex = String.format("#%06X", (0xFFFFFF and currentAccent.toArgb()))
-
-    AndroidView(
-        factory = { ctx ->
-            LineChart(ctx).apply {
-                description.isEnabled = false
-                legend.isEnabled = false
-                setTouchEnabled(true)
-                setPinchZoom(false)
-                setDrawGridBackground(false)
-                xAxis.apply {
-                    position = XAxis.XAxisPosition.BOTTOM
-                    setDrawGridLines(false)
-                    setDrawAxisLine(false)
-                    granularity = 1f
-                }
-                axisLeft.apply {
-                    setDrawGridLines(true)
-                    setDrawAxisLine(false)
-                    gridColor = if (isDarkMode) android.graphics.Color.parseColor("#1AFFFFFF") else android.graphics.Color.parseColor("#1A000000")
-                    textColor = if (isDarkMode) android.graphics.Color.GRAY else android.graphics.Color.DKGRAY
-                    setLabelCount(5, true)
-                    valueFormatter = object : ValueFormatter() {
-                        override fun getFormattedValue(value: Float): String {
-                            return if (value >= 1000) "${currencySymbol}${String.format("%.1fk", value/1000)}" else "$currencySymbol${value.toInt()}"
-                        }
-                    }
-                }
-                axisRight.isEnabled = false
-                setExtraOffsets(0f, 0f, 0f, 10f)
-            }
-        },
-        update = { chart ->
-            val incomeDataSet = LineDataSet(incomeEntries, "Income").apply {
-                color = android.graphics.Color.parseColor(accentHex)
-                setCircleColor(android.graphics.Color.parseColor(accentHex))
-                lineWidth = 2.5f
-                circleRadius = 3.5f
-                setDrawCircleHole(false)
-                valueTextSize = 0f
-                setDrawFilled(true)
-                mode = LineDataSet.Mode.HORIZONTAL_BEZIER
-                fillDrawable = GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(android.graphics.Color.parseColor("#4D" + accentHex.removePrefix("#")), android.graphics.Color.TRANSPARENT)
-                )
-            }
-
-            val expenseDataSet = LineDataSet(expenseEntries, "Expense").apply {
-                color = android.graphics.Color.parseColor("#FF5252")
-                setCircleColor(android.graphics.Color.parseColor("#FF5252"))
-                lineWidth = 2.5f
-                circleRadius = 3.5f
-                setDrawCircleHole(false)
-                valueTextSize = 0f
-                setDrawFilled(false)
-                mode = LineDataSet.Mode.HORIZONTAL_BEZIER
-            }
-
-            // FIX: Update xAxis formatter in update{}
-            // so it refreshes when timeFrame changes
-            chart.xAxis.apply {
-                valueFormatter = object : ValueFormatter() {
-                    override fun getFormattedValue(value: Float): String {
-                        return labels.getOrNull(value.toInt()) ?: ""
-                    }
-                }
-                labelCount = labels.size
-                axisMinimum = -0.5f
-                axisMaximum = labels.size - 0.5f
-                textColor = if (isDarkMode) android.graphics.Color.GRAY else android.graphics.Color.DKGRAY
-            }
-
-            chart.data = LineData(incomeDataSet, expenseDataSet)
-            chart.notifyDataSetChanged()
-            chart.invalidate()
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(220.dp)
-    )
 }

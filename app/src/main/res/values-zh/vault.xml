@@ -1597,4 +1597,6 @@
     <item quantity="one">%1$d 活动日</item>
     <item quantity="other">%1$d 活动天数</item>
   </plurals>
+    <string name="avatar_unavailable">头像不可用，请重新选择照片。</string>
+    <string name="tour_have_backup">已有 Vault 备份？</string>
 </resources>

@@ -1597,4 +1597,6 @@
     <item quantity="one">%1$d সক্রিয় দিন</item>
     <item quantity="other">%1$d সক্রিয় দিনগুলি</item>
   </plurals>
+    <string name="avatar_unavailable">প্রোফাইলের ছবি পাওয়া যাচ্ছে না। আবার ছবিটি বেছে নিন।</string>
+    <string name="tour_have_backup">আপনার কাছে কি Vault-এর ব্যাকআপ আছে?</string>
 </resources>

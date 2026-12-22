@@ -58,19 +58,29 @@ internal class StatsRequest(
         val selected = mutableListOf<VaultTransaction>()
         val trend = MutableList(period.slots) { 0.0 }
         val prior = MutableList(period.slots) { 0.0 }
-        for (raw in ledger.transactions) {
-            val tx = raw.reportEntry() ?: continue
-            if (accountId != null && tx.accountId != accountId) continue
-            val day = ledger.dateOf(tx) ?: continue
-            if (day.year == today.year && day.month == today.month) month += tx
-            if (day < previousStart || day > periodEnd) continue
+        val originals = mutableMapOf<String, MutableList<VaultTransaction>>()
+        val monthStart = today.withDayOfMonth(1)
+        val monthEnd = today.withDayOfMonth(today.lengthOfMonth())
+        ledger.forEachInRange(previousStart, periodEnd) { day, raw ->
+            if (accountId != null && raw.accountId != accountId) return@forEachInRange
+            val tx = raw.reportEntry() ?: return@forEachInRange
+            if (day in monthStart..monthEnd) month += tx
             if (day >= periodStart) current += tx
-            if (!tx.type.equals(kind.name, true)) continue
+            if (!tx.type.equals(kind.name, true)) return@forEachInRange
             if (day < periodStart) {
                 prior[slot(day, previousStart)] += tx.amount
             } else {
                 selected += tx
+                originals.getOrPut(tx.category) { mutableListOf() }.add(raw)
                 trend[slot(day, periodStart)] += tx.amount
+            }
+        }
+        // The budget always covers this month, even when looking at an older week or year.
+        if (monthStart < previousStart || monthEnd > periodEnd) {
+            ledger.forEachInRange(monthStart, monthEnd) { day, raw ->
+                if (day !in previousStart..periodEnd && (accountId == null || raw.accountId == accountId)) {
+                    raw.reportEntry()?.let { month += it }
+                }
             }
         }
         val summary = deriveStats(
@@ -100,8 +110,6 @@ internal class StatsRequest(
                 limit = if (kind == StatsKind.EXPENSE) budgets.firstOrNull { it.category == name }?.limit else null
             )
         }.sortedByDescending { it.amount }
-        val selectedIds = selected.mapTo(HashSet()) { it.id }
-        val originals = ledger.transactions.filter { it.id in selectedIds }.groupBy { it.category }
         return StatsReport(summary, trend, prior, rows, originals)
     }
 }

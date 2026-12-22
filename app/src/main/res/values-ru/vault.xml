@@ -1597,4 +1597,6 @@
     <item quantity="one">%1$d активный день</item>
     <item quantity="other">%1$d Активные дни</item>
   </plurals>
+    <string name="avatar_unavailable">Фото профиля недоступно. Выберите фото ещё раз.</string>
+    <string name="tour_have_backup">У вас уже есть резервная копия Vault?</string>
 </resources>
