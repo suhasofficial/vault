@@ -104,6 +104,13 @@ fun HomeScreen(
     val userName by viewModel.userName.collectAsState()
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
+    val launch = LocalLaunchTarget.current
+    LaunchedEffect(launch, viewModel) {
+        if (launch != null && !launch.finished.value) {
+            viewModel.awaitHomeData()
+            withFrameNanos { launch.dataReady = true }
+        }
+    }
     val listState = rememberLazyListState()
     val showAddButton by remember(listState, accounts.isNotEmpty()) {
         // Only float the shortcut once the inline actions have scrolled out of view.
@@ -216,7 +223,7 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = 20.dp).elasticScroll(),
                 contentPadding = PaddingValues(bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current)
             ) {
                 item(key = "balance") {
@@ -693,7 +700,7 @@ fun ManageProfileScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .elasticScroll().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(modifier = Modifier.height(24.dp))
@@ -996,7 +1003,7 @@ fun SettingsDetailsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
+                .elasticScroll().verticalScroll(rememberScrollState())
         ) {
             // Group 1: Preferences & Tools
             BeginnerGuideLink()
@@ -1150,7 +1157,7 @@ fun NotificationsSettingsScreen(
             modifier = Modifier
                 .padding(paddingValues)
                 .padding(16.dp)
-                .verticalScroll(rememberScrollState())
+                .elasticScroll().verticalScroll(rememberScrollState())
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth(),

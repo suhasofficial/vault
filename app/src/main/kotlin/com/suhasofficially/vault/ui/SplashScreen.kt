@@ -2,16 +2,21 @@ package com.suhasofficially.vault.ui
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Shader
+import androidx.core.graphics.PathParser
 import android.graphics.Color
 import android.graphics.Paint
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import androidx.core.view.doOnDetach
 import com.suhasofficially.vault.R
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,12 +33,39 @@ import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen
 
 internal const val VAULT_REVEAL_MS = 1400L
+private const val TURN_MS = 960L
+private const val HOLD = .70f
+private const val LOAD_TIMEOUT_MS = 8_000L
+
+// The swirl can continue during slow reads. Only the entrance and
+// the flight to the toolbar have fixed durations, independent of load time.
+internal class LaunchTimeline {
+    private val introMs = (VAULT_REVEAL_MS * HOLD).toLong()
+    private val flightMs = VAULT_REVEAL_MS - introMs
+    private var flightStart: Long? = null
+
+    fun frame(elapsed: Long, ready: Boolean): Float {
+        if (ready && flightStart == null) flightStart = maxOf(elapsed, introMs)
+        if (elapsed < introMs) return HOLD * elapsed / introMs
+        val start = flightStart ?: return HOLD
+        return HOLD + (1f - HOLD) * ((elapsed - start).toFloat() / flightMs).coerceIn(0f, 1f)
+    }
+
+    // Continue the native rotation, then let the folds drift under the wallet.
+    fun rotation(elapsed: Long, systemLead: Long): Float {
+        val spin = minOf(elapsed, 460L) + (elapsed - 460L).coerceAtLeast(0L) * .14f
+        return (systemLead % TURN_MS + spin) * 360f / TURN_MS
+    }
+}
 
 // Owned by the launching activity only. The overlay and header share window coordinates.
 internal class LaunchTarget {
     var centerX = 0f
     var centerY = 0f
     var size = 0f
+    var homeExpected = false
+    var dataReady = false
+    val finished = mutableStateOf(false)
     val inFlight = mutableStateOf(false)
 }
 internal val LocalLaunchTarget = staticCompositionLocalOf<LaunchTarget?> { null }
@@ -49,42 +81,88 @@ internal fun Modifier.launchDestination(target: LaunchTarget?): Modifier {
 }
 
 internal fun SplashScreen.animateVaultExit(decor: View, target: LaunchTarget) {
+    // Some launchers bypass the starting window. They must not leave permission
+    // prompts and update checks waiting for a callback that will never arrive.
+    val skipped = Runnable { target.finished.value = true }
+    decor.postDelayed(skipped, LOAD_TIMEOUT_MS)
     setOnExitAnimationListener { splash ->
-        // First run, app lock and non-Home routes have no destination.
-        if (decor !is ViewGroup || !decor.isAttachedToWindow || decor.width == 0 || decor.height == 0 ||
-            !ValueAnimator.areAnimatorsEnabled()) {
+        decor.removeCallbacks(skipped)
+        // Never cover the authentication screen, onboarding or external intents.
+        if (target.finished.value || !target.homeExpected || decor !is ViewGroup || !decor.isAttachedToWindow ||
+            decor.width == 0 || decor.height == 0 || !ValueAnimator.areAnimatorsEnabled()) {
+            target.finished.value = true
             splash.remove()
             return@setOnExitAnimationListener
         }
-        val mark = VaultLaunchMark(decor.context, target)
-        mark.layout(0, 0, decor.width, decor.height)
-        target.inFlight.value = true
-        decor.overlay.add(mark)
-        splash.remove()
-        val motion = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = VAULT_REVEAL_MS
-            interpolator = android.view.animation.PathInterpolator(0.25f, 0.1f, 0.25f, 1.0f)
-            addUpdateListener { mark.progress = it.animatedFraction }
-            doOnEnd {
-                target.inFlight.value = false
-                decor.overlay.remove(mark)
-            }
+        val started = splash.iconAnimationStartMillis
+        val elapsed = if (started > 0) (System.currentTimeMillis() - started).coerceAtLeast(0L) else 0L
+        val mark = VaultLaunchMark(decor.context, target).apply {
+            // The platform can omit the icon for a launcher or system transition.
+            initialRadius = ((splash.view as? android.window.SplashScreenView)?.iconView?.width ?: 0) * (76f / 240f)
+            // Consume touches while the account actions underneath are hidden.
+            isClickable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            layout(0, 0, decor.width, decor.height)
         }
-        mark.doOnDetach { if (motion.isRunning) motion.cancel() }
+        val timeline = LaunchTimeline()
+        var readySince: Long? = null
+        target.inFlight.value = true
+        decor.addView(mark, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        splash.remove()
+
+        val motion = ValueAnimator.ofFloat(0f, 1f)
+        // A failed read or missing destination must never trap someone at launch.
+        val timeout = Runnable { motion.cancel() }
+        motion.duration = LOAD_TIMEOUT_MS
+        motion.addUpdateListener {
+            val ms = it.currentPlayTime
+            mark.spinDegrees = timeline.rotation(ms, elapsed)
+            if (target.dataReady && readySince == null) readySince = ms
+            // Allow a layout pass for the header. Fall back to the centre if it never appears.
+            val ready = readySince?.let { target.size > 0f || ms - it >= 200L } ?: false
+            mark.progress = timeline.frame(ms, ready)
+            if (mark.progress >= 1f) it.cancel()
+        }
+        var detached = false
+        motion.doOnEnd {
+            decor.removeCallbacks(timeout)
+            target.inFlight.value = false
+            target.finished.value = true
+            // Detach during Activity teardown must not modify the child array mid-iteration.
+            if (!detached) decor.removeView(mark)
+        }
+        mark.doOnDetach {
+            detached = true
+            if (motion.isStarted) motion.cancel()
+        }
+        decor.postDelayed(timeout, LOAD_TIMEOUT_MS)
         motion.start()
     }
 }
 
-/** One draw pass per frame. Reuse the vector and stroke, even during the reveal. */
+/**
+ * Two folded sweeps expand past the corners, then peel away to reveal Home.
+ * The upright wallet is a separate layer all the way into the real header.
+ * No per-frame bitmap allocation, shader compilation or Compose state changes.
+ */
 internal class VaultLaunchMark(context: Context, private val target: LaunchTarget? = null) : View(context) {
-    private val logo = requireNotNull(context.getDrawable(R.drawable.vault_)).mutate()
-    private val orb = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFC6FF00.toInt() }
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
+    private val curl = requireNotNull(PathParser.createPathFromPathData(
+        resources.getString(R.string.vault_launch_curl)
+    ))
+    private val paper = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    private val lime = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFC6FF00.toInt() }
+    private val fold = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = LinearGradient(-45f, -55f, 62f, 55f, 0xFFE9FF96.toInt(), 0xFF99CA00.toInt(), Shader.TileMode.CLAMP)
     }
+    private val shine = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE4FF76.toInt() }
+    private val walletPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val flightEasing = PathInterpolator(.25f, .1f, .25f, 1f)
     private val density = resources.displayMetrics.density
-    private var radius = 0f
+    private lateinit var wallet: Bitmap
+    private var logoSide = 0f
+    private var coverScale = 0f
+    var initialRadius = 0f
+    var spinDegrees = 0f
     var progress = 0f
         set(value) {
             field = value.coerceIn(0f, 1f)
@@ -92,61 +170,87 @@ internal class VaultLaunchMark(context: Context, private val target: LaunchTarge
         }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        // The splash theme places a padded 240dp vector in the middle of the display.
-        val half = minOf(120f * density, minOf(w, h) * .34f).toInt()
-        logo.setBounds(-half, -half, half, half)
-        radius = half * .81f
+        if (w == 0 || h == 0) return
+        // The inner edge of the curl stays at least 24 viewport units from its centre.
+        coverScale = kotlin.math.hypot(w / 2f, h / 2f) / 24f
+        // vault_ includes transparent adaptive-icon margins. Render only the middle
+        // half at its largest displayed size, then move that texture without resizing it.
+        val side = minOf(minOf(w, h) * .48f, density * 205f).toInt().coerceAtLeast(2)
+        logoSide = side * 2f
+        if (::wallet.isInitialized && wallet.width == side) return
+        wallet = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val origin = -side / 2
+        requireNotNull(context.getDrawable(R.drawable.vault_)).mutate().apply {
+            setBounds(origin, origin, origin + side * 2, origin + side * 2)
+            draw(Canvas(wallet))
+        }
     }
 
-    private fun smooth(value: Float): Float {
-        val t = value.coerceIn(0f, 1f)
-        return t * t * (3f - 2f * t)
+    private fun ease(value: Float): Float {
+        val x = value.coerceIn(0f, 1f)
+        return x * x * (3f - 2f * x)
+    }
+
+    private fun sweep(canvas: Canvas, scale: Float, degrees: Float, paint: Paint) {
+        val save = canvas.save()
+        canvas.rotate(degrees)
+        canvas.scale(scale, scale)
+        canvas.drawPath(curl, paint)
+        canvas.restoreToCount(save)
     }
 
     override fun onDraw(canvas: Canvas) {
         val t = progress
-        if (t >= 1f) return
-        val turn = smooth(t / .55f)
-        val dissolve = smooth((t - .40f) / .125f)
-        val travel = smooth((t - .48f) / .40f)
-        val reveal = smooth((t - .78f) / .21f)
-        val accent = smooth(t / .18f) * (1f - dissolve)
-        val background = 1f - smooth((t - .40f) / .34f)
-        if (background > 0f) canvas.drawColor(Color.argb((background * 255).toInt(), 0, 0, 0))
-
-        val x = width / 2f
-        val y = height / 2f
-        val tTarget = target
-        val hasTarget = tTarget != null && tTarget.size > 0f
-        val endX = if (hasTarget) tTarget.centerX else x
-        val endY = if (hasTarget) tTarget.centerY else y
-        val endScale = if (hasTarget) tTarget.size / logo.bounds.width().coerceAtLeast(1) else 0.8f
+        if (t >= 1f || !::wallet.isInitialized) return
+        val exit = ((t - HOLD) / (1f - HOLD)).coerceIn(0f, 1f)
+        val travel = flightEasing.getInterpolation(exit)
+        val destination = target?.takeIf { it.size > 0f }
+        val midX = width / 2f
+        val midY = height / 2f
+        val x = midX + ((destination?.centerX ?: midX) - midX) * travel
+        val y = midY + ((destination?.centerY ?: midY) - midY) * travel -
+            midY * .32f * travel * (1f - travel)
         val save = canvas.save()
-        // Bend the path towards the actual header, including RTL and status bar insets.
-        canvas.translate(x + (endX - x) * travel,
-            y + (endY - y) * travel - radius * .9f * travel * (1f - travel))
-        if (accent > 0f) {
-            val r = radius * (.91f + .10f * turn - .75f * dissolve)
-            stroke.strokeWidth = 3f * density
-            stroke.color = 0xFFC6FF00.toInt()
-            stroke.alpha = (accent * 255).toInt()
-            canvas.drawArc(-r, -r, r, r, -110f + 310f * turn, 220f * accent, false, stroke)
-            stroke.strokeWidth = 1.7f * density
-            stroke.color = Color.WHITE
-            stroke.alpha = (accent * 230).toInt()
-            canvas.drawArc(-r, -r, r, r, 136f + 310f * turn, 82f * accent, false, stroke)
+        canvas.translate(x, y)
+
+        // Grow slowly out of the Android icon, then sweep right across the display.
+        val open = ease(t / .39f)
+        val close = ease(exit / .83f)
+        val seed = if (initialRadius > 0f) initialRadius / 76f else minOf(density, minOf(midX, midY) / 110f)
+        val radius = (seed + (coverScale - seed) * open * open) * (1f - close)
+        val spin = spinDegrees + 101f * open + 106f * close
+        if (radius > .001f) {
+            // Once covered, bypass the oversized paths until the reverse wipe starts.
+            if (open == 1f && exit == 0f) {
+                canvas.drawColor(lime.color)
+            } else {
+                // The white curl belongs to the opening. On exit the exposed
+                // area shows the real dashboard immediately, without a white tint.
+                if (exit == 0f) {
+                    canvas.drawColor(Color.BLACK)
+                    sweep(canvas, radius, spin + 180f, paper)
+                }
+                sweep(canvas, radius, spin, lime)
+            }
+            // Low-contrast folds keep moving if a longer Room read holds the centre pose.
+            val depth = ease((t - .16f) / .23f) * (1f - ease(exit / .58f))
+            if (depth > 0f) {
+                fold.alpha = (185 * depth).toInt()
+                shine.alpha = (85 * depth).toInt()
+                sweep(canvas, radius * .42f, spin + 122f, fold)
+                sweep(canvas, radius * .30f, spin - 48f, shine)
+            }
         }
-        if (dissolve > 0f && reveal < 1f) {
-            orb.alpha = (255 * dissolve * (1f - reveal)).toInt()
-            canvas.drawCircle(0f, 0f, radius * (.49f - .29f * dissolve - .10f * travel + .10f * reveal), orb)
-        }
-        val opacity = 1f - dissolve + reveal
-        if (opacity > 0f) {
-            val scale = if (dissolve < 1f) 1f + .13f * turn - .78f * dissolve
-                else endScale * (.45f + .55f * reveal)
+
+        val rise = ease((t - .235f) / .24f)
+        if (rise > 0f) {
+            val pop = rise * (1.055f - .055f * ease((t - .475f) / .12f))
+            val finalScale = destination?.let { it.size / logoSide } ?: .8f
+            val scale = pop + (finalScale - pop) * travel
+            canvas.rotate(-18f * (1f - rise))
             canvas.scale(scale, scale)
-            logo.alpha = (opacity * 255).toInt()
-            logo.draw(canvas)
+            walletPaint.alpha = if (destination != null) 255 else (255 * (1f - ease((exit - .7f) / .3f))).toInt()
+            canvas.drawBitmap(wallet, -wallet.width / 2f, -wallet.height / 2f, walletPaint)
         }
         canvas.restoreToCount(save)
     }
@@ -162,7 +266,7 @@ internal fun rememberHomeEntrance(visible: Boolean): State<Float> {
     if (remember { launching || !visible || !ValueAnimator.areAnimatorsEnabled() }) return settled
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        if (progress.value < 1f) progress.animateTo(1f, tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        if (progress.value < 1f) progress.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
     }
     return progress.asState()
 }

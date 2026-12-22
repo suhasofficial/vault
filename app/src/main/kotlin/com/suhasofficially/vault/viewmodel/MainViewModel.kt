@@ -39,6 +39,12 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.distinctUntilChanged
+import com.suhasofficially.vault.ui.BudgetPeriod
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.launch
@@ -154,12 +160,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val whileVisible = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000)
     private fun <T> Flow<List<T>>.uiState() = stateIn(dataScope, whileVisible, emptyList())
 
+    // Share real Room emissions before adding the empty placeholders used by Compose.
+    // A successful query with zero rows is a valid result on a fresh installation.
+    private fun <T> Flow<List<T>>.homeRows() =
+        distinctUntilChanged().shareIn(dataScope, whileVisible, replay = 1)
+
+    // These three lists already have lifecycle-aware Home collectors. Signal the
+    // first result inline, without another subscription or another cache.
+    private val accountsLoaded = CompletableDeferred<Unit>()
+    private val categoriesLoaded = CompletableDeferred<Unit>()
+    private val upcomingLoaded = CompletableDeferred<Unit>()
+    private fun <T> Flow<List<T>>.uiState(loaded: CompletableDeferred<Unit>) =
+        onEach { loaded.complete(Unit) }.uiState()
+
     // 💼 ROOM DATA
     // Reports, history, and net worth keep all accounts. Entry pickers use activeAccounts.
-    val accounts = db.accountDao().getAll().uiState()
+    val accounts = db.accountDao().getAll().uiState(accountsLoaded)
     val activeAccounts = accounts.map { list -> list.filterNot { it.isArchived } }.uiState()
     private val retirement = AccountRetirement(db)
-    val transactions = db.transactionDao().getAll().uiState()
+    private val transactionRows = db.transactionDao().getAll().homeRows()
+    val transactions = transactionRows.uiState()
     val templates = db.templateDao().getAll().uiState()
     suspend fun saveTemplate(template: TransactionTemplate) = db.withTransaction {
         val valid = template.validated()
@@ -170,18 +190,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     suspend fun deleteTemplate(template: TransactionTemplate) = db.templateDao().delete(template)
 
-    val categories = db.categoryDao().getAll().uiState()
-    val budgets = db.budgetDao().getAll().uiState()
+    val categories = db.categoryDao().getAll().uiState(categoriesLoaded)
+    private val budgetRows = db.budgetDao().getAll().homeRows()
+    val budgets = budgetRows.uiState()
     
     // NEW PLANNING DATA
-    val bills = db.billDao().getAllBills().uiState()
+    private val billRows = db.billDao().getAllBills().homeRows()
+    val bills = billRows.uiState()
     val recurringTransactions = db.recurringTransactionDao().getAll().uiState()
     val savingsGoals = db.savingsGoalDao().getAll().uiState()
     val debts = db.debtDao().getAllDebts().uiState()
     val loans = db.loanDao().getAll().uiState()
 
     val upcomingBills = db.billDao().getActiveBillsSorted().uiState()
-    val upcomingRecurring = db.recurringTransactionDao().getActiveRecurringSorted().uiState()
+    val upcomingRecurring = db.recurringTransactionDao().getActiveRecurringSorted().uiState(upcomingLoaded)
 
     // 👤 USER PROFILE
     private val _userName = MutableStateFlow(prefs.getString("user_name", "User") ?: "User")
@@ -352,17 +374,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ledgerDate.value = LedgerDate()
     }
 
-    internal val ledger = combine(transactions, ledgerDate, ::LedgerIndex)
-        .stateIn(dataScope, whileVisible, LedgerIndex(emptyList(), ledgerDate.value))
+    private val initialLedger = LedgerIndex(emptyList(), ledgerDate.value)
+    internal fun isLedgerLoaded(history: LedgerIndex) = history !== initialLedger
+    internal val ledger = combine(transactionRows, ledgerDate, ::LedgerIndex)
+        .stateIn(dataScope, whileVisible, initialLedger)
 
-    internal val budgetSnapshot = combine(
-        ledger, budgets, rawMonthlyBudget, budgetCycleStartDay, bills
-    ) { history, limits, monthly, startDay, allBills ->
-        BudgetSnapshot(history.transactions, limits, monthly, startDay, allBills)
-    }.stateIn(
-        dataScope, whileVisible,
-        BudgetSnapshot(emptyList(), emptyList(), rawMonthlyBudget.value, budgetCycleStartDay.value, emptyList())
+    private val initialBudget = BudgetSnapshot(
+        emptyList(), emptyList(), rawMonthlyBudget.value, budgetCycleStartDay.value, emptyList()
     )
+    // Changing a limit or a bill must not reparse the whole transaction history.
+    private val period = combine(ledger.filter(::isLedgerLoaded), budgetCycleStartDay) { history, day ->
+        BudgetPeriod(history.transactions, day)
+    }
+    internal val budgetSnapshot = combine(period, budgetRows, rawMonthlyBudget, billRows) {
+        cycle, limits, monthly, allBills -> BudgetSnapshot(cycle, limits, monthly, allBills)
+    }.stateIn(dataScope, whileVisible, initialBudget)
+
+    internal suspend fun awaitHomeData() {
+        accountsLoaded.await()
+        categoriesLoaded.await()
+        upcomingLoaded.await()
+        budgetSnapshot.first { it !== initialBudget }
+    }
 
     private val _isWeeklyBudgetCustom = MutableStateFlow(prefs.getBoolean("is_weekly_budget_custom", false))
     val isWeeklyBudgetCustom = _isWeeklyBudgetCustom.asStateFlow()
@@ -487,7 +520,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
-        scheduleDailyReminder(false) // Initialize scheduling on startup
+        viewModelScope.launch(Dispatchers.IO) { scheduleDailyReminder(false) }
     }
 
     fun addCategory(name: String, icon: String, type: String, color: String = "#FE752F") {

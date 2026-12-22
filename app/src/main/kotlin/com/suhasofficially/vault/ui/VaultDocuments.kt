@@ -135,7 +135,7 @@ private fun DocumentScreen(document: VaultDocument, close: () -> Unit) {
                         vaultText(VaultRes.string.extra_installed_1_s_build_2_d, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
                     } else display.orEmpty().substringAfter('\n').substringBefore("\n## ").trim()
                     LazyColumn(
-                        Modifier.fillMaxSize(),
+                        Modifier.fillMaxSize().elasticScroll(),
                         contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 36.dp),
                         verticalArrangement = Arrangement.spacedBy(22.dp)
                     ) {

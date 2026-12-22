@@ -70,6 +70,10 @@ class MainActivity : AppCompatActivity() {
             }
             var askedForNotifications by rememberSaveable { mutableStateOf(false) }
 
+            val homeLaunch = remember { target?.takeIf { isOnboardingDone && isAuthenticated } }
+            SideEffect { homeLaunch?.homeExpected = widgetLaunchRequest == null }
+            val launchFinished = homeLaunch?.finished?.value ?: true
+
             // Permission handling for Android 13+
             val permissionLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.RequestPermission()
@@ -79,8 +83,8 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            LaunchedEffect(isOnboardingDone, isAuthenticated) {
-                if (!isOnboardingDone || !isAuthenticated || askedForNotifications) return@LaunchedEffect
+            LaunchedEffect(isOnboardingDone, isAuthenticated, launchFinished) {
+                if (!launchFinished || !isOnboardingDone || !isAuthenticated || askedForNotifications) return@LaunchedEffect
                 askedForNotifications = true
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -127,9 +131,11 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                     else -> {
-                        com.suhasofficially.vault.ui.UpdateDialog()
-                        com.suhasofficially.vault.ui.LanguageRevertDialog()
-                        CompositionLocalProvider(LocalLaunchTarget provides target) {
+                        if (launchFinished) {
+                            UpdateDialog()
+                            LanguageRevertDialog()
+                        }
+                        CompositionLocalProvider(LocalLaunchTarget provides homeLaunch) {
                             MainScreen(
                                 viewModel = vm,
                                 widgetLaunchRequest = widgetLaunchRequest,

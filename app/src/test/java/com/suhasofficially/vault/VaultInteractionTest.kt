@@ -16,7 +16,12 @@ import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -259,7 +264,103 @@ class VaultInteractionTest {
         assertEquals("", vm.userPhoto.value)
     }
 
-    @Test fun launchCollapsesIntoAnOrbAndReformsAtTheMeasuredHeader() {
+    @Test fun emptyHomeReachesTheLaunchDestinationAfterRoomLoads() {
+        val vm = MainViewModel(app)
+        val target = LaunchTarget()
+        val placeholder = vm.budgetSnapshot.value
+        rule.setContent { CompositionLocalProvider(LocalLaunchTarget provides target) { HomeScreen(vm) } }
+        awaitProfile { target.dataReady }
+        assertTrue(target.size > 0f)
+        assertNotSame(placeholder, vm.budgetSnapshot.value)
+        assertTrue(vm.ledger.value.transactions.isEmpty())
+    }
+
+    @Test fun populatedHomeUsesSavedLedgerBeforeRevealingTheHeader() {
+        val account = Account("launch", "Savings", "bank", 90.0, "wallet", "#336699")
+        val entry = com.suhasofficially.vault.data.model.VaultTransaction(
+            "launch-row", "Coffee", amount = 10.0, type = "expense", category = "Food",
+            accountId = account.id, date = System.currentTimeMillis().toString()
+        )
+        runBlocking {
+            app.database.accountDao().insert(account)
+            app.database.transactionDao().restore(entry)
+        }
+        val vm = MainViewModel(app)
+        val target = LaunchTarget()
+        rule.setContent { CompositionLocalProvider(LocalLaunchTarget provides target) { HomeScreen(vm) } }
+        awaitProfile { target.dataReady }
+        assertEquals(account, vm.accounts.value.single())
+        assertEquals(entry, vm.ledger.value.transactions.single())
+        assertEquals(10.0, vm.budgetSnapshot.value.spentByCategory.getValue("Food"), .001)
+    }
+
+    @Test fun draggingPastEitherEndRevealsAnEdgeAndReleasingClosesIt() {
+        lateinit var host: android.view.View
+        rule.setContent {
+            host = androidx.compose.ui.platform.LocalView.current
+            Box(Modifier.size(200.dp).testTag("edgeList").background(Color.Black)) {
+                LazyColumn(Modifier.fillMaxSize().elasticScroll()) {
+                    items(12) { Box(Modifier.fillMaxWidth().height(50.dp).background(Color.Red)) }
+                }
+            }
+        }
+        val list = rule.onNodeWithTag("edgeList")
+        // Draw the actual Compose hierarchy into a software canvas. A paused
+        // Robolectric window does not dispatch hardware frame-commit callbacks.
+        fun pixelAt(y: Int) = rule.runOnIdle {
+            val frame = android.graphics.Bitmap.createBitmap(host.width, host.height, android.graphics.Bitmap.Config.ARGB_8888)
+            host.draw(android.graphics.Canvas(frame))
+            frame.getPixel(60, y).also { frame.recycle() }
+        }
+        fun pullAndRelease(y: Int, step: Float) {
+            assertEquals(Color.Red.toArgb(), pixelAt(y))
+            list.performTouchInput {
+                down(center)
+                moveBy(Offset(0f, step))
+                moveBy(Offset(0f, step))
+            }
+            assertEquals(Color.Black.toArgb(), pixelAt(y))
+            list.performTouchInput { up() }
+            rule.mainClock.advanceTimeBy(1000)
+            assertEquals(Color.Red.toArgb(), pixelAt(y))
+        }
+        pullAndRelease(5, 60f)
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(11)
+        pullAndRelease(list.fetchSemanticsNode().size.height - 5, -60f)
+    }
+
+    @Test fun edgeSpringReturnsToRestAfterReleaseAndCanBeInterrupted() {
+        lateinit var spring: EdgeSpring
+        rule.setContent {
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            spring = androidx.compose.runtime.remember { EdgeSpring(84f, scope) }
+        }
+        val finger = androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput
+        val drag = androidx.compose.ui.geometry.Offset(0f, 100f)
+        rule.mainClock.autoAdvance = false
+        try {
+            rule.runOnIdle {
+                spring.onPostScroll(drag, drag, finger)
+                spring.release()
+            }
+            rule.mainClock.advanceTimeBy(80)
+            rule.runOnIdle {
+                assertTrue(spring.displacement > 0f)
+                spring.onPostScroll(drag, drag, finger)
+            }
+            rule.mainClock.advanceTimeBy(1000)
+            rule.runOnIdle {
+                assertTrue(spring.displacement > 0f)
+                spring.release()
+            }
+            rule.mainClock.advanceTimeBy(1000)
+            rule.runOnIdle { assertEquals(0f, spring.displacement, .001f) }
+        } finally {
+            rule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test fun walletStaysIntactFromTheColourSweepToTheMeasuredHeader() {
         val target = LaunchTarget().apply { centerX = 64f; centerY = 78f; size = 112f }
         val mark = VaultLaunchMark(app, target)
         mark.layout(0, 0, 480, 960)
@@ -270,14 +371,27 @@ class VaultInteractionTest {
             mark.progress = t
             mark.draw(canvas)
         }
-        frame(.53f)
-        assertEquals(0xFFC6FF00.toInt(), bitmap.getPixel(240, 480))
+        frame(.65f)
+        val panel = IntArray(240 * 240)
+        bitmap.getPixels(panel, 0, 240, 120, 360, 240, 240)
+        assertTrue(panel.any { it == android.graphics.Color.WHITE })
+        assertTrue(panel.any { it == android.graphics.Color.BLACK })
+        assertTrue(panel.any { it == 0xFFC6FF00.toInt() })
         frame(.995f)
         assertEquals(0, bitmap.getPixel(240, 480))
         val header = IntArray(112 * 112)
         bitmap.getPixels(header, 0, 112, 8, 22, 112, 112)
         assertTrue(header.any { it == 0xFFC6FF00.toInt() })
         assertTrue(header.any { it == android.graphics.Color.WHITE })
+        // A temporarily unmeasured header must restore the logo in the centre,
+        // even if its last recorded coordinates still point at the toolbar.
+        target.size = 0f
+        frame(.90f)
+        val centre = IntArray(192 * 192)
+        bitmap.getPixels(centre, 0, 192, 144, 384, 192, 192)
+        assertTrue(centre.any { it == 0xFFC6FF00.toInt() })
+        assertTrue(centre.any { it == android.graphics.Color.WHITE })
+        assertEquals(0, bitmap.getPixel(64, 78))
         frame(1f)
         assertEquals(0, bitmap.getPixel(64, 78))
         bitmap.recycle()
@@ -430,6 +544,26 @@ class VaultInteractionTest {
         } finally { controller.shutdown() }
     }
 
+    @Test fun theAndroidLaunchWindowAndFirstSwirlFrameShareTheSameArtwork() {
+        val size = 240
+        val frame = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(frame)
+        fun pixels() = IntArray(size * size).also { frame.getPixels(it, 0, size, 0, 0, size, size) }
+        canvas.drawColor(android.graphics.Color.BLACK)
+        val nativeIcon = requireNotNull(app.getDrawable(R.drawable.vault_launch))
+        nativeIcon.setBounds(0, 0, size, size)
+        nativeIcon.draw(canvas)
+        val first = pixels()
+        val mark = VaultLaunchMark(app)
+        mark.initialRadius = 76f
+        mark.layout(0, 0, size, size)
+        mark.draw(canvas)
+        val takeover = pixels()
+        // Vector and Path rasterizers can disagree by a pixel along antialiased edges.
+        assertTrue(first.indices.count { first[it] == takeover[it] } > first.size * .96)
+        frame.recycle()
+    }
+
     @Test fun startupDrawsVaultColoursAndRevealsTheUnderlyingScreen() {
         val icon = app.getDrawable(R.drawable.vault_launch)
         assertTrue(icon is android.graphics.drawable.AnimatedVectorDrawable)
@@ -445,10 +579,17 @@ class VaultInteractionTest {
             return IntArray(size * size).also { frame.getPixels(it, 0, size, 0, 0, size, size) }
         }
         val first = render(0f)
-        val middle = render(.4f)
+        val middle = render(.62f)
+        for (i in listOf(0, size - 1, middle.size - size, middle.lastIndex)) {
+            val corner = middle[i]
+            assertTrue(android.graphics.Color.green(corner) >= 200)
+            assertTrue(android.graphics.Color.red(corner) >= 130)
+            assertTrue(android.graphics.Color.blue(corner) < 170)
+        }
         assertEquals(android.graphics.Color.BLACK, first[0])
         assertTrue(first.any { it == 0xFFC6FF00.toInt() })
-        assertTrue(middle.count { it == 0xFFC6FF00.toInt() } > first.count { it == 0xFFC6FF00.toInt() })
+        assertTrue(middle.count { android.graphics.Color.green(it) >= 200 } > middle.size * .8)
+        assertTrue(middle.any { it == 0xFFC6FF00.toInt() })
         assertTrue(middle.any { it == android.graphics.Color.WHITE })
         assertTrue(render(1f).all { it == android.graphics.Color.MAGENTA })
     }
@@ -459,7 +600,7 @@ class VaultInteractionTest {
         rule.mainClock.autoAdvance = false
         try {
             rule.setContent { progress = rememberHomeEntrance(visible = show.value) }
-            rule.mainClock.advanceTimeBy(320L)
+            rule.mainClock.advanceTimeBy(600L)
             assertTrue(progress.value > 0f && progress.value < 1f)
             rule.mainClock.advanceTimeBy(700L)
             assertEquals(1f, progress.value, 0f)

@@ -94,22 +94,31 @@ private fun List<VaultTransaction>.cycleExpenses(cycleInfo: BudgetCycleInfo) =
         else raw.reportEntry()?.takeIf { it.type.equals("expense", ignoreCase = true) }
     }
 
+internal class BudgetPeriod(transactions: List<VaultTransaction>, val startDay: Int) {
+    val cycle = getBudgetCycleInfo(startDay)
+    val expenses = transactions.cycleExpenses(cycle)
+}
+
 internal class BudgetSnapshot(
-    transactions: List<VaultTransaction>,
+    period: BudgetPeriod,
     budgets: List<Budget>,
     rawMonthlyBudget: Double,
-    cycleStartDay: Int,
     bills: List<Bill>
 ) {
+    constructor(transactions: List<VaultTransaction>, budgets: List<Budget>, rawMonthlyBudget: Double,
+                cycleStartDay: Int, bills: List<Bill>) :
+        this(BudgetPeriod(transactions, cycleStartDay), budgets, rawMonthlyBudget, bills)
+
     val summary: BudgetSummary
     val spentByCategory: Map<String, Double>
-    val cycle = getBudgetCycleInfo(cycleStartDay)
+    val cycle = period.cycle
     val categoryLimitsSpent: Map<String, Double>
     val paidBillIds: Set<String>
     val unpaidBills: List<Bill>
 
     init {
-        val expenses = transactions.cycleExpenses(cycle)
+        val expenses = period.expenses
+        val cycleStartDay = period.startDay
         summary = summarizeBudget(rawMonthlyBudget, budgets, cycle, expenses)
         spentByCategory = expenses.groupingBy { it.category }.fold(0.0) { total, tx -> total + tx.amount }
         // The limits editor historically counts only the exact "expense" type.

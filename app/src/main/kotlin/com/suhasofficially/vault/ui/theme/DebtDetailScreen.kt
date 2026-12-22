@@ -117,7 +117,7 @@ fun DebtDetailScreen(
             modifier = Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .elasticScroll().verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
         ) {
             Column(

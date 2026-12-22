@@ -204,7 +204,7 @@ fun CategoriesManagementScreen(
         LazyColumn(
             modifier = Modifier
                 .padding(paddingValues)
-                .fillMaxSize(),
+                .fillMaxSize().elasticScroll(),
             contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)
         ) {
             items(filteredCategories, key = { it.id }) { category ->

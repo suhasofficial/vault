@@ -74,7 +74,7 @@ internal fun LanguageScreen(onBack: () -> Unit) {
         })
     }) { padding ->
         androidx.compose.foundation.lazy.LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
+            Modifier.fillMaxSize().padding(padding).elasticScroll(),
             contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {

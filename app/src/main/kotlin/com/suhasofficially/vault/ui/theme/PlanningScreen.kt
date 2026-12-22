@@ -52,31 +52,7 @@ fun PlanningScreen(
         }
     }
 
-    val visible by viewModel.isBalanceVisible.collectAsState()
-    
-    val budget by viewModel.budgetSnapshot.collectAsStateWithLifecycle()
-    val recurring by viewModel.recurringTransactions.collectAsStateWithLifecycle()
-    val goals by viewModel.savingsGoals.collectAsStateWithLifecycle()
-    val debts by viewModel.debts.collectAsStateWithLifecycle()
-    val loans by viewModel.loans.collectAsStateWithLifecycle()
-    val currencySymbol by viewModel.currencySymbol.collectAsState()
-
-    val currentAccent = MaterialTheme.colorScheme.primary
     val backgroundColor = MaterialTheme.colorScheme.background
-
-    val summary = budget.summary
-    val totalBudget = summary.totalBudget
-    val totalSpent = summary.totalSpent
-
-    val budgetTint = if (summary.isOver) MaterialTheme.colorScheme.error else currentAccent
-    val upcomingBillsCount = budget.unpaidBills.size
-    val activeRecurringCount = recurring.filter { it.isActive }.size
-    val activeGoalsCount = goals.filter { !it.isCompleted }.size
-    val activeLoansCount = loans.filter { it.isActive }.size
-    
-    val totalLent = debts.filter { !it.isSettled && it.type == "lent" }.sumOf { it.remainingAmount }
-    val totalBorrowed = debts.filter { !it.isSettled && it.type == "borrowed" }.sumOf { it.remainingAmount }
-    val netDebt = totalLent - totalBorrowed
 
     BackHandler(enabled = currentFeature != PlanningFeature.MAIN || selectedLoanForDetail != null) {
         if (selectedLoanForDetail != null) {
@@ -94,8 +70,35 @@ fun PlanningScreen(
     Box(modifier = Modifier.fillMaxSize().background(backgroundColor)) {
         when (currentFeature) {
             PlanningFeature.MAIN -> {
+                val visible by viewModel.isBalanceVisible.collectAsState()
+
+                val budget by viewModel.budgetSnapshot.collectAsStateWithLifecycle()
+                val recurring by viewModel.recurringTransactions.collectAsStateWithLifecycle()
+                val goals by viewModel.savingsGoals.collectAsStateWithLifecycle()
+                val debts by viewModel.debts.collectAsStateWithLifecycle()
+                val loans by viewModel.loans.collectAsStateWithLifecycle()
+                val currencySymbol by viewModel.currencySymbol.collectAsState()
+
+                val currentAccent = MaterialTheme.colorScheme.primary
+
+                val summary = budget.summary
+                val totalBudget = summary.totalBudget
+                val totalSpent = summary.totalSpent
+
+                val budgetTint = if (summary.isOver) MaterialTheme.colorScheme.error else currentAccent
+                val upcomingBillsCount = budget.unpaidBills.size
+                val activeRecurringCount = remember(recurring) { recurring.count { it.isActive } }
+                val activeGoalsCount = remember(goals) { goals.count { !it.isCompleted } }
+                val activeLoansCount = remember(loans) { loans.count { it.isActive } }
+
+                val netDebt = remember(debts) {
+                    val lent = debts.sumOf { if (!it.isSettled && it.type == "lent") it.remainingAmount else 0.0 }
+                    val borrowed = debts.sumOf { if (!it.isSettled && it.type == "borrowed") it.remainingAmount else 0.0 }
+                    lent - borrowed
+                }
+
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp).elasticScroll(),
                     contentPadding = PaddingValues(bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current)
                 ) {
                     item { VaultPageHeader(stringResource(R.string.planning_title)) }

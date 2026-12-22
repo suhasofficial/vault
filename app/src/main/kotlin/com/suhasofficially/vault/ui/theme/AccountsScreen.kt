@@ -54,9 +54,7 @@ fun AccountsScreen(
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val ledger by viewModel.ledger.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
-    val debts by viewModel.debts.collectAsStateWithLifecycle()
-    val loans by viewModel.loans.collectAsStateWithLifecycle()
-    val savingsGoals by viewModel.savingsGoals.collectAsStateWithLifecycle()
+    val categoriesByName = remember(categories) { categories.asReversed().associateBy { it.name } }
     val budget by viewModel.budgetSnapshot.collectAsStateWithLifecycle()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
@@ -108,7 +106,7 @@ fun AccountsScreen(
         containerColor = backgroundColor
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp).elasticScroll(),
             contentPadding = PaddingValues(bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current)
         ) {
             item(key = "calendar") {
@@ -269,7 +267,7 @@ fun AccountsScreen(
                 items(dayTransactions, key = { "tx-" + it.id }) { transaction ->
                     TransactionListItem(
                         transaction = transaction,
-                        category = categories.firstOrNull { it.name == transaction.category },
+                        category = categoriesByName[transaction.category],
                         accountName = accounts.firstOrNull { it.id == transaction.accountId }?.name ?: "Account",
                         currencySymbol = currencySymbol,
                         isDarkMode = isDarkMode,
@@ -385,9 +383,12 @@ fun AccountsScreen(
 
     // Transaction Details Bottom Sheet
     if (selectedTransaction != null) {
+        val debts by viewModel.debts.collectAsStateWithLifecycle()
+        val loans by viewModel.loans.collectAsStateWithLifecycle()
+        val savingsGoals by viewModel.savingsGoals.collectAsStateWithLifecycle()
         TransactionDetailBottomSheet(
             transaction = selectedTransaction!!,
-            category = categories.find { it.name == selectedTransaction?.category },
+            category = categoriesByName[selectedTransaction?.category],
             account = accounts.find { it.id == selectedTransaction?.accountId },
             debt = debts.find { it.id == selectedTransaction?.debtId },
             loan = loans.find { it.id == selectedTransaction?.loanId },

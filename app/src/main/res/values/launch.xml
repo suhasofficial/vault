@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A tapered curl around (0, 0). The system vector and the window-sized
+         reveal use the same outline, so no artwork is swapped at hand-off. -->
+    <string name="vault_launch_curl" translatable="false">M0,-76 C45,-76 76,-42 76,0 C76,40 48,72 9,72 C-26,72 -53,47 -53,14 C-53,-12 -33,-34 -7,-34 C14,-34 30,-20 30,-2 C30,11 21,22 8,24 C33,24 52,6 52,-20 C52,-49 31,-72 0,-76 Z</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.ui.elasticScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -42,7 +43,7 @@ internal fun SchedulePage(
         }
     ) { insets ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(insets).padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxSize().padding(insets).padding(horizontal = 16.dp).elasticScroll(),
             contentPadding = PaddingValues(top = 8.dp, bottom = LocalListBottomPadding.current),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

@@ -102,7 +102,7 @@ fun GoalsScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         }
     ) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp),
+            Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp).elasticScroll(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = LocalListBottomPadding.current + 16.dp)
         ) {

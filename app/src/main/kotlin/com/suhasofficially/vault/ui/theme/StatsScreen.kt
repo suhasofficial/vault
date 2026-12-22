@@ -161,7 +161,7 @@ fun StatsScreen(
         StatsPeriod.YEAR -> java.time.Month.entries.map { it.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()) }
     }
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().elasticScroll(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 0.dp, bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {

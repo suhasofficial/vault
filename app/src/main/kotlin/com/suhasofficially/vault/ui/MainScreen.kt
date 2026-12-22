@@ -96,14 +96,15 @@ fun MainScreen(
     }
 
     LaunchedEffect(ledger.date) {
-        com.suhasofficially.vault.worker.RecurringTransactionWorker.checkNow(context)
+        withContext(Dispatchers.IO) { com.suhasofficially.vault.worker.RecurringTransactionWorker.checkNow(context) }
         val midnight = ledger.today.plusDays(1).atStartOfDay(ledger.date.zone).toInstant()
         delay(Duration.between(Instant.now(), midnight).toMillis().coerceAtLeast(1L) + 1L)
         viewModel.refreshLedgerDate()
     }
     LaunchedEffect(ledger) {
+        // Use the existing lifecycle-aware collector and skip its initial placeholder.
+        if (!viewModel.isLedgerLoaded(ledger)) return@LaunchedEffect
         withContext(Dispatchers.IO) {
-            // The preference listener above updates the screen when a mark is removed.
             if (ledger.expenseDates.isNotEmpty()) NoSpendDayStore.clearDates(context, ledger.expenseDates)
             StreakWidgetProvider.requestRefresh(context)
         }

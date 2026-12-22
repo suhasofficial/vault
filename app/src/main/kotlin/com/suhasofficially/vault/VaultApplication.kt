@@ -7,6 +7,9 @@ import android.content.Context
 import android.os.Build
 import androidx.room.Room
 import androidx.work.Configuration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.suhasofficially.vault.data.AppDatabase
 
 class VaultApplication : Application(), Configuration.Provider {
@@ -41,7 +44,9 @@ class VaultApplication : Application(), Configuration.Provider {
         super.onCreate()
         initializeLanguage()
         com.suhasofficially.vault.worker.registerChannels(this)
-        com.suhasofficially.vault.worker.PlanningWorker.schedule(this)
+        CoroutineScope(Dispatchers.IO).launch {
+            com.suhasofficially.vault.worker.PlanningWorker.schedule(this@VaultApplication)
+        }
     }
 
     internal fun initializeLanguage() {

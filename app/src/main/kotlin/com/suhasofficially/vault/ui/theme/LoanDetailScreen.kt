@@ -100,7 +100,7 @@ fun LoanDetailScreen(
             }
         ) { paddingValues ->
             LazyColumn(
-                modifier = Modifier.padding(paddingValues).fillMaxSize(),
+                modifier = Modifier.padding(paddingValues).fillMaxSize().elasticScroll(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {

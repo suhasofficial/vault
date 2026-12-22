@@ -121,6 +121,29 @@ class LedgerIndexTest {
         assertEquals(refund, result.byCategory.getValue("Food").single { it.id == "refund" })
     }
 
+    @Test fun changingBillsAndLimitsReusesThePeriodWithoutAnotherLedgerScan() {
+        var reads = 0
+        val old = tx("old", 50.0).copy(date = "1")
+        val now = tx("new", 10.0).copy(date = System.currentTimeMillis().toString())
+        val rows = object : AbstractList<VaultTransaction>() {
+            override val size = 10_000
+            override fun get(index: Int): VaultTransaction {
+                reads++
+                return if (index == size - 1) now else old
+            }
+        }
+        val period = BudgetPeriod(rows, 1)
+        assertEquals(10_000, reads)
+        val bill = Bill("due", "Rent", "", 20.0, "Home", 20, "", true, true, "")
+        reads = 0
+        val initial = BudgetSnapshot(period, emptyList(), 100.0, emptyList())
+        val updated = BudgetSnapshot(period, emptyList(), 150.0, listOf(bill))
+        assertEquals(0, reads)
+        assertEquals(90.0, initial.summary.remaining, .001)
+        assertEquals(140.0, updated.summary.remaining, .001)
+        assertEquals(listOf(bill), updated.unpaidBills)
+    }
+
     @Test fun budgetAndUnpaidBillsRespectTheChosenCycle() {
         val cycle = getBudgetCycleInfo(15)
         val expenses = listOf(

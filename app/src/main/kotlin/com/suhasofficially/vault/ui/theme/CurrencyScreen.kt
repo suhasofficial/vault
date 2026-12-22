@@ -119,7 +119,7 @@ fun CurrencyPickerScreen(
         LazyColumn(
             modifier = Modifier
                 .padding(paddingValues)
-                .fillMaxSize()
+                .fillMaxSize().elasticScroll()
         ) {
             if (searchQuery.isEmpty()) {
                 // Current Selection Section

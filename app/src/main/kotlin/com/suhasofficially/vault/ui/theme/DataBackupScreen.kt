@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.ui.elasticScroll
 import com.suhasofficially.vault.R as VaultRes
 import com.suhasofficially.vault.worker.backupResult
 import androidx.compose.ui.res.stringResource as vaultText
@@ -414,7 +415,7 @@ fun DataBackupScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 20.dp).elasticScroll(),
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {

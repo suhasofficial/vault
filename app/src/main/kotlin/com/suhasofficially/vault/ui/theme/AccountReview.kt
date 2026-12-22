@@ -1,5 +1,6 @@
 package com.suhasofficially.vault.ui.theme
 
+import com.suhasofficially.vault.ui.elasticScroll
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,7 +68,7 @@ internal fun ManageWallets(vm: MainViewModel, onBack: () -> Unit) {
     val symbol by vm.currencySymbol.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     WalletScreen(R.string.wallet_manage, false, onBack) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
+        LazyColumn(Modifier.fillMaxSize().elasticScroll(), contentPadding = PaddingValues(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (accounts.isEmpty()) item { Text(stringResource(R.string.wallet_empty)) }
             for (archived in listOf(false, true)) {
@@ -215,7 +216,7 @@ internal fun AccountReview(vm: MainViewModel, id: String, dismiss: () -> Unit, c
         }
         val canSubmit = !busy && (if (deleting) snapshot.canDelete else archived || accepted)
         val scroll = rememberScrollState()
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)
+        Column(Modifier.weight(1f).fillMaxWidth().elasticScroll().verticalScroll(scroll)
             .padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 AccountIcon(account.icon, size = 52.dp, tint = MaterialTheme.colorScheme.primary,

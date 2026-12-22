@@ -204,6 +204,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
             Spacer(modifier = Modifier.height(24.dp))
 
             LazyColumn(
+                modifier = Modifier.elasticScroll(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current)
             ) {

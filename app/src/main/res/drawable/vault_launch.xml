@@ -1,27 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
-    android:drawable="@drawable/vault_">
-    <target android:name="launchPaper">
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="240dp" android:height="240dp"
+            android:viewportWidth="240" android:viewportHeight="240">
+            <group android:name="curl" android:translateX="120" android:translateY="120">
+                <group android:rotation="180">
+                    <path android:fillColor="#FFFFFF" android:pathData="@string/vault_launch_curl" />
+                </group>
+                <path android:fillColor="#C6FF00" android:pathData="@string/vault_launch_curl" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="curl">
         <aapt:attr name="android:animation">
-            <objectAnimator
-                android:duration="490"
-                android:interpolator="@android:interpolator/fast_out_slow_in"
-                android:propertyName="translateY"
-                android:valueFrom="94"
-                android:valueTo="0"
-                android:valueType="floatType" />
-        </aapt:attr>
-    </target>
-    <target android:name="launchCard">
-        <aapt:attr name="android:animation">
-            <objectAnimator
-                android:duration="360"
-                android:interpolator="@android:interpolator/fast_out_slow_in"
-                android:propertyName="translateY"
-                android:valueFrom="55"
-                android:valueTo="0"
-                android:valueType="floatType" />
+            <objectAnimator android:propertyName="rotation" android:valueType="floatType"
+                android:valueFrom="0" android:valueTo="360" android:duration="960"
+                android:repeatCount="5" android:interpolator="@android:anim/linear_interpolator" />
         </aapt:attr>
     </target>
 </animated-vector>
