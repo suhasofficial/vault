@@ -1,0 +1,57 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
+    <ImageView
+        android:layout_width="24dp"
+        android:layout_height="26dp"
+        android:src="@drawable/widget_flame" />
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:layout_marginEnd="5dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/widget_streak_count"
+            style="@style/VaultWidgetText"
+            android:text="@string/widget_default_1"
+            android:textColor="#F7F8FA"
+            android:layout_width="match_parent"
+            android:layout_height="20dp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeMaxTextSize="16sp"
+            android:autoSizeStepGranularity="1sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/widget_streak_subtitle"
+            style="@style/VaultWidgetText"
+            android:layout_marginTop="2dp"
+            android:text="@string/widget_default_2" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="24dp"
+        android:gravity="center"
+        android:id="@+id/streak_best_badge"
+        android:background="@drawable/widget_chip"
+        android:paddingHorizontal="9dp"
+        android:orientation="horizontal">
+        <ImageView
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:id="@+id/streak_trophy"
+            android:src="@drawable/widget_trophy"
+            android:importantForAccessibility="no" />
+        <TextView
+            android:id="@+id/widget_best"
+            style="@style/VaultWidgetText"
+            android:layout_marginStart="4dp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="#F4F5F7"
+            android:text="@string/widget_default_3" />
+    </LinearLayout>
+</LinearLayout>

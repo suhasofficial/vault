@@ -1,0 +1,41 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/panel_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingVertical="4dp">
+    <ImageView
+        android:id="@+id/panel_badge"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="5dp"
+        android:importantForAccessibility="no" />
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/panel_name"
+            style="@style/VaultPanelLabel"
+            android:layout_width="match_parent"
+            android:layout_height="15dp"
+            android:textColor="#F6F7FA"
+            android:fontFamily="sans-serif-medium"
+            android:autoSizeMaxTextSize="12sp" />
+        <TextView
+            android:id="@+id/panel_value"
+            style="@style/VaultPanelLabel"
+            android:layout_width="match_parent"
+            android:layout_height="14dp"
+            android:textColor="#CCD0D8" />
+        <ImageView
+            android:id="@+id/panel_meter"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginTop="2dp"
+            android:scaleType="fitXY"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+</LinearLayout>

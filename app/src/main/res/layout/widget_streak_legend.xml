@@ -1,0 +1,28 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="5dp"
+    android:orientation="horizontal">
+    <TextView
+        style="@style/VaultWidgetText"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:id="@+id/streak_period"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="8sp"
+        android:autoSizeMaxTextSize="11sp"
+        android:text="@string/widget_default_4" />
+    <ImageView
+        android:id="@+id/streak_dot"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:layout_marginEnd="5dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_orange" />
+    <TextView
+        style="@style/VaultWidgetText"
+        android:gravity="center_vertical"
+        android:id="@+id/streak_legend"
+        android:text="@string/widget_default_5" />
+</LinearLayout>

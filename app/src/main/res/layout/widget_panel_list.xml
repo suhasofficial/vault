@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="top"
+    android:clipToOutline="true"
+    android:outlineProvider="background"
+    android:background="@drawable/widget_background"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="8dp">
+    <include layout="@layout/widget_panel_header" />
+    <ListView
+        android:id="@+id/panel_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="4dp"
+        android:stackFromBottom="false"
+        android:requiresFadingEdge="vertical"
+        android:fadingEdgeLength="4dp"
+        android:divider="#266D798A"
+        android:dividerHeight="0.5dp"
+        android:scrollbars="vertical"
+        android:scrollbarStyle="outsideOverlay"
+        android:fadeScrollbars="true"
+        android:background="@android:color/transparent"
+        android:cacheColorHint="@android:color/transparent" />
+    <TextView
+        android:id="@+id/panel_empty"
+        style="@style/VaultWidgetText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:maxLines="3"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>

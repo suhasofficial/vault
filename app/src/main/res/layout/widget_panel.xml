@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="top"
+    android:clipToOutline="true"
+    android:outlineProvider="background"
+    android:background="@drawable/widget_background"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="10dp">
+    <include layout="@layout/widget_panel_header" />
+    <TextView
+        android:id="@+id/panel_message"
+        style="@style/VaultWidgetText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/widget_open_vault"
+        android:textColor="#ECECF0"
+        android:maxLines="3"
+        android:textSize="13sp" />
+    <TextView
+        android:id="@+id/panel_subtitle"
+        style="@style/VaultPanelLabel"
+        android:layout_width="match_parent"
+        android:layout_marginTop="2dp"
+        android:visibility="gone" />
+    <ImageView
+        android:id="@+id/panel_chart"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="7dp"
+        android:layout_marginBottom="5dp"
+        android:scaleType="fitCenter"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+    <LinearLayout
+        android:id="@+id/panel_totals"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:visibility="gone">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView android:id="@+id/panel_income_label" style="@style/VaultPanelLabel" android:text="@string/home_action_income" />
+            <TextView android:id="@+id/panel_income" style="@style/VaultPanelAmount" android:textColor="#7AE89F" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:gravity="end"
+            android:orientation="vertical">
+            <TextView android:id="@+id/panel_expense_label" style="@style/VaultPanelLabel" android:text="@string/home_action_expense" />
+            <TextView android:id="@+id/panel_expense" style="@style/VaultPanelAmount" android:gravity="end|center_vertical" android:textColor="#FF8689" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

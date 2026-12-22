@@ -1,0 +1,44 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/quick_header"
+    android:layout_width="match_parent"
+    android:layout_height="28dp"
+    android:layout_weight="0.35"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+    <!-- Same artwork as Home. Compensate for the transparent adaptive-icon safe area. -->
+    <ImageView
+        android:id="@+id/quick_vault_logo"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:scaleX="2.1"
+        android:scaleY="2.1"
+        android:src="@drawable/vault_"
+        android:contentDescription="@string/ui_vault_logo" />
+    <TextView
+        android:id="@+id/quick_title"
+        style="@style/VaultWidgetTitle"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_marginEnd="6dp"
+        android:autoSizeMaxTextSize="17sp"
+        android:text="@string/widget_default_0" />
+    <LinearLayout
+        android:id="@+id/widget_quick_streak"
+        android:layout_width="wrap_content"
+        android:layout_height="24dp"
+        android:paddingHorizontal="9dp"
+        android:background="@drawable/widget_chip"
+        android:gravity="center"
+        android:orientation="horizontal">
+        <ImageView
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:src="@drawable/widget_flame" />
+        <TextView
+            android:id="@+id/widget_quick_count"
+            style="@style/VaultWidgetText"
+            android:layout_marginStart="4dp"
+            android:textColor="#F7F8FA"
+            android:text="–" />
+    </LinearLayout>
+</LinearLayout>

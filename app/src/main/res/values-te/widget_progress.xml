@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_left">మిగులు</string>
+    <string name="widget_overview_title">@string/ui_overview</string>
+</resources>

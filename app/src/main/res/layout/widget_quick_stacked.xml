@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="top"
+    android:clipToOutline="true"
+    android:outlineProvider="background"
+    android:background="@drawable/widget_background"
+    android:paddingHorizontal="13dp"
+    android:paddingVertical="11dp">
+    <include layout="@layout/widget_quick_header" />
+    <LinearLayout
+        android:id="@+id/quick_actions"
+        android:layout_width="match_parent"
+        android:layout_height="158dp"
+        android:layout_weight="0.65"
+        android:layout_marginTop="6dp"
+        android:baselineAligned="false"
+        android:orientation="vertical">
+        <include
+            layout="@layout/widget_quick_expense"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+        <include
+            layout="@layout/widget_quick_income"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="6dp"
+            android:layout_weight="1" />
+        <include
+            layout="@layout/widget_quick_transfer"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="6dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+</LinearLayout>

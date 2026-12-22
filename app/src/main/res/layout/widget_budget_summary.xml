@@ -1,0 +1,28 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/panel_summary"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_vertical">
+        <TextView
+            android:id="@+id/panel_primary"
+            style="@style/VaultPanelAmount"
+            android:layout_height="21dp" />
+        <TextView
+            android:id="@+id/panel_secondary"
+            style="@style/VaultPanelLabel"
+            android:layout_height="15dp"
+            android:layout_width="match_parent" />
+    </LinearLayout>
+    <ImageView
+        android:id="@+id/panel_ring"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="4dp" />
+</LinearLayout>
