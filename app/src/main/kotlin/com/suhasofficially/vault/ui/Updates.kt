@@ -36,46 +36,15 @@ import java.io.File
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
-private const val PROJECT = "suhasofficial/vault"
-internal const val MAX_NOTES = 65_536
-private const val MAX_APK = 350L * 1024 * 1024
-internal data class Release(val tag: String, val notes: String, val url: String, val size: Long, val hash: String)
-
-internal fun newerTag(remote: String, current: String): Boolean {
-    fun parts(tag: String): List<Int> {
-        val clean = if (tag.startsWith("v", ignoreCase = true)) tag.drop(1) else tag
-        require(clean.matches(Regex("[0-9]+[.][0-9]+[.][0-9]+")))
-        return clean.split('.').map { it.toInt() }
-    }
-    val a = parts(remote)
-    val b = parts(current)
-    for (i in a.indices) if (a[i] != b[i]) return a[i] > b[i]
-    return false
-}
-
-internal fun releaseFor(json: JSONObject, installed: String): Release? {
-    val tag = json.getString("tag_name")
-    if (json.optBoolean("draft") || json.optBoolean("prerelease") || !newerTag(tag, installed)) return null
-    val assets = json.getJSONArray("assets")
-    val apk = (0 until assets.length()).map { assets.getJSONObject(it) }.single {
-        val name = it.getString("name").lowercase()
-        name.endsWith(".apk") && "debug" !in name && "unsigned" !in name
-    }
-    val url = apk.getString("browser_download_url")
-    val size = apk.getLong("size")
-    val digest = apk.getString("digest")
-    require(url.startsWith("https://github.com/$PROJECT/releases/download/$tag/") && size in 1..MAX_APK)
-    require(digest.matches(Regex("sha256:[a-fA-F0-9]{64}")))
-    return Release(tag, (if (json.isNull("body")) "" else json.getString("body")).take(MAX_NOTES), url, size, digest.substringAfter(':'))
-}
-
-private suspend fun <T> github(url: String, missing: (() -> T)? = null, read: suspend (HttpsURLConnection) -> T): T {
+private suspend fun <T> github(url: String, read: suspend (HttpsURLConnection) -> T): T {
     var next = URL(url)
     repeat(5) {
-        require(next.protocol == "https" && next.host in setOf("github.com", "api.github.com",
+        require(next.protocol == "https" && next.userInfo == null && next.port in setOf(-1, 443) &&
+            next.host in setOf("github.com", "raw.githubusercontent.com",
             "objects.githubusercontent.com", "release-assets.githubusercontent.com"))
         val request = next.openConnection() as HttpsURLConnection
         try {
+            request.useCaches = false
             request.instanceFollowRedirects = false
             request.connectTimeout = 15000
             request.readTimeout = 45000
@@ -83,7 +52,6 @@ private suspend fun <T> github(url: String, missing: (() -> T)? = null, read: su
             when (request.responseCode) {
                 200 -> return read(request)
                 301,302,303,307,308 -> next = URL(next, request.getHeaderField("Location"))
-                404 -> if (missing != null) return missing() else error("Asset unavailable")
                 else -> throw java.io.IOException("Update request failed")
             }
         } finally { request.disconnect() }
@@ -93,9 +61,19 @@ private suspend fun <T> github(url: String, missing: (() -> T)? = null, read: su
 
 // One release policy for user checks, launch checks and background notifications.
 internal suspend fun latestRelease(): Release? = withContext(Dispatchers.IO) {
-    github<Release?>("https://api.github.com/repos/$PROJECT/releases/latest", { null }) {
-        val body = it.inputStream.bufferedReader().use { reader -> reader.readText() }
-        releaseFor(JSONObject(body), BuildConfig.VERSION_NAME)
+    github(UPDATE_FEED) { request ->
+        val body = request.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+            val text = StringBuilder()
+            val buffer = CharArray(4096)
+            while (true) {
+                val n = reader.read(buffer)
+                if (n < 0) break
+                require(text.length + n <= 512 * 1024)
+                text.append(buffer, 0, n)
+            }
+            text.toString()
+        }
+        releaseFor(JSONObject(body), BuildConfig.VERSION_CODE)
     }
 }
 
@@ -104,6 +82,7 @@ private fun verifyArchive(context: Context, file: File, release: Release) {
     val flags = PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
     val current = pm.getPackageInfo(context.packageName, flags)
     val update = requireNotNull(pm.getPackageArchiveInfo(file.path, flags))
+    require(update.longVersionCode == release.versionCode.toLong())
     require(compatibleUpdate(current.packageName, current.longVersionCode,
         requireNotNull(current.signingInfo).apkContentsSigners.toSet(),
         update.packageName, update.longVersionCode, update.versionName,
@@ -143,11 +122,11 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
         if (tag != null) {
             val size = prefs.getLong("bytes", 0)
             val hash = prefs.getString("sha", "").orEmpty()
-            val newer = runCatching { newerTag(tag, BuildConfig.VERSION_NAME) }.getOrDefault(false)
-            if (!newer || size !in 1..MAX_APK || file.length() != size || hash.length != 64) {
+            val code = prefs.getInt("download_code", 0)
+            if (code <= BuildConfig.VERSION_CODE || size !in 1..MAX_APK || file.length() != size || hash.length != 64) {
                 discardDownload()
             } else {
-                release = Release(tag, prefs.getString("notes", null).orEmpty(), "", size, hash)
+                release = Release(tag, prefs.getString("notes", null).orEmpty(), "", size, hash, code)
                 message = when (prefs.getInt(RESULT, PackageInstaller.STATUS_PENDING_USER_ACTION)) {
                     PackageInstaller.STATUS_PENDING_USER_ACTION -> R.string.update_ready
                     PackageInstaller.STATUS_FAILURE_ABORTED -> R.string.ota_cancelled
@@ -167,7 +146,7 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
 
     private fun discardDownload() {
         clearSession()
-        prefs.edit().remove("downloaded").remove("bytes").remove("sha").remove("notes").apply()
+        prefs.edit().remove("download_code").remove("downloaded").remove("bytes").remove("sha").remove("notes").apply()
         file.delete()
     }
 
@@ -214,11 +193,13 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
                     }
                     ensureActive()
                     kotlin.check(temp.renameTo(file))
-                    prefs.edit().putString("downloaded", info.tag).putString("sha", info.hash)
+                    prefs.edit().putInt("download_code", info.versionCode)
+                        .putString("downloaded", info.tag).putString("sha", info.hash)
                         .putLong("bytes", info.size).putString("notes", info.notes).apply()
                     message = R.string.update_ready
                 } finally { temp.delete() }
             } catch (e: CancellationException) { throw e }
+            catch (_: java.io.IOException) { message = R.string.update_error }
             catch (_: Exception) { message = R.string.update_invalid }
         }
     }
@@ -232,11 +213,15 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
         message = R.string.ota_permission
     }
 
+    private fun installAllowed() = try {
+        getApplication<Application>().packageManager.canRequestPackageInstalls()
+    } catch (_: SecurityException) { false }
+
     fun install(requestAccess: (Intent) -> Unit) {
         val info = release ?: return
         if (message !in installable) return
         val app = getApplication<Application>()
-        if (!app.packageManager.canRequestPackageInstalls()) {
+        if (!installAllowed()) {
             permissionUnavailable()
             runCatching {
                 requestAccess(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + app.packageName)))
@@ -258,12 +243,13 @@ class UpdateModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) { throw e }
             catch (_: IllegalArgumentException) { discardDownload(); message = R.string.update_invalid }
             catch (_: java.io.FileNotFoundException) { discardDownload(); message = R.string.update_invalid }
+            catch (_: SecurityException) { permissionUnavailable() }
             catch (_: Exception) { message = R.string.ota_failed }
         }
     }
 
     fun returnedFromSettings() {
-        if (message in installable && getApplication<Application>().packageManager.canRequestPackageInstalls()) {
+        if (message in installable && installAllowed()) {
             install { permissionUnavailable() }
         } else if (message in installable) permissionUnavailable()
     }

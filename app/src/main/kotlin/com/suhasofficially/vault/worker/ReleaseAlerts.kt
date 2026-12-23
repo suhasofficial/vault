@@ -12,7 +12,6 @@ import com.suhasofficially.vault.MainActivity
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.ui.Release
 import com.suhasofficially.vault.ui.latestRelease
-import com.suhasofficially.vault.ui.newerTag
 import com.suhasofficially.vault.ui.updatePrefs
 import kotlinx.coroutines.CancellationException
 import java.io.IOException
@@ -23,7 +22,7 @@ internal object ReleaseAlerts {
     const val WORK = "vault.github.release.alert"
     private const val ID = 28541
     private const val ENABLED = "release_alerts"
-    private const val SEEN = "last_release_seen"
+    private const val SEEN = "last_release_code_seen"
 
     fun enabled(context: Context) = context.updatePrefs.getBoolean(ENABLED, false)
 
@@ -58,24 +57,21 @@ internal object ReleaseAlerts {
     }
 
     // A foreground check can finish while the worker is waiting for GitHub.
-    // Only move the marker forwards, including when a tag is rolled back.
-    private fun unseen(context: Context, tag: String): Boolean {
-        val previous = context.updatePrefs.getString(SEEN, null) ?: return true
-        return newerTag(tag, previous)
-    }
+    private fun unseen(context: Context, release: Release): Boolean =
+        release.versionCode > maxOf(BuildConfig.VERSION_CODE, context.updatePrefs.getInt(SEEN, 0))
 
     @Synchronized
     fun reviewed(context: Context, release: Release?) {
-        if (release != null && unseen(context, release.tag)) {
-            context.updatePrefs.edit().putString(SEEN, release.tag).apply()
+        if (release != null && unseen(context, release)) {
+            context.updatePrefs.edit().putInt(SEEN, release.versionCode).apply()
         }
         dismiss(context)
     }
 
     @Synchronized
     fun post(context: Context, release: Release): Boolean {
-        if (!enabled(context) || !allowed(context) || !newerTag(release.tag, BuildConfig.VERSION_NAME) ||
-            !unseen(context, release.tag)) return false
+        if (!enabled(context) || !allowed(context) ||
+            !unseen(context, release)) return false
         // No download URL or install action in the intent. Refresh the release after unlocking.
         val open = Intent(context, MainActivity::class.java).setAction(OPEN)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -86,7 +82,7 @@ internal object ReleaseAlerts {
             setContentIntent(action)
             setOnlyAlertOnce(false)
         }
-        if (posted) context.updatePrefs.edit().putString(SEEN, release.tag).apply()
+        if (posted) context.updatePrefs.edit().putInt(SEEN, release.versionCode).apply()
         return posted
     }
 }

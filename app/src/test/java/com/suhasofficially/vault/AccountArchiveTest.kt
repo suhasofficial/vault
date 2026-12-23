@@ -199,15 +199,15 @@ class AccountArchiveTest {
         val code = BuildConfig.VERSION_CODE.toLong()
         val tag = "v" + version
         val name = "Vault-" + version + ".apk"
-        val json = JSONObject().put("tag_name", tag).put("assets", org.json.JSONArray().put(
-            JSONObject().put("name", name).put("size", 125).put("digest", "sha256:" + "c".repeat(64))
-                .put("browser_download_url", "https://github.com/suhasofficial/vault/releases/download/" + tag + "/" + name)))
-        val update = requireNotNull(releaseFor(json, "1.4.2"))
+        val json = JSONObject().put("versionCode", code).put("versionName", version)
+            .put("sizeBytes", 125).put("sha256", "c".repeat(64))
+            .put("apkUrl", "https://github.com/suhasofficial/Vault-releases/releases/download/$tag/$name")
+        val update = requireNotNull(releaseFor(json, 7))
         val signature = setOf(android.content.pm.Signature(byteArrayOf(1, 2, 3)))
         assertTrue(compatibleUpdate(app.packageName, 7L, signature, app.packageName, code, version, signature, update.tag))
         assertFalse(compatibleUpdate(app.packageName, 7L, signature, app.packageName, code, version, emptySet(), update.tag))
-        assertNull(releaseFor(json, version))
-        assertNull(releaseFor(json.put("prerelease", true), "1.4.2"))
+        assertNull(releaseFor(json, code.toInt()))
+        assertNull(releaseFor(json, code.toInt() + 1))
     }
 
     @Test fun transferPickerExcludesArchivedWallets() {

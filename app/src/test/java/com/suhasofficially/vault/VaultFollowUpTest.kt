@@ -14,7 +14,6 @@ import com.suhasofficially.vault.utils.BackupPreferences
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Rule
@@ -67,12 +66,6 @@ class BillingTest {
         assertEquals(day.plusYears(1),bill.copy(cycle="yearly").markCovered(day,1).nextDue(day))
     }
 
-    @Test fun releaseVersionComparisonIsNumeric() {
-        assertTrue(newerTag("v1.10.0","1.9.5"))
-        assertFalse(newerTag("v1.4.0","1.4.0"))
-        assertFalse(newerTag("1.1.0","1.4.0"))
-        assertTrue(runCatching { newerTag("beta","1.0.0") }.isFailure)
-    }
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -83,19 +76,17 @@ class VaultFollowUpTest {
     private val app get() = RuntimeEnvironment.getApplication() as VaultApplication
 
     @Test fun onlyAcceptAnUnambiguousGitHubAssetWithDigest() {
-        val asset = JSONObject().put("name","Vault.apk").put("size",123)
-            .put("digest","sha256:"+"a".repeat(64))
-            .put("browser_download_url","https://github.com/suhasofficial/vault/releases/download/v2.0.0/Vault.apk")
-        val remote = JSONObject().put("tag_name","v2.0.0").put("assets",JSONArray().put(asset))
-        assertEquals(123L,releaseFor(remote,"1.4.0")!!.size)
-        assertNull(releaseFor(remote.put("prerelease",true),"1.0.0"))
-        remote.put("prerelease",false)
-        assertTrue(runCatching { releaseFor(remote.put("assets",JSONArray().put(asset).put(asset)),"1.0.0") }.isFailure)
-        remote.put("assets",JSONArray().put(asset))
-        asset.put("digest","sha256:00")
-        assertTrue(runCatching { releaseFor(remote,"1.0.0") }.isFailure)
-        asset.put("digest","sha256:"+"a".repeat(64)).put("browser_download_url","https://example.com/Vault.apk")
-        assertTrue(runCatching { releaseFor(remote,"1.0.0") }.isFailure)
+        val url = "https://github.com/suhasofficial/Vault-releases/releases/download/v2.0.0/Vault.apk"
+        val remote = JSONObject().put("versionName","2.0.0").put("versionCode",10)
+            .put("sizeBytes",123).put("sha256","a".repeat(64)).put("apkUrl",url)
+        assertEquals(123L, releaseFor(remote,9)!!.size)
+        assertNull(releaseFor(remote,10))
+        assertNull(releaseFor(remote,11))
+        for ((key, value) in listOf("sha256" to "bad", "versionCode" to 10.5, "sizeBytes" to 0,
+            "apkUrl" to url.replace("https:", "http:"), "apkUrl" to url.replace("Vault-releases", "vault"),
+            "apkUrl" to url.replace("github.com", "github.com.example.org"), "apkUrl" to url + "?x")) {
+            assertTrue(runCatching { releaseFor(JSONObject(remote.toString()).put(key, value),9) }.isFailure)
+        }
     }
 
     @Test fun selectedEmailAloneDoesNotEnableCloudTransfers() {

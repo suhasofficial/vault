@@ -849,7 +849,7 @@ class VaultInteractionTest {
         val vm = UpdateModel(app)
         rule.setContent {
             VaultTheme(darkTheme = true) {
-                UpdatePrompt(R.string.update_found, Release("v99.0.0", notes, "", 300000, ""), 0,
+                UpdatePrompt(R.string.update_found, Release("v99.0.0", notes, "", 300000, "", 999), 0,
                     {}, {}, {}, {}, vm)
             }
         }
@@ -867,7 +867,7 @@ class VaultInteractionTest {
         val vm = UpdateModel(app)
         rule.setContent {
             VaultTheme {
-                UpdatePrompt(state.intValue, Release("v99.0.0", "", "", 300000, ""), 50,
+                UpdatePrompt(state.intValue, Release("v99.0.0", "", "", 300000, "", 999), 50,
                     { downloads++ }, { installs++ }, {}, {}, vm)
             }
         }

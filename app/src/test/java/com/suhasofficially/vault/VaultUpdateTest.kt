@@ -20,7 +20,7 @@ class VaultUpdateTest {
     private val app get() = RuntimeEnvironment.getApplication() as VaultApplication
     private val bytes = ByteArray(144000) { it.toByte() }
     private val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-    private val info = Release("v99.0.0", "", "", bytes.size.toLong(), digest)
+    private val info = Release("v99.0.0", "", "", bytes.size.toLong(), digest, 999)
 
     @Test fun onlyTheExactDownloadedBytesAreAccepted() = runBlocking<Unit> {
         val output = ByteArrayOutputStream()
@@ -70,7 +70,7 @@ class VaultUpdateTest {
     @Test fun returningWithoutInstallerAccessDoesNotSubmitTheApk() {
         val file = File(app.cacheDir, "vault-update.apk")
         file.writeBytes(bytes)
-        app.updatePrefs.edit().putString("downloaded", info.tag).putString("sha", digest)
+        app.updatePrefs.edit().putInt("download_code", info.versionCode).putString("downloaded", info.tag).putString("sha", digest)
             .putLong("bytes", info.size).apply()
         val model = UpdateModel(app)
         var settings: Intent? = null
@@ -88,7 +88,7 @@ class VaultUpdateTest {
     @Test fun promptRequiresUserActionAndCancelAllowsRetryWithoutDownloadingAgain() {
         val file = File(app.cacheDir, "vault-update.apk")
         file.writeBytes(bytes)
-        app.updatePrefs.edit().putString("downloaded", info.tag).putString("sha", digest)
+        app.updatePrefs.edit().putInt("download_code", info.versionCode).putString("downloaded", info.tag).putString("sha", digest)
             .putLong("bytes", info.size).putInt(SESSION, 81).apply()
         val model = UpdateModel(app)
         assertEquals(R.string.update_ready, model.message)
@@ -116,7 +116,7 @@ class ReleaseAlertTest {
     private val app get() = RuntimeEnvironment.getApplication() as VaultApplication
     private val alerts get() = com.suhasofficially.vault.worker.ReleaseAlerts
     private val manager get() = app.getSystemService(android.app.NotificationManager::class.java)!!
-    private val next = Release("v99.1.0", "notes", "", 1234, "f".repeat(64))
+    private val next = Release("v99.1.0", "notes", "", 1234, "f".repeat(64), 999)
     private val active get() = manager.activeNotifications.filter { it.notification.channelId == "vault_releases" }
 
     @Test fun backgroundChecksRequireConsentAndPermissionAndDeduplicateByVersion() {
@@ -133,7 +133,7 @@ class ReleaseAlertTest {
         shadow.denyPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         assertFalse(alerts.post(app, next))
         shadow.grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
-        assertFalse(alerts.post(app, next.copy(tag = "v" + BuildConfig.VERSION_NAME)))
+        assertFalse(alerts.post(app, next.copy(versionCode = BuildConfig.VERSION_CODE)))
         assertTrue(alerts.post(app, next))
         assertFalse(alerts.post(app, next.copy(tag = "99.1.0")))
         assertEquals(1, active.size)
@@ -146,11 +146,11 @@ class ReleaseAlertTest {
         alerts.reviewed(app, next)
         assertTrue(active.isEmpty())
         assertFalse(alerts.post(app, next))
-        assertTrue(alerts.post(app, next.copy(tag = "v99.2.0")))
+        assertTrue(alerts.post(app, next.copy(versionCode = 1000)))
         assertEquals(1, active.size)
         alerts.configure(app, false)
         assertTrue(active.isEmpty())
-        assertFalse(alerts.post(app, next.copy(tag = "v99.3.0")))
+        assertFalse(alerts.post(app, next.copy(versionCode = 1001)))
     }
 
     @Test fun manualChecksHandleNoUpdateAndOfflineSeparately() {
@@ -174,12 +174,11 @@ class ReleaseAlertTest {
     }
 
     @Test fun missingAndLongReleaseBodiesAreHandled() {
-        val asset = org.json.JSONObject().put("name", "app-release.apk").put("size", 1234)
-            .put("digest", "sha256:" + "f".repeat(64))
-            .put("browser_download_url","https://github.com/suhasofficial/vault/releases/download/v99.1.0/app-release.apk")
-        val doc = org.json.JSONObject().put("tag_name", next.tag).put("assets", org.json.JSONArray().put(asset))
-        assertEquals("", releaseFor(doc.put("body", org.json.JSONObject.NULL), "1.5.1")!!.notes)
+        val doc = org.json.JSONObject().put("versionName", "99.1.0").put("versionCode", 999)
+            .put("sizeBytes", 1234).put("sha256", "f".repeat(64))
+            .put("apkUrl","https://github.com/suhasofficial/Vault-releases/releases/download/v99.1.0/app-release.apk")
+        assertEquals("", releaseFor(doc, 9)!!.notes)
         val body = "• Content\n".repeat(350) + "## Last section"
-        assertEquals(body, releaseFor(doc.put("body", body), "1.5.1")!!.notes)
+        assertEquals(body, releaseFor(doc.put("releaseNotes", body), 9)!!.notes)
     }
 }
