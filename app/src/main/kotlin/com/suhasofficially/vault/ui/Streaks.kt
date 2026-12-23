@@ -176,13 +176,18 @@ internal fun streakSummaryFromActivity(
         current++
         cursor = cursor.minusDays(1)
     }
+    // Walk only the beginning of each run. Dates can arrive in any order.
     var longest = 0
-    var run = 0
-    var previous: LocalDate? = null
-    activeDates.sorted().forEach { date ->
-        run = if (previous?.plusDays(1) == date) run + 1 else 1
+    for (start in activeDates) {
+        if (start != LocalDate.MIN && start.minusDays(1) in activeDates) continue
+        var end = start
+        var run = 1
+        while (end != LocalDate.MAX) {
+            end = end.plusDays(1)
+            if (end !in activeDates) break
+            run++
+        }
         longest = maxOf(longest, run)
-        previous = date
     }
     val gridStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(25)
     return StreakSummary(

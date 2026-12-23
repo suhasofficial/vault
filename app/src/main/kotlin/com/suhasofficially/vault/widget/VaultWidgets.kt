@@ -310,14 +310,16 @@ class StreakWidgetProvider : AppWidgetProvider() {
             val quick = manager.getAppWidgetIds(ComponentName(context, QuickTransactionWidgetProvider::class.java))
             val streaks = manager.getAppWidgetIds(ComponentName(context, StreakWidgetProvider::class.java))
             if (quick.isEmpty() && streaks.isEmpty()) return
-            val summary = com.suhasofficially.vault.ui.streakSummaryFromActivity(
-                history.activityCounts(), history.transactions.size, history.today, noSpend
-            )
+            // Quick Log only needs the current run, already indexed by Home.
             if (quick.isNotEmpty()) {
+                val current = history.currentStreak(noSpend)
                 val provider = QuickTransactionWidgetProvider()
-                quick.forEach { provider.updateQuickWidget(context, manager, it, summary.currentStreak) }
+                quick.forEach { provider.updateQuickWidget(context, manager, it, current) }
             }
             if (streaks.isNotEmpty()) {
+                val summary = com.suhasofficially.vault.ui.streakSummaryFromActivity(
+                    history.activityCounts(), history.transactions.size, history.today, noSpend
+                )
                 val provider = StreakWidgetProvider()
                 streaks.forEach { manager.updateAppWidget(it, provider.adaptiveStreak(context, it, summary)) }
             }

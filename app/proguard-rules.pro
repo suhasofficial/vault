@@ -19,3 +19,5 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# WorkManager may still have class names persisted by an earlier APK.
+-keepnames class com.suhasofficially.vault.** extends androidx.work.ListenableWorker
