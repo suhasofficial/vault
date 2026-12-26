@@ -80,6 +80,8 @@ fun HomeScreen(
     viewModel: MainViewModel,
     entrance: State<Float> = rememberHomeEntrance(visible = true),
     onNavigateToStats: () -> Unit = {},
+    openPlan: (com.suhasofficially.vault.ui.PlanningFeature) -> Unit = {},
+    editWallet: (String) -> Unit = {},
     onNavigateToBudget: () -> Unit = {},
     onNavigateToBills: () -> Unit = {},
     onNavigateToRecurring: () -> Unit = {},
@@ -122,6 +124,7 @@ fun HomeScreen(
 
     val monthlyBudget by viewModel.monthlyBudget.collectAsState()
 
+    var searching by remember { mutableStateOf(false) }
     var showWalletsSheet by remember { mutableStateOf(false) }
     var showBudgetOverviewSheet by remember { mutableStateOf(false) }
     var showSetBudgetLimitsSheet by remember { mutableStateOf(false) }
@@ -145,6 +148,9 @@ fun HomeScreen(
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
     var transactionToDuplicate by remember { mutableStateOf<VaultTransaction?>(null) }
 
+    if (searching) com.suhasofficially.vault.ui.VaultSearch(viewModel, { searching = false },
+        openPlan, onSettingsScreenChange, editWallet, onNavigateToBudget, onNavigateToStats) { selectedTransaction = it }
+
     val totalBalance = remember(allAccounts) { allAccounts.sumOf { it.balance } }
 
     // Theme-based primary color (already darkened for Light mode in VaultTheme)
@@ -163,6 +169,9 @@ fun HomeScreen(
             topBar = {
                 Box(Modifier.padding(horizontal = 16.dp)) {
                     VaultPageHeader("", showLogo = true) {
+                        IconButton({ searching = true }) {
+                            Icon(Icons.Default.Search, vaultText(VaultRes.string.v_find))
+                        }
                         val days = streakDays
                         val streakDescription = vaultText(VaultRes.string.display_view_streak_days, days)
                         Box(
@@ -248,13 +257,10 @@ fun HomeScreen(
                                 )
                             }
                         }
-                        FittedAmount(
-                            formatCurrency(
-                                totalBalance, currencySymbol, isVisible = isBalanceVisible,
-                                decimalColor = textColor, decimalAlpha = 0.65f
-                            ),
-                            44.sp, textColor
-                        )
+                        val balances = remember(allAccounts, isBalanceVisible) {
+                            if (isBalanceVisible) allAccounts.map { it.balance } else emptyList()
+                        }
+                        NetWorthCounter(totalBalance, currencySymbol, isBalanceVisible, textColor, balances)
                         val highlight = SpanStyle(color = currentAccent, fontWeight = FontWeight.Bold)
                         Row(
                             Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -310,6 +316,7 @@ fun HomeScreen(
                 if (accounts.isNotEmpty()) {
                     item(key = "accounts") {
                         val pager = rememberPagerState { accounts.size }
+                        val motion = android.animation.ValueAnimator.areAnimatorsEnabled()
                         Column(
                             Modifier.fillMaxWidth().homeEntrance(entrance, HomePart.CARD).padding(bottom = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -326,7 +333,9 @@ fun HomeScreen(
                                     currencySymbol = currencySymbol,
                                     modifier = Modifier.fillMaxWidth().graphicsLayer {
                                         // Follow the finger without recomposing the card or its amount.
-                                        val distance = kotlin.math.abs(pager.currentPage - page + pager.currentPageOffsetFraction).coerceAtMost(1f)
+                                        val distance = if (motion) kotlin.math.abs(pager.currentPage - page +
+                                            pager.currentPageOffsetFraction).coerceAtMost(1f) else 0f
+                                        alpha = 1f - .12f * distance
                                         scaleY = 1f - .045f * distance
                                         scaleX = 1f - .02f * distance
                                     },
@@ -341,6 +350,12 @@ fun HomeScreen(
                 }
 
                 item(key = "actions") {
+                    if (accounts.isEmpty() && viewModel.isLedgerLoaded(ledger)) {
+                        FilledTonalButton(onClick = { onSettingsScreenChange(SettingsScreenType.ADD_ACCOUNT) },
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).heightIn(min = 52.dp)) {
+                            Text(vaultText(VaultRes.string.v_add_account))
+                        }
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth().homeEntrance(entrance, HomePart.ACTIONS).padding(bottom = 20.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -470,6 +485,9 @@ fun HomeScreen(
                     }
                 }
 
+                if (accounts.any { !it.category.equals("Credit Card", true) }) item(key = "payday") {
+                    com.suhasofficially.vault.ui.PaydayCard(viewModel,ledger.today,currencySymbol,isBalanceVisible)
+                }
                 item {
                     BudgetStatusCard(
                         budgets = budgets,
@@ -482,7 +500,7 @@ fun HomeScreen(
                         hasPlayedAnimation = hasPlayedBudgetStatusAnimation,
                         onAnimationPlayed = onBudgetStatusAnimationPlayed
                     )
-                    Spacer(modifier = Modifier.height(100.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
         }
@@ -667,7 +685,6 @@ fun ManageProfileScreen(
     val isDarkMode = textColor.luminance() > 0.5f
     val currentAccent = MaterialTheme.colorScheme.primary
     val placeholderColor = if (isDarkMode) VaultSurfaceElevated else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
-    val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
     var managing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     if (managing) ManageWallets(viewModel) { managing = false }
 
@@ -743,54 +760,19 @@ fun ManageProfileScreen(
 
                 BeginnerGuideLink()
                 Spacer(Modifier.height(16.dp))
-                SettingsSection(title = vaultText(VaultRes.string.ui_preferences_and_tools), accentColor = currentAccent) {
-                    SettingsDetailItemInGroup(Icons.Default.AccountBalanceWallet, vaultText(VaultRes.string.wallet_manage),
-                        vaultText(VaultRes.string.wallet_manage_hint), onClick = { managing = true })
-                    SettingsDivider()
-                    SettingsDetailItemInGroup(Icons.Default.Category, vaultText(VaultRes.string.display_categories), vaultText(VaultRes.string.display_manage_income_and_expense_categories), onClick = onCategoriesClick)
-                    SettingsDivider()
-                    SettingsDetailItemInGroup(Icons.Default.Palette, vaultText(VaultRes.string.display_personalisation), vaultText(VaultRes.string.display_themes_and_colors), onClick = onPersonalisationClick)
-                    SettingsDivider()
-                    SettingsDetailItemInGroup(Icons.Default.Notifications, vaultText(VaultRes.string.display_notifications_reminders), vaultText(VaultRes.string.display_daily_review_and_bill_alerts), onClick = onNotificationsClick)
-                    SettingsDivider()
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.Lock, contentDescription = null, tint = textColor.copy(alpha = 0.7f))
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Column {
-                                Text(vaultText(VaultRes.string.ui_app_lock), color = textColor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                Text(vaultText(VaultRes.string.ui_biometric_device_lock), style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.5f))
-                            }
-                        }
-                        Switch(
-                            checked = isBiometricEnabled,
-                            onCheckedChange = { viewModel.toggleBiometric(it) },
-                            colors = SwitchDefaults.colors(checkedTrackColor = currentAccent)
-                        )
-                    }
-                    SettingsDivider()
-                    SettingsDetailItemInGroup(Icons.Default.Backup, vaultText(VaultRes.string.display_backup_restore), vaultText(VaultRes.string.display_import_or_export_your_data), onClick = onBackupClick)
-                    SettingsDivider()
-                    SettingsDetailItemInGroup(Icons.Default.Language, vaultText(VaultRes.string.display_currency), vaultText(VaultRes.string.display_change_currency_symbol), onClick = onCurrencyClick)
-                    SettingsDivider()
-                    LanguagePreference(onLanguageClick)
-                    EverydayPreferences(viewModel)
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
+                ProfileSections(viewModel,
+                    accounts = { managing = true }, categories = onCategoriesClick,
+                    personalisation = onPersonalisationClick, alerts = onNotificationsClick,
+                    backup = onBackupClick, currency = onCurrencyClick, language = onLanguageClick)
+                Spacer(Modifier.height(16.dp))
                 SettingsSection(title = vaultText(VaultRes.string.ui_support_and_sharing), accentColor = currentAccent) {
                     DocumentLink(VaultDocument.PRIVACY, Icons.Default.Shield, vaultText(VaultRes.string.screen_how_vault_handles_your_data))
                     SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Feedback, vaultText(VaultRes.string.display_feedback_beta), vaultText(VaultRes.string.display_send_us_your_feedback), onClick = onFeedbackClick)
                     SettingsDivider()
                     SettingsDetailItemInGroup(Icons.Default.Share, vaultText(VaultRes.string.display_share_vault), vaultText(VaultRes.string.display_spread_the_word), onClick = onShareClick)
+                    SettingsDivider()
+                    SupportVaultLink()
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -809,7 +791,7 @@ fun ManageProfileScreen(
 private fun BeginnerGuideLink() {
     Box(Modifier.padding(horizontal = 20.dp)) {
         VaultPanel {
-            DocumentLink(VaultDocument.GUIDE, Icons.Default.MenuBook, vaultText(VaultRes.string.screen_step_by_step_help_offline_pdf))
+            DocumentLink(VaultDocument.GUIDE, Icons.Default.MenuBook, vaultText(VaultRes.string.fr_guide_copy))
         }
     }
 }
@@ -978,7 +960,6 @@ fun SettingsDetailsScreen(
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
     val currentAccent = MaterialTheme.colorScheme.primary
-    val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
 
     Scaffold(
         topBar = {
@@ -999,52 +980,12 @@ fun SettingsDetailsScreen(
                 .padding(paddingValues)
                 .elasticScroll().verticalScroll(rememberScrollState())
         ) {
-            // Group 1: Preferences & Tools
             BeginnerGuideLink()
             Spacer(Modifier.height(16.dp))
-            SettingsSection(title = vaultText(VaultRes.string.ui_preferences_and_tools), accentColor = currentAccent) {
-                SettingsDetailItemInGroup(Icons.Default.Palette, vaultText(VaultRes.string.display_personalisation), vaultText(VaultRes.string.display_themes_and_colors), onClick = onPersonalisationClick)
-                SettingsDivider()
-                SettingsDetailItemInGroup(Icons.Default.Notifications, vaultText(VaultRes.string.display_notifications_reminders), vaultText(VaultRes.string.display_daily_review_and_bill_alerts), onClick = onNotificationsClick)
-                SettingsDivider()
-
-                // App Lock Row in Group
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Default.Lock, contentDescription = null, tint = textColor.copy(alpha = 0.7f))
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text(vaultText(VaultRes.string.ui_app_lock), color = textColor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text(vaultText(VaultRes.string.ui_biometric_device_lock), style = MaterialTheme.typography.bodySmall, color = textColor.copy(alpha = 0.4f))
-                        }
-                    }
-                    Switch(
-                        checked = isBiometricEnabled,
-                        onCheckedChange = { viewModel.toggleBiometric(it) },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                            checkedTrackColor = currentAccent,
-                            uncheckedThumbColor = Color.Gray,
-                            uncheckedTrackColor = textColor.copy(alpha = 0.1f)
-                        )
-                    )
-                }
-                SettingsDivider()
-                SettingsDetailItemInGroup(Icons.Default.Backup, vaultText(VaultRes.string.display_backup_restore), vaultText(VaultRes.string.display_import_or_export_your_data), onClick = onBackupClick)
-                SettingsDivider()
-                SettingsDetailItemInGroup(Icons.Default.Language, vaultText(VaultRes.string.display_currency), vaultText(VaultRes.string.display_change_currency_symbol), onClick = onCurrencyClick)
-                    SettingsDivider()
-                    LanguagePreference(onLanguageClick)
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
+            ProfileSections(viewModel,
+                personalisation = onPersonalisationClick, alerts = onNotificationsClick,
+                backup = onBackupClick, currency = onCurrencyClick, language = onLanguageClick)
+            Spacer(Modifier.height(16.dp))
             // Group 2: Support & Sharing
             SettingsSection(title = vaultText(VaultRes.string.ui_support_and_sharing), accentColor = currentAccent) {
                 DocumentLink(VaultDocument.PRIVACY, Icons.Default.Shield, vaultText(VaultRes.string.screen_how_vault_handles_your_data))
@@ -1052,6 +993,8 @@ fun SettingsDetailsScreen(
                 SettingsDetailItemInGroup(Icons.Default.Feedback, vaultText(VaultRes.string.display_feedback_beta), vaultText(VaultRes.string.display_send_us_your_feedback_alt), onClick = onFeedbackClick)
                 SettingsDivider()
                 SettingsDetailItemInGroup(Icons.Default.Share, vaultText(VaultRes.string.display_share_vault), vaultText(VaultRes.string.display_spread_the_word), onClick = {})
+                SettingsDivider()
+                SupportVaultLink()
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -1331,31 +1274,6 @@ fun PersonalisationScreen(
     val themeMode by viewModel.themeMode.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
 
-//    val colors = listOf(
-//        LimeGreen, Color(0xFFFF5252), Color(0xFF448AFF),
-//        Color(0xFFFFD740), Color(0xFF263238), Color(0xFFFE752F),
-//        Color(0xFF00C853), Color(0xFF2962FF), Color(0xFF00B8D4), // Cyan
-//        Color(0xFFFFAB00), Color(0xFF6C63FF),
-//        )
-
-    val colors = listOf(
-        LimeGreen,         // Lime
-        Color(0xFFFE752F), // Orange
-        Color(0xFF448AFF), // Blue
-
-        Color(0xFF6C63FF), // Purple
-        Color(0xFF00B8D4), // Cyan
-        Color(0xFFFFD740), // Yellow
-
-        Color(0xFF00C853), // Emerald
-        Color(0xFFFF5252), // Red
-        Color(0xFFFFAB00), // Amber
-
-        Color(0xFF9E9E9E), // Gray
-        Color(0xFF607D8B), // Steel
-        Color(0xFF263238), // Monochrome
-    )
-
     val textColor = MaterialTheme.colorScheme.onSurface
     val currentAccent = MaterialTheme.colorScheme.primary
 
@@ -1372,7 +1290,7 @@ fun PersonalisationScreen(
             )
         }
     ) { paddingValues ->
-        Column(modifier = Modifier.padding(paddingValues).padding(16.dp)) {
+        Column(modifier = Modifier.padding(paddingValues).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Text(vaultText(VaultRes.string.ui_theme), style = MaterialTheme.typography.labelSmall, color = currentAccent)
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -1408,41 +1326,7 @@ fun PersonalisationScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            Text(vaultText(VaultRes.string.ui_accent_color_alt), style = MaterialTheme.typography.labelSmall, color = currentAccent)
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                val chunkedColors = colors.chunked(3)
-                chunkedColors.forEach { rowColors ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        rowColors.forEach { color ->
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .aspectRatio(1.5f)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(color)
-                                    .clickable { viewModel.setAccentColor(color) }
-                                    .border(
-                                        width = 3.dp,
-                                        color = if (accentColor == color) (if (accentColor.luminance() > 0.5f && MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color.Black else Color.White) else Color.Transparent,
-                                        shape = RoundedCornerShape(16.dp)
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (accentColor == color) {
-                                    Icon(Icons.Default.Check, contentDescription = null, tint = color.contrastingText())
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            AccentPicker(accentColor, viewModel::setAccentColor)
         }
     }
 }

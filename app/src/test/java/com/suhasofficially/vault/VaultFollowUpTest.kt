@@ -127,7 +127,13 @@ class VaultFollowUpTest {
                 VaultDocument.PRIVACY to R.string.reading_privacy, VaultDocument.CHANGELOG to R.string.reading_changes)) {
                 val original = app.assets.open(doc.asset + ".md").bufferedReader().use { it.readText() }
                 val localized = readSections(context.getString(text))
-                assertEquals("$tag $doc",readSections(original).size,localized.size)
+                val source = readSections(original)
+                if (doc == VaultDocument.GUIDE) {
+                    // Existing locale previews must retain all original topics. New material
+                    // stays readable in English pending reviewed translations.
+                    assertTrue("$tag guide", localized.size in 12..source.size)
+                    assertEquals(localized + source.drop(localized.size), guideWithPreview(source, localized))
+                } else assertEquals("$tag $doc",source.size,localized.size)
                 if (doc == VaultDocument.CHANGELOG) {
                     assertEquals("$tag version", readSections(original).first().title, localized.first().title)
                 }

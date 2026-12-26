@@ -78,7 +78,9 @@ fun OnboardingScreen(onSkip: () -> Unit, onFinish: () -> Unit, onRestore: (() ->
                 }
                 Text(stringResource(R.string.ui_vault), fontWeight = FontWeight.ExtraBold,
                     style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                if (index < 3) TextButton(onClick = onSkip, modifier = Modifier.testTag("tourSkip")) {
+                if (index == 0) FilledTonalButton(onClick = onSkip, modifier = Modifier.testTag("tourSkip")) {
+                    Text(stringResource(R.string.v_begin))
+                } else if (index < 3) TextButton(onClick = onSkip, modifier = Modifier.testTag("tourSkip")) {
                     Text(stringResource(R.string.ui_skip))
                 }
             }
@@ -114,7 +116,7 @@ fun OnboardingScreen(onSkip: () -> Unit, onFinish: () -> Unit, onRestore: (() ->
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val title = when (page) {
-                            0 -> slides[0].title
+                            0 -> stringResource(R.string.v_welcome)
                             1 -> slides[2].title
                             2 -> slides[3].title
                             else -> slides[5].title
@@ -122,7 +124,7 @@ fun OnboardingScreen(onSkip: () -> Unit, onFinish: () -> Unit, onRestore: (() ->
                         Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
                             letterSpacing = (-.7).sp, modifier = Modifier.semantics { heading() })
                         Text(when (page) {
-                            0 -> stringResource(R.string.tour_home)
+                            0 -> stringResource(R.string.v_start)
                             1 -> stringResource(R.string.tour_spend)
                             2 -> stringResource(R.string.tour_budget)
                             else -> slides[5].subtitle
@@ -137,7 +139,7 @@ fun OnboardingScreen(onSkip: () -> Unit, onFinish: () -> Unit, onRestore: (() ->
                     if (page < 3) Text(stringResource(R.string.tour_sample),
                         style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                     when (page) {
-                        0 -> TourDetails(listOf(slides[1]))
+                        0 -> Unit
                         1 -> TourDetails(listOf(slides[2].copy(title = stringResource(R.string.tour_help))))
                         2 -> TourDetails(listOf(slides[4]))
                         else -> TourDetails(slides.drop(6))
@@ -161,7 +163,7 @@ fun OnboardingScreen(onSkip: () -> Unit, onFinish: () -> Unit, onRestore: (() ->
                 if (index == 3) onFinish() else move(index + 1)
             }, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("tourNext")) {
                 Text(stringResource(when (index) {
-                    0 -> R.string.tour_try
+                    0 -> R.string.v_guided
                     3 -> R.string.tour_setup
                     else -> R.string.ui_continue
                 }), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)

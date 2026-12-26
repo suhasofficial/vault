@@ -64,10 +64,7 @@ fun DebtDetailScreen(
     
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColorState by viewModel.accentColor.collectAsState()
-    val accentColor = if (isDarkMode) accentColorState else {
-        if (accentColorState == LimeGreen) Color(0xFF7AB800) else accentColorState
-    }
+    val accentColor = androidx.compose.material3.MaterialTheme.colorScheme.primary
 
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSettleDialog by remember { mutableStateOf(false) }

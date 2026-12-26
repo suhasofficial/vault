@@ -217,7 +217,7 @@ fun AccountCard(
 
             Column {
                 Spacer(Modifier.height(8.dp))
-                FittedAmount(balance, if (compact) 22.sp else 30.sp, foreground)
+                BalanceChange(balance, isBalanceVisible) { FittedAmount(it, if (compact) 22.sp else 30.sp, foreground) }
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Box(
@@ -312,7 +312,7 @@ private fun BankCardLayout(
                 Column(Modifier.weight(1f).padding(end = 10.dp)) {
                     Text(vaultText(VaultRes.string.ui_balance), color = ink, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(2.dp))
-                    FittedAmount(balance, 25.sp, ink)
+                    BalanceChange(balance, showDetails) { FittedAmount(it, 25.sp, ink) }
                 }
                 Column(Modifier.widthIn(max = detailsWidth), horizontalAlignment = Alignment.End) {
                     if (expiry != null) {

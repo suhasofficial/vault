@@ -97,7 +97,7 @@ fun VaultTheme(
         LaunchedEffect(view, darkTheme, colorScheme.background) {
             val window = (view.context as Activity).window
             window.statusBarColor = colorScheme.background.toArgb()
-            window.navigationBarColor = colorScheme.background.toArgb()
+            window.clearNavigationStrip()
             val insetsController = WindowCompat.getInsetsController(window, view)
             insetsController.isAppearanceLightStatusBars = !darkTheme
             insetsController.isAppearanceLightNavigationBars = !darkTheme
@@ -110,4 +110,23 @@ fun VaultTheme(
         shapes = VaultShapes,
         content = content
     )
+}
+
+@Suppress("DEPRECATION")
+internal fun android.view.Window.clearNavigationStrip() {
+    isNavigationBarContrastEnforced = false
+    navigationBarColor = android.graphics.Color.TRANSPARENT
+    navigationBarDividerColor = android.graphics.Color.TRANSPARENT
+}
+
+// A Compose dialog has its own window, independent of the activity.
+@androidx.compose.runtime.Composable
+internal fun ClearDialogNavigation() {
+    val view = LocalView.current
+    val window = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return
+    val light = MaterialTheme.colorScheme.background.luminance() > .5f
+    androidx.compose.runtime.SideEffect {
+        window.clearNavigationStrip()
+        WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = light
+    }
 }

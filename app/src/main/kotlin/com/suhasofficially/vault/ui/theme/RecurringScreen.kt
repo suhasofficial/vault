@@ -47,13 +47,23 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     var filter by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
     val wallets by viewModel.accounts.collectAsState()
     val archived = remember(wallets) { wallets.filter { it.isArchived }.mapTo(mutableSetOf()) { it.id } }
-    val visible = recurringTransactions.filter { filter == 0 || it.isActive == (filter == 1) }
+    var subscriptions by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val visible = remember(recurringTransactions, filter, subscriptions) {
+        recurringTransactions.filter { (!subscriptions || it.subscriptionKind != null && it.type == "expense") &&
+            (filter == 0 || it.isActive == (filter == 1)) }
+    }
     SchedulePage(
         title = R.string.recurring_appbar_title, label = R.string.recurring_header_label,
         subtitle = R.string.recurring_header_title,
         addLabel = R.string.ui_add_recurring_transaction, dark = isDarkMode,
         tabs = listOf(R.string.ui_all, R.string.rule_active, R.string.rule_paused),
-        filter = filter, select = { filter = it }, emptyIcon = Icons.Default.Autorenew,
+        filter = filter, select = { filter = it },
+        extra = {
+            SubscriptionSummary(viewModel, recurringTransactions, subscriptions, currency) {
+                subscriptions = !subscriptions
+                filter = 0
+            }
+        }, emptyIcon = Icons.Default.Autorenew,
         emptyMessage = when {
             recurringTransactions.isEmpty() -> R.string.recurring_empty
             visible.isEmpty() -> R.string.filter_none
@@ -81,6 +91,7 @@ fun RecurringScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         RecurringEditor(
             viewModel = viewModel,
             rt = selectedRt,
+            newSubscription = selectedRt == null && subscriptions,
             onDismiss = { showAddBottomSheet = false }
         )
     }
@@ -227,5 +238,31 @@ fun RecurringItem(
             },
             containerColor = PlanningCardStyle.cardBackground(isDarkMode)
         )
+    }
+}
+
+@Composable
+private fun SubscriptionSummary(vm: MainViewModel, rules: List<RecurringTransaction>, selected: Boolean,
+                                symbol: String, toggle: () -> Unit) {
+    val visible by vm.isBalanceVisible.collectAsState()
+    val ledger by vm.ledger.collectAsState()
+    TextButton(onClick = toggle) {
+        Icon(Icons.Default.Subscriptions, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(if (selected) R.string.v_sub_all else R.string.v_subscriptions))
+    }
+    if (selected) {
+        if (rules.none { it.subscriptionKind != null }) Text(stringResource(R.string.v_sub_empty))
+        else if (visible) {
+            val total by produceState<java.math.BigDecimal?>(null, rules, ledger.today) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    com.suhasofficially.vault.data.model.subscriptionCost(rules,ledger.today)
+                }
+            }
+            total?.let {
+                Text(stringResource(R.string.v_sub_total, displayMoney(it.toDouble() / 12, symbol),
+                    displayMoney(it.toDouble(), symbol)), style = MaterialTheme.typography.titleMedium)
+            }
+        }
     }
 }

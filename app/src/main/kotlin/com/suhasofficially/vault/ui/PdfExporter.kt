@@ -1,312 +1,164 @@
 package com.suhasofficially.vault.ui
 
-import com.suhasofficially.vault.R as VaultRes
-import android.content.ContentValues
 import android.content.Context
-import com.suhasofficially.vault.R
-import com.suhasofficially.vault.data.model.reportEntry
 import android.graphics.Canvas
-import android.graphics.Color as AndroidColor
+import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
-import android.net.Uri
-import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
-import android.widget.Toast
-import com.suhasofficially.vault.data.model.VaultTransaction
-import java.io.File
-import java.io.FileOutputStream
-import java.text.SimpleDateFormat
-import java.util.*
+import com.suhasofficially.vault.R
+import java.io.OutputStream
 
-object PdfExporter {
-    private const val PAGE_WIDTH = 595
-    private const val PAGE_HEIGHT = 842
-    private const val MARGIN = 40f
-    private const val ROW_HEIGHT = 22f
+/** Draw directly to a print-sized canvas. Keep the title, date and page number on every sheet. */
+internal object PdfExporter {
+    private const val WIDTH = 595
+    private const val HEIGHT = 842
+    private const val LIMIT = 782f
+    private val black = Color.rgb(11,12,15)
+    private val surface = Color.rgb(42,41,47)
+    private val muted = Color.rgb(83,89,98)
+    private val line = Color.rgb(226,229,232)
 
-    fun exportTransactions(
-        context: Context,
-        transactions: List<VaultTransaction>,
-        currencySymbol: String
-    ): File? {
-        val pdfDocument = PdfDocument()
-        val paint = Paint()
-        val titlePaint = Paint()
-
-        // Sort: Old to New (Excel style)
-        val sortedTransactions = transactions.sortedBy { it.date.toLongOrNull() ?: 0L }
-
-        var yPosition = 40f
-        var pageNumber = 1
-        var myPage: PdfDocument.Page = pdfDocument.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create())
-        var canvas: Canvas = myPage.canvas
-        canvas.drawColor(AndroidColor.WHITE)
-
-        // Header
-        titlePaint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        titlePaint.textSize = 18f
-        titlePaint.color = AndroidColor.BLACK
-        canvas.drawText(context.getString(R.string.pdf_title), MARGIN, yPosition, titlePaint)
-        yPosition += 25f
-
-        val sdf = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
-        paint.textSize = 9f
-        paint.color = AndroidColor.BLACK
-        canvas.drawText(context.getString(R.string.pdf_generated, sdf.format(Date())), MARGIN, yPosition, paint)
-        yPosition += 12f
-        canvas.drawText(context.resources.getQuantityString(R.plurals.ledger_rows, sortedTransactions.size, sortedTransactions.size), MARGIN, yPosition, paint)
-        yPosition += 25f
-
-        // Table Headers
-        yPosition = drawTableHeader(context, canvas, yPosition, paint)
-
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        paint.textSize = 9f
-        val dateSdf = SimpleDateFormat("dd/MM/yy", Locale.getDefault())
-
-        sortedTransactions.forEachIndexed { index, tx ->
-            if (yPosition > PAGE_HEIGHT - 60) {
-                pdfDocument.finishPage(myPage)
-                pageNumber++
-                myPage = pdfDocument.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create())
-                canvas = myPage.canvas
-                canvas.drawColor(AndroidColor.WHITE)
-                yPosition = 40f
-                yPosition = drawTableHeader(context, canvas, yPosition, paint)
-                paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-                paint.textSize = 9f
+    fun write(context: Context, out: OutputStream, report: FinancialReport, accent: Int) {
+        val doc = PdfDocument()
+        var sheet: PdfDocument.Page? = null
+        try {
+            try {
+                draw(context,report,accent) { number ->
+                    val previous = sheet
+                    sheet = null
+                    previous?.let(doc::finishPage)
+                    val page = doc.startPage(PdfDocument.PageInfo.Builder(WIDTH,HEIGHT,number).create())
+                    sheet = page
+                    page.canvas
+                }
+            } finally {
+                sheet?.let(doc::finishPage)
             }
-
-            // Alternating row background for Excel look
-            if (index % 2 != 0) {
-                paint.color = AndroidColor.rgb(245, 245, 245)
-                paint.style = Paint.Style.FILL
-                canvas.drawRect(MARGIN, yPosition, PAGE_WIDTH - MARGIN, yPosition + ROW_HEIGHT, paint)
-            }
-
-            yPosition = drawTableRow(canvas, yPosition, tx, paint, dateSdf, currencySymbol)
-        }
-
-        // Summary Section at the Bottom
-        if (yPosition > PAGE_HEIGHT - 250) { // Check if enough space for summary, else new page
-            pdfDocument.finishPage(myPage)
-            pageNumber++
-            myPage = pdfDocument.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create())
-            canvas = myPage.canvas
-            canvas.drawColor(AndroidColor.WHITE)
-            yPosition = 40f
-        } else {
-            yPosition += 30f
-        }
-
-        drawSummarySection(context, canvas, yPosition, sortedTransactions.mapNotNull { it.reportEntry() }, currencySymbol)
-
-        pdfDocument.finishPage(myPage)
-
-        val fileName = "Vault_Report_${System.currentTimeMillis()}.pdf"
-        val tempFile = File(context.cacheDir, fileName)
-
-        return try {
-            pdfDocument.writeTo(FileOutputStream(tempFile))
-            tempFile
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
+            doc.writeTo(out)
         } finally {
-            pdfDocument.close()
+            doc.close()
         }
     }
 
-    private fun drawTableHeader(context: Context, canvas: Canvas, yPos: Float, paint: Paint): Float {
-        val top = yPos
-        val bottom = yPos + ROW_HEIGHT
-        
-        paint.color = AndroidColor.rgb(220, 230, 241) // Excel light blue header
-        paint.style = Paint.Style.FILL
-        canvas.drawRect(MARGIN, top, PAGE_WIDTH - MARGIN, bottom, paint)
-
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1f
-        paint.color = AndroidColor.DKGRAY
-        canvas.drawRect(MARGIN, top, PAGE_WIDTH - MARGIN, bottom, paint)
-        
-        // Vertical lines
-        canvas.drawLine(MARGIN + 70f, top, MARGIN + 70f, bottom, paint)
-        canvas.drawLine(MARGIN + 250f, top, MARGIN + 250f, bottom, paint)
-        canvas.drawLine(PAGE_WIDTH - MARGIN - 100f, top, PAGE_WIDTH - MARGIN - 100f, bottom, paint)
-
-        paint.style = Paint.Style.FILL
-        paint.color = AndroidColor.BLACK
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        paint.textSize = 10f
-        val textY = yPos + 15f
-        canvas.drawText(context.getString(R.string.pdf_date), MARGIN + 5f, textY, paint)
-        canvas.drawText(context.getString(R.string.pdf_description), MARGIN + 75f, textY, paint)
-        canvas.drawText(context.getString(R.string.pdf_category), MARGIN + 255f, textY, paint)
-        paint.textAlign = Paint.Align.RIGHT
-        canvas.drawText(context.getString(R.string.pdf_amount), PAGE_WIDTH - MARGIN - 5f, textY, paint)
-        paint.textAlign = Paint.Align.LEFT
-        
-        return bottom
-    }
-
-    private fun drawTableRow(canvas: Canvas, yPos: Float, tx: VaultTransaction, paint: Paint, dateSdf: SimpleDateFormat, currencySymbol: String): Float {
-        val top = yPos
-        val bottom = yPos + ROW_HEIGHT
-        
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 0.5f
-        paint.color = AndroidColor.LTGRAY
-        canvas.drawRect(MARGIN, top, PAGE_WIDTH - MARGIN, bottom, paint)
-        
-        canvas.drawLine(MARGIN + 70f, top, MARGIN + 70f, bottom, paint)
-        canvas.drawLine(MARGIN + 250f, top, MARGIN + 250f, bottom, paint)
-        canvas.drawLine(PAGE_WIDTH - MARGIN - 100f, top, PAGE_WIDTH - MARGIN - 100f, bottom, paint)
-
-        paint.style = Paint.Style.FILL
-        paint.color = AndroidColor.BLACK
-        val textY = yPos + 15f
-        
-        val timestamp = tx.date.toLongOrNull() ?: 0L
-        val dateStr = if (timestamp != 0L) dateSdf.format(Date(timestamp)) else "N/A"
-        canvas.drawText(dateStr, MARGIN + 5f, textY, paint)
-        
-        val displayName = if (tx.name.length > 35) tx.name.substring(0, 32) + "..." else tx.name
-        canvas.drawText(displayName, MARGIN + 75f, textY, paint)
-        
-        val categoryName = if (tx.category.length > 25) tx.category.substring(0, 22) + "..." else tx.category
-        canvas.drawText(categoryName, MARGIN + 255f, textY, paint)
-        
-        val amountStr = "${if (tx.type == "expense") "-" else "+"}$currencySymbol${String.format(Locale.getDefault(), "%.2f", tx.amount)}"
-        if (tx.type == "expense") paint.color = AndroidColor.RED else paint.color = AndroidColor.parseColor("#2E7D32")
-        
-        paint.textAlign = Paint.Align.RIGHT
-        canvas.drawText(amountStr, PAGE_WIDTH - MARGIN - 5f, textY, paint)
-        paint.textAlign = Paint.Align.LEFT
-        paint.color = AndroidColor.BLACK
-        
-        return bottom
-    }
-
-    private fun drawSummarySection(context: Context, canvas: Canvas, yPos: Float, transactions: List<VaultTransaction>, currencySymbol: String) {
-        val paint = Paint()
-        var currentY = yPos
-
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        paint.textSize = 14f
-        canvas.drawText(context.getString(R.string.pdf_summary), MARGIN, currentY, paint)
-        currentY += 25f
-
-        val income = transactions.filter { it.type == "income" }.sumOf { it.amount }
-        val expense = transactions.filter { it.type == "expense" }.sumOf { it.amount }
-        
-        // Income vs Expense Bars
-        val barHeight = 15f
-        val maxBarWidth = 200f
-        val total = (income + expense.coerceAtLeast(0.0)).coerceAtLeast(1.0)
-        
-        paint.textSize = 10f
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        
-        // Income Bar
-        paint.color = AndroidColor.parseColor("#4CAF50")
-        val incWidth = (income / total * maxBarWidth).toFloat().coerceAtLeast(2f)
-        canvas.drawRect(MARGIN, currentY, MARGIN + incWidth, currentY + barHeight, paint)
-        paint.color = AndroidColor.BLACK
-        canvas.drawText(context.getString(R.string.pdf_income, currencySymbol, income), MARGIN + incWidth + 10f, currentY + 12f, paint)
-        currentY += 25f
-
-        // Expense Bar
-        paint.color = AndroidColor.parseColor("#F44336")
-        val expWidth = (expense / total * maxBarWidth).toFloat().coerceAtLeast(2f)
-        canvas.drawRect(MARGIN, currentY, MARGIN + expWidth, currentY + barHeight, paint)
-        paint.color = AndroidColor.BLACK
-        canvas.drawText(context.getString(R.string.pdf_expense, currencySymbol, expense), MARGIN + expWidth + 10f, currentY + 12f, paint)
-        currentY += 35f
-
-        // Category Pie Chart (Simplified)
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        paint.textSize = 12f
-        canvas.drawText(context.getString(R.string.pdf_top), MARGIN, currentY, paint)
-        currentY += 20f
-
-        val categoryExpenses = transactions.filter { it.type == "expense" }
-            .groupBy { it.category }
-            .mapValues { it.value.sumOf { tx -> tx.amount } }
-            .toList()
-            .filter { it.second > 0 }
-            .sortedByDescending { it.second }
-            .take(5)
-
-        if (categoryExpenses.isNotEmpty()) {
-            val chartRect = RectF(MARGIN, currentY, MARGIN + 120f, currentY + 120f)
-            val totalExp = categoryExpenses.sumOf { it.second }.coerceAtLeast(1.0)
-            var startAngle = 0f
-            
-            val colors = listOf("#2196F3", "#FF9800", "#9C27B0", "#00BCD4", "#4CAF50")
-            
-            categoryExpenses.forEachIndexed { i, (cat, amt) ->
-                val sweepAngle = (amt / totalExp * 360f).toFloat()
-                paint.color = AndroidColor.parseColor(colors[i % colors.size])
-                paint.style = Paint.Style.FILL
-                canvas.drawArc(chartRect, startAngle, sweepAngle, true, paint)
-                
-                // Legend
-                val legendX = MARGIN + 140f
-                val legendY = currentY + (i * 20f) + 15f
-                canvas.drawRect(legendX, legendY - 10f, legendX + 10f, legendY, paint)
-                
-                paint.color = AndroidColor.BLACK
-                paint.textSize = 9f
-                paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-                canvas.drawText("$cat: $currencySymbol${String.format(Locale.getDefault(), "%.0f", amt)}", legendX + 15f, legendY, paint)
-                
-                startAngle += sweepAngle
-            }
-        } else {
-            canvas.drawText(context.getString(R.string.pdf_empty), MARGIN, currentY, paint)
+    internal fun draw(context: Context, report: FinancialReport, accent: Int, next: (Int) -> Canvas) {
+        val logo = context.getDrawable(R.drawable.vault_)?.mutate()
+        val text = Paint(Paint.ANTI_ALIAS_FLAG)
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        val regular = Typeface.create("sans-serif",Typeface.NORMAL)
+        val bold = Typeface.create("sans-serif",Typeface.BOLD)
+        var number = 0
+        lateinit var canvas: Canvas
+        var y = 0f
+        fun style(size: Float, color: Int, heavy: Boolean = false) {
+            text.color = color
+            text.typeface = if (heavy) bold else regular
+            text.textSize = size
         }
-    }
-    
-    fun saveToDownloads(context: Context, sourceFile: File): Boolean {
-        val fileName = sourceFile.name
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val contentValues = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-                put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-            }
-            val resolver = context.contentResolver
-            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
-            return if (uri != null) {
-                try {
-                    resolver.openOutputStream(uri).use { output ->
-                        sourceFile.inputStream().use { input -> input.copyTo(output!!) }
+        fun box(x: Float, top: Float, w: Float, h: Float, color: Int, radius: Float = 0f) {
+            fill.color = color
+            canvas.drawRoundRect(x,top,x+w,top+h,radius,radius,fill)
+        }
+        fun put(value: String, x: Float, baseline: Float, width: Float, right: Boolean = false) {
+            val size = text.textSize
+            val length = text.measureText(value)
+            if (length > width) text.textSize = size * width / length
+            canvas.drawText(value, if (right) x + width - text.measureText(value) else x, baseline, text)
+            text.textSize = size
+        }
+        fun page() {
+            canvas = next(++number)
+            canvas.drawColor(Color.WHITE)
+            box(0f,0f,595f,115f,black)
+            box(0f,112f,595f,3f,accent)
+            logo?.apply { setBounds(16,-3,86,67); draw(canvas) }
+            style(14f,Color.WHITE,true)
+            put("Vault",78f,37f,110f)
+            style(11f,Color.LTGRAY)
+            put(report.period,206f,37f,353f,true)
+            style(25f,Color.WHITE,true)
+            put(report.title,36f,87f,523f)
+            box(36f,797f,523f,1f,line)
+            style(10f,muted)
+            put("Vault  /  " + report.title,36f,818f,428f)
+            put(number.toString().padStart(2,'0'),478f,818f,81f,true)
+            y = 137f
+        }
+        fun room(h: Float) { if (y+h > LIMIT) page() }
+        // Wrap names, notes and translated labels. Never truncate money or let it run into the next column.
+        fun wrap(value: String, width: Float, size: Float, heavy: Boolean = false): List<String> {
+            style(size,black,heavy)
+            val body = value.replace('\n',' ').replace('\r',' ')
+            return buildList {
+                var start = 0
+                while (start < body.length) {
+                    var stop = start + text.breakText(body,start,body.length,true,width,null).coerceAtLeast(1)
+                    if (stop < body.length) {
+                        val space = body.lastIndexOf(' ',stop)
+                        if (space > start) stop = space + 1
+                        else if (Character.isLowSurrogate(body[stop])) stop--
                     }
-                    Toast.makeText(context, context.getString(VaultRes.string.ui_pdf_saved_to_downloads), Toast.LENGTH_LONG).show()
-                    true
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                    false
+                    if (stop == start) stop = body.offsetByCodePoints(start,1)
+                    add(body.substring(start,stop).trimEnd())
+                    start = stop
                 }
-            } else false
-        } else {
-            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            val destinationFile = File(downloadsDir, fileName)
-            return try {
-                sourceFile.inputStream().use { input ->
-                    destinationFile.outputStream().use { output -> input.copyTo(output) }
-                }
-                Toast.makeText(context, context.getString(VaultRes.string.ui_pdf_saved_to_downloads), Toast.LENGTH_LONG).show()
-                true
-            } catch (e: Exception) {
-                e.printStackTrace()
-                false
             }
+        }
+        fun paragraph(value: String) {
+            if (value.isBlank()) return
+            for (part in wrap(value,523f,11f)) {
+                room(16f)
+                style(11f,muted)
+                put(part,36f,y+11f,523f)
+                y += 16f
+            }
+            y += 12f
+        }
+        page()
+        paragraph(report.scope)
+        val cells = report.highlights
+        if (cells.isNotEmpty()) {
+            room(86f)
+            val width = 523f / cells.size
+            box(36f,y,523f,72f,surface,13f)
+            cells.forEachIndexed { i, stat ->
+                val x = 36f + i * width
+                if (i > 0) box(x,y+13f,1f,46f,Color.DKGRAY)
+                style(11f,Color.LTGRAY)
+                put(stat.label,x+12f,y+24f,width-24f)
+                style(17f,if (i == cells.lastIndex) accent else Color.WHITE,true)
+                put(stat.value,x+12f,y+51f,width-24f)
+            }
+            y += 89f
+        }
+        paragraph(report.note)
+        for (row in report.lines) {
+            val left = wrap(row.label,296f,12f,true).ifEmpty { listOf("") }
+            val detail = wrap(row.detail,523f,10.5f)
+            val height = left.size*16f + detail.size*14f + if (row.progress == null) 20f else 32f
+            room(minOf(height,640f))
+            y += 8f
+            left.forEachIndexed { i, part ->
+                room(16f)
+                style(12f,black,true)
+                put(part,36f,y+12f,296f)
+                if (i == 0) put(row.value,344f,y+12f,215f,true)
+                y += 16f
+            }
+            for (part in detail) {
+                room(14f)
+                style(10.5f,muted)
+                put(part,36f,y+11f,523f)
+                y += 14f
+            }
+            row.progress?.let {
+                room(19f)
+                box(36f,y+5f,523f,6f,surface,3f)
+                if (it > 0f) box(36f,y+5f,523f*it,6f,accent,3f)
+                y += 12f
+            }
+            box(36f,y+8f,523f,.7f,line)
+            y += 12f
         }
     }
 }

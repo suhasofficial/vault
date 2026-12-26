@@ -23,6 +23,8 @@ import com.suhasofficially.vault.data.AppDatabase
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.data.model.Currency
 import com.suhasofficially.vault.ui.BudgetSnapshot
+import com.suhasofficially.vault.ui.cashBook
+import kotlinx.coroutines.flow.flowOn
 import com.suhasofficially.vault.ui.LedgerDate
 import com.suhasofficially.vault.ui.LedgerIndex
 import com.suhasofficially.vault.ui.transactionLocalDate
@@ -167,11 +169,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun <T> Flow<List<T>>.homeRows() =
         distinctUntilChanged().shareIn(dataScope, whileVisible, replay = 1)
 
-    // These three lists already have lifecycle-aware Home collectors. Signal the
-    // first result inline, without another subscription or another cache.
+    // Distinguish a genuinely empty wallet list from its initial placeholder.
     private val accountsLoaded = CompletableDeferred<Unit>()
-    private val categoriesLoaded = CompletableDeferred<Unit>()
-    private val upcomingLoaded = CompletableDeferred<Unit>()
     private fun <T> Flow<List<T>>.uiState(loaded: CompletableDeferred<Unit>) =
         onEach { loaded.complete(Unit) }.uiState()
 
@@ -179,6 +178,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Reports, history, and net worth keep all accounts. Entry pickers use activeAccounts.
     val accounts = db.accountDao().getAll().uiState(accountsLoaded)
     val activeAccounts by lazy { accounts.map { list -> list.filterNot { it.isArchived } }.uiState() }
+    // Observe only when the user opens or enables the payday estimate.
+    internal val cashBook by lazy {
+        db.invalidationTracker.createFlow("Account","transactions","bills","loans","debts","recurring_transactions")
+            .map { db.cashBook() }.flowOn(Dispatchers.IO)
+    }
     private val retirement = AccountRetirement(db)
     private val transactionRows = db.transactionDao().getAll().homeRows()
     val transactions = transactionRows.uiState()
@@ -192,7 +196,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     suspend fun deleteTemplate(template: TransactionTemplate) = db.templateDao().delete(template)
 
-    val categories = db.categoryDao().getAll().uiState(categoriesLoaded)
+    val categories = db.categoryDao().getAll().uiState()
     private val budgetRows = db.budgetDao().getAll().homeRows()
     val budgets = budgetRows.uiState()
     
@@ -205,7 +209,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val loans by lazy { db.loanDao().getAll().uiState() }
 
     val upcomingBills by lazy { db.billDao().getActiveBillsSorted().uiState() }
-    val upcomingRecurring = db.recurringTransactionDao().getActiveRecurringSorted().uiState(upcomingLoaded)
+    val upcomingRecurring = db.recurringTransactionDao().getActiveRecurringSorted().uiState()
 
     // 👤 USER PROFILE
     private val _userName = MutableStateFlow(prefs.getString("user_name", "User") ?: "User")
@@ -407,8 +411,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     internal suspend fun awaitHomeData() {
         budgetSnapshot.first { it !== initialBudget }
         accountsLoaded.await()
-        categoriesLoaded.await()
-        upcomingLoaded.await()
+        // Category art and upcoming rows can appear independently after the first balance.
     }
 
     private val _isWeeklyBudgetCustom = MutableStateFlow(prefs.getBoolean("is_weekly_budget_custom", false))
@@ -657,6 +660,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             amount, type, category, from, date, linkedGoalId, loanId, debtId, receiptImagePath,
             principalPaid = if (loanId != null) principal else null)
         val saved = (if (split == null) writer.post(row, to) else writer.postSplit(row, split)) ?: return@writeLedger
+        // Remember only a successful, manual entry. Templates, edits and matched receipts
+        // already bring their own account when the next editor is opened.
+        if (_suggest.value && saved.type in setOf("expense", "income") &&
+            saved.loanId == null && saved.debtId == null && saved.linkedGoalId == null &&
+            saved.receiptImagePath == null) {
+            prefs.edit().putString("last.wallet." + saved.type, saved.accountId).apply()
+        }
         onNewLedgerRow(saved)
     }
 
@@ -745,8 +755,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         db.transactionDao().duplicate(wallet, amount, type, name.trim(), time)
     private val _suggest = MutableStateFlow(prefs.getBoolean("merchant_suggestions", true))
     val suggest = _suggest.asStateFlow()
+    internal fun preferredWallet(type: String, active: List<Account>): String {
+        val recent = if (_suggest.value) prefs.getString("last.wallet.$type", null) else null
+        return (active.firstOrNull { it.id == recent && !it.isArchived }
+            ?: active.firstOrNull { !it.isArchived })?.id.orEmpty()
+    }
+
     fun suggestionsEnabled(value: Boolean) {
-        prefs.edit().putBoolean("merchant_suggestions", value).apply()
+        val editor = prefs.edit().putBoolean("merchant_suggestions", value)
+        if (!value) editor.remove("last.wallet.income").remove("last.wallet.expense")
+        editor.apply()
         _suggest.value = value
     }
 
@@ -1106,6 +1124,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     put("is_biometric_enabled", _isBiometricEnabled.value)
                     put("theme_mode", _themeMode.value.name)
                     put("search_view_mode", _searchViewMode.value)
+                    if (prefs.contains("payday.day")) {
+                        put("payday", JSONObject().apply {
+                            for (key in listOf("day", "savings", "buffer"))
+                                put(key, prefs.getString("payday.$key", ""))
+                            for (key in listOf("accounts", "skipped"))
+                                put(key, JSONArray(prefs.getStringSet("payday.$key", null).orEmpty().toList()))
+                        })
+                    }
 
                     val curr = _selectedCurrency.value
                     put("selected_currency", JSONObject().apply {
@@ -1213,6 +1239,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("iconId", rt.iconId ?: JSONObject.NULL)
                             put("lastOccurrence", rt.lastOccurrence ?: JSONObject.NULL)
                             put("resumeFrom", rt.resumeFrom ?: JSONObject.NULL)
+                            put("subscriptionKind", rt.subscriptionKind ?: JSONObject.NULL)
                         })
                     }
                 })
@@ -1446,7 +1473,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                     intervalUnit = if (o.isNull("intervalUnit")) null else o.getString("intervalUnit"),
                                     iconId = if (o.isNull("iconId")) null else o.getString("iconId"),
                                     lastOccurrence = if (o.isNull("lastOccurrence")) null else o.getString("lastOccurrence"),
-                                    resumeFrom = if (o.isNull("resumeFrom")) null else o.getString("resumeFrom")
+                                    resumeFrom = if (o.isNull("resumeFrom")) null else o.getString("resumeFrom"),
+                                    subscriptionKind = o.optString("subscriptionKind").takeIf { it == "paid" || it == "trial" }
                                 ))
                             }
                         }
@@ -1545,7 +1573,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 .putBoolean("is_biometric_enabled", _isBiometricEnabled.value)
                                 .putString("theme_mode", _themeMode.value.name)
                                 .putString("search_view_mode", _searchViewMode.value)
-                                .apply()
+                                .also { editor ->
+                                    // Never apply another ledger's reservations, filters or wallet IDs.
+                                    val keys = listOf("payday.", "last.wallet.", "archive.", "stats.")
+                                    prefs.all.keys.filter { key -> keys.any { key.startsWith(it) } }
+                                        .forEach { editor.remove(it) }
+                                    val plan = s.optJSONObject("payday")
+                                    if (plan != null && plan.optInt("day", 0) in 1..31) {
+                                        for (key in listOf("day", "savings", "buffer"))
+                                            editor.putString("payday.$key", plan.optString(key, ""))
+                                        for (key in listOf("accounts", "skipped")) {
+                                            val items = plan.optJSONArray(key) ?: continue
+                                            val values = (0 until items.length()).map { items.optString(it, "") }.toSet()
+                                            editor.putStringSet("payday.$key", values)
+                                        }
+                                    }
+                                }.apply()
                         }
                     }
 

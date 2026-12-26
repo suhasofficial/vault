@@ -20,7 +20,7 @@ import com.suhasofficially.vault.data.model.*
         Loan::class,
         TransactionTemplate::class
     ],
-    version = 43,
+    version = 44,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -36,6 +36,12 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun templateDao(): TemplateDao
 
     companion object {
+        val MIGRATION_43_44 = object : Migration(43, 44) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE recurring_transactions ADD COLUMN subscriptionKind TEXT")
+            }
+        }
+
         val MIGRATION_42_43 = object : Migration(42, 43) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE transactions ADD COLUMN deletedAt INTEGER")

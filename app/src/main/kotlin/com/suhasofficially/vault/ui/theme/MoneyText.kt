@@ -46,7 +46,8 @@ internal fun FittedAmount(
     text: AnnotatedString,
     fontSize: TextUnit,
     color: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    motion: CounterMotion? = null
 ) {
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier) {
@@ -60,7 +61,9 @@ internal fun FittedAmount(
         val width = measurer.measure(text, style, softWrap = false).size.width.coerceAtLeast(1)
         val scale = (constraints.maxWidth.toFloat() / width).coerceIn(0f, 1f)
         val minSize = minOf(12f, fontSize.value)
-        Text(text, style = style.copy(fontSize = (fontSize.value * scale).coerceAtLeast(minSize).sp))
+        val fitted = style.copy(fontSize = (fontSize.value * scale).coerceAtLeast(minSize).sp)
+        Text(text, style = fitted, modifier = if (motion == null) Modifier
+            else Modifier.rollAmount(text, fitted, measurer, motion))
     }
 }
 

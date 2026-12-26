@@ -451,7 +451,7 @@ fun BudgetOverviewBottomSheet(
     val effectiveMonthlyBudget = summary.totalBudget
     val remainingThisMonth = summary.remaining
     val spentPct = if (effectiveMonthlyBudget > 0) ((spentThisMonth / effectiveMonthlyBudget) * 100).roundToInt() else 0
-    val safePerDay = remainingThisMonth / daysLeft
+    val safePerDay = remainingThisMonth / daysLeft.coerceAtLeast(1)
 
     val statusText = when {
         summary.isOver -> "OVER"
@@ -691,7 +691,7 @@ fun BudgetOverviewBottomSheet(
                                     }
                                     Column {
                                         Text(
-                                            text = vaultText(VaultRes.string.screen_safe_to_spend_per_day, formatCurrency(safePerDay, currencySymbol)),
+                                            text = vaultText(VaultRes.string.v_budget_day, formatCurrency(safePerDay, currencySymbol).text),
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary

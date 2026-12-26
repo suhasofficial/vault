@@ -55,26 +55,36 @@ fun TransactionArchiveScreen(
     val debts by viewModel.debts.collectAsStateWithLifecycle()
     val loans by viewModel.loans.collectAsStateWithLifecycle()
     val savingsGoals by viewModel.savingsGoals.collectAsStateWithLifecycle()
-    val accentColor by viewModel.accentColor.collectAsState()
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
 
+    val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("vault_prefs", 0)
+    fun savedDate(key: String) = prefs.getString(key, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedMonthFilter by rememberSaveable { mutableStateOf("All time") }
-    var typeFilter by rememberSaveable { mutableStateOf("All") }
-    var categoryFilter by rememberSaveable { mutableStateOf("Show all") }
-    var accountFilter by rememberSaveable { mutableStateOf("All accounts") }
+    val locale = LocalConfiguration.current.locales[0]
+    val monthFormat = remember(locale) { DateTimeFormatter.ofPattern("MMM yyyy", locale) }
+    var monthKey by rememberSaveable { mutableStateOf(prefs.getString("archive.month", null)) }
+    val selectedMonthFilter = remember(monthKey, locale) {
+        monthKey?.let { runCatching { java.time.YearMonth.parse(it).format(monthFormat) }.getOrNull() } ?: "All time"
+    }
+    var typeFilter by rememberSaveable { mutableStateOf(prefs.getString("archive.type","All") ?: "All") }
+    var categoryFilter by rememberSaveable { mutableStateOf(prefs.getString("archive.category","Show all") ?: "Show all") }
+    var accountFilter by rememberSaveable { mutableStateOf(prefs.getString("archive.account","All accounts") ?: "All accounts") }
 
     var showFilterSheet by remember { mutableStateOf(false) }
-    var from by rememberSaveable { mutableStateOf<LocalDate?>(null) }
-    var to by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var from by rememberSaveable { mutableStateOf(savedDate("archive.from")) }
+    var to by rememberSaveable { mutableStateOf(savedDate("archive.to")) }
+    LaunchedEffect(from, to, selectedMonthFilter, typeFilter, categoryFilter, accountFilter) {
+        prefs.edit().putString("archive.from",from?.toString()).putString("archive.to",to?.toString())
+            .putString("archive.month",monthKey).putString("archive.type",typeFilter)
+            .putString("archive.category",categoryFilter).putString("archive.account",accountFilter).apply()
+    }
 
     var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
     var transactionToDuplicate by remember { mutableStateOf<VaultTransaction?>(null) }
 
-    val currentAccent = if (isDarkMode) accentColor else Color(0xFF7AB800)
+    val currentAccent = androidx.compose.material3.MaterialTheme.colorScheme.primary
 
-    val locale = LocalConfiguration.current.locales[0]
     val index by key(ledger, locale) {
         produceState<ArchiveIndex?>(null) {
             value = withContext(Dispatchers.Default) { ArchiveIndex(ledger, locale) }
@@ -83,7 +93,7 @@ fun TransactionArchiveScreen(
     val availableMonths = index?.months ?: listOf("All time")
     val matchingAccounts = remember(accounts, accountFilter) {
         if (accountFilter == "All accounts") null
-        else accounts.filter { it.name.equals(accountFilter, true) }.mapTo(mutableSetOf()) { it.id }
+        else setOf(accountFilter)
     }
     val filter = ArchiveFilter(searchQuery, selectedMonthFilter, typeFilter, categoryFilter, matchingAccounts, from, to)
     val results by key(index) {
@@ -94,7 +104,7 @@ fun TransactionArchiveScreen(
     }
     val ready = results?.filter == filter
     val filteredTransactions = results?.takeIf { ready }?.transactions.orEmpty()
-    val groupedTransactions = results?.groups.orEmpty()
+    val groupedTransactions = results?.takeIf { ready }?.groups.orEmpty()
     val backgroundColor = if (isDarkMode) VaultBackground else LightBg
     val surfaceColor = if (isDarkMode) VaultSurfaceElevated else Color.White
     val textColor = if (isDarkMode) Color.White else LightTextPrimary
@@ -191,9 +201,9 @@ fun TransactionArchiveScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             ArchiveDates(availableMonths,selectedMonthFilter,from,to,isDarkMode,
-                filterActive = typeFilter != "All" || accountFilter != "All accounts",
+                filterActive = typeFilter != "All" || accountFilter != "All accounts" || categoryFilter != "Show all",
                 openFilters = { showFilterSheet = true }) { month, start, end ->
-                selectedMonthFilter = month
+                monthKey = runCatching { java.time.YearMonth.parse(month, monthFormat).toString() }.getOrNull()
                 from = start
                 to = end
             }
@@ -364,12 +374,14 @@ fun TransactionArchiveScreen(
     // Filter Sheet
     if (showFilterSheet) {
         var pendingType by rememberSaveable { mutableStateOf(typeFilter) }
+        var pendingCategory by rememberSaveable { mutableStateOf(categoryFilter) }
         var pendingAccount by rememberSaveable { mutableStateOf(accountFilter) }
         ArchiveSheet(vaultText(VaultRes.string.ui_filter_transactions),
             cancel = { showFilterSheet = false },
             apply = {
                 typeFilter = pendingType
                 accountFilter = pendingAccount
+                categoryFilter = pendingCategory
                 showFilterSheet = false
             },tag = "archiveApplyFilters") {
             Text(vaultText(VaultRes.string.ui_type),color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -381,11 +393,31 @@ fun TransactionArchiveScreen(
             }
             Text(vaultText(VaultRes.string.ui_account_alt),color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (listOf("All accounts") + accounts.map { it.name }).distinct().forEach { name ->
-                    FilterChip(pendingAccount == name,{ pendingAccount = name },
-                        label = { Text(if (name == "All accounts") vaultText(VaultRes.string.screen_all) else name) })
+                FilterChip(pendingAccount == "All accounts", { pendingAccount = "All accounts" },
+                    label = { Text(vaultText(VaultRes.string.screen_all)) })
+                accounts.forEach { account ->
+                    FilterChip(pendingAccount == account.id,{ pendingAccount = account.id },
+                        label = { Text(account.name) })
                 }
             }
+            Text(vaultText(VaultRes.string.ui_category_alt), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val labels by produceState(emptyList<String>(), ledger, categories) {
+                value = withContext(Dispatchers.Default) {
+                    (categories.map { it.name } + ledger.transactions.map { it.category }).distinct().sorted()
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(pendingCategory == "Show all", { pendingCategory = "Show all" },
+                    label = { Text(vaultText(VaultRes.string.v_all_categories)) })
+                labels.forEach { name ->
+                    FilterChip(pendingCategory == name, { pendingCategory = name }, label = { Text(name) })
+                }
+            }
+            TextButton(onClick = {
+                pendingType = "All"
+                pendingAccount = "All accounts"
+                pendingCategory = "Show all"
+            }) { Text(vaultText(VaultRes.string.v_reset_filters)) }
         }
     }
 

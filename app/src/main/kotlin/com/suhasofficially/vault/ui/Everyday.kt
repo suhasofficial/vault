@@ -25,21 +25,10 @@ internal fun displayMoney(amount: Double, symbol: String) = symbol + NumberForma
 }.format(amount)
 
 @Composable
-internal fun EverydayPreferences(vm: MainViewModel) {
-    var page by rememberSaveable { mutableStateOf("") }
-    val suggest by vm.suggest.collectAsState()
-    SettingsDivider()
-    SettingsDetailItemInGroup(Icons.Default.Devices, label(R.string.desktop_title), label(R.string.desktop_sub)) { vm.showDesktop.value = true }
-    SettingsDivider()
-    SettingsDetailItemInGroup(Icons.Default.Restore, label(R.string.bin_title), label(R.string.bin_hint)) { page = "bin" }
-    SettingsDivider()
-    ListItem(headlineContent = { Text(label(R.string.smart_suggest)) },
-        supportingContent = { Text(label(R.string.smart_hint)) },
-        trailingContent = { Switch(suggest, vm::suggestionsEnabled) },
-        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent))
-    when (page) {
-        "bin" -> RecycleBin(vm) { page = "" }
-    }
+internal fun RecoveryPreference(vm: MainViewModel) {
+    var showBin by rememberSaveable { mutableStateOf(false) }
+    SettingsDetailItemInGroup(Icons.Default.Restore, label(R.string.bin_title), label(R.string.bin_hint)) { showBin = true }
+    if (showBin) RecycleBin(vm) { showBin = false }
 }
 
 @Composable

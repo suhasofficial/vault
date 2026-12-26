@@ -1,6 +1,6 @@
 # Vault Privacy Policy
 
-Updated 23 December 2026
+Updated 26 December 2026
 
 ## Who runs Vault
 
@@ -51,6 +51,8 @@ Android may also back up or transfer app data depending on your device and syste
 ## Sharing and support
 
 Opening a receipt in another viewer, exporting a report or sharing a reminder gives the selected app or service access to that content. A WhatsApp link or SMS draft may include a phone number, amount and message. Review the recipient and the content before sharing. Those services apply their own privacy policies.
+
+Support Vault displays the developer’s public payment QR code and UPI ID. Pay with UPI sends the recipient name, UPI ID and INR currency to your payment app. You can also copy the ID to your clipboard or save the QR image to Pictures/Vault. The image contains the developer’s payment details and may sync with your photo backup service. You choose whether to pay in a separate app. Vault shares no ledger data and receives no payment result.
 
 If you email feedback, the developer receives your email address, message and any attachments you send. They are used to handle your request. Avoid sending bank details, backups or unredacted receipts.
 

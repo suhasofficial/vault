@@ -38,7 +38,7 @@ class EverydayFlowTest {
         vm.deleteTransaction(purchase)
         rule.waitUntil(8000) { runBlocking { db.transactionDao().deleted(purchase.id) != null } }
         val reopened = MainViewModel(app)
-        rule.setContent { VaultTheme { androidx.compose.foundation.layout.Column { EverydayPreferences(reopened) } } }
+        rule.setContent { VaultTheme { androidx.compose.foundation.layout.Column { RecoveryPreference(reopened) } } }
         rule.onNodeWithText(app.getString(R.string.bin_title)).performClick()
         waitForText(R.string.bin_restore)
         rule.onNodeWithText("Lunch",substring=true).assertIsDisplayed()

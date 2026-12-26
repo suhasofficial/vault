@@ -72,7 +72,7 @@ internal fun AddLoanBottomSheet(viewModel: MainViewModel, loanToEdit: Loan? = nu
     var chooseEnd by rememberSaveable { mutableStateOf(false) }
     if (chooseEnd) DatePickerModal({ millis ->
         millis?.let { end = LocalDate.ofEpochDay(it / 86400000L).toString() }
-    }, { chooseEnd = false })
+    }, { chooseEnd = false }, com.suhasofficially.vault.data.model.storedDate(end) ?: LocalDate.now())
     var day by rememberSaveable { mutableStateOf(loanToEdit?.dayOfMonth?.toString() ?: "5") }
     var account by rememberSaveable { mutableStateOf(loanToEdit?.accountId.orEmpty()) }
     LaunchedEffect(accounts) { if (account.isBlank() && loanToEdit == null) account = accounts.firstOrNull()?.id.orEmpty() }

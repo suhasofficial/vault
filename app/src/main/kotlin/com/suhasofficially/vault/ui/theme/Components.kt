@@ -2,7 +2,9 @@ package com.suhasofficially.vault.ui.theme
 
 import com.suhasofficially.vault.R as VaultRes
 import androidx.compose.ui.res.stringResource as vaultText
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.clickable
+import com.suhasofficially.vault.ui.TransactionDatePickerBottomSheet
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -125,26 +127,18 @@ fun DateHeader(label: String, color: Color) {
 @Composable
 fun DatePickerModal(
     onDateSelected: (Long?) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    initial: java.time.LocalDate = java.time.LocalDate.now()
 ) {
-    val datePickerState = rememberDatePickerState()
-
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                onDateSelected(datePickerState.selectedDateMillis)
-                onDismiss()
-            }) {
-                Text(vaultText(VaultRes.string.ui_ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(vaultText(VaultRes.string.ui_cancel))
-            }
-        }
-    ) {
-        DatePicker(state = datePickerState)
+    val zone = java.time.ZoneId.systemDefault()
+    // Existing plan editors exchange UTC midnight, while the transaction picker uses local instants.
+    TransactionDatePickerBottomSheet(
+        initial.atStartOfDay(zone).toInstant().toEpochMilli(),
+        MaterialTheme.colorScheme.background.luminance() < .5f,
+        MaterialTheme.colorScheme.primary, onDismiss
+    ) { millis ->
+        val day = java.time.Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
+        onDateSelected(day.toEpochDay() * 86_400_000L)
+        onDismiss()
     }
 }

@@ -60,6 +60,18 @@ class PlanningWorker(context: Context, params: WorkerParameters) : CoroutineWork
             }
         }
         if (inputData.getBoolean("bills_only", false)) return Result.success()
+        // Reuse the existing planning job. Only record a reminder after Android accepts it.
+        if (enabled) for (rule in database.recurringTransactionDao().getAll().first()) {
+            val due = rule.renewalReminder(today) ?: continue
+            val key = "renewal:" + rule.id
+            if (prefs.getString(key, null) == due.toString()) continue
+            val title = if (rule.subscriptionKind == "trial" && rule.lastOccurrence == null)
+                R.string.v_trial_ends else R.string.v_renewal
+            if (app.alert(Alert.RECURRING, key.hashCode(), app.getString(title, rule.name),
+                    app.getString(R.string.v_due_on, due.displayDate()))) {
+                prefs.edit().putString(key, due.toString()).apply()
+            }
+        }
         if (enabled) for (loan in database.loanDao().getAllActive().first()) {
             if (loan.reminder == true && month.day(loan.dayOfMonth) == today &&
                 today >= (storedDate(loan.startDate) ?: LocalDate.MIN) && today <= (storedDate(loan.endDate) ?: LocalDate.MAX)) {

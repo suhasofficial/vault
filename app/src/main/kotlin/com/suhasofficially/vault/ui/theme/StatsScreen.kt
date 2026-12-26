@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -80,6 +81,8 @@ fun StatsScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit
 ) {
+    val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
+    val activeReport = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<ReportKind?>(null) }
     val ledger by viewModel.ledger.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
@@ -89,10 +92,21 @@ fun StatsScreen(
     val monthlyBudget by viewModel.monthlyBudget.collectAsStateWithLifecycle()
 
     val today = ledger.today
-    var period by remember { mutableStateOf(StatsPeriod.MONTH) }
-    var kind by remember { mutableStateOf(StatsKind.EXPENSE) }
-    var offset by remember { mutableIntStateOf(0) }
-    var accountId by remember { mutableStateOf<String?>(null) }
+    val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("vault_prefs",0)
+    var selectedPeriod by remember { mutableStateOf(
+        StatsPeriod.entries.find { it.name == prefs.getString("stats.period", null) } ?: StatsPeriod.MONTH) }
+    val period = selectedPeriod
+    var kind by remember { mutableStateOf(
+        StatsKind.entries.find { it.name == prefs.getString("stats.kind", null) } ?: StatsKind.EXPENSE) }
+    var offset by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+    var accountId by remember { mutableStateOf(prefs.getString("stats.account", null)) }
+    LaunchedEffect(accounts, accountId) {
+        if (accounts.isNotEmpty() && accounts.none { it.id == accountId }) accountId = null
+    }
+    LaunchedEffect(selectedPeriod, kind, accountId) {
+        prefs.edit().putString("stats.period", selectedPeriod.name).putString("stats.kind", kind.name)
+            .putString("stats.account", accountId).apply()
+    }
     var showWalletPicker by remember { mutableStateOf(false) }
     var showBudgetSheet by remember { mutableStateOf(false) }
     var showSetBudgetLimitsSheet by remember { mutableStateOf(false) }
@@ -162,13 +176,25 @@ fun StatsScreen(
         StatsPeriod.MONTH -> listOf("W1", "W2", "W3", "W4")
         StatsPeriod.YEAR -> java.time.Month.entries.map { it.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()) }
     }
+    val review by key(ledger, periodStart, accountId, period, balanceVisible) {
+        produceState<MonthReview?>(null) {
+            if (period == StatsPeriod.MONTH && balanceVisible && viewModel.isLedgerLoaded(ledger)) {
+                val wallet = accountId
+                value = withContext(Dispatchers.Default) {
+                    ledger.review(YearMonth.from(periodStart), wallet, NoSpendDayStore.read(local))
+                }
+            }
+        }
+    }
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     LazyColumn(
-        modifier = Modifier.fillMaxSize().elasticScroll(),
+        state = scroll,
+        modifier = Modifier.fillMaxSize().testTag("statsList").elasticScroll().swipePeriod(offset, rtl) { offset = it },
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 0.dp, bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item(key = "header") {
-            VaultPageHeader("Stats") {
+            VaultPageHeader(vaultText(VaultRes.string.ui_stats)) {
                 Surface(
                     onClick = { showWalletPicker = true },
                     shape = CircleShape, color = StatsCard,
@@ -190,7 +216,7 @@ fun StatsScreen(
                 }
             }
             VaultSegments(listOf(vaultText(VaultRes.string.screen_week),vaultText(VaultRes.string.screen_month),vaultText(VaultRes.string.screen_year)), period.ordinal) {
-                period = StatsPeriod.entries[it]
+                selectedPeriod = StatsPeriod.entries[it]
                 offset = 0
                 chartIndex = -1
             }
@@ -309,7 +335,7 @@ fun StatsScreen(
                 val remaining = (monthlyBudget - summary.monthSpend).coerceAtLeast(0.0)
                 SummaryCard(
                     title = vaultText(VaultRes.string.ui_budget_left), status = budgetStatus, amount = remaining,
-                    subtitle = if (!balanceVisible) vaultText(VaultRes.string.screen_amount_hidden) else vaultText(VaultRes.string.screen_of_limit, currency + formatAmount(monthlyBudget)), footLabel = vaultText(VaultRes.string.screen_safe_day),
+                    subtitle = if (!balanceVisible) vaultText(VaultRes.string.screen_amount_hidden) else vaultText(VaultRes.string.screen_of_limit, currency + formatAmount(monthlyBudget)), footLabel = vaultText(VaultRes.string.v_daily_budget),
                     footAmount = if (balanceVisible) currency + formatAmount(summary.safePerDay) else "••••", progress = if (monthlyBudget > 0) (summary.monthSpend / monthlyBudget).toFloat().coerceIn(0f, 1f) else 0f,
                     color = when (budgetStatus) { vaultText(VaultRes.string.extra_over) -> StatsExpense; vaultText(VaultRes.string.extra_watch) -> StatsAmber; else -> StatsIncome },
                     currency = currency, visible = balanceVisible, modifier = Modifier.weight(1f).clickable { if (monthlyBudget > 0) showBudgetSheet = true else showSetBudgetLimitsSheet = true }
@@ -439,6 +465,21 @@ fun StatsScreen(
             }
         }
 
+        if (balanceVisible && period == StatsPeriod.MONTH && kind == StatsKind.EXPENSE) {
+            val month = review
+            if (month != null && (month.entries.isNotEmpty() || month.confirmed.isNotEmpty())) {
+                item(key = "spending-calendar") { InlineMonth(month, currency) }
+            }
+        }
+        item(key = "financial-reports") {
+            FinancialReportLinks(periodLabel, kind) { activeReport.value = it }
+        }
+    }
+
+    // Keep the selection outside the changing chart and review calculations.
+    ReportOverlay(activeReport) { selected ->
+        FinancialReportScreen(selected, viewModel, ledger, accounts, accountId, periodStart, periodEnd,
+            report, kind, snapshot, currency, balanceVisible) { activeReport.value = null }
     }
 
     if (showWalletPicker) {
@@ -726,3 +767,12 @@ private fun formatAmount(value: Double): String {
 }
 private fun Double.formatOne() = String.format(Locale.getDefault(), "%.1f", this)
 private fun Color.toHex(): String = String.format("#%06X", 0xFFFFFF and toArgb())
+
+@Composable
+private fun ReportOverlay(
+    choice: androidx.compose.runtime.State<ReportKind?>,
+    content: @Composable (ReportKind) -> Unit
+) {
+    val selected = choice.value
+    if (selected != null) content(selected)
+}

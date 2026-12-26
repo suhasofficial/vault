@@ -80,21 +80,15 @@ internal fun CalendarField(label: String, date: LocalDate, change: (LocalDate) -
         Text(label + " · " + date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))
     }
     if (picking) {
-        val state = rememberDatePickerState(date.toEpochDay() * 86400000L)
-        DatePickerDialog(onDismissRequest = { picking = false }, confirmButton = {
-            TextButton(onClick = {
-                state.selectedDateMillis?.let { change(LocalDate.ofEpochDay(Math.floorDiv(it, 86400000L))) }
-                picking = false
-            }) { Text(stringResource(android.R.string.ok)) }
-        }, dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.common_cancel)) } }) {
-            DatePicker(state)
-        }
+        DatePickerModal({ selected ->
+            selected?.let { change(LocalDate.ofEpochDay(Math.floorDiv(it, 86400000L))) }
+        }, { picking = false }, date)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun RecurringEditor(viewModel: MainViewModel, rt: RecurringTransaction?, onDismiss: () -> Unit) {
+internal fun RecurringEditor(viewModel: MainViewModel, rt: RecurringTransaction?, newSubscription: Boolean = false, onDismiss: () -> Unit) {
     val accounts by viewModel.activeAccounts.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val transactions by viewModel.transactions.collectAsStateWithLifecycle()
@@ -111,6 +105,8 @@ internal fun RecurringEditor(viewModel: MainViewModel, rt: RecurringTransaction?
     var cycle by rememberSaveable { mutableStateOf(rt?.frequency ?: "monthly") }
     var unit by rememberSaveable { mutableStateOf(rt?.intervalUnit ?: "months") }
     var interval by rememberSaveable { mutableStateOf((rt?.intervalCount ?: 1).toString()) }
+    var subscription by rememberSaveable { mutableStateOf(newSubscription || rt?.subscriptionKind != null) }
+    var trial by rememberSaveable { mutableStateOf(rt?.subscriptionKind == "trial") }
     var active by rememberSaveable { mutableStateOf(rt?.isActive ?: true) }
     var start by rememberSaveable { mutableStateOf(
         if (rt?.startDate?.toLongOrNull() != null) rt.copy(isActive = true).nextDate(today) ?: today
@@ -129,7 +125,9 @@ internal fun RecurringEditor(viewModel: MainViewModel, rt: RecurringTransaction?
         if (custom) interval.toIntOrNull() else 1, if (custom) unit else null, icon, rt?.lastOccurrence,
         if (rt != null && (!rt.isActive || rt.startDate != start.toString() || rt.frequency != cycle ||
             rt.intervalCount != (if (custom) interval.toIntOrNull() else 1) || rt.intervalUnit != unit.takeIf { custom }))
-            today.toString() else rt?.resumeFrom)
+            today.toString() else rt?.resumeFrom,
+        subscriptionKind = if (!subscription || kind != "expense") null
+            else if (trial && rt?.lastOccurrence == null) "trial" else "paid")
     val validDates = (start >= today || rt?.startDate == start.toString()) && (end == null || end!! >= start) &&
         (!custom || (interval.toIntOrNull() ?: 0) in 1..10000) && (!active || rule.nextDate(today) != null)
     val valid = validDates && name.isNotBlank() && value.isFinite() && value > 0 &&
@@ -145,6 +143,21 @@ internal fun RecurringEditor(viewModel: MainViewModel, rt: RecurringTransaction?
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             TransactionTabs(kind) { kind = it; category = "" }
+            if (kind == "expense") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.v_subscription), Modifier.weight(1f))
+                    Switch(subscription, { subscription = it })
+                }
+                if (subscription) {
+                    if (rt?.lastOccurrence == null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(trial, { trial = it })
+                            Text(stringResource(R.string.v_trial))
+                        }
+                    }
+                    Text(stringResource(R.string.v_subscription_tip), style = MaterialTheme.typography.bodySmall)
+                }
+            }
             EntryBlock(stringResource(R.string.recurring_name_label)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FilledTonalIconButton(onClick = { picking = true }) {

@@ -71,7 +71,7 @@ fun AddGoalBottomSheet(viewModel: MainViewModel, goal: SavingsGoal? = null, onDi
         "icon" -> IconPickerBottomSheet(icon, { icon = it; picker = "" }, { picker = "" }, accent)
         "date" -> DatePickerModal({ millis ->
             millis?.let { deadline = LocalDate.ofEpochDay(it / 86400000L).toString() }
-        }, { picker = "" })
+        }, { picker = "" }, storedDate(deadline) ?: LocalDate.now())
         "delete" -> if (goal != null) AlertDialog(onDismissRequest = { picker = "" },
             title = { Text(stringResource(R.string.goal_delete_title)) },
             text = { Text(stringResource(R.string.goal_delete_msg, goal.name)) },

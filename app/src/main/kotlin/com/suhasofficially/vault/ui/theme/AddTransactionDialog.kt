@@ -127,7 +127,7 @@ private fun TransactionForm(
         val suggestedAmount = imported?.amount.orEmpty().let { value ->
             if ('.' in value) value.substringBefore('.') + "." + value.substringAfter('.').padEnd(2, '0') else value
         }
-        mutableStateOf(transaction?.amount?.toString() ?: suggestedAmount)
+        mutableStateOf(transaction?.let { it.amount.draftAmount() } ?: suggestedAmount)
     }
     var type by rememberSaveable { mutableStateOf(transaction?.type ?: initialType) }
     
@@ -139,20 +139,22 @@ private fun TransactionForm(
     var setup by rememberSaveable { mutableStateOf<SetupField?>(null) }
 
     val categories by viewModel.categories.collectAsState()
-    val filteredCategories = categories.filter { it.type == type && !it.name.trim().equals("Debt", ignoreCase = true) && !it.name.trim().equals("Loan", ignoreCase = true) }
+    val filteredCategories = remember(categories,type) {
+        categories.filter { it.type == type && !it.name.trim().equals("Debt", true) && !it.name.trim().equals("Loan", true) }
+    }
     var selectedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var explicitChoices by rememberSaveable { mutableStateOf(false) }
     val selectedCategory = filteredCategories.firstOrNull { it.id == selectedCategoryId }
     
     val debts by viewModel.debts.collectAsState()
-    val activeDebts = debts.filter { !it.isSettled }
+    val activeDebts = remember(debts) { debts.filter { !it.isSettled } }
     var debtId by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedDebt = debts.find { it.id == debtId }
     var debtExpanded by remember { mutableStateOf(false) }
     var debtTab by remember { mutableIntStateOf(0) } // 0 for I Lent, 1 for I Borrowed
 
     val loans by viewModel.loans.collectAsState()
-    val activeLoans = loans.filter { it.isActive && it.repaymentType == type }
+    val activeLoans = remember(loans,type) { loans.filter { it.isActive && it.repaymentType == type } }
     var interest by rememberSaveable { mutableStateOf("") }
     var loanId by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedLoan = loans.find { it.id == loanId }
@@ -216,7 +218,7 @@ private fun TransactionForm(
     LaunchedEffect(selectableAccounts, selectedAccountId) {
         if (!explicitChoices && transaction == null && selectedAccountId.isBlank()) {
             selectedAccountId = if (imported != null) imported.matchingAccount(selectableAccounts).orEmpty()
-                else selectableAccounts.firstOrNull()?.id.orEmpty()
+                else viewModel.preferredWallet(type, selectableAccounts)
         }
         if (targetAccountId == selectedAccountId || (targetAccountId.isBlank() && !explicitChoices)) {
             targetAccountId = destinations.firstOrNull()?.id.orEmpty()
@@ -251,16 +253,10 @@ private fun TransactionForm(
     }
 
     if (showCalculator) {
-        SimpleCalculatorDialog(
-            initialValue = amount,
-            isDarkMode = isDarkMode,
-            accentColor = currentAccent,
-            onDismiss = { showCalculator = false },
-            onConfirm = { 
-                amount = it
-                showCalculator = false
-            }
-        )
+        EntryCalculator(amount, dismiss = { showCalculator = false }) {
+            amount = it
+            showCalculator = false
+        }
     }
 
 
@@ -309,7 +305,9 @@ private fun TransactionForm(
     // Never replace a receipt draft or attach its image to an unrelated payment.
     val allowTemplates = receiptDraft == null && receiptImagePath == null && transaction == null &&
         selectedLoan == null && selectedDebt == null
-    val amountVal = amount.replace(",", ".").toDoubleOrNull() ?: 0.0
+    val evaluated = remember(amount) { calculateAmount(amount) }
+    val amountVal = if (original != null && amount == original.amount.draftAmount()) original.amount
+        else evaluated?.toDouble() ?: 0.0
     val hasCategory = fixedType || (!explicitChoices && (imported == null || filteredCategories.isEmpty()) &&
         selectedCategoryId == null) || type == "transfer" ||
         selectedCategory != null || selectedDebt != null || selectedLoan != null
@@ -404,7 +402,7 @@ private fun TransactionForm(
                             val match = viewModel.duplicate(wallet, amountVal, direction, merchant, stamp)
                             if (allocation == split && merchant == name && memo == description && wallet == selectedAccountId &&
                                 stamp == dateMillis && direction == type && receipt == receiptImagePath &&
-                                amount.replace(',', '.').toDoubleOrNull() == amountVal &&
+                                calculateAmount(amount)?.toDouble() == amountVal &&
                                 (selectedCategory?.name ?: "Other") == finalCategory) {
                                 if (match == null) submit() else { pending = submit; warning = match }
                             }
@@ -499,21 +497,32 @@ private fun TransactionForm(
                     if (!pickedCategory) filteredCategories.firstOrNull { it.name == item.category }?.let { selectedCategoryId = it.id }
                 }
             }
+            val amountFocus = LocalFocusManager.current
+            val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
             OutlinedTextField(
                 value = amount, readOnly = fixedAmount, onValueChange = {
                     val value = it.replace(',', '.')
-                    if (value.isEmpty() || value.toDoubleOrNull() != null) amount = value
+                    if (value.length <= 96 && value.all { c -> c in "0123456789.+-*/ ×÷" }) amount = value
                 },
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
                 label = { Text(vaultText(VaultRes.string.recurring_amount_label, currencySymbol)) },
                 textStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 trailingIcon = {
-                    if (!fixedAmount) IconButton(onClick = { showCalculator = true }) {
+                    if (!fixedAmount) IconButton(onClick = {
+                        amountFocus.clearFocus()
+                        keyboard?.hide()
+                        showCalculator = true
+                    }) {
                         Icon(Icons.Default.Calculate, vaultText(VaultRes.string.ui_calculator), tint = currentAccent)
                     }
                 }
             )
+            if (!fixedAmount && (amount.any { it in "+-*/×÷" } || (amount.isNotBlank() && evaluated == null))) {
+                Text(if (evaluated == null || amountVal <= 0) vaultText(VaultRes.string.v_calc_error)
+                    else vaultText(VaultRes.string.v_calc_result, displayMoney(amountVal, currencySymbol)),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            }
             OutlinedTextField(
                 value = description, onValueChange = { description = it },
                 modifier = Modifier.fillMaxWidth(), keyboardOptions = sentences,
@@ -761,7 +770,6 @@ private fun TransactionForm(
                             onClear = { debtId = null }
                         )
 
-                        val amountVal = amount.toDoubleOrNull() ?: 0.0
                         val debtTypeMatch = when {
                             selectedDebt!!.type == "lent" && type == "income" -> "repayment"
                             selectedDebt!!.type == "lent" && type == "expense" -> "warning"
@@ -814,7 +822,7 @@ private fun TransactionForm(
                                         loanId = loan.id
                                         debtId = null
                                         interest = if (loan.interestRate == 0.0) "0" else ""
-                                        amount = loan.emiAmount.toString()
+                                        amount = loan.emiAmount.draftAmount()
                                     },
                                     shape = RoundedCornerShape(12.dp),
                                     color = if (selectedLoan?.id == loan.id) currentAccent.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
@@ -857,7 +865,7 @@ private fun TransactionForm(
 
         selectedLoan?.let { linked ->
             val split = interest.toDoubleOrNull()
-            val total = amount.toDoubleOrNull() ?: 0.0
+            val total = amountVal
             OutlinedTextField(value = interest, onValueChange = { interest = it.replace(',', '.') },
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
                 label = { Text(androidx.compose.ui.res.stringResource(com.suhasofficially.vault.R.string.loan_interest_part)) },
@@ -1242,96 +1250,4 @@ fun DebtLoanPreview(
             }
         }
     }
-}
-
-@Composable
-fun SimpleCalculatorDialog(
-    initialValue: String,
-    isDarkMode: Boolean,
-    accentColor: Color,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit
-) {
-    var expression by remember { mutableStateOf(if (initialValue.isEmpty() || initialValue == "0") "" else initialValue) }
-    val liveResult = remember(expression) {
-        try { evaluateExpression(expression).let { if (it % 1 == 0.0) it.toLong().toString() else it.toString() } } catch (e: Exception) { "0" }
-    }
-    
-    val backgroundColor = if (isDarkMode) VaultSurfaceElevated else Color.White
-    val textColor = if (isDarkMode) Color.White else LightTextPrimary
-    
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier.fillMaxWidth(0.9f),
-        confirmButton = {
-            TextButton(onClick = { onConfirm(liveResult) }) { Text(vaultText(VaultRes.string.ui_ok), color = accentColor) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(vaultText(VaultRes.string.ui_cancel), color = textColor.copy(alpha = 0.6f)) }
-        },
-        title = { Text(vaultText(VaultRes.string.ui_calculator), color = textColor) },
-        containerColor = backgroundColor,
-        text = {
-            Column {
-                Text(expression.ifEmpty { "0" }, style = MaterialTheme.typography.titleLarge, color = textColor.copy(alpha = 0.6f), modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Right)
-                Text(liveResult, style = MaterialTheme.typography.displayMedium, color = textColor, modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Right, fontWeight = FontWeight.ExtraBold)
-                
-                val buttons = listOf(listOf("7", "8", "9", "/"), listOf("4", "5", "6", "*"), listOf("1", "2", "3", "-"), listOf("C", "0", ".", "+"))
-                buttons.forEachIndexed { rowIndex, row ->
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { char ->
-                            Button(
-                                onClick = {
-                                    if (char == "C") expression = ""
-                                    else if (char in "+-*/" && expression.isNotEmpty() && expression.last() in "+-*/") expression = expression.dropLast(1) + char
-                                    else expression += char
-                                },
-                                modifier = Modifier.weight(1f).aspectRatio(1f),
-                                shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (char in "+-*/") accentColor.copy(alpha = 0.2f) else if (char == "C") Color.Red.copy(alpha = 0.2f) else (if (isDarkMode) Color.White.copy(alpha = 0.1f) else Color(0xFFF3F4F6)),
-                                    contentColor = if (char in "+-*/") accentColor else if (char == "C") Color.Red else textColor
-                                ),
-                                contentPadding = PaddingValues(0.dp)
-                            ) { Text(char, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
-                        }
-                        if (rowIndex == buttons.lastIndex) {
-                            Button(
-                                onClick = { if (expression.isNotEmpty()) expression = expression.dropLast(1) },
-                                modifier = Modifier.weight(1f).aspectRatio(1f),
-                                shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = if (isDarkMode) Color.White.copy(alpha = 0.1f) else Color(0xFFF3F4F6), contentColor = textColor),
-                                contentPadding = PaddingValues(0.dp)
-                            ) { Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = vaultText(VaultRes.string.ui_backspace), modifier = Modifier.size(24.dp)) }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-            }
-        }
-    )
-}
-
-fun evaluateExpression(expr: String): Double {
-    if (expr.isEmpty()) return 0.0
-    try {
-        val parts = mutableListOf<String>()
-        var current = ""
-        expr.forEach { char ->
-            if (char in "+-*/") { if (current.isNotEmpty()) parts.add(current); parts.add(char.toString()); current = "" }
-            else current += char
-        }
-        if (current.isNotEmpty()) parts.add(current)
-        if (parts.isEmpty()) return 0.0
-        var result = parts[0].toDoubleOrNull() ?: 0.0
-        var i = 1
-        while (i < parts.size) {
-            val op = parts[i]; val nextVal = parts.getOrNull(i + 1)?.toDoubleOrNull() ?: 0.0
-            if (i + 1 >= parts.size && op in "+-*/") break
-            result = when (op) { "+" -> result + nextVal; "-" -> result - nextVal; "*" -> result * nextVal; "/" -> if (nextVal != 0.0) result / nextVal else result; else -> result }
-            i += 2
-        }
-        return result
-    } catch (e: Exception) { return 0.0 }
 }

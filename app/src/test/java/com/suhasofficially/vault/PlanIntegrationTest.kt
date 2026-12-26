@@ -28,6 +28,8 @@ class PlanIntegrationTest {
     @Test fun upgradeFromProduction41KeepsExistingRecordsAcrossReopen() = verifyUpgrade(41)
     @Test fun upgradeFrom42PreservesLedger() = verifyUpgrade(42)
 
+    @Test fun upgradeFrom43PreservesLedger() = verifyUpgrade(43)
+
     private fun verifyUpgrade(version: Int) {
         val name = "before-archive-$version.db"
         val file = app.getDatabasePath(name)
@@ -56,7 +58,8 @@ class PlanIntegrationTest {
             .addMigrations(com.suhasofficially.vault.data.AppDatabase.MIGRATION_39_40,
                 com.suhasofficially.vault.data.AppDatabase.MIGRATION_40_41,
                 com.suhasofficially.vault.data.AppDatabase.MIGRATION_41_42,
-                com.suhasofficially.vault.data.AppDatabase.MIGRATION_42_43).build()
+                com.suhasofficially.vault.data.AppDatabase.MIGRATION_42_43,
+                com.suhasofficially.vault.data.AppDatabase.MIGRATION_43_44).build()
         try {
             runBlocking {
                 assertEquals(401.0, upgraded.accountDao().getById("a")!!.balance, 0.0)
@@ -96,6 +99,37 @@ class PlanIntegrationTest {
 
     private fun balance(id: String = "a") = runBlocking { db.accountDao().getById(id)!!.balance }
     private fun history() = runBlocking { db.transactionDao().getAll().first() }
+
+    @Test fun backupRoundTripKeepsPaydayAndTrialWithoutChargingIt() {
+        val vm = MainViewModel(app)
+        val prefs = app.getSharedPreferences("vault_prefs", 0)
+        val due = java.time.LocalDate.now().plusDays(7)
+        val trial = RecurringTransaction("service","Example",90.0,"expense","Video",wallet.id,"monthly",
+            due.dayOfMonth,1,due.toString(),"",true,subscriptionKind="trial")
+        val file = java.io.File(app.cacheDir,"trial.zip")
+        prefs.edit().putString("payday.day", "15").putString("payday.buffer","125.25")
+            .putStringSet("payday.accounts",setOf(wallet.id)).apply()
+        runBlocking {
+            db.accountDao().insert(wallet)
+            db.recurringTransactionDao().insert(trial)
+            file.outputStream().use { vm.writeZipBackupToStream(it,app) }
+            db.recurringTransactionDao().delete(trial)
+        }
+        prefs.edit().remove("payday.day").putString("archive.account","old").apply()
+        vm.restoreData(android.net.Uri.fromFile(file),app)
+        // Room restores the rows on IO, then the profile and preferences on the main looper.
+        rule.waitUntil(8000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            prefs.contains("payday.day")
+        }
+        assertEquals("trial",runBlocking { db.recurringTransactionDao().getById(trial.id)?.subscriptionKind })
+        assertEquals("15",prefs.getString("payday.day", null))
+        assertEquals("125.25",prefs.getString("payday.buffer",null))
+        assertEquals(setOf(wallet.id), prefs.getStringSet("payday.accounts",null))
+        assertFalse(prefs.contains("archive.account"))
+        assertEquals(wallet.balance,balance(),0.0)
+        assertTrue(history().isEmpty())
+    }
 
     @Test fun backupRetainsBinSplitAndCarry() {
         val vm = MainViewModel(app)

@@ -81,7 +81,7 @@ fun OnboardingSetupScreen(
             .background(backgroundColor)
             .formViewport()
             .padding(horizontal = 22.dp)
-            .padding(top = 12.dp, bottom = 48.dp)
+            .padding(top = 12.dp, bottom = 12.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Top Navigation & Progress

@@ -2,6 +2,20 @@
 
 Release notes for Vault on Android
 
+## 1.7.0 (build 12) · Smarter & Simpler
+
+Tap Search on Home to find a transaction, account, category, bill, person or setting. New users can go straight to setup or take the interactive tour.
+
+Use Safe to spend on Home to choose cash accounts, payday, a buffer and savings. Check the list of upcoming payments for duplicates. This is an estimate and never moves money.
+
+Open Stats for a spending calendar and comparisons. Scroll down to Financial reports to save a monthly summary, category breakdown, budget review, cash flow analysis or goal progress as a PDF. Choose dates and accounts for a statement in PDF or Excel.
+
+Open the new beginner’s guide from Manage profile. Scroll through every page offline, find a topic by keyword or save the full PDF. To leave an optional tip, open Support Vault and tap Pay with UPI below the QR. You can also scan or save the code or copy the UPI ID.
+
+Mark a recurring expense as a subscription. Use the first charge date for a free trial. With bill reminders enabled, Vault can remind you up to three days before a renewal. Stopping tracking in Vault does not cancel a subscription with the provider.
+
+Try the new calculator, choose a colour in Personalisation, and check when your last backup succeeded under Privacy and backups.
+
 ## 1.5.1 (build 9)
 
 Release notes are easier to read. Turn on new version alerts in Notifications to hear about updates, even when Vault is closed.

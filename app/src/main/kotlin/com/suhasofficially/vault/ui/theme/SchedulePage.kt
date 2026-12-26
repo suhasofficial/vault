@@ -24,6 +24,7 @@ internal fun SchedulePage(
     title: Int, label: Int, subtitle: Int, addLabel: Int, dark: Boolean,
     tabs: List<Int>, filter: Int, select: (Int) -> Unit,
     emptyIcon: ImageVector, emptyMessage: Int?, back: () -> Unit, add: () -> Unit,
+    extra: @Composable () -> Unit = {},
     rows: LazyListScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -52,6 +53,7 @@ internal fun SchedulePage(
                     PlanningPageHeader(stringResource(label), stringResource(subtitle), dark, colors.primary)
                     Spacer(Modifier.height(8.dp))
                     VaultSegments(tabs.map { stringResource(it) }, filter, onSelect = select)
+                    extra()
                 }
             }
             if (emptyMessage != null) {

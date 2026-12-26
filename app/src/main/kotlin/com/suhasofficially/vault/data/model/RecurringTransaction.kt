@@ -24,5 +24,7 @@ data class RecurringTransaction(
     val intervalUnit: String? = null,
     val iconId: String? = null,
     val lastOccurrence: String? = null,
-    val resumeFrom: String? = null
+    val resumeFrom: String? = null,
+    // Null for ordinary and legacy rules. A trial starts posting on the first paid date.
+    val subscriptionKind: String? = null
 )

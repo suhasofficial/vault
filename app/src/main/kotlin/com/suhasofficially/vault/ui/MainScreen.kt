@@ -153,8 +153,10 @@ fun MainScreen(
         if (request.transactionType == null) onWidgetRequestHandled()
     }
 
-    LaunchedEffect(viewModel) {
+    val host = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(viewModel,host) {
         viewModel.transactionSavedEvent.collectLatest { transaction ->
+            if (host.hasWindowFocus()) host.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
             completedTransaction = transaction
             val monthExpenses = latestLedger.value.spendingWith(transaction).month
             val leftThisMonth = (latestMonthlyBudget.value - monthExpenses).coerceAtLeast(0.0)
@@ -295,6 +297,16 @@ fun MainScreen(
                     entrance = homeEntrance,
                     viewModel = viewModel,
                     onNavigateToStats = { selectedTab = 2 },
+                    openPlan = {
+                        planningFeature = it
+                        showBudgetInternal = false
+                        planRootKey++
+                        selectedTab = 3
+                    },
+                    editWallet = {
+                        accountIdToEdit = it
+                        currentSettingsScreen = SettingsScreenType.EDIT_ACCOUNT
+                    },
                     onNavigateToBudget = {
                         selectedTab = 3
                         showBudgetInternal = true

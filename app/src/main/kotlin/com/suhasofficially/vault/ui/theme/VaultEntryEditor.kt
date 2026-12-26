@@ -157,6 +157,7 @@ internal fun FloatingAction(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Modifier.formViewport(): Modifier {
+    ClearDialogNavigation()
     val view = LocalView.current
     val frame = remember(view) { Rect() }
     val manager = remember(view) { view.context.getSystemService(WindowManager::class.java) }

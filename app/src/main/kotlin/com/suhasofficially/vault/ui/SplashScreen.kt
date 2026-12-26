@@ -139,7 +139,9 @@ internal fun SplashScreen.animateVaultExit(decor: View, target: LaunchTarget) {
             if (target.dataReady && readySince == null) readySince = ms
             // Allow a layout pass for the header. Fall back to the centre if it never appears.
             val ready = readySince?.let { target.size > 0f || ms - it >= 200L } ?: false
-            mark.progress = timeline.frame(ms, ready)
+            // The launcher may have already shown most of the swirl while Room initialized.
+            // Count that visible time once, preserving the final motion to the Home logo.
+            mark.progress = timeline.frame(ms + elapsed.coerceAtMost(900L), ready)
             if (mark.progress >= 1f) it.cancel()
         }
         var detached = false
@@ -314,7 +316,7 @@ internal fun rememberHomeEntrance(visible: Boolean): State<Float> {
     if (remember { launching || !visible || !ValueAnimator.areAnimatorsEnabled() }) return settled
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        if (progress.value < 1f) progress.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+        if (progress.value < 1f) progress.animateTo(1f, tween(700, easing = FastOutSlowInEasing))
     }
     return progress.asState()
 }

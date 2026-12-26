@@ -54,10 +54,7 @@ fun AddDebtScreen(
     val accounts by viewModel.activeAccounts.collectAsState(initial = emptyList())
     val currencySymbol by viewModel.currencySymbol.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val accentColorState by viewModel.accentColor.collectAsState()
-    val currentAccent = if (isDarkMode) accentColorState else {
-        if (accentColorState == LimeGreen) Color(0xFF7AB800) else accentColorState
-    }
+    val currentAccent = androidx.compose.material3.MaterialTheme.colorScheme.primary
     val context = LocalContext.current
 
     val editingDebt = remember(debtId, debts) {
@@ -400,13 +397,15 @@ fun AddDebtScreen(
                 if (showStartDatePicker) {
                     DatePickerModal(
                         onDateSelected = { it?.let { startDate = java.time.LocalDate.ofEpochDay(it / 86400000L).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() } },
-                        onDismiss = { showStartDatePicker = false }
+                        onDismiss = { showStartDatePicker = false },
+                        initial = java.time.Instant.ofEpochMilli(startDate).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
                     )
                 }
                 if (showDueDatePicker) {
                     DatePickerModal(
                         onDateSelected = { it?.let { dueDate = java.time.LocalDate.ofEpochDay(it / 86400000L).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli().toString() } },
-                        onDismiss = { showDueDatePicker = false }
+                        onDismiss = { showDueDatePicker = false },
+                        initial = com.suhasofficially.vault.data.model.storedDate(dueDate) ?: java.time.LocalDate.now()
                     )
                 }
             }

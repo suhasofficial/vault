@@ -33,9 +33,8 @@ fun CurrencyPickerScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit
 ) {
-    val accentColor by viewModel.accentColor.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val currentAccent = if (isDarkMode) accentColor else Color(0xFF7AB800)
+    val currentAccent = androidx.compose.material3.MaterialTheme.colorScheme.primary
     
     val selectedCurrency by viewModel.selectedCurrency.collectAsState()
     val textColor = MaterialTheme.colorScheme.onSurface
