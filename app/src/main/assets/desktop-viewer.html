@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="vault-session" content="@@PUBLIC@@">
+<title>Vault Desktop · Beta</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0b0d;--card:#19191d;--in:#222228;--raised:#2a292f;--line:#303037;--text:#fafafd;--sub:#b1b0bd;--lime:#c6ff00;--ink:#192000;--green:#b9f341;--red:#ff8d82;--blue:#87d7fc;--tint:#263015;--soft:#f0ffc3;--radius:23px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.46 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,main,footer{width:min(1312px,94%);margin:auto}
+header,.brand,.line,.actions,.controls,.title,.wallet,.row,.legend,.identity{display:flex;align-items:center;gap:12px}
+header,.line,.title{justify-content:space-between}
+header{min-height:78px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.brand{font-size:22px;letter-spacing:-.8px;font-weight:740;gap:9px}
+.brand svg{width:39px;height:39px}
+h1,h2,h3,p{margin:0}
+h1{line-height:1.17;letter-spacing:-1.3px;font-size:32px}
+h2{font-size:21px;letter-spacing:-.6px}
+h3{font-size:16px;letter-spacing:-.25px}
+p,small,.meta,.legend,label,footer{color:var(--sub)}
+small,.meta,.legend,footer{font-size:13px}
+button,input,select{color:inherit;font:inherit;border:1px solid var(--line);background:var(--card);border-radius:13px;min-height:41px;min-width:0;padding:8px 12px;font-size:14px}
+button,select{cursor:pointer}
+button{font-weight:620}
+button:hover:not(:disabled),select:hover{background:var(--raised)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+button,select,.row,.wallet{transition:background .15s}
+.badge{border-radius:999px;padding:5px 10px;background:var(--raised);color:var(--sub);font-size:12px;font-weight:640}
+#state{display:inline-flex;align-items:center;gap:7px}
+#state:before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+#state.live{background:var(--tint);color:var(--green)}
+.panel,.wallet,#gate{border-radius:var(--radius);background:var(--card)}
+#gate{margin:clamp(35px,9vh,125px) auto 40px;max-width:456px;padding:clamp(24px,4vw,40px)}
+#gate p{margin:13px 0 22px}
+#gate label{font-size:14px;font-weight:600}
+#pin,#connect{width:100%;text-align:center;min-height:53px;margin:8px 0 16px}
+#pin{font:600 23px monospace;letter-spacing:.35em;background:var(--bg)}
+#connect{background:var(--lime);color:var(--ink);border:0;margin-top:0;font-size:16px}
+#connect:hover{filter:brightness(.92)}
+#confirm{display:block;letter-spacing:.15em;font:700 32px monospace;color:var(--green);padding:15px 0}
+#gate [role=alert],.negative{color:var(--red)}
+#gate [role=alert]:empty{display:none}
+#dashboard{display:grid;grid-template-columns:minmax(0,1fr) clamp(350px,31vw,410px);gap:clamp(25px,3vw,52px)}
+section,aside,.wallet>div,.identity,.row>div{min-width:0}
+.title{min-height:38px;margin-bottom:12px}
+#accounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:12px;margin-bottom:30px}
+.wallet{text-align:left;min-height:91px;border:1px solid transparent;padding:15px 18px;gap:15px;border-radius:20px}
+.wallet[aria-pressed=true]{border-color:var(--green)}
+.wallet span,.row span{display:block;overflow-wrap:anywhere}
+.wallet .meta{font-weight:500}
+.wallet .money{font-size:22px;letter-spacing:-.6px;font-weight:720}
+.icon{flex:0 0 auto;display:grid!important;place-items:center;width:41px;height:41px;border-radius:14px;background:color-mix(in srgb,var(--hue) 17%,var(--in));color:var(--hue)}
+.icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.actions{flex-wrap:wrap;gap:8px}
+#types{display:flex;gap:2px;border-radius:14px;padding:4px;background:var(--card);max-width:100%;flex-wrap:wrap}
+#types button{flex:1 0 auto;font-size:13px;background:none;border:0;padding:7px 12px;border-radius:10px;min-height:33px;color:var(--sub)}
+#types button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+.controls{display:grid;grid-template-columns:1.1fr 1.1fr 1fr 1fr auto;gap:8px;align-items:end;margin:15px 0 22px}
+.controls label{display:grid;gap:5px;font-size:12px;min-width:0;font-weight:580}
+.controls input,.controls select{width:100%;color:var(--text);font-size:13px;font-weight:480;padding:8px}
+#clear{color:var(--green)}
+#search{width:100%;background:var(--card);padding:11px 15px;font-size:15px}
+.day{font-weight:630;font-size:13px;color:var(--sub);margin:20px 3px 8px}
+.group{border-radius:18px;background:var(--card);padding:0 17px}
+.row{padding:14px 0;gap:13px}
+.row+.row{border-top:1px solid var(--line)}
+.row>div{flex:1}
+.row .name{font-weight:630}
+.row strong{max-width:43%;overflow-wrap:anywhere;text-align:right;font-size:16px;letter-spacing:-.35px}
+.row .meta{margin-top:2px}
+.positive{color:var(--green)}
+.transfer{color:var(--blue)}
+#more{margin:15px auto;width:100%}
+#empty,#invalid{padding:25px 15px;text-align:center;background:var(--card);border-radius:18px}
+aside{display:flex;flex-direction:column;gap:13px}
+.month{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.month button{font-size:22px;line-height:1;min-height:38px;width:38px;border-radius:50%;padding:0}
+.month h2{font-size:19px;text-align:center}
+.panel{padding:19px 21px}
+#trend{background:linear-gradient(128deg,#e2ff8e,#bbf53f);color:#162000;overflow:hidden}
+#trend h3{font-weight:640}
+#spent{font-size:clamp(26px,2.55vw,36px);font-weight:750;line-height:1.25;letter-spacing:-1.2px;margin-top:2px}
+#trend p,#trend .legend{color:#354510;font-size:12px;font-weight:530}
+#trend p{margin:6px 0 9px}
+#curve{width:100%;height:94px;display:block;overflow:visible}
+.legend{font-size:12px;gap:14px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px}
+#trend .legend{margin:9px 0 0}
+#trend i{width:16px;height:0;border-top:2px solid #162000}
+#trend span+span i{border-top:2px dashed #53652c}
+.tiles{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.tiles .panel{padding:15px 18px}
+.tiles strong{font-size:21px;line-height:1.3;letter-spacing:-.7px;display:block;margin-top:3px}
+.tiles .panel,#spent,.breakdown,.legend{overflow-wrap:anywhere;min-width:0}
+.breakdown{margin-top:13px;font-size:13px}
+.breakdown .line{align-items:baseline}
+.breakdown .line span:last-child{text-align:right}
+.track{background:var(--raised);height:6px;border-radius:10px;overflow:hidden;margin-top:6px}
+.track div{height:100%;border-radius:inherit}
+#categories{max-height:254px;overflow:auto;padding-right:3px}
+#annualHead{flex-wrap:wrap;gap:5px}
+#bars{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-top:16px}
+#bars button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:7px 0 4px;border:0;border-radius:7px;font-size:10px;font-weight:520;gap:5px;color:var(--sub);background:none}
+#bars button[aria-pressed=true],#bars button:hover{background:var(--raised);color:var(--text)}
+.columns{height:95px;display:flex;gap:2px;align-items:flex-end;justify-content:center;width:100%;border-bottom:1px solid var(--line);position:relative}
+.columns i{width:28%;max-width:8px;border-radius:3px 3px 0 0}
+#barValue{display:block;margin-top:9px;text-align:center}
+footer{padding:25px 0 36px;text-align:center}
+@media(min-width:881px) and (max-width:1200px){#accounts{grid-template-columns:repeat(auto-fit,minmax(min(196px,100%),1fr))}}
+@media(max-width:1150px){.controls{grid-template-columns:1fr 1fr}.controls button{grid-column:span 2}.title{flex-wrap:wrap}}
+@media(max-width:880px){#dashboard{grid-template-columns:1fr}.controls{grid-template-columns:1fr 1fr}.brand{font-size:18px}.brand svg{width:30px;height:30px}#last,#beta{display:none}header{min-height:65px;margin-bottom:18px}#accounts{margin-bottom:20px}header,.actions,.brand{gap:6px}}
+@media(max-width:510px){.title{gap:8px}.panel{padding:16px}.row .icon{width:34px;height:34px;border-radius:11px}.row{gap:9px}.group{padding:0 12px}#types{width:100%}#types button{padding:6px}.brand{font-size:16px}#stop{font-size:12px;padding:7px}.row strong{font-size:14px}.badge{font-size:11px;padding:4px 7px}.tiles strong{font-size:18px}}
+@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f5f6f8;--card:#fff;--in:#fff;--raised:#e8eaf0;--line:#dedfe4;--text:#191a1e;--sub:#626575;--green:#447409;--red:#b83436;--blue:#1368a1;--tint:#e5f3cd}.icon{color:color-mix(in srgb,var(--hue) 55%,#121212)}}
+#tasks,.buttons{display:flex;gap:9px;flex-wrap:wrap}
+#tasks{margin:0 0 12px}
+#status{min-height:22px;margin-bottom:18px;font-size:14px;color:var(--sub)}
+#status[data-tone=ok]{color:var(--green)}
+#status[data-tone=error],#issue{color:var(--red)}
+button.primary,button.primary:hover:not(:disabled){color:var(--ink);background:var(--lime);border-color:transparent}
+button.primary:hover{filter:brightness(.92)}
+.edit{padding:5px 10px;min-height:34px;font-size:13px;background:none;color:var(--sub)}
+#entry{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:var(--radius);padding:0;width:min(480px,94%);max-height:92dvh}
+#entry::backdrop{background:#000a}
+#entry form{display:grid;gap:15px;padding:clamp(16px,4vw,28px)}
+#entry label,#entryFields{display:grid;gap:6px;font-size:13px;font-weight:600;min-width:0}
+#entryFields{gap:13px}
+#entry input,#entry select{width:100%;background:var(--bg);color:var(--text);min-height:46px}
+#entry input:disabled{opacity:1}
+#entry .buttons{justify-content:flex-end}
+#entry #value{font-weight:650;font-size:21px}
+#issue:empty{display:none}
+#billInfo{white-space:pre-line;padding:15px;border-radius:15px;background:var(--raised);overflow-wrap:anywhere}
+@media(max-width:510px){#tasks button{flex:1;font-size:13px;padding:7px}.edit{padding:4px 6px}.row strong{max-width:34%}}
+</style>
+<script defer src="/pairing.js"></script>
+<script defer src="/desktop.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 512 512" aria-hidden="true"><path fill="none" stroke="#3e3e3e" stroke-width="24.42499924" d="M84.78,36.82L426.28,36.82A47.97,47.97 0,0 1,474.24 84.78L474.24,430.66A47.97,47.97 0,0 1,426.28 478.63L84.78,478.63A47.97,47.97 0,0 1,36.82 430.66L36.82,84.78A47.97,47.97 0,0 1,84.78 36.82z"/><path fill="#050505" d="M84.78,36.82L426.28,36.82A47.97,47.97 0,0 1,474.24 84.78L474.24,430.66A47.97,47.97 0,0 1,426.28 478.63L84.78,478.63A47.97,47.97 0,0 1,36.82 430.66L36.82,84.78A47.97,47.97 0,0 1,84.78 36.82z"/><path fill="none" stroke="#c6ff00" stroke-width="2.625" d="M88.62,61.7L423.38,61.7A28.76,28.76 0,0 1,452.14 90.46L452.14,233.24A28.76,28.76 0,0 1,423.38 262L88.62,262A28.76,28.76 0,0 1,59.86 233.24L59.86,90.46A28.76,28.76 0,0 1,88.62 61.7z"/><path fill="#ffffff" d="M88.62,61.7L423.38,61.7A28.76,28.76 0,0 1,452.14 90.46L452.14,233.24A28.76,28.76 0,0 1,423.38 262L88.62,262A28.76,28.76 0,0 1,59.86 233.24L59.86,90.46A28.76,28.76 0,0 1,88.62 61.7z"/><path fill="#3a3a3a" d="M88.62,130.65L423.38,130.65A28.76,28.76 0,0 1,452.14 159.41L452.14,302.19A28.76,28.76 0,0 1,423.38 330.95L88.62,330.95A28.76,28.76 0,0 1,59.86 302.19L59.86,159.41A28.76,28.76 0,0 1,88.62 130.65z"/><path fill="#c6ff00" d="M88.62,130.65L423.38,130.65A28.76,28.76 0,0 1,452.14 159.41L452.14,302.19A28.76,28.76 0,0 1,423.38 330.95L88.62,330.95A28.76,28.76 0,0 1,59.86 302.19L59.86,159.41A28.76,28.76 0,0 1,88.62 130.65z"/><path fill="#000000" d="m36.82,233.18 l92.18,-0.32 28.01,-31.23 199.99,0 28,31.23 89.24,-0.15 -0.11,201.27 -437.32,-14.95z"/><path fill="#c6ff00" d="M235.12,390.15L230.74,390.15l0,-4.38 0,-4.38 0,-4.38 0,-4.38l4.38,0 4.38,0l0,4.38 0,4.38 0,4.38 0,4.38zM239.5,372.64l0,-4.38 0,-4.38 0,-4.38l4.38,0 4.38,0l0,4.38 0,4.38 0,4.38l-4.38,0zM230.74,372.64l-4.38,0 -4.38,0l0,-4.38 0,-4.38 0,-4.38l4.38,0 4.38,0l0,4.38 0,4.38zM248.25,359.5l0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38l4.38,0 4.38,0l0,4.38 0,4.38 0,4.38 0,4.38 0,4.38l-4.38,0zM221.98,359.5l-4.38,0 -4.38,0l0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38l4.38,0 4.38,0l0,4.38 0,4.38 0,4.38 0,4.38zM296.41,390.15l-4.38,0l0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38l-4.38,0 -4.38,0 -4.38,0 -4.38,0 -4.38,0l0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38l-4.38,0 -4.38,0l0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38l4.38,0 4.38,0l0,4.38 0,4.38l4.38,0 4.38,0 4.38,0 4.38,0 4.38,0l0,-4.38 0,-4.38l4.38,0 4.38,0l0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38zM292.03,346.37l-4.38,0 -4.38,0 -4.38,0 -4.38,0 -4.38,0l0,-4.38 0,-4.38l4.38,0 4.38,0 4.38,0 4.38,0 4.38,0l0,4.38zM335.82,390.15l-4.38,0 -4.38,0 -4.38,0 -4.38,0l0,-4.38 0,-4.38l4.38,0 4.38,0 4.38,0 4.38,0 4.38,0l0,4.38 0,4.38zM340.19,381.39l0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38l4.38,0 4.38,0l0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38l-4.38,0zM318.3,381.39l-4.38,0 -4.38,0l0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38l4.38,0 4.38,0l0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38zM388.36,390.15l-4.38,0 -4.38,0 -4.38,0 -4.38,0 -4.38,0 -4.38,0 -4.38,0 -4.38,0l0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38l4.38,0 4.38,0l0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38l4.38,0 4.38,0 4.38,0 4.38,0 4.38,0 4.38,0 4.38,0l0,4.38 0,4.38zM419,390.15l-4.38,0l0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38 0,-4.38l-4.38,0 -4.38,0 -4.38,0 -4.38,0l0,-4.38 0,-4.38l4.38,0 4.38,0 4.38,0 4.38,0 4.38,0 4.38,0 4.38,0 4.38,0 4.38,0 4.38,0l0,4.38 0,4.38l-4.38,0 -4.38,0 -4.38,0 -4.38,0l0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38 0,4.38z"/></svg>Vault Desktop</div>
+  <div class="actions">
+    <small id="last"></small><span id="state" class="badge" role="status">Beta</span>
+    <button hidden id="stop">Disconnect</button>
+  </div>
+</header>
+<main>
+ <section id="gate">
+   <h1 id="prompt">Connect to Vault</h1>
+   <p id="hint">Enter the eight digits shown on your phone. Keep both devices on the same private Wi-Fi.</p>
+   <form id="login" autocomplete="off">
+    <label for="pin">Pairing PIN</label>
+    <input id="pin" type="password" autocomplete="off" inputmode="numeric" autofocus required maxlength="8" pattern="[0-9]{8}">
+    <p role="alert" id="error"></p>
+    <button id="connect">Connect</button>
+   </form>
+   <strong id="confirm" hidden></strong>
+   <small id="safety">Only connect on a trusted network. This HTTP page cannot verify the identity of the phone.</small>
+   <noscript>Enable JavaScript to use this viewer.</noscript>
+ </section>
+ <div id="dashboard" hidden>
+  <section>
+   <div id="tasks">
+    <button id="newEntry" class="primary">＋ Add transaction</button>
+    <button id="useTemplate">Templates</button>
+    <button id="payBill">Pay a bill</button>
+   </div>
+   <p id="status" role="status">Check and save each request on your phone.</p>
+   <dialog id="entry" aria-labelledby="entryTitle">
+    <form id="draft" autocomplete="off">
+     <h2 id="entryTitle">Add transaction</h2>
+     <label id="sourceLabel"><span id="sourceTitle"></span><select id="source"></select></label>
+     <div id="billInfo" hidden></div>
+     <div id="entryFields">
+      <label>Type<select id="direction"><option value="expense">Expense</option><option value="income">Income</option><option value="transfer">Transfer</option></select></label>
+      <label>Name<input id="merchant" required maxlength="100" placeholder="e.g. Lunch"></label>
+      <label><span id="valueTitle">Amount</span><input id="value" inputmode="decimal" required placeholder="0.00" maxlength="15"></label>
+      <label>Date<input type="date" id="when" min="1900-01-01" required></label>
+      <label id="choiceLabel">Category<select id="choice" required></select></label>
+     </div>
+     <label><span id="walletTitle">Account</span><select id="wallet" required></select></label>
+     <label id="destinationLabel">To account<select id="destination"></select></label>
+     <small>Review on your phone before saving. This only records the transaction in Vault.</small>
+     <p id="issue" role="alert"></p>
+     <div class="buttons"><button type="button" id="cancel">Cancel</button><button id="submit" class="primary">Send to phone</button></div>
+    </form>
+   </dialog>
+   <div class="title"><h2>Accounts</h2><span class="meta" id="scope"></span></div>
+   <div id="accounts"></div>
+   <div class="title"><h2>Transactions <small id="count"></small></h2>
+    <div id="types" aria-label="Transaction type" role="group">
+     <button data-type="" aria-pressed="true">All</button>
+     <button data-type="expense">Expenses</button>
+     <button data-type="income">Income</button>
+     <button data-type="transfer">Transfers</button>
+    </div>
+   </div>
+   <input type="search" id="search" placeholder="Search transactions" aria-label="Search transactions" autocomplete="off">
+   <div class="controls">
+    <label>Account<select id="account"></select></label>
+    <label>Category<select id="category"></select></label>
+    <label>From<input type="date" id="from"></label>
+    <label>To<input type="date" id="to"></label>
+    <button id="clear">Reset</button>
+   </div>
+   <p id="invalid" role="alert" hidden>Choose a To date on or after From.</p>
+   <p id="empty" hidden>No matching transactions.</p>
+   <div id="results"></div>
+   <button id="more" hidden>Show more</button>
+  </section>
+  <aside aria-label="Monthly insights">
+   <div class="month"><button id="prev" aria-label="Previous month">‹</button><h2 id="period"></h2>
+    <button id="next" aria-label="Next month">›</button></div>
+   <section class="panel" id="trend">
+    <h3>Spent</h3><div id="spent"></div><p id="difference"></p>
+    <svg id="curve" viewBox="0 0 340 94" preserveAspectRatio="none" role="img" aria-label="Cumulative spending"></svg>
+    <div class="legend"><span><i></i><b id="thisMonth"></b></span><span><i></i><b id="priorMonth"></b></span></div>
+   </section>
+   <div class="tiles">
+    <section class="panel"><span class="meta">Earned</span><strong id="earned"></strong></section>
+    <section class="panel"><span class="meta">Left after spending</span><strong id="left"></strong></section>
+   </div>
+   <section class="panel"><h3>Spending by category</h3><div id="categories"></div></section>
+   <section class="panel"><div class="line" id="annualHead"><h3>Income and spending</h3>
+    <div class="legend"><span><i style="background:var(--green)"></i>Income</span><span><i style="background:var(--red)"></i>Spending</span></div>
+    </div><div id="bars"></div><small id="barValue"></small>
+   </section>
+   <p class="meta" id="basis"></p>
+  </aside>
+ </div>
+</main>
+<footer>Vault Desktop · Beta &nbsp; / &nbsp; Changes require approval on your phone</footer>
+</body>
+</html>
