@@ -7,5 +7,8 @@ import androidx.room.PrimaryKey
 data class Budget(
     @PrimaryKey val id: String,
     val category: String,
-    val limit: Double
+    val limit: Double,
+    val rollover: String? = null,
+    val rolloverSince: Long? = null,
+    val rolloverCap: Double? = null
 )

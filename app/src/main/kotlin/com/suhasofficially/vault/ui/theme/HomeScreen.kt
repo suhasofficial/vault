@@ -506,8 +506,8 @@ fun HomeScreen(
             accounts = allAccounts,
             initialType = txTypeForDialog,
             onDismiss = { showTxDialog = false },
-            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal ->
-                viewModel.addTransaction(name, description, amount, type, category, accId, date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId, receiptImagePath = receiptImagePath, id = id, principal = principal)
+            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal, split ->
+                viewModel.addTransaction(name, description, amount, type, category, accId, date, linkedGoalId = linkedGoalId, loanId = loanId, debtId = debtId, receiptImagePath = receiptImagePath, id = id, principal = principal, split = split)
                 showTxDialog = false
             }
         )
@@ -527,10 +527,11 @@ fun HomeScreen(
             currencySymbol = currencySymbol,
             accentColor = currentAccent,
             onDismiss = { selectedTransaction = null },
-            onDelete = {
-                viewModel.deleteTransaction(it)
-                Toast.makeText(context, context.getString(VaultRes.string.ui_transaction_deleted), Toast.LENGTH_SHORT).show()
-                selectedTransaction = null
+            onDelete = { tx, shares, finish ->
+                viewModel.deleteTransaction(tx, shares) { success ->
+                    finish(success)
+                    if (success && selectedTransaction?.id == tx.id) selectedTransaction = null
+                }
             },
             onEdit = {
                 transactionToEdit = it
@@ -561,7 +562,7 @@ fun HomeScreen(
             transaction = transactionToDuplicate,
             initialDateMillis = System.currentTimeMillis(),
             onDismiss = { transactionToDuplicate = null },
-            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal ->
+            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal, split ->
                 viewModel.addTransaction(
                     name = name,
                     description = description,
@@ -574,7 +575,7 @@ fun HomeScreen(
                     loanId = loanId,
                     debtId = debtId,
                     receiptImagePath = receiptImagePath,
-                    id = id, principal = principal
+                    id = id, principal = principal, split = split
                 )
                 transactionToDuplicate = null
                 Toast.makeText(context, context.getString(VaultRes.string.ui_transaction_duplicated), Toast.LENGTH_SHORT).show()
@@ -779,6 +780,7 @@ fun ManageProfileScreen(
                     SettingsDetailItemInGroup(Icons.Default.Language, vaultText(VaultRes.string.display_currency), vaultText(VaultRes.string.display_change_currency_symbol), onClick = onCurrencyClick)
                     SettingsDivider()
                     LanguagePreference(onLanguageClick)
+                    EverydayPreferences(viewModel)
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))

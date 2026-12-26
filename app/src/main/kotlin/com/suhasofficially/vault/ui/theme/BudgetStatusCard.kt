@@ -173,9 +173,9 @@ internal fun BudgetStatusCard(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     val budgetData = remember(budgets, budget) {
-                        budgets.map { limit ->
+                        budget.effective.map { limit ->
                             val spent = budget.spentByCategory[limit.category] ?: 0.0
-                            val percent = if (limit.limit > 0) (spent / limit.limit).toFloat() else 0f
+                            val percent = if (limit.limit > 0) (spent / limit.limit).toFloat() else if (spent > 0) 1f else 0f
                             BudgetInfo(limit, spent, percent)
                         }.sortedByDescending { it.percent }
                     }

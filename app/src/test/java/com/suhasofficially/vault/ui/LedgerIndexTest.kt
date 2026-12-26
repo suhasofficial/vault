@@ -79,6 +79,36 @@ class LedgerIndexTest {
         assertEquals(5, index.search(ArchiveFilter("", "All time", "All", "Show all", null)).transactions.size)
     }
 
+    @Test fun dateRangeIncludesBothLocalDaysAndCombinesWithOtherFilters() {
+        val start = LocalDate.of(2024,2,29)
+        val end = start.plusDays(1)
+        val first = tx("Tea",12.0,start)
+        val after = tx("tea tomorrow",20.0,end.plusDays(1))
+        val last = after.copy(id="tea latest", date=(after.date.toLong()-1).toString())
+        val history = listOf(first, after, last, tx("tea before",12.0,start.minusDays(1)),
+            first.copy(id="other",accountId="cash"), first.copy(id="refund",type="income"),
+            first.copy(id="legacy",name="Legacy",date=start.toString()),first.copy(id="bad",date="unknown"))
+        val index = ArchiveIndex(LedgerIndex(history,date),Locale.ENGLISH)
+        val filter = ArchiveFilter("TEA","All time","Expense","food",setOf("sbi"),start,end)
+        assertEquals(listOf(last,first),index.search(filter).transactions)
+        assertEquals(listOf(first),index.search(filter.copy(to=start)).transactions)
+        assertEquals(listOf(after,last),index.search(filter.copy(from=end,to=null)).transactions)
+        assertEquals(listOf("Tea","tea before"),index.search(filter.copy(from=null,to=start)).transactions.map { it.id })
+        assertEquals(listOf("Tea","legacy"),index.search(filter.copy(query="",to=start)).transactions.map { it.id })
+        assertEquals(0,index.search(filter.copy(from=end,to=start)).transactions.size)
+        assertEquals(history.size,index.search(ArchiveFilter("","All time","All","Show all",null)).transactions.size)
+    }
+
+    @Test fun endOfDayIsInclusiveWhenTheClockChanges() {
+        val ny = ZoneId.of("America/New_York")
+        val day = LocalDate.of(2026,11,1)
+        val midnight = day.plusDays(1).atStartOfDay(ny).toInstant().toEpochMilli()
+        val last = tx("last",1.0).copy(date=(midnight-1).toString())
+        val next = tx("next",2.0).copy(date=midnight.toString())
+        val index = ArchiveIndex(LedgerIndex(listOf(last,next),LedgerDate(ny,day)),Locale.ENGLISH)
+        assertEquals(listOf(last),index.search(ArchiveFilter("","All time","All","Show all",null,day,day)).transactions)
+    }
+
     @Test fun yearlyStatsKeepPreviousYearWalletRefundsAndPassThroughRules() {
         val ledger = LedgerIndex(listOf(
             tx("other", 400.0).copy(accountId = "cash"), tx("lunch", 10.0),

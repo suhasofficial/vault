@@ -57,7 +57,7 @@ internal fun billPanel(snapshot: BudgetSnapshot, today: LocalDate) = Panel.Bills
 internal fun budgetPanel(snapshot: BudgetSnapshot, limits: List<Budget>, categories: List<Category>): Panel.Budget {
     // Match the limits editor, including categories with no spending in this cycle.
     val icons = categories.filter { it.type.equals("expense", true) }.associateBy { it.name }
-    val rows = limits.filter { it.limit > 0 }.map {
+    val rows = limits.filter { it.limit > 0 || it.rollover != null }.map {
         CategorySpend(it.category, snapshot.categoryLimitsSpent[it.category] ?: 0.0, icons[it.category], it.limit)
     }.sortedWith(compareByDescending<CategorySpend> { it.ratio }.thenBy { it.name.lowercase() })
     return Panel.Budget(snapshot.summary, rows)
@@ -101,13 +101,14 @@ internal suspend fun AppDatabase.loadPanels(
     val monthEnd = month.plusMonths(1).atStartOfDay(zone).toInstant().toEpochMilli()
     val from = minOf(if (overview) monthStart else Long.MAX_VALUE, if (bills || budget) cycle.startMillis else Long.MAX_VALUE)
     val until = maxOf(if (overview) monthEnd else 0L, if (bills || budget) cycle.endMillis + 1 else 0L)
-    val rows = transactionDao().between(from, until)
+    val limits = if (budget) budgetDao().getAll().first() else emptyList()
+    val since = limits.mapNotNull { it.rolloverSince }.minOrNull() ?: from
+    val rows = transactionDao().between(minOf(from, since), until)
     if (overview) put(WidgetPage.OVERVIEW, overviewPanel(rows, today, zone))
     if (bills || budget) {
-        val limits = if (budget) budgetDao().getAll().first() else emptyList()
         val reminders = if (bills) billDao().getAllBills().first() else emptyList()
         val snapshot = BudgetSnapshot(BudgetPeriod(rows, startDay, cycle), limits, limit, reminders)
         if (bills) put(WidgetPage.BILLS, billPanel(snapshot, today))
-        if (budget) put(WidgetPage.BUDGET, budgetPanel(snapshot, limits, categoryDao().getAll().first()))
+        if (budget) put(WidgetPage.BUDGET, budgetPanel(snapshot, snapshot.effective, categoryDao().getAll().first()))
     }
 }

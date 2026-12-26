@@ -14,6 +14,7 @@ import com.suhasofficially.vault.data.AppDatabase
 
 class VaultApplication : Application(), Configuration.Provider {
 
+    internal val desktop by lazy { com.suhasofficially.vault.ui.DesktopSharing(this) }
     internal val panelUpdates by lazy { com.suhasofficially.vault.widget.PanelUpdates(this) }
 
     val database: AppDatabase by lazy {
@@ -37,7 +38,8 @@ class VaultApplication : Application(), Configuration.Provider {
                 AppDatabase.MIGRATION_38_39,
                 AppDatabase.MIGRATION_39_40,
                 AppDatabase.MIGRATION_40_41,
-                AppDatabase.MIGRATION_41_42
+                AppDatabase.MIGRATION_41_42,
+                AppDatabase.MIGRATION_42_43
             )
             .build()
     }

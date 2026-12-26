@@ -61,7 +61,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 
-internal typealias AddEntry = (String, String, String, Double, String, String, String, String, String?, String?, String?, String?, Double?) -> Unit
+internal typealias AddEntry = (String, String, String, Double, String, String, String, String, String?, String?, String?, String?, Double?, SplitDraft?) -> Unit
 
 @Composable
 internal fun AddTransactionDialog(
@@ -269,7 +269,21 @@ private fun TransactionForm(
     var showTemplates by rememberSaveable { mutableStateOf(false) }
     var replaceId by rememberSaveable { mutableStateOf<String?>(null) }
 
+    var split by rememberSaveable { mutableStateOf<SplitDraft?>(null) }
+    val editingSplit = original?.sharedAmount != null
+    val existingShares = remember(debts, original?.id) {
+        if (editingSplit) debts.filter { it.linkedTransactionId == original?.id && it.id.startsWith("split:") }
+        else emptyList()
+    }
+    LaunchedEffect(editingSplit,existingShares) {
+        if (editingSplit && split == null && existingShares.isNotEmpty()) {
+            split = SplitDraft(requireNotNull(original).amount,
+                existingShares.associate { it.personName to cents(it.amount) }, existingShares.first().dueDate,
+                phones = existingShares.associate { it.personName to it.phoneNumber })
+        }
+    }
     fun applyTemplate(item: TransactionTemplate) {
+        split = null
         type = item.type
         name = item.name
         amount = item.amount.draftAmount()
@@ -304,14 +318,33 @@ private fun TransactionForm(
         interestAmount != null && interestAmount in 0.0..amountVal &&
         money(amountVal - interestAmount) <= loan.remainingAmount } ?: true
     val validDebt = selectedDebt?.let { it.repaymentType == type && amountVal <= it.remainingAmount } ?: true
-    val isSaveEnabled = (debtId == null || selectedDebt != null) && (loanId == null || selectedLoan != null) &&
+    val splitValid = split == null || (type == "expense" && debtId == null && loanId == null && split?.total == amountVal)
+    val isSaveEnabled = (!editingSplit || (split != null && existingShares.isNotEmpty())) && splitValid && (debtId == null || selectedDebt != null) && (loanId == null || selectedLoan != null) &&
         validLoan && validDebt && !saving && !updating && name.isNotBlank() && amountVal.isFinite() && amountVal > 0 &&
         hasCategory && selectableAccounts.any { it.id == selectedAccountId } &&
         (editing || type != "transfer" || (canTransfer(selectedAccountId, targetAccountId) &&
             destinations.any { it.id == targetAccountId }))
+    var pickedAccount by rememberSaveable { mutableStateOf(false) }
+    var pickedCategory by rememberSaveable { mutableStateOf(false) }
+    var warning by remember { mutableStateOf<VaultTransaction?>(null) }
+    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
+    warning?.let { match ->
+        AlertDialog(onDismissRequest = { warning = null; pending = null },
+            title = { Text(vaultText(VaultRes.string.possible_duplicate)) },
+            text = { Text(match.name + " · " + displayMoney(match.amount,currencySymbol) + "\n" +
+                match.category + " · " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(match.date.toLong()))) },
+            confirmButton = { TextButton(onClick = {
+                val submit = pending
+                pending = null
+                warning = null
+                submit?.invoke()
+            }) { Text(vaultText(VaultRes.string.save_anyway)) } },
+            dismissButton = { TextButton(onClick = { warning = null; pending = null }) { Text(vaultText(android.R.string.cancel)) } })
+    }
     VaultEntryEditor(
         title = vaultText(if (!editing) VaultRes.string.ui_add_transaction else VaultRes.string.ui_edit_transaction),
         action = vaultText(if (!editing) VaultRes.string.choice_add_transaction else VaultRes.string.choice_update_transaction),
+        extraBottom = if (editingSplit) 12.dp else 0.dp,
         enabled = isSaveEnabled, onDismiss = { if (!updating) onDismiss() },
         headerAction = {
             if (allowTemplates) IconButton(onClick = { showTemplates = true }) {
@@ -334,7 +367,8 @@ private fun TransactionForm(
                     updating = true
                     scope.launch(Dispatchers.Main.immediate) {
                         try {
-                            viewModel.saveTransactionEdit(old, updated)
+                            if (editingSplit) viewModel.editSplit(old,updated,requireNotNull(split),existingShares)
+                            else viewModel.saveTransactionEdit(old, updated)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {
@@ -348,14 +382,62 @@ private fun TransactionForm(
                     }
                 }
             } else if (type == "transfer") {
-                onAdd(transactionId, name.ifEmpty { "Transfer" }, description, amountVal, "transfer", "Transfer", "$selectedAccountId->$targetAccountId", dateMillis.toString(), null, null, null, receiptImagePath, null)
+                onAdd(transactionId, name.ifEmpty { "Transfer" }, description, amountVal, "transfer", "Transfer", "$selectedAccountId->$targetAccountId", dateMillis.toString(), null, null, null, receiptImagePath, null, null)
             } else {
                 val finalCategory = if (selectedDebt != null) "Debt" else if (selectedLoan != null) "Loan" else (selectedCategory?.name ?: "Other")
-                onAdd(transactionId, name, description, amountVal, type, finalCategory, selectedAccountId, dateMillis.toString(), null, selectedLoan?.id, selectedDebt?.id, receiptImagePath, interestAmount?.let { money(amountVal - it) })
+                if (selectedDebt != null || selectedLoan != null) {
+                    onAdd(transactionId, name, description, amountVal, type, finalCategory, selectedAccountId, dateMillis.toString(), null, selectedLoan?.id, selectedDebt?.id, receiptImagePath, interestAmount?.let { money(amountVal - it) }, null)
+                } else if (!updating && pending == null) {
+                    val merchant = name
+                    val memo = description
+                    val wallet = selectedAccountId
+                    val stamp = dateMillis
+                    val direction = type
+                    val allocation = split
+                    val receipt = receiptImagePath
+                    val submit: () -> Unit = {
+                        onAdd(transactionId, merchant, memo, amountVal, direction, finalCategory, wallet, stamp.toString(), null, null, null, receipt, null, allocation)
+                    }
+                    updating = true
+                    scope.launch {
+                        try {
+                            val match = viewModel.duplicate(wallet, amountVal, direction, merchant, stamp)
+                            if (allocation == split && merchant == name && memo == description && wallet == selectedAccountId &&
+                                stamp == dateMillis && direction == type && receipt == receiptImagePath &&
+                                amount.replace(',', '.').toDoubleOrNull() == amountVal &&
+                                (selectedCategory?.name ?: "Other") == finalCategory) {
+                                if (match == null) submit() else { pending = submit; warning = match }
+                            }
+                        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                        catch (_: Exception) { Toast.makeText(context, VaultRes.string.post_failed, Toast.LENGTH_SHORT).show() }
+                        finally { updating = false }
+                    }
+                }
             }
         }
     ) {
-        if (fixedType) {
+        val splitControls: @Composable () -> Unit = {
+            if (editingSplit && split == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if ((!editing || (editingSplit && split != null)) && type == "expense" && debtId == null && loanId == null &&
+                amountVal > 0 && amountVal.isFinite()) {
+                SplitExpense(viewModel, VaultTransaction(transactionId,name,description,amountVal,type,
+                    selectedCategory?.name.orEmpty(),selectedAccountId,dateMillis.toString()),
+                    currencySymbol, {}, initial = split, previous = existingShares) { split = it }
+            }
+            split?.let { plan ->
+                if (splitValid) {
+                    MoneyLine(vaultText(VaultRes.string.split_me),displayMoney(
+                        money(plan.total - plan.shares.values.sum() / 100.0),currencySymbol),true)
+                    plan.shares.forEach { (friend, amount) -> MoneyLine(friend,displayMoney(amount / 100.0,currencySymbol)) }
+                } else Text(vaultText(if (type == "expense" && debtId == null && loanId == null)
+                    VaultRes.string.split_recheck else VaultRes.string.split_changed),
+                    color = MaterialTheme.colorScheme.error)
+            }
+            if (!editing && split != null) TextButton(onClick = { split = null }) { Text(vaultText(VaultRes.string.split_remove)) }
+        }
+        if (editingSplit) {
+            EntryBlock(vaultText(VaultRes.string.split_breakdown)) { splitControls() }
+        } else if (fixedType) {
             TransactionSectionHeading(
                 if (original.internalMove) Icons.Default.SwapHoriz else Icons.Default.Link,
                 if (original.internalMove) vaultText(VaultRes.string.screen_transfer) else original.category
@@ -410,6 +492,13 @@ private fun TransactionForm(
                 modifier = Modifier.fillMaxWidth(), keyboardOptions = sentences,
                 label = { Text(vaultText(VaultRes.string.ui_what_is_this_for)) }
             )
+            if (!editing && !explicitChoices && type != "transfer" && loanId == null && debtId == null) {
+                MerchantChoices(viewModel, name, type, selectableAccounts, currencySymbol) { item ->
+                    name = item.name
+                    if (!pickedAccount && (imported == null || selectedAccountId.isBlank())) selectedAccountId = item.accountId
+                    if (!pickedCategory) filteredCategories.firstOrNull { it.name == item.category }?.let { selectedCategoryId = it.id }
+                }
+            }
             OutlinedTextField(
                 value = amount, readOnly = fixedAmount, onValueChange = {
                     val value = it.replace(',', '.')
@@ -537,7 +626,7 @@ private fun TransactionForm(
                 ) {
                     selectableAccounts.forEach { acc ->
                         if (!legacyMove || selectedAccountId == acc.id) {
-                            AccountChip(acc, selectedAccountId == acc.id) { selectedAccountId = acc.id }
+                            AccountChip(acc, selectedAccountId == acc.id) { pickedAccount = true; selectedAccountId = acc.id }
                         }
                     }
                     if (!legacyMove) AddChip(SetupField.Account) { setup = SetupField.Account }
@@ -600,7 +689,7 @@ private fun TransactionForm(
                             Text(original.category, color = currentAccent)
                         }
                         filteredCategories.forEach { category ->
-                            CategoryChip(category, selectedCategory?.id == category.id) { selectedCategoryId = category.id }
+                            CategoryChip(category, selectedCategory?.id == category.id) { pickedCategory = true; selectedCategoryId = category.id }
                         }
                         AddChip(SetupField.Category) { setup = SetupField.Category }
                     }
@@ -609,6 +698,8 @@ private fun TransactionForm(
         }
 
         Spacer(Modifier.height(16.dp))
+        if (!editing) splitControls()
+
         if (!editing && type != "transfer") {
             // DEBT SECTION
             ExpandableSection(
@@ -878,9 +969,9 @@ private fun TransactionForm(
     setup?.let { field ->
         TransactionSetup(field, type, viewModel, onCancel = { setup = null }) { id ->
             when (field) {
-                SetupField.Account -> selectedAccountId = id
+                SetupField.Account -> { selectedAccountId = id; pickedAccount = true }
                 SetupField.Destination -> targetAccountId = id
-                SetupField.Category -> selectedCategoryId = id
+                SetupField.Category -> { selectedCategoryId = id; pickedCategory = true }
             }
             setup = null
         }

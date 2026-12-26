@@ -80,7 +80,12 @@ fun AccountsScreen(
     val transactionsByDay = ledger.byDay
     val unpaidBills = budget.unpaidBills
     val allBills by viewModel.bills.collectAsStateWithLifecycle()
-    val dueDays = remember(budget, currentMonth, allBills) {
+    var planned by remember { mutableStateOf(false) }
+    val contextForDays = androidx.compose.ui.platform.LocalContext.current
+    val noSpend = remember(ledger) { NoSpendDayStore.read(contextForDays) }
+    val outlook = if (planned) rememberUpcoming(viewModel,currentMonth,ledger.today,
+        allBills.filter { it.firstDue != null || it.id !in budget.paidBillIds }) else emptyList()
+    val dueDays = if (planned) outlook.map { it.day }.toSet() else remember(budget, currentMonth, allBills) {
         allBills.filter { it.firstDue != null || it.id !in budget.paidBillIds }
             .flatMap { it.calendarDates(currentMonth, java.time.LocalDate.now()) }.toSet()
     }
@@ -115,6 +120,10 @@ fun AccountsScreen(
                     }
                 }
 
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!planned, { planned = false }, label = { Text(vaultText(VaultRes.string.plan_history_tab)) })
+                    FilterChip(planned, { planned = true }, label = { Text(vaultText(VaultRes.string.plan_upcoming_tab)) })
+                }
                 VaultPanel {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                         LedgerMonthHeader(
@@ -171,10 +180,11 @@ fun AccountsScreen(
                                         val dateForCell = gridStart.plusDays((row * 7 + col).toLong())
                                         val isCurrentMonth = YearMonth.from(dateForCell) == currentMonth
                                         val isSelected = dateForCell == selectedDate
-                                        val dateTransactions = transactionsByDay[dateForCell].orEmpty()
+                                        val dateTransactions = if (planned) emptyList() else transactionsByDay[dateForCell].orEmpty()
                                         val billDue = isCurrentMonth && dateForCell in dueDays
                                         val markerColor = when {
                                             billDue -> if (isDarkMode) VaultWarningAmber else Color(0xFF935000)
+                                            !planned && dateForCell in noSpend -> currentAccent
                                             dateTransactions.any { it.type.equals("expense", true) } -> colors.error
                                             dateTransactions.any { it.type.equals("income", true) } -> if (isDarkMode) currentAccent else colors.incomeColor
                                             else -> Color.Transparent
@@ -236,6 +246,8 @@ fun AccountsScreen(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
+                if (planned) Outlook(outlook,selectedDate,isBalanceVisible,currencySymbol) else {
+                if (selectedDate in noSpend) Text(vaultText(VaultRes.string.plan_no_spend))
                 SectionHeader(
                     title = vaultText(VaultRes.string.ui_transactions),
                     actionText = vaultText(VaultRes.string.extra_see_all),
@@ -251,7 +263,8 @@ fun AccountsScreen(
                     color = textSecondary
                 )
             }
-            if (dayTransactions.isEmpty()) {
+            }
+            if (!planned && dayTransactions.isEmpty()) {
                 item(key = "empty") {
                     Column(
                         Modifier.fillMaxWidth().padding(vertical = 16.dp),
@@ -262,7 +275,7 @@ fun AccountsScreen(
                         Text(vaultText(VaultRes.string.ui_choose_another_day_or_add_a_transaction), style = MaterialTheme.typography.bodySmall, color = textSecondary)
                     }
                 }
-            } else {
+            } else if (!planned) {
                 items(dayTransactions, key = { "tx-" + it.id }) { transaction ->
                     TransactionListItem(
                         transaction = transaction,
@@ -395,9 +408,11 @@ fun AccountsScreen(
             currencySymbol = currencySymbol,
             accentColor = currentAccent,
             onDismiss = { selectedTransaction = null },
-            onDelete = {
-                viewModel.deleteTransaction(it)
-                selectedTransaction = null
+            onDelete = { tx, shares, finish ->
+                viewModel.deleteTransaction(tx, shares) { success ->
+                    finish(success)
+                    if (success && selectedTransaction?.id == tx.id) selectedTransaction = null
+                }
             },
             onEdit = {
                 transactionToEdit = it
@@ -429,7 +444,7 @@ fun AccountsScreen(
             transaction = transactionToDuplicate,
             initialDateMillis = System.currentTimeMillis(),
             onDismiss = { transactionToDuplicate = null },
-            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal ->
+            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal, split ->
                 viewModel.addTransaction(
                     name = name,
                     description = description,
@@ -442,7 +457,7 @@ fun AccountsScreen(
                     loanId = loanId,
                     debtId = debtId,
                     receiptImagePath = receiptImagePath,
-                    id = id, principal = principal
+                    id = id, principal = principal, split = split
                 )
                 transactionToDuplicate = null
             }

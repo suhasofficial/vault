@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -120,7 +119,8 @@ private fun LinkedActivity(review: AccountImpact) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.wallet_links), fontWeight = FontWeight.Bold)
             for ((label, count) in listOf(
-                R.string.ui_transactions to links.entries, R.string.wallet_transfers to links.transfers,
+                R.string.ui_transactions to links.entries, R.string.bin_title to links.trashed,
+                R.string.wallet_transfers to links.transfers,
                 R.string.wallet_loans to links.loans, R.string.wallet_debts to links.debts,
                 R.string.wallet_goals to links.goals, R.string.wallet_templates to links.templates,
                 R.string.wallet_rules to links.schedules, R.string.wallet_running to review.activeRules.size
@@ -132,8 +132,6 @@ private fun LinkedActivity(review: AccountImpact) {
             }
         }
     }
-    if (review.pendingBills > 0) Text(pluralStringResource(R.plurals.wallet_pending,
-        review.pendingBills, review.pendingBills), style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
@@ -207,15 +205,17 @@ internal fun AccountReview(vm: MainViewModel, id: String, dismiss: () -> Unit, c
         }
         val account = snapshot.account
         val proof = recovery
-        val accepted = (account.balance == 0.0 || keep) && (snapshot.activeRules.isEmpty() || pause)
+        val accepted = (snapshot.zeroBalance || keep) && (snapshot.activeRules.isEmpty() || pause)
         val action = when {
+            deleting && !snapshot.canDelete -> R.string.common_back
             deleting && proof == null -> R.string.wallet_save_recovery
             deleting -> R.string.wallet_remove
             archived -> R.string.wallet_restore_action
             else -> R.string.wallet_archive_action
         }
-        val canSubmit = !busy && (if (deleting) snapshot.canDelete else archived || accepted)
+        val canSubmit = !busy && (deleting || archived || accepted)
         val scroll = rememberScrollState()
+        LaunchedEffect(deleting) { scroll.scrollTo(0) }
         Column(Modifier.weight(1f).fillMaxWidth().elasticScroll().verticalScroll(scroll)
             .padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -227,31 +227,42 @@ internal fun AccountReview(vm: MainViewModel, id: String, dismiss: () -> Unit, c
                         style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
-            if (deleting) {
+            if (deleting && !snapshot.canDelete) {
+                Text(stringResource(R.string.wallet_cannot_delete), color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("deleteBlocked"))
+                if (!snapshot.zeroBalance) Text(stringResource(R.string.wallet_balance_block))
+                if (snapshot.links.trashed > 0) Text(stringResource(R.string.wallet_trash_block))
+                if (snapshot.links.entries > 0) Text(stringResource(R.string.wallet_history_block))
+                if (with(snapshot.links) { loans + debts + goals + schedules + templates > 0 })
+                    Text(stringResource(R.string.wallet_plan_block))
+                LinkedActivity(snapshot)
+            } else if (deleting) {
                 Text(if (proof == null) stringResource(R.string.wallet_safety)
                     else stringResource(R.string.wallet_verified, account.name))
             } else {
                 Text(stringResource(if (archived) R.string.wallet_resume else R.string.wallet_history))
                 LinkedActivity(snapshot)
-                if (!archived && account.balance != 0.0) Decision("keepBalance", R.string.wallet_keep, keep) { keep = it }
+                if (!archived && !snapshot.zeroBalance) Decision("keepBalance", R.string.wallet_keep, keep) { keep = it }
                 if (!archived && snapshot.activeRules.isNotEmpty()) Decision("pauseRules", R.string.wallet_pause, pause) { pause = it }
-                if (snapshot.canDelete) {
-                    TextButton(enabled = !busy, modifier = Modifier.testTag("requestDelete"), onClick = {
-                        error = 0
-                        deleting = true
-                    }) { Text(stringResource(R.string.wallet_remove), color = MaterialTheme.colorScheme.error) }
-                } else Text(stringResource(R.string.wallet_blocked), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!archived && !snapshot.canDelete) Text(stringResource(R.string.wallet_blocked),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (error != 0) {
                 Text(stringResource(error), Modifier.testTag("walletFailure"), color = MaterialTheme.colorScheme.error)
                 LaunchedEffect(error) { scroll.scrollTo(scroll.maxValue) }
             }
         }
+        if (!deleting && (archived || snapshot.canDelete)) {
+            TextButton(enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("requestDelete"),
+                onClick = { error = 0; deleting = true }) {
+                Text(stringResource(R.string.wallet_remove), color = MaterialTheme.colorScheme.error)
+            }
+        }
         // Keep the action outside the scrollable review and above the safe window edge.
         Button(
             onClick = {
                 when {
+                    deleting && !snapshot.canDelete -> { deleting = false; error = 0 }
                     deleting && proof == null -> try {
                         picker.launch("Vault-recovery-" + System.currentTimeMillis() + ".vault")
                     } catch (_: Exception) { error = R.string.wallet_backup_failed }

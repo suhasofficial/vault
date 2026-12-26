@@ -17,8 +17,9 @@ interface AccountDao {
     suspend fun update(account: Account)
 
     @Query("""SELECT
-        (SELECT COUNT(*) FROM transactions WHERE accountId = :id) AS entries,
-        (SELECT COUNT(*) FROM transactions WHERE accountId = :id AND
+        (SELECT COUNT(*) FROM transactions WHERE accountId = :id AND deletedAt IS NULL) AS entries,
+        (SELECT COUNT(*) FROM transactions WHERE accountId = :id AND deletedAt IS NOT NULL) AS trashed,
+        (SELECT COUNT(*) FROM transactions WHERE accountId = :id AND deletedAt IS NULL AND
             (pairId IS NOT NULL OR type = 'transfer' OR category = 'Transfer')) AS transfers,
         (SELECT COUNT(*) FROM loans WHERE accountId = :id) AS loans,
         (SELECT COUNT(*) FROM debts WHERE accountId = :id) AS debts,
@@ -40,5 +41,5 @@ interface AccountDao {
 
 data class AccountLinks(
     val entries: Int, val transfers: Int, val loans: Int, val debts: Int,
-    val goals: Int, val schedules: Int, val templates: Int
+    val goals: Int, val schedules: Int, val templates: Int, val trashed: Int
 )

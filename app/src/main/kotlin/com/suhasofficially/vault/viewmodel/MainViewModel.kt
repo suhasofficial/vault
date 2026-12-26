@@ -330,6 +330,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val isBalanceVisible = _isBalanceVisible.asStateFlow()
 
     fun toggleBalanceVisibility() {
+        if (_isBalanceVisible.value) getApplication<VaultApplication>().desktop.stop()
         _isBalanceVisible.value = !_isBalanceVisible.value
         prefs.edit().putBoolean("is_balance_visible", _isBalanceVisible.value).apply()
     }
@@ -533,6 +534,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+        writeLedger { purgeBin(System.currentTimeMillis() - BIN_LIFETIME) }
         viewModelScope.launch(Dispatchers.IO) { scheduleDailyReminder(false) }
     }
 
@@ -588,11 +590,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     internal suspend fun accountImpact(id: String) = db.withTransaction {
-        val start = budgetCycleStartDay.value
-        val cycle = com.suhasofficially.vault.ui.getBudgetCycleInfo(start)
-        val history = db.transactionDao().between(cycle.startMillis, cycle.endMillis + 1)
-        val pending = BudgetSnapshot(history, emptyList(), 0.0, start, db.billDao().getAllBills().first()).unpaidBills.size
-        retirement.inspect(id, pending)
+        // Unpaid bills are global. They have no accountId until a payment is posted.
+        retirement.inspect(id)
     }
 
     internal suspend fun archiveAccount(review: AccountImpact, keepBalance: Boolean, pauseSchedules: Boolean) =
@@ -621,7 +620,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             val existing = db.budgetDao().getByCategory(category)
             if (existing != null) {
-                db.budgetDao().insert(existing.copy(limit = limit))
+                db.budgetDao().insert(existing.copy(limit = limit, rolloverSince = if (existing.limit == limit || existing.rollover == null) existing.rolloverSince else com.suhasofficially.vault.ui.getBudgetCycleInfo(_budgetCycleStartDay.value).startMillis))
             } else {
                 db.budgetDao().insert(Budget(id = UUID.randomUUID().toString(), category = category, limit = limit))
             }
@@ -651,23 +650,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addTransaction(name: String, description: String, amount: Double, type: String, category: String,
         accountId: String, date: String, linkedGoalId: String? = null, loanId: String? = null, debtId: String? = null,
-        receiptImagePath: String? = null, id: String? = null, principal: Double? = null) = writeLedger {
+        receiptImagePath: String? = null, id: String? = null, principal: Double? = null, split: SplitDraft? = null) = writeLedger {
         val from = if (type == "transfer") accountId.substringBefore("->") else accountId
         val to = if (type == "transfer") accountId.substringAfter("->", "") else null
-        val saved = writer.post(VaultTransaction(id ?: UUID.randomUUID().toString(), name, description,
+        val row = VaultTransaction(id ?: UUID.randomUUID().toString(), name, description,
             amount, type, category, from, date, linkedGoalId, loanId, debtId, receiptImagePath,
-            principalPaid = if (loanId != null) principal else null), to) ?: return@writeLedger
+            principalPaid = if (loanId != null) principal else null)
+        val saved = (if (split == null) writer.post(row, to) else writer.postSplit(row, split)) ?: return@writeLedger
+        onNewLedgerRow(saved)
+    }
+
+    internal suspend fun onNewLedgerRow(saved: VaultTransaction) {
+        val category = saved.category
+        val date = saved.date
         _transactionSavedEvent.emit(saved)
         if (saved.spending > 0) {
-            val budget = db.budgetDao().getByCategory(category) ?: return@writeLedger
+            val budget = db.budgetDao().getByCategory(category) ?: return
             val cycle = com.suhasofficially.vault.ui.getBudgetCycleInfo(_budgetCycleStartDay.value)
             if ((date.toLongOrNull() ?: 0) in cycle.startMillis..cycle.endMillis) {
-                val spent = db.transactionDao().between(cycle.startMillis, cycle.endMillis + 1)
+                val rows = db.transactionDao().between(budget.rolloverSince ?: cycle.startMillis, cycle.endMillis + 1)
+                val effective = com.suhasofficially.vault.ui.effectiveLimits(listOf(budget), rows, cycle.startMillis).single()
+                val spent = rows.filter { (it.date.toLongOrNull() ?: 0) >= cycle.startMillis }
                     .filter { it.category == category }.sumOf { it.spending }
-                if (spent > budget.limit) _budgetExceededEvent.emit(category)
+                if (spent > effective.limit) _budgetExceededEvent.emit(category)
             }
         }
     }
+
+    internal val showDesktop = androidx.compose.runtime.mutableStateOf(false)
 
     internal suspend fun saveTransactionEdit(original: VaultTransaction, updated: VaultTransaction) = db.withTransaction {
         // A background restore or another editor may have changed or removed this row.
@@ -675,7 +685,70 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         writer.change(original.id, updated)
     }
 
-    fun deleteTransaction(tx: VaultTransaction) = writeLedger { writer.change(tx.id, null) }
+    internal suspend fun editSplit(tx: VaultTransaction, updated: VaultTransaction,
+                                   draft: SplitDraft, expected: List<Debt>) =
+        writer.editSplit(tx,updated,draft,expected)
+
+    // A fresh Room subscription distinguishes loading from a genuinely empty bin.
+    internal val recentlyDeleted by lazy { db.transactionDao().trash() }
+    internal val undoEvents = MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+    fun deleteTransaction(tx: VaultTransaction, reviewed: List<Debt>? = null, done: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                val recoverable = tx.canRecycle || tx.sharedAmount != null
+                if (recoverable) {
+                    writer.recycle(tx,System.currentTimeMillis(),reviewed)
+                    undoEvents.emit(tx.id)
+                } else {
+                    // A regular purchase must never fall through to hard deletion.
+                    require(!tx.id.startsWith("bill:") && tx.recurringId == null &&
+                        (tx.refundOfTransactionId != null || tx.debtId != null || tx.loanId != null ||
+                            tx.linkedGoalId != null || tx.historyOnly == true))
+                    writer.change(tx.id,null)
+                }
+                done(true)
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) {
+                done(false)
+                android.widget.Toast.makeText(getApplication<Application>(), R.string.bin_delete_failed,
+                    android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    fun restoreEntry(id: String) = writeLedger { writer.undo(id, System.currentTimeMillis()) }
+    internal suspend fun restoreFromBin(id: String) = writer.undo(id,System.currentTimeMillis())
+    private suspend fun purgeBin(cutoff: Long) {
+        val paths = db.withTransaction {
+            val dao = db.transactionDao()
+            dao.expiredAttachments(cutoff).also { dao.purge(cutoff) }
+        }
+        val dir = File(getApplication<Application>().filesDir, "receipts").canonicalFile
+        for (path in paths) runCatching {
+            val file = File(path).canonicalFile
+            if (file.parentFile == dir && file.isFile) file.delete()
+        }
+    }
+    fun emptyBin() = writeLedger { purgeBin(System.currentTimeMillis()) }
+    fun setRollover(base: Budget, mode: String?, cap: Double?) = writeLedger {
+        val start = com.suhasofficially.vault.ui.getBudgetCycleInfo(_budgetCycleStartDay.value).startMillis
+        db.withTransaction {
+            require(db.budgetDao().getByCategory(base.category) == base)
+            db.budgetDao().insert(base.copy(rollover = mode, rolloverCap = cap, rolloverSince = if (mode == null) null else start))
+        }
+    }
+    internal suspend fun split(tx: VaultTransaction, draft: SplitDraft) =
+        writer.split(tx, draft.shares, draft.due, draft.phones)
+    internal suspend fun suggestions(text: String, type: String) = db.transactionDao().merchants(text.trim(), type)
+    internal suspend fun duplicate(wallet: String, amount: Double, type: String, name: String, time: Long) =
+        db.transactionDao().duplicate(wallet, amount, type, name.trim(), time)
+    private val _suggest = MutableStateFlow(prefs.getBoolean("merchant_suggestions", true))
+    val suggest = _suggest.asStateFlow()
+    fun suggestionsEnabled(value: Boolean) {
+        prefs.edit().putBoolean("merchant_suggestions", value).apply()
+        _suggest.value = value
+    }
 
     fun getTransactionsForDebt(debtId: String): Flow<List<VaultTransaction>> {
         return db.transactionDao().getByDebtId(debtId)
@@ -752,7 +825,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             linkedTransactionId = tx.id
         )
         viewModelScope.launch(Dispatchers.IO) {
-            db.debtDao().insertDebt(debt)
+            db.withTransaction {
+                val current = db.transactionDao().getById(tx.id)
+                if (current != null && current.sharedAmount == null && !db.transactionDao().linkedDebt(tx.id))
+                    db.debtDao().insertDebt(debt)
+            }
         }
         return debt
     }
@@ -784,6 +861,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteReimbursementDebt(debt: Debt) {
+        if (debt.id.startsWith("split:")) return
         viewModelScope.launch(Dispatchers.IO) {
             db.debtDao().deleteDebt(debt)
         }
@@ -811,17 +889,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun markBillAsPaid(bill: Bill, accountId: String) = writeLedger {
-        val saved = db.withTransaction {
-            val current = db.billDao().byId(bill.id) ?: return@withTransaction null
-            val today = java.time.LocalDate.now()
-            val due = current.nextDue(today) ?: return@withTransaction null
-            if (current.covered(today) || current.copy(lastNotified = bill.lastNotified) != bill) return@withTransaction null
-            val now = System.currentTimeMillis()
-            val tx = writer.post(VaultTransaction("bill:${bill.id}:$due", current.name, current.description,
-                current.amount, "expense", current.category, accountId, now.toString(), receiptImagePath = current.billImagePath, sourceIcon = "receipt"))
-            db.billDao().updateBill(current.markCovered(today, now))
-            tx
-        }
+        val saved = writer.payBill(bill, accountId)
         saved?.let { _transactionSavedEvent.emit(it) }
     }
 
@@ -1012,17 +1080,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun getBackupData(profile: JSONObject): String {
         return db.withTransaction {
             val accList = db.accountDao().getAll().first()
-            val txList = db.transactionDao().getAll().first()
+            val cutoff = System.currentTimeMillis() - BIN_LIFETIME
+            val txList = db.transactionDao().backupRows(cutoff)
             val catList = db.categoryDao().getAll().first()
             val budList = db.budgetDao().getAll().first()
             val billList = db.billDao().getAllBills().first()
             val rtList = db.recurringTransactionDao().getAll().first()
             val goalList = db.savingsGoalDao().getAll().first()
-            val debtList = db.debtDao().getAllDebts().first()
+            val debtList = db.debtDao().backupRows(cutoff)
             val loanList = db.loanDao().getAll().first()
 
             val backupJson = JSONObject().apply {
-                put("vault_backup_version", 8)
+                put("vault_backup_version", 9)
                 put("templates", JSONArray().apply {
                     db.templateDao().getAll().first().forEach { put(it.toJson()) }
                 })
@@ -1082,6 +1151,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             put("principalPaid", tx.principalPaid ?: JSONObject.NULL)
                             put("recurringId", tx.recurringId ?: JSONObject.NULL)
                             put("sourceIcon", tx.sourceIcon ?: JSONObject.NULL)
+                            put("deletedAt", tx.deletedAt ?: JSONObject.NULL)
+                            put("sharedAmount", tx.sharedAmount ?: JSONObject.NULL)
                             put("historyOnly", tx.historyOnly ?: JSONObject.NULL)
                             put("refundOfTransactionId", tx.refundOfTransactionId ?: JSONObject.NULL)
                             put("isPassThrough", tx.isPassThrough ?: JSONObject.NULL)
@@ -1101,6 +1172,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     budList.forEach { bud ->
                         put(JSONObject().apply {
                             put("id", bud.id); put("category", bud.category); put("limit", bud.limit)
+                            put("rollover", bud.rollover ?: JSONObject.NULL)
+                            put("rolloverSince", bud.rolloverSince ?: JSONObject.NULL)
+                            put("rolloverCap", bud.rolloverCap ?: JSONObject.NULL)
                         })
                     }
                 })
@@ -1198,6 +1272,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         optString(key, "").takeUnless { it.isBlank() || it == "null" }
 
     fun restoreData(uri: Uri, context: Context, temporaryDriveFile: Boolean = false, duringSetup: Boolean = false) {
+        getApplication<VaultApplication>().desktop.stop()
         if (duringSetup) {
             if (_setupRestore.value == SetupRestore.WORKING || _setupRestore.value == SetupRestore.COMPLETE) return
             _setupRestore.value = SetupRestore.WORKING
@@ -1242,7 +1317,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 run {
                     val version = json.optInt("vault_backup_version", 1)
 
-                    require(version in 1..8 && json.optJSONArray("accounts") != null && json.optJSONArray("transactions") != null)
+                    require(version in 1..9 && json.optJSONArray("accounts") != null && json.optJSONArray("transactions") != null)
                     val profile = json.optJSONObject("profile")
                     avatar = ProfilePhotos.stage(context, profile)
                     db.withTransaction {
@@ -1293,6 +1368,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             sourceIcon = if (obj.isNull("sourceIcon")) null else obj.getString("sourceIcon"),
                             historyOnly = if (obj.isNull("historyOnly")) null else obj.getBoolean("historyOnly"),
                             refundOfTransactionId = if (obj.isNull("refundOfTransactionId")) null else obj.getString("refundOfTransactionId"),
+                            deletedAt = if (obj.isNull("deletedAt")) null else obj.getLong("deletedAt").also { require(it > 0) },
+                            sharedAmount = if (obj.isNull("sharedAmount")) null else obj.getDouble("sharedAmount").also {
+                                require(it in 0.0..obj.getDouble("amount"))
+                            },
                             isPassThrough = obj.optBoolean("isPassThrough", false)
                         ))
                     }
@@ -1319,7 +1398,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val obj = budArray.getJSONObject(i)
                         db.budgetDao().insert(Budget(
                             id = obj.optString("id"), category = obj.optString("category"),
-                            limit = obj.optDouble("limit", 0.0)
+                            limit = obj.optDouble("limit", 0.0),
+                            rollover = obj.optionalLink("rollover"),
+                            rolloverSince = if (obj.isNull("rolloverSince")) null else obj.getLong("rolloverSince"),
+                            rolloverCap = if (obj.isNull("rolloverCap")) null else obj.getDouble("rolloverCap").also { require(it >= 0) }
                         ))
                     }
 
@@ -1700,6 +1782,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun clearAllData() {
+        getApplication<VaultApplication>().desktop.stop()
         viewModelScope.launch(Dispatchers.IO) {
             db.clearAllTables()
             ProfilePhotos.discard(getApplication(), _userPhoto.value)

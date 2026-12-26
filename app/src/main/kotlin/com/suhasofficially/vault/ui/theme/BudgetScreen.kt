@@ -208,10 +208,11 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = com.suhasofficially.vault.ui.LocalListBottomPadding.current)
             ) {
-                items(budgets, key = { it.id }) { budget ->
+                items(budgets, key = { it.id }) { base ->
+                    val budget = snapshot.effective.firstOrNull { it.id == base.id } ?: base
                     val categorySpent = snapshot.categoryLimitsSpent[budget.category] ?: 0.0
                     val percent = if (budget.limit > 0) (categorySpent / budget.limit).toFloat() else 0f
-                    val isOver = budget.limit > 0 && categorySpent >= budget.limit
+                    val isOver = categorySpent > 0 && categorySpent >= budget.limit
                     
                     val animatedPercent by animateFloatAsState(
                         targetValue = percent.coerceIn(0f, 1f),
@@ -267,12 +268,12 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                     }
                                     Spacer(modifier = Modifier.width(4.dp))
                                     IconButton(onClick = { 
-                                        budgetToEdit = budget
+                                        budgetToEdit = base
                                         showAddDialog = true 
                                     }, modifier = Modifier.size(32.dp)) {
                                         Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.common_edit), modifier = Modifier.size(18.dp), tint = PlanningCardStyle.cardSubtitleColor(isDarkMode))
                                     }
-                                    IconButton(onClick = { budgetToDelete = budget }, modifier = Modifier.size(32.dp)) {
+                                    IconButton(onClick = { budgetToDelete = base }, modifier = Modifier.size(32.dp)) {
                                         Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.common_delete), modifier = Modifier.size(18.dp), tint = Color.Red.copy(alpha = 0.7f))
                                     }
                                 }
@@ -294,6 +295,7 @@ fun BudgetScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                             
                             Spacer(modifier = Modifier.height(PlanningCardStyle.cardInternalSpacing))
                             
+                            com.suhasofficially.vault.ui.RollControl(viewModel, base, budget, currencySymbol)
                             LinearProgressIndicator(
                                 progress = { animatedPercent },
                                 modifier = Modifier

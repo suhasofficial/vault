@@ -18,6 +18,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,9 +39,9 @@ import com.suhasofficially.vault.ui.theme.*
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.*
 
-@OptIn(ExperimentalMaterial3Api::class)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TransactionArchiveScreen(
     viewModel: MainViewModel,
@@ -48,14 +58,15 @@ fun TransactionArchiveScreen(
     val accentColor by viewModel.accentColor.collectAsState()
     val isBalanceVisible by viewModel.isBalanceVisible.collectAsState()
 
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedMonthFilter by remember { mutableStateOf("All time") }
-    var typeFilter by remember { mutableStateOf("All") }
-    var categoryFilter by remember { mutableStateOf("Show all") }
-    var accountFilter by remember { mutableStateOf("All accounts") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedMonthFilter by rememberSaveable { mutableStateOf("All time") }
+    var typeFilter by rememberSaveable { mutableStateOf("All") }
+    var categoryFilter by rememberSaveable { mutableStateOf("Show all") }
+    var accountFilter by rememberSaveable { mutableStateOf("All accounts") }
 
     var showFilterSheet by remember { mutableStateOf(false) }
-    var showMonthDropdown by remember { mutableStateOf(false) }
+    var from by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var to by rememberSaveable { mutableStateOf<LocalDate?>(null) }
 
     var selectedTransaction by remember { mutableStateOf<VaultTransaction?>(null) }
     var transactionToEdit by remember { mutableStateOf<VaultTransaction?>(null) }
@@ -63,7 +74,7 @@ fun TransactionArchiveScreen(
 
     val currentAccent = if (isDarkMode) accentColor else Color(0xFF7AB800)
 
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val index by key(ledger, locale) {
         produceState<ArchiveIndex?>(null) {
             value = withContext(Dispatchers.Default) { ArchiveIndex(ledger, locale) }
@@ -74,7 +85,7 @@ fun TransactionArchiveScreen(
         if (accountFilter == "All accounts") null
         else accounts.filter { it.name.equals(accountFilter, true) }.mapTo(mutableSetOf()) { it.id }
     }
-    val filter = ArchiveFilter(searchQuery, selectedMonthFilter, typeFilter, categoryFilter, matchingAccounts)
+    val filter = ArchiveFilter(searchQuery, selectedMonthFilter, typeFilter, categoryFilter, matchingAccounts, from, to)
     val results by key(index) {
         val source = index
         produceState<ArchiveResults?>(null, filter) {
@@ -82,7 +93,7 @@ fun TransactionArchiveScreen(
         }
     }
     val ready = results?.filter == filter
-    val filteredTransactions = results?.transactions.orEmpty()
+    val filteredTransactions = results?.takeIf { ready }?.transactions.orEmpty()
     val groupedTransactions = results?.groups.orEmpty()
     val backgroundColor = if (isDarkMode) VaultBackground else LightBg
     val surfaceColor = if (isDarkMode) VaultSurfaceElevated else Color.White
@@ -179,100 +190,18 @@ fun TransactionArchiveScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Action / Filter Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                // Month Selector Pill
-                Box {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = surfaceColor,
-                        border = BorderStroke(1.dp, borderColor),
-                        modifier = Modifier
-                            .height(38.dp)
-                            .clickable { showMonthDropdown = true }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Default.CalendarToday,
-                                contentDescription = null,
-                                tint = currentAccent,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = (if (selectedMonthFilter == "All time") vaultText(VaultRes.string.extra_all_time) else selectedMonthFilter),
-                                color = textColor,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Icon(
-                                Icons.Default.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = textSecondary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-
-                    DropdownMenu(
-                        expanded = showMonthDropdown,
-                        onDismissRequest = { showMonthDropdown = false },
-                        modifier = Modifier.background(surfaceColor)
-                    ) {
-                        availableMonths.forEach { month ->
-                            DropdownMenuItem(
-                                text = { Text(month, color = textColor) },
-                                onClick = {
-                                    selectedMonthFilter = month
-                                    showMonthDropdown = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                // Filter Button
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = surfaceColor,
-                    border = BorderStroke(1.dp, borderColor),
-                    modifier = Modifier
-                        .height(38.dp)
-                        .clickable { showFilterSheet = true }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Default.Tune,
-                            contentDescription = null,
-                            tint = textColor,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = vaultText(VaultRes.string.ui_filter),
-                            color = textColor,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
+            ArchiveDates(availableMonths,selectedMonthFilter,from,to,isDarkMode,
+                filterActive = typeFilter != "All" || accountFilter != "All accounts",
+                openFilters = { showFilterSheet = true }) { month, start, end ->
+                selectedMonthFilter = month
+                from = start
+                to = end
             }
 
             Spacer(modifier = Modifier.height(18.dp))
 
             // Transactions Grouped by Date List
-            if (!ready && filteredTransactions.isEmpty()) {
+            if (!ready) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             } else if (filteredTransactions.isEmpty()) {
                 Box(
@@ -434,56 +363,27 @@ fun TransactionArchiveScreen(
 
     // Filter Sheet
     if (showFilterSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showFilterSheet = false },
-            containerColor = surfaceColor
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .imePadding().navigationBarsPadding().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp).padding(top = 20.dp, bottom = 48.dp)
-            ) {
-                Text(
-                    vaultText(VaultRes.string.ui_filter_transactions),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = textColor
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(vaultText(VaultRes.string.ui_type), color = textSecondary, fontSize = 13.sp)
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("All", "Expense", "Income").forEach { t ->
-                        FilterChip(
-                            selected = typeFilter == t,
-                            onClick = { typeFilter = t },
-                            label = { Text(when (t) { "All" -> vaultText(VaultRes.string.screen_all); "Income" -> vaultText(VaultRes.string.screen_income); else -> vaultText(VaultRes.string.screen_expense) }) }
-                        )
-                    }
+        var pendingType by rememberSaveable { mutableStateOf(typeFilter) }
+        var pendingAccount by rememberSaveable { mutableStateOf(accountFilter) }
+        ArchiveSheet(vaultText(VaultRes.string.ui_filter_transactions),
+            cancel = { showFilterSheet = false },
+            apply = {
+                typeFilter = pendingType
+                accountFilter = pendingAccount
+                showFilterSheet = false
+            },tag = "archiveApplyFilters") {
+            Text(vaultText(VaultRes.string.ui_type),color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("All" to VaultRes.string.screen_all, "Expense" to VaultRes.string.screen_expense,
+                    "Income" to VaultRes.string.screen_income).forEach { (type, label) ->
+                    FilterChip(pendingType == type,{ pendingType = type },label = { Text(vaultText(label)) })
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(vaultText(VaultRes.string.ui_account_alt), color = textSecondary, fontSize = 13.sp)
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val accList = listOf("All accounts") + accounts.map { it.name }
-                    accList.take(4).forEach { acc ->
-                        FilterChip(
-                            selected = accountFilter == acc,
-                            onClick = { accountFilter = acc },
-                            label = { Text(acc) }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-                FloatingAction(
-                    onClick = { showFilterSheet = false },
-                    modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(min = 208.dp)
-                ) {
-                    Text(vaultText(VaultRes.string.ui_apply_filters), fontWeight = FontWeight.Bold)
+            }
+            Text(vaultText(VaultRes.string.ui_account_alt),color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (listOf("All accounts") + accounts.map { it.name }).distinct().forEach { name ->
+                    FilterChip(pendingAccount == name,{ pendingAccount = name },
+                        label = { Text(if (name == "All accounts") vaultText(VaultRes.string.screen_all) else name) })
                 }
             }
         }
@@ -500,9 +400,11 @@ fun TransactionArchiveScreen(
             currencySymbol = currencySymbol,
             accentColor = currentAccent,
             onDismiss = { selectedTransaction = null },
-            onDelete = {
-                viewModel.deleteTransaction(it)
-                selectedTransaction = null
+            onDelete = { tx, shares, finish ->
+                viewModel.deleteTransaction(tx, shares) { success ->
+                    finish(success)
+                    if (success && selectedTransaction?.id == tx.id) selectedTransaction = null
+                }
             },
             onEdit = {
                 transactionToEdit = it
@@ -533,7 +435,7 @@ fun TransactionArchiveScreen(
             transaction = transactionToDuplicate,
             initialDateMillis = System.currentTimeMillis(),
             onDismiss = { transactionToDuplicate = null },
-            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal ->
+            onAdd = { id, name, description, amount, type, category, accId, date, linkedGoalId, loanId, debtId, receiptImagePath, principal, split ->
                 viewModel.addTransaction(
                     name = name,
                     description = description,
@@ -546,7 +448,7 @@ fun TransactionArchiveScreen(
                     loanId = loanId,
                     debtId = debtId,
                     receiptImagePath = receiptImagePath,
-                    id = id, principal = principal
+                    id = id, principal = principal, split = split
                 )
                 transactionToDuplicate = null
             }
@@ -555,5 +457,158 @@ fun TransactionArchiveScreen(
 
     transactionToEdit?.let { original ->
         EditTransactionDialog(viewModel, original) { transactionToEdit = null }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ArchiveSheet(title: String, cancel: () -> Unit, apply: () -> Unit, tag: String,
+                         enabled: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(onDismissRequest = cancel,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp).padding(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title,style = MaterialTheme.typography.titleLarge,fontWeight = FontWeight.Bold)
+            content()
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp),verticalAlignment = Alignment.CenterVertically) {
+                val button = Modifier.weight(1f).heightIn(min = 48.dp)
+                val inset = PaddingValues(horizontal = 10.dp,vertical = 10.dp)
+                OutlinedButton(onClick = cancel,modifier = button,contentPadding = inset) {
+                    Text(vaultText(VaultRes.string.ui_cancel))
+                }
+                Button(onClick = apply,enabled = enabled,modifier = button.testTag(tag),contentPadding = inset) {
+                    Text(vaultText(VaultRes.string.ui_apply_filters))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArchiveChip(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
+                        modifier: Modifier, selected: Boolean = false, click: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(onClick = click,modifier = modifier.heightIn(min = 48.dp),
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp,if (selected) colors.primary else colors.outlineVariant),
+        color = if (selected) colors.primaryContainer else colors.surface,
+        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface) {
+        Row(Modifier.padding(horizontal = 6.dp,vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.Center) {
+            Icon(icon,null,Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(title,style = MaterialTheme.typography.labelLarge,maxLines = 2,overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ArchiveDates(
+    months: List<String>, month: String, from: LocalDate?, to: LocalDate?, dark: Boolean,
+    filterActive: Boolean, openFilters: () -> Unit, apply: (String, LocalDate?, LocalDate?) -> Unit
+) {
+    var menu by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val locale = LocalConfiguration.current.locales[0]
+    val formatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
+    val colors = MaterialTheme.colorScheme
+    fun open() {
+        focus.clearFocus()
+        menu = false
+        editing = true
+    }
+    val monthTitle = if (month == "All time") vaultText(VaultRes.string.extra_all_time) else month
+    val dateTitle = vaultText(VaultRes.string.archive_range)
+    val filterTitle = vaultText(VaultRes.string.ui_filter)
+    val monthPicker: @Composable (Modifier) -> Unit = { modifier ->
+        Box(modifier) {
+            ArchiveChip(monthTitle,Icons.Default.KeyboardArrowDown,Modifier.fillMaxWidth().testTag("archiveMonth"),
+                month != "All time") { focus.clearFocus(); menu = true }
+            DropdownMenu(expanded = menu,onDismissRequest = { menu = false }) {
+                months.forEach { option ->
+                    DropdownMenuItem(text = {
+                        Text(if (option == "All time") vaultText(VaultRes.string.extra_all_time) else option)
+                    },onClick = { menu = false; apply(option,null,null) })
+                }
+            }
+        }
+    }
+    val custom = from != null || to != null
+    val measure = androidx.compose.ui.text.rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val needed = with(density) {
+        listOf(monthTitle,dateTitle,filterTitle).maxOf { measure.measure(it,style).size.width }.toDp() + 34.dp
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stack = maxWidth < needed * 3 + 16.dp
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (custom) {
+                val title = when {
+                    from == null -> vaultText(VaultRes.string.archive_until,formatter.format(to))
+                    to == null -> vaultText(VaultRes.string.archive_since,formatter.format(from))
+                    from == to -> formatter.format(from)
+                    else -> formatter.format(from) + " – " + formatter.format(to)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ArchiveChip(title,Icons.Default.DateRange,Modifier.weight(1f).testTag("archiveDates"),true,::open)
+                    IconButton(onClick = { apply("All time",null,null) },modifier = Modifier.testTag("archiveClearDates")) {
+                        Icon(Icons.Default.Close,vaultText(VaultRes.string.archive_clear),Modifier.size(18.dp))
+                    }
+                }
+            } else if (stack) monthPicker(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!stack && !custom) monthPicker(Modifier.weight(1f))
+                if (!custom) ArchiveChip(dateTitle,Icons.Default.DateRange,Modifier.weight(1f).testTag("archiveDates"),click = ::open)
+                ArchiveChip(filterTitle,Icons.Default.Tune,Modifier.weight(1f).testTag("archiveFilters"),filterActive) {
+                    focus.clearFocus()
+                    openFilters()
+                }
+            }
+        }
+    }
+    if (!editing) return
+    var start by rememberSaveable { mutableStateOf(from) }
+    var end by rememberSaveable { mutableStateOf(to) }
+    var pickingStart by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val valid = start == null || end == null || requireNotNull(start) <= requireNotNull(end)
+    val picker = pickingStart
+    if (picker != null) {
+        val initial = (if (picker) start ?: end else end ?: start) ?: LocalDate.now()
+        val zone = ZoneId.systemDefault()
+        TransactionDatePickerBottomSheet(initial.atStartOfDay(zone).toInstant().toEpochMilli(),
+            dark, colors.primary, { pickingStart = null }) { millis ->
+            val date = java.time.Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
+            if (picker) start = date else end = date
+        }
+        return
+    }
+    ArchiveSheet(vaultText(VaultRes.string.archive_range),
+        cancel = { editing = false },apply = { apply("All time",start,end); editing = false },
+        tag = "archiveApply",enabled = valid && (start != null || end != null || from != null || to != null)) {
+        Text(vaultText(VaultRes.string.archive_help), style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant)
+        listOf(true, false).forEach { first ->
+            val date = if (first) start else end
+            val title = vaultText(if (first) VaultRes.string.archive_from else VaultRes.string.archive_to)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { pickingStart = first }, shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 56.dp)
+                        .testTag(if (first) "archiveFrom" else "archiveTo")) {
+                    Icon(Icons.Default.CalendarToday, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(title, Modifier.weight(1f), color = colors.onSurface)
+                    Text(date?.format(formatter) ?: vaultText(VaultRes.string.archive_any))
+                }
+                if (date != null) IconButton(onClick = { if (first) start = null else end = null }) {
+                    Icon(Icons.Default.Close, vaultText(VaultRes.string.ui_clear) + " " + title)
+                }
+            }
+        }
+        if (!valid) Text(vaultText(VaultRes.string.archive_invalid), color = colors.error)
     }
 }

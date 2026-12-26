@@ -27,6 +27,7 @@ internal class LedgerWriter(private val db: AppDatabase) {
 
     suspend fun saveDebt(debt: Debt, creating: Boolean, record: Boolean) = db.withTransaction {
         val dao = db.debtDao()
+        require(!debt.id.startsWith("split:"))
         val old = dao.getDebtById(debt.id)
         if (debt.accountId.isNotBlank() && old?.accountId != debt.accountId) {
             require(wallets.getById(debt.accountId)?.isArchived == false)
@@ -74,10 +75,130 @@ internal class LedgerWriter(private val db: AppDatabase) {
 
     // Removing a tracker keeps its history. Detach the opening so it can then be corrected in Ledger.
     suspend fun removeTracker(debt: Debt? = null, loan: Loan? = null) = db.withTransaction {
+        require(debt?.id?.startsWith("split:") != true)
         require((debt == null) != (loan == null))
         val id = if (debt != null) "opening:debt:${debt.id}" else "opening:loan:${loan!!.id}"
         entries.getById(id)?.takeIf { it.isOpening }?.let { entries.update(it.copy(debtId = null, loanId = null)) }
         if (debt != null) db.debtDao().deleteDebt(debt) else db.loanDao().delete(loan!!)
+    }
+
+    suspend fun postSplit(row: VaultTransaction, draft: SplitDraft): VaultTransaction? = db.withTransaction {
+        require(row.amount == draft.total && row.canSplit)
+        val saved = post(row) ?: return@withTransaction null
+        split(saved, draft.shares, draft.due, draft.phones)
+        requireNotNull(entries.getById(row.id))
+    }
+
+    suspend fun split(tx: VaultTransaction, shares: Map<String, Long>, due: String,
+                      phones: Map<String,String> = emptyMap()) = db.withTransaction {
+        require(entries.getById(tx.id) == tx && tx.canSplit && !entries.linkedDebt(tx.id))
+        require(entries.refunded(tx.id, "") == 0.0 && wallets.getById(tx.accountId)?.isArchived == false)
+        val total = verifiedTotal(tx, shares)
+        entries.update(tx.copy(sharedAmount = total / 100.0))
+        for ((name, part) in shares) addShare(tx,name,part,due,phones[name].orEmpty())
+    }
+
+    private fun verifiedTotal(tx: VaultTransaction, shares: Map<String,Long>): Long {
+        require(shares.size in 1..50 && shares.all { it.key.isNotBlank() && it.value > 0 })
+        require(shares.keys.distinctBy { it.trim().lowercase() }.size == shares.size)
+        return shares.values.fold(0L) { a,b -> Math.addExact(a,b) }.also { require(it <= cents(tx.amount)) }
+    }
+
+    private suspend fun addShare(tx: VaultTransaction, name: String, part: Long, due: String, phone: String) {
+        val amount = part / 100.0
+        db.debtDao().insertDebt(Debt("split:" + java.util.UUID.randomUUID(), name, amount,
+            "lent", tx.date, due, tx.name, tx.accountId, false, "", principalAmount = amount,
+            phoneNumber = phone, remainingAmount = amount, linkedTransactionId = tx.id))
+    }
+
+    private suspend fun sharesFor(tx: VaultTransaction): List<Debt> {
+        require(tx.copy(sharedAmount = null, deletedAt = null).canSplit)
+        val shares = db.debtDao().linkedShares(tx.id)
+        require(shares.size in 1..50 && shares.all { it.id.startsWith("split:") && it.type == "lent" })
+        require(shares.sumOf { cents(it.amount) } == cents(requireNotNull(tx.sharedAmount)))
+        return shares
+    }
+
+    suspend fun editSplit(original: VaultTransaction, updated: VaultTransaction, draft: SplitDraft,
+                          expected: List<Debt>) = db.withTransaction {
+        require(entries.getById(original.id) == original && updated.id == original.id)
+        require(updated.type == "expense" && draft.total == updated.amount)
+        val shares = sharesFor(original)
+        require(shares.toSet() == expected.toSet())
+        val total = verifiedTotal(updated,draft.shares)
+        val after = original.copy(name = updated.name, description = updated.description,
+            category = updated.category, accountId = updated.accountId, date = updated.date,
+            receiptImagePath = updated.receiptImagePath, amount = updated.amount, sharedAmount = total / 100.0)
+        val remaining = draft.shares.toMutableMap()
+        val paidIds = entries.repayments(shares.map { it.id }).mapTo(mutableSetOf()) { it.debtId }
+        for (debt in shares) {
+            val name = remaining.keys.firstOrNull { it.equals(debt.personName,true) }
+            val part = name?.let { remaining.remove(it) }
+            if (part == null) {
+                require(debt.paidAmount == 0.0 && debt.id !in paidIds)
+                db.debtDao().deleteDebt(debt)
+            } else {
+                val owed = part - cents(debt.paidAmount)
+                require(owed >= 0L)
+                val value = part / 100.0
+                db.debtDao().updateDebt(debt.copy(personName = name,
+                    phoneNumber = draft.phones[name] ?: debt.phoneNumber, principalAmount = value, amount = value,
+                    remainingAmount = owed / 100.0, isSettled = owed == 0L, date = after.date, dueDate = draft.due,
+                    settledDate = if (owed == 0L) debt.settledDate.ifBlank { System.currentTimeMillis().toString() } else "",
+                    accountId = after.accountId, description = after.name))
+            }
+        }
+        for ((name, part) in remaining) addShare(after,name,part,draft.due,draft.phones[name].orEmpty())
+        adjust(original,-1)
+        adjust(after,1)
+        entries.update(after)
+    }
+
+    // A split and its collections are one recoverable unit. Debt totals remain frozen
+    // while hidden, so reverse only the actual cash movements, never a tracked-only settlement.
+    private suspend fun moveSplit(tx: VaultTransaction, deletedAt: Long?, reviewed: List<Debt>? = null) {
+        val debts = sharesFor(tx)
+        if (deletedAt != null) require(debts.toSet() == reviewed?.toSet())
+        val repayments = entries.repayments(debts.map { it.id })
+        require(repayments.all { it.type == "income" && it.deletedAt == tx.deletedAt &&
+            it.loanId == null && it.pairId == null && it.recurringId == null && it.linkedGoalId == null &&
+            it.refundOfTransactionId == null && it.sharedAmount == null && !it.isOpening })
+        for (row in listOf(tx) + repayments) {
+            require(!entries.linkedDebt(row.id) || row.id == tx.id)
+            require(entries.refunded(row.id,"") == 0.0)
+            adjust(row.copy(debtId = null), if (deletedAt == null) 1 else -1)
+            entries.update(row.copy(deletedAt = deletedAt))
+        }
+    }
+
+    // Move both transfer legs atomically. No new IDs or receipt copies on Undo.
+    suspend fun recycle(tx: VaultTransaction, now: Long, reviewed: List<Debt>? = null) = db.withTransaction {
+        val current = requireNotNull(entries.getById(tx.id))
+        // The receipt may have finished attaching since the details sheet opened.
+        require(current == tx.copy(receiptImagePath = current.receiptImagePath))
+        if (current.sharedAmount != null) return@withTransaction moveSplit(current,now,reviewed)
+        val rows = tx.pairId?.let { entries.legs(it) } ?: listOf(current)
+        require(rows.size == if (tx.pairId == null) 1 else 2)
+        for (row in rows) {
+            require(row.canRecycle && row.deletedAt == null && !entries.linkedDebt(row.id))
+            require(entries.refunded(row.id, "") == 0.0)
+            adjust(row, -1)
+            entries.update(row.copy(deletedAt = now))
+        }
+    }
+
+    suspend fun undo(id: String, now: Long) = db.withTransaction {
+        val tx = entries.deleted(id) ?: return@withTransaction
+        require(requireNotNull(tx.deletedAt) > now - BIN_LIFETIME)
+        if (tx.sharedAmount != null) return@withTransaction moveSplit(tx,null)
+        val rows = tx.pairId?.let { entries.legs(it) } ?: listOf(tx)
+        require(rows.size == if (tx.pairId == null) 1 else 2)
+        for (row in rows) {
+            require(row.deletedAt == tx.deletedAt && row.canRecycle)
+            val active = row.copy(deletedAt = null)
+            adjust(active, 1)
+            entries.update(active)
+        }
     }
 
     private suspend fun adjust(row: VaultTransaction, sign: Int) {
@@ -107,9 +228,21 @@ internal class LedgerWriter(private val db: AppDatabase) {
         }
     }
 
+    suspend fun payBill(bill: Bill, accountId: String) = db.withTransaction {
+        val current = db.billDao().byId(bill.id) ?: return@withTransaction null
+        val today = java.time.LocalDate.now()
+        val due = current.nextDue(today) ?: return@withTransaction null
+        if (current.covered(today) || current.copy(lastNotified = bill.lastNotified) != bill) return@withTransaction null
+        val now = System.currentTimeMillis()
+        val tx = post(VaultTransaction("bill:${bill.id}:$due", current.name, current.description,
+            current.amount, "expense", current.category, accountId, now.toString(), receiptImagePath = current.billImagePath, sourceIcon = "receipt"))
+        if (tx != null) db.billDao().updateBill(current.markCovered(today, now))
+        tx
+    }
+
     suspend fun post(row: VaultTransaction, destination: String? = null): VaultTransaction? = db.withTransaction {
         require(row.amount.isFinite() && row.amount > 0 && row.type in listOf("income","expense","transfer"))
-        if (entries.getById(row.id) != null) return@withTransaction null
+        if (entries.getById(row.id) != null || entries.deleted(row.id) != null) return@withTransaction null
         require(wallets.getById(row.accountId)?.isArchived == false)
         require(!row.isOpening && (row.debtId == null || row.loanId == null))
         row.debtId?.let { require(db.debtDao().getDebtById(it)?.isSettled == false) }
@@ -136,6 +269,7 @@ internal class LedgerWriter(private val db: AppDatabase) {
 
     private suspend fun checkRefund(row: VaultTransaction, id: String) {
         val original = requireNotNull(entries.getById(id))
+        require(original.sharedAmount == null)
         require(original.type == "expense" && !original.internalMove && original.loanId == null &&
             original.debtId == null && row.type == "income")
         require(money(entries.refunded(id, row.id) + row.amount) <= original.amount)
@@ -145,6 +279,7 @@ internal class LedgerWriter(private val db: AppDatabase) {
         val old = entries.getById(id) ?: return@withTransaction
         require(wallets.getById(old.accountId)?.isArchived == false)
         if (replacement != null) require(wallets.getById(replacement.accountId)?.isArchived == false)
+        require(old.sharedAmount == null && !entries.linkedDebt(id))
         require(!old.isOpening) // Managed by the associated plan.
         val other = old.pairId?.let { requireNotNull(entries.partner(it, id)) }
         // Old transfers have no reliable partner key. Never infer one from name, amount or date.

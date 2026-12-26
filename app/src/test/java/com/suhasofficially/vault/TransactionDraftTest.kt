@@ -107,9 +107,9 @@ class TransactionDraftTest {
             VaultTheme {
                 AddTransactionDialog(vm, vm.accounts.collectAsState().value, initialType = type,
                     onDismiss = { dismissed = true },
-                    onAdd = { id, name, note, amount, kind, category, account, date, goal, loan, debt, path, principal ->
+                    onAdd = { id, name, note, amount, kind, category, account, date, goal, loan, debt, path, principal, split ->
                         vm.addTransaction(name, note, amount, kind, category, account, date,
-                            goal, loan, debt, path, id, principal)
+                            goal, loan, debt, path, id, principal, split)
                     })
             }
         }
@@ -138,6 +138,24 @@ class TransactionDraftTest {
         fields[0].performTextInput("Lunch")
         fields[1].performTextInput("125")
         fields[2].performTextInput("Office")
+    }
+
+    @Test fun duplicateWarningDoesNotPostUntilConfirmed() {
+        val original = VaultTransaction("previous","Lunch","",125.0,"expense","Food","a",System.currentTimeMillis().toString())
+        runBlocking {
+            db.accountDao().insert(bank)
+            com.suhasofficially.vault.data.LedgerWriter(db).post(original)
+        }
+        editor(MainViewModel(app))
+        waitFor(hasText("SBI") and isSelected())
+        fill()
+        rule.onNodeWithTag("entrySave").assertIsEnabled().performClick()
+        val confirm = app.getString(R.string.save_anyway)
+        waitFor(hasText(confirm))
+        assertEquals(1,runBlocking { db.transactionDao().getAll().first().size })
+        rule.onNodeWithText(confirm).performClick()
+        rule.waitUntil(6000) { runBlocking { db.transactionDao().getAll().first().size == 2 } }
+        assertEquals(750.0,runBlocking { db.accountDao().getById("a")!!.balance },0.0)
     }
 
     @Test fun firstAccountAndCategoryReturnToTheSameDraftAndPostOnce() {
@@ -278,7 +296,7 @@ class TransactionDraftTest {
         rule.setContent {
             VaultTheme {
                 AddTransactionDialog(vm, accounts.value, onDismiss = {},
-                    onAdd = { _,_,_,_,_,_,_,_,_,_,_,_,_ -> fail("A template must never save automatically") })
+                    onAdd = { _,_,_,_,_,_,_,_,_,_,_,_,_, _ -> fail("A template must never save automatically") })
             }
         }
         waitFor(hasText("Later transfer"))

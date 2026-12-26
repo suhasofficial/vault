@@ -20,7 +20,7 @@ import com.suhasofficially.vault.data.model.*
         Loan::class,
         TransactionTemplate::class
     ],
-    version = 42,
+    version = 43,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -36,6 +36,16 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun templateDao(): TemplateDao
 
     companion object {
+        val MIGRATION_42_43 = object : Migration(42, 43) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN deletedAt INTEGER")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN sharedAmount REAL")
+                db.execSQL("ALTER TABLE Budget ADD COLUMN rollover TEXT")
+                db.execSQL("ALTER TABLE Budget ADD COLUMN rolloverSince INTEGER")
+                db.execSQL("ALTER TABLE Budget ADD COLUMN rolloverCap REAL")
+            }
+        }
+
         // Room runs migrations in a transaction. Replace only the cascading child constraint.
         val MIGRATION_41_42 = object : Migration(41, 42) {
             override fun migrate(db: SupportSQLiteDatabase) {

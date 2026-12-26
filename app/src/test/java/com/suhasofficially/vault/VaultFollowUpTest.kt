@@ -344,7 +344,7 @@ class VaultFollowUpTest {
         val vm = MainViewModel(app)
         rule.setContent {
             VaultTheme {
-                AddTransactionDialog(vm, emptyList(), onDismiss = {}, onAdd = { _,_,_,_,_,_,_,_,_,_,_,_,_ -> })
+                AddTransactionDialog(vm, emptyList(), onDismiss = {}, onAdd = { _,_,_,_,_,_,_,_,_,_,_,_,_, _ -> })
             }
         }
         rule.onNodeWithText("Expense").assertIsSelected()

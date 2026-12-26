@@ -1,6 +1,7 @@
 package com.suhasofficially.vault.ui
 
 import java.time.LocalDate
+import kotlinx.coroutines.flow.collectLatest
 
 import com.suhasofficially.vault.R as VaultRes
 import androidx.compose.ui.res.stringResource as vaultText
@@ -214,7 +215,17 @@ fun MainScreen(
         )
 
     Box(Modifier.fillMaxSize()) {
+    val host = remember { androidx.compose.material3.SnackbarHostState() }
+    val moved = vaultText(VaultRes.string.bin_moved)
+    val undo = vaultText(VaultRes.string.bin_undo)
+    LaunchedEffect(viewModel, moved, undo) {
+        viewModel.undoEvents.collectLatest { id ->
+            if (host.showSnackbar(moved, undo, duration = androidx.compose.material3.SnackbarDuration.Long)
+                == androidx.compose.material3.SnackbarResult.ActionPerformed) viewModel.restoreEntry(id)
+        }
+    }
     Scaffold(
+        snackbarHost = { androidx.compose.material3.SnackbarHost(host, Modifier.padding(bottom = 80.dp)) },
         containerColor = colors.background,
         bottomBar = {
             if (showBottomBar) {

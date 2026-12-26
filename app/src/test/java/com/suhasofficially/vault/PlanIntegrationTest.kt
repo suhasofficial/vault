@@ -26,6 +26,7 @@ class PlanIntegrationTest {
     @Test fun migrate39PreservesBalancesAndLegacyTransaction() = verifyUpgrade(39)
 
     @Test fun upgradeFromProduction41KeepsExistingRecordsAcrossReopen() = verifyUpgrade(41)
+    @Test fun upgradeFrom42PreservesLedger() = verifyUpgrade(42)
 
     private fun verifyUpgrade(version: Int) {
         val name = "before-archive-$version.db"
@@ -45,7 +46,7 @@ class PlanIntegrationTest {
             old.execSQL("INSERT INTO Account(id,name,type,balance,icon,color,category) VALUES('a','Cash','Cash',401,'wallet','#FFFFFF','Cash')")
             old.execSQL("INSERT INTO transactions(id,name,description,amount,type,category,accountId,date,isPassThrough) " +
                 "VALUES('old','Coffee','',99,'expense','Food','a','1700000000000',0)")
-            if (version == 41) {
+            if (version >= 41) {
                 old.execSQL("UPDATE transactions SET sourceIcon='receipt', historyOnly=1, principalPaid=12.5, recurringId='r'")
                 old.execSQL("INSERT INTO transaction_templates VALUES ('t','Lunch','expense',20,'a','food','','',1)")
             }
@@ -54,7 +55,8 @@ class PlanIntegrationTest {
         val upgraded = androidx.room.Room.databaseBuilder(app, com.suhasofficially.vault.data.AppDatabase::class.java, name)
             .addMigrations(com.suhasofficially.vault.data.AppDatabase.MIGRATION_39_40,
                 com.suhasofficially.vault.data.AppDatabase.MIGRATION_40_41,
-                com.suhasofficially.vault.data.AppDatabase.MIGRATION_41_42).build()
+                com.suhasofficially.vault.data.AppDatabase.MIGRATION_41_42,
+                com.suhasofficially.vault.data.AppDatabase.MIGRATION_42_43).build()
         try {
             runBlocking {
                 assertEquals(401.0, upgraded.accountDao().getById("a")!!.balance, 0.0)
@@ -94,6 +96,35 @@ class PlanIntegrationTest {
 
     private fun balance(id: String = "a") = runBlocking { db.accountDao().getById(id)!!.balance }
     private fun history() = runBlocking { db.transactionDao().getAll().first() }
+
+    @Test fun backupRetainsBinSplitAndCarry() {
+        val vm = MainViewModel(app)
+        val now = System.currentTimeMillis()
+        val writer = LedgerWriter(db)
+        val entry = VaultTransaction("meal","Meal","",100.0,"expense","Food","a",now.toString())
+        val budget = Budget("b","Food",500.0,"both",now,50.0)
+        val file = java.io.File(app.cacheDir,"roundtrip.zip")
+        runBlocking {
+            db.accountDao().insert(wallet)
+            db.budgetDao().insert(budget)
+            writer.postSplit(entry,SplitDraft(100.0,mapOf("Sam" to 5000L),""))
+            val second = entry.copy(id="second")
+            writer.post(second)
+            writer.recycle(second,now)
+            file.outputStream().use { vm.writeZipBackupToStream(it,app) }
+            db.transactionDao().purge(now)
+            db.budgetDao().delete(budget)
+        }
+        vm.restoreData(android.net.Uri.fromFile(file),app)
+        eventually { db.transactionDao().deleted("second") != null }
+        runBlocking {
+            assertEquals(budget,db.budgetDao().getByCategory("Food"))
+            assertEquals(50.0,db.transactionDao().getById("meal")!!.spending,0.0)
+            assertEquals("meal",db.debtDao().getAllDebts().first().single().linkedTransactionId)
+            writer.undo("second",now+1)
+            assertEquals(4800.0,balance(),0.0)
+        }
+    }
 
     @Test fun lendingMovesCashOnceAndSettlementRestoresBothAccounts() {
         val vm = MainViewModel(app)

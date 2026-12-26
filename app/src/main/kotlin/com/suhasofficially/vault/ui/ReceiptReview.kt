@@ -51,10 +51,10 @@ internal fun ReceiptReview(inbox: ReceiptInbox, viewModel: MainViewModel) {
             initialDateMillis = draft.fields.dateMillis,
             saving = inbox.saving,
             onDismiss = inbox::dismiss,
-            onAdd = { id, name, note, amount, type, category, account, date, goal, loan, debt, path, principal ->
+            onAdd = { id, name, note, amount, type, category, account, date, goal, loan, debt, path, principal, split ->
                 inbox.confirm(draft, path) { attachment ->
                     viewModel.addTransaction(name, note, amount, type, category, account, date,
-                        linkedGoalId = goal, loanId = loan, debtId = debt, receiptImagePath = attachment, id = id, principal = principal)
+                        linkedGoalId = goal, loanId = loan, debtId = debt, receiptImagePath = attachment, id = id, principal = principal, split = split)
                 }
             }
         )

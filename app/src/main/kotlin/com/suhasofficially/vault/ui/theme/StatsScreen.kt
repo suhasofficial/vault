@@ -127,8 +127,10 @@ fun StatsScreen(
         }
     }
     val missingCategoryColor = StatsMuted
-    val request = remember(ledger, period, periodStart, periodEnd, kind, accountId, budgets, monthlyBudget, categories, missingCategoryColor) {
-        StatsRequest(ledger, period, periodStart, periodEnd, kind, accountId, budgets, monthlyBudget, categories, missingCategoryColor)
+    val snapshot by viewModel.budgetSnapshot.collectAsStateWithLifecycle()
+    val reportLimits = if (period == StatsPeriod.MONTH && offset == 0) snapshot.effective else budgets
+    val request = remember(ledger, period, periodStart, periodEnd, kind, accountId, reportLimits, monthlyBudget, categories, missingCategoryColor) {
+        StatsRequest(ledger, period, periodStart, periodEnd, kind, accountId, reportLimits, monthlyBudget, categories, missingCategoryColor)
     }
     val report by key(request) {
         produceState<StatsReport?>(null) {

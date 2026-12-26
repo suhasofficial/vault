@@ -22,8 +22,8 @@ android {
         applicationId = "com.suhasofficially.vault"
         minSdk = 33
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.5.2"
+        versionCode = 11
+        versionName = "1.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -36,6 +36,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = signingConfigs.getByName("debug")
             // Sign via Generate Signed APK or a private CI signing step with the existing key.
         }
     }
@@ -47,6 +48,19 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+// Robolectric can leave its desktop Conscrypt provider active for following socket
+// tests. Its InetAddress lookup needs this package open on the test JVM only.
+tasks.withType<Test>().configureEach {
+    jvmArgs("--add-opens=java.base/java.net=ALL-UNNAMED")
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        // Keep all supported processors and offline OCR in a single, smaller OTA download.
+        variant.packaging.jniLibs.useLegacyPackaging.set(true)
     }
 }
 
@@ -63,6 +77,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.coil.compose)
+    implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation(libs.androidx.work.runtime.ktx)

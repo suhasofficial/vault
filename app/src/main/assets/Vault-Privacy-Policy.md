@@ -1,6 +1,6 @@
 # Vault Privacy Policy
 
-Updated 21 December 2026
+Updated 23 December 2026
 
 ## Who runs Vault
 
@@ -20,7 +20,7 @@ Google’s ML Kit SDK collects technical data for diagnostics and usage analytic
 
 ## Device access and reminders
 
-Vault can use the camera or selected photos and files for attachments and profile images. With contact access it can read the name and phone number of a contact you pick for a debt. You can enter those details manually. Android’s file picker gives Vault access to files or backup folders you select.
+Vault can use the camera or selected photos and files for attachments and profile images. With contact access it can read the name and phone number of a contact you pick for a debt or split. A split saves the selected details with that friend’s linked debt. Later edits to your address book do not update that copy. You can enter those details manually. Android’s file picker gives Vault access to files or backup folders you select.
 
 Notifications, alarms and background work support reminders, scheduled entries and backups. Vault can reschedule reminders after a restart. Notifications and widgets may show financial details outside the app. Review your lock screen and widget settings and manage permissions in Android Settings.
 
@@ -33,6 +33,12 @@ Vault keeps its database, preferences and saved attachments in app storage prote
 A .vault backup can contain your profile name, a resized copy of your chosen profile photo, financial records, settings and files in the receipts folder. If you choose Google Drive, another file provider or a scheduled backup folder, that provider can store and process those copies. Vault can remember the selected Google account email, folder and backup preferences on this device.
 
 If you connect Google Drive, Google Play services asks for permission to manage files created or opened with Vault. Vault verifies the selected account and stores backups in My Drive / Vault. Enabling a Drive schedule allows uploads in the background. Retention settings can move older scheduled copies to Drive trash. You can turn off the schedule in Vault and revoke access in your Google account.
+
+Vault Desktop (Beta)
+
+Starting Desktop opens a temporary page on your private Wi-Fi. After you check the pairing code and approve one browser, it can view active account names, balances and transaction history, including names, amounts, categories and dates. It can also see saved template details and unpaid bills. You must review and approve each proposed transaction, edit or bill payment on the phone before Vault saves it. Notes, attachments and account number fields stay on the phone. The viewer requests no external services.
+
+Use only a trusted network and computer. Vault encrypts the records separately, but HTTP cannot authenticate the page. Someone controlling the network could replace the viewer. Pair within five minutes. With notifications enabled the connection stays open even when Vault is in the background or your phone is locked. Use Stop sharing in Vault or the notification to end it. Changing Wi-Fi, hiding balances or two minutes without browser contact also ends access. With notifications disabled, leaving the Desktop screen ends access. Anyone with access to the computer can copy information while it is visible.
 
 ## App updates
 

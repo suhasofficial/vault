@@ -65,6 +65,7 @@ internal fun VaultEntryEditor(
     onSave: () -> Unit,
     onDelete: (() -> Unit)? = null,
     headerAction: (@Composable () -> Unit)? = null,
+    extraBottom: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(
@@ -87,7 +88,7 @@ internal fun VaultEntryEditor(
                         }
                     }
                     FloatingForm(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).padding(bottom = extraBottom),
                         overlayAction = true,
                         action = { FilledSaveAction(action, enabled, onSave) },
                         content = content

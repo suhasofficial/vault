@@ -1,6 +1,7 @@
 package com.suhasofficially.vault.ui
 
 import com.suhasofficially.vault.data.model.VaultTransaction
+import com.suhasofficially.vault.data.model.storedDate
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -10,7 +11,9 @@ internal data class ArchiveFilter(
     val month: String,
     val type: String,
     val category: String,
-    val accountIds: Set<String>?
+    val accountIds: Set<String>?,
+    val from: LocalDate? = null,
+    val to: LocalDate? = null
 )
 
 internal class ArchiveResults(
@@ -21,7 +24,7 @@ internal class ArchiveResults(
 
 /** Reuse sort order and localized day labels across all searches on this screen. */
 internal class ArchiveIndex(ledger: LedgerIndex, locale: Locale) {
-    private class Entry(val tx: VaultTransaction, val time: Long, val month: String?, val label: String)
+    private class Entry(val tx: VaultTransaction, val time: Long, val month: String?, val label: String, val day: LocalDate?)
 
     private val entries: List<Entry>
     val months: List<String>
@@ -33,7 +36,8 @@ internal class ArchiveIndex(ledger: LedgerIndex, locale: Locale) {
         val yesterday = ledger.today.minusDays(1)
         val available = linkedSetOf("All time")
         entries = ledger.transactions.map { tx ->
-            val day = ledger.dateOf(tx) ?: return@map Entry(tx, 0L, null, "Unknown Date")
+            val day = ledger.dateOf(tx) ?: storedDate(tx.date)
+                ?: return@map Entry(tx, 0L, null, "Unknown Date", null)
             val (month, label) = labels.getOrPut(day) {
                 day.format(monthFormat) to when (day) {
                     ledger.today -> "Today"
@@ -42,7 +46,10 @@ internal class ArchiveIndex(ledger: LedgerIndex, locale: Locale) {
                 }
             }
             available += month
-            Entry(tx, tx.date.toLong(), month, label)
+            val time = tx.date.toLongOrNull() ?: runCatching {
+                day.atStartOfDay(ledger.date.zone).toInstant().toEpochMilli()
+            }.getOrDefault(0L)
+            Entry(tx, time, month, label, day)
         }.sortedByDescending { it.time }
         months = available.toList()
     }
@@ -52,7 +59,12 @@ internal class ArchiveIndex(ledger: LedgerIndex, locale: Locale) {
         val days = linkedMapOf<String, MutableList<VaultTransaction>>()
         for (entry in entries) {
             val tx = entry.tx
-            if (filter.month != "All time" && filter.month != entry.month) continue
+            // Compare the same local dates used for the day headers. Both boundaries are inclusive.
+            if (filter.from != null || filter.to != null) {
+                val day = entry.day ?: continue
+                if (filter.from != null && day < filter.from) continue
+                if (filter.to != null && day > filter.to) continue
+            } else if (filter.month != "All time" && filter.month != entry.month) continue
             if (filter.type != "All" && !tx.type.equals(filter.type, true)) continue
             if (filter.category != "Show all" && !tx.category.equals(filter.category, true)) continue
             if (filter.accountIds != null && tx.accountId !in filter.accountIds) continue

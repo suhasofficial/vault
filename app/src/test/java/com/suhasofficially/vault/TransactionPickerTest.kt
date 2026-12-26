@@ -43,7 +43,7 @@ class TransactionPickerTest {
             VaultTheme(darkTheme = true) {
                 AddTransactionDialog(vm, listOf(wallet), initialDateMillis = original,
                     onDismiss = { fail("Picker dismissed the entry") },
-                    onAdd = { _, _, _, _, _, _, _, _, _, _, _, _, _ -> fail("Picker saved the draft") })
+                    onAdd = { _, _, _, _, _, _, _, _, _, _, _, _, _, _ -> fail("Picker saved the draft") })
             }
         }
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("Coffee")
@@ -65,7 +65,7 @@ class TransactionPickerTest {
         rule.setContent {
             VaultTheme {
                 AddTransactionDialog(vm, accounts, onDismiss = {},
-                    onAdd = { _, _, _, _, _, _, _, _, _, _, _, _, _ -> })
+                    onAdd = { _, _, _, _, _, _, _, _, _, _, _, _, _, _ -> })
             }
         }
         val types = app.resources.getStringArray(R.array.rule_types)

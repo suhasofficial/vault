@@ -55,10 +55,11 @@ internal val VaultTransaction.internalMove get() = pairId != null || type == "tr
     (category == "Transfer" && (name.startsWith("Transfer to ") || name.startsWith("Transfer from ")))
 // Use projections only for aggregation. Raw history remains editable at its original cash amount.
 internal fun VaultTransaction.reportEntry(): VaultTransaction? = when {
-    internalMove || isPassThrough || debtId != null -> null
+    deletedAt != null || internalMove || isPassThrough || debtId != null -> null
     refundOfTransactionId != null -> copy(type = "expense", amount = -amount, refundOfTransactionId = null)
     loanId != null && principalPaid != null -> (amount - principalPaid).takeIf { it > 0.000001 }
         ?.let { copy(amount = money(it)) }
+    sharedAmount != null -> copy(amount = money(amount - sharedAmount), sharedAmount = null)
     else -> this
 }
 internal val VaultTransaction.spending get() = reportEntry()?.takeIf { it.type.equals("expense",true) }?.amount ?: 0.0

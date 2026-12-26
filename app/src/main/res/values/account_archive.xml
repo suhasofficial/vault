@@ -40,4 +40,9 @@
     <string name="wallet_loading_failed">Could not load account details. Close this screen and try again.</string>
     <string name="wallet_finish_edit">Save your changes or discard them before archiving.</string>
     <string name="wallet_csv_archived">No rows were imported. A wallet is archived or unavailable. Restore it in Manage accounts and try again.</string>
+    <string name="wallet_cannot_delete">This account is still in use</string>
+    <string name="wallet_balance_block">Restore this account and bring the balance to zero before deleting it.</string>
+    <string name="wallet_trash_block">Recently deleted transactions still refer to this account. Wait for them to expire or review Recently deleted in Manage profile.</string>
+    <string name="wallet_history_block">Past transactions need this account to preserve your history. Keep it archived, or restore it to review those entries.</string>
+    <string name="wallet_plan_block">Check the linked items below. Reassign or remove any plans and templates first. Paused schedules also count.</string>
 </resources>

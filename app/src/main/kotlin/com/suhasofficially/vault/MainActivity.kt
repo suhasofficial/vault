@@ -50,6 +50,7 @@ class MainActivity : AppCompatActivity() {
         }
         val launch = installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && intent.action == DesktopService.OPEN) vm.showDesktop.value = true
         val target = if (savedInstanceState == null && widgetLaunchRequest == null && intent.action == Intent.ACTION_MAIN) {
             LaunchTarget().also { launch.animateVaultExit(window.decorView, it) }
         } else null
@@ -162,6 +163,7 @@ class MainActivity : AppCompatActivity() {
                             )
                         }
                         ReceiptReview(receiptInbox, vm)
+                        if (vm.showDesktop.value) DesktopDialog(vm) { vm.showDesktop.value = false }
                     }
                 }
             }
@@ -177,6 +179,7 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.action == DesktopService.OPEN) vm.showDesktop.value = true
         openUpdate = intent.action == ReleaseAlerts.OPEN
         receiptInbox.receive(intent)
         widgetLaunchRequest = requestFromIntent(intent)

@@ -84,7 +84,7 @@ fun calculateBudgetSummary(
     cycleStartDay: Int = 1
 ): BudgetSummary {
     val cycleInfo = getBudgetCycleInfo(cycleStartDay)
-    return summarizeBudget(rawMonthlyBudget, budgets, cycleInfo, transactions.cycleExpenses(cycleInfo))
+    return summarizeBudget(rawMonthlyBudget, effectiveLimits(budgets, transactions, cycleInfo.startMillis), cycleInfo, transactions.cycleExpenses(cycleInfo))
 }
 
 private fun List<VaultTransaction>.cycleExpenses(cycleInfo: BudgetCycleInfo) =
@@ -97,13 +97,14 @@ private fun List<VaultTransaction>.cycleExpenses(cycleInfo: BudgetCycleInfo) =
 internal class BudgetPeriod private constructor(
     val startDay: Int,
     val cycle: BudgetCycleInfo,
+    val history: List<VaultTransaction>,
     val expenses: List<VaultTransaction>
 ) {
     constructor(rows: List<VaultTransaction>, startDay: Int, cycle: BudgetCycleInfo = getBudgetCycleInfo(startDay)) :
-        this(startDay, cycle, rows.cycleExpenses(cycle))
+        this(startDay, cycle, rows, rows.cycleExpenses(cycle))
 
     constructor(history: LedgerIndex, startDay: Int, cycle: BudgetCycleInfo = getBudgetCycleInfo(startDay)) :
-        this(history.budgetRows(cycle), startDay, cycle)
+        this(startDay, cycle, history.transactions, history.budgetRows(cycle).cycleExpenses(cycle))
 }
 
 internal class BudgetSnapshot(
@@ -119,13 +120,14 @@ internal class BudgetSnapshot(
     val summary: BudgetSummary
     val spentByCategory: Map<String, Double>
     val cycle = period.cycle
+    val effective = effectiveLimits(budgets, period.history, cycle.startMillis)
     val categoryLimitsSpent: Map<String, Double>
     val paidBillIds: Set<String>
     val unpaidBills: List<Bill>
 
     init {
         val expenses = period.expenses
-        summary = summarizeBudget(rawMonthlyBudget, budgets, cycle, expenses)
+        summary = summarizeBudget(rawMonthlyBudget, effective, cycle, expenses)
         spentByCategory = expenses.groupingBy { it.category }.fold(0.0) { total, tx -> total + tx.amount }
         // The limits editor historically counts only the exact "expense" type.
         categoryLimitsSpent = if (expenses.all { it.type == "expense" }) spentByCategory
@@ -156,7 +158,7 @@ private fun summarizeBudget(
     if (isExplicitMonthly) {
         totalBudget = maxOf(rawMonthlyBudget, catSum)
         totalSpent = currentCycleExpenses.sumOf { it.amount }
-    } else if (budgets.isNotEmpty() && catSum > 0.0) {
+    } else if (budgets.isNotEmpty() && (catSum > 0.0 || budgets.any { it.rollover != null })) {
         totalBudget = catSum
         val budgetedCategories = budgets.map { it.category.lowercase() }.toSet()
         totalSpent = currentCycleExpenses.filter { budgetedCategories.contains(it.category.lowercase()) }.sumOf { it.amount }
@@ -167,7 +169,7 @@ private fun summarizeBudget(
 
     val remaining = (totalBudget - totalSpent).coerceAtLeast(0.0)
     val percentUsed = if (totalBudget > 0.0) (totalSpent / totalBudget).toFloat() else 0f
-    val isOver = totalBudget > 0.0 && totalSpent > totalBudget
+    val isOver = totalSpent > totalBudget && (totalBudget > 0.0 || budgets.any { it.rollover != null })
 
     return BudgetSummary(
         totalBudget = totalBudget,

@@ -290,6 +290,16 @@ fun DebtCard(
                         fontWeight = PlanningCardStyle.cardTitleWeight,
                         color = PlanningCardStyle.cardTitleColor(isDarkMode)
                     )
+                    if (debt.id.startsWith("split:") && debt.phoneNumber.isNotBlank()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Contacts, vaultText(VaultRes.string.split_linked),
+                                modifier = Modifier.size(14.dp),tint = accentColor)
+                            Spacer(Modifier.width(4.dp))
+                            Text("•••• " + debt.phoneNumber.filter(Char::isDigit).takeLast(4),
+                                fontSize = PlanningCardStyle.cardSubtitleSize,
+                                color = PlanningCardStyle.cardSubtitleColor(isDarkMode))
+                        }
+                    }
                     Text(
                         text = if (debt.dueDate.isNotEmpty()) vaultText(VaultRes.string.extra_due_1_s, formatDate(debt.dueDate)) else vaultText(VaultRes.string.extra_no_due_date),
                         fontSize = PlanningCardStyle.cardSubtitleSize,
@@ -341,8 +351,8 @@ fun DebtCard(
                 if (debt.type == "lent") {
                     Button(
                         onClick = { 
-                            if (debt.phoneNumber.isNotEmpty()) {
-                                val phone = debt.phoneNumber.replace("+", "").replace(" ", "")
+                            val phone = debt.phoneNumber.substringBefore(',').substringBefore(';').filter(Char::isDigit)
+                            if (phone.isNotEmpty()) {
                                 val startDate = formatDate(debt.date)
                                 val reminderMessage = "Hey ${debt.personName}! 👋 Just a friendly reminder about the $currencySymbol${debt.remainingAmount} I lent you on $startDate. No rush! 😊\n— Sent via Vault"
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$phone?text=${Uri.encode(reminderMessage)}"))

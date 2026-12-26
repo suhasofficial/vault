@@ -77,7 +77,7 @@ class AccountArchiveTest {
         assertEquals(42, impact.links.entries)
         assertEquals(1, impact.links.transfers)
         assertEquals(1, impact.links.goals)
-        assertEquals(1, impact.pendingBills)
+        assertEquals(0, impact.links.trashed)
         assertEquals(listOf("in", "out"), impact.activeRules)
         assertFalse(impact.canDelete)
         assertTrue(runCatching { vm.archiveAccount(impact, false, true) }.isFailure)
@@ -215,12 +215,69 @@ class AccountArchiveTest {
         val wallets = listOf(other, sbi.copy(isArchived = true))
         rule.setContent {
             VaultTheme { AddTransactionDialog(vm, wallets, onDismiss = {},
-                onAdd = { _,_,_,_,_,_,_,_,_,_,_,_,_ -> }) }
+                onAdd = { _,_,_,_,_,_,_,_,_,_,_,_,_, _ -> }) }
         }
         rule.onNodeWithText("Transfer").performClick()
         rule.onNodeWithText("SBI").assertDoesNotExist()
         rule.onNodeWithText("Cash").assertExists()
         rule.onNodeWithTag("entrySave").assertIsNotEnabled()
+    }
+
+    @Test fun archivedZeroBalanceCanBeDeletedEvenWithAnUnrelatedBill() {
+        val vm = MainViewModel(app)
+        val wallet = sbi.copy(balance = 0.1 + 0.2 - 0.3, isArchived = true)
+        runBlocking {
+            db.accountDao().insert(wallet)
+            db.billDao().insertBill(Bill("pending","Rent","",500.0,"Bills",5,"09:00",false,true,"",
+                firstDue = today.toString()))
+            assertTrue(vm.accountImpact(wallet.id).canDelete)
+        }
+        val file = File(app.cacheDir,"archived.vault")
+        val owner = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry = object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>,
+                    input: I, options: ActivityOptionsCompat?) {
+                    dispatchResult(requestCode, Activity.RESULT_OK, Intent().setData(Uri.fromFile(file)))
+                }
+            }
+        }
+        rule.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                VaultTheme { ManageWallets(vm) {} }
+            }
+        }
+        waitForTag("manageWallet-sbi")
+        rule.onNodeWithTag("manageWallet-sbi").performClick()
+        waitForTag("requestDelete")
+        rule.onNodeWithText(app.resources.getQuantityString(R.plurals.wallet_pending,1,1)).assertDoesNotExist()
+        rule.onNodeWithTag("requestDelete").assertIsDisplayed().performClick()
+        rule.onNodeWithTag("walletConfirm").assertTextContains("Save recovery backup").performClick()
+        rule.waitUntil(10000) { rule.onAllNodesWithText("Delete permanently").fetchSemanticsNodes().size >= 2 }
+        rule.onNodeWithTag("walletConfirm").assertTextContains("Delete permanently").performClick()
+        rule.waitUntil(8000) { runBlocking { db.accountDao().getById(wallet.id) == null } }
+        assertTrue(file.length() > 0)
+        assertEquals("pending",runBlocking { db.billDao().getAllBills().first().single().id })
+    }
+
+    @Test fun archivedWalletExplainsTrashAndKeepsRecoverableHistory() {
+        val vm = MainViewModel(app)
+        runBlocking {
+            db.accountDao().insert(sbi.copy(balance = 0.01, isArchived = true))
+            assertFalse(vm.accountImpact(sbi.id).canDelete)
+            db.accountDao().insert(sbi.copy(balance = 0.0, isArchived = true))
+            db.transactionDao().insert(expense("recoverable").copy(deletedAt = System.currentTimeMillis()))
+            val impact = vm.accountImpact(sbi.id)
+            assertEquals(1, impact.links.trashed)
+            assertEquals(0, impact.links.entries)
+            assertFalse(impact.canDelete)
+        }
+        rule.setContent { VaultTheme { AccountReview(vm, sbi.id, {}, {}) } }
+        waitForTag("requestDelete")
+        rule.onNodeWithTag("requestDelete").assertIsDisplayed().performClick()
+        rule.onNodeWithTag("deleteBlocked").assertExists()
+        rule.onNodeWithText(app.getString(R.string.wallet_trash_block)).assertExists()
+        rule.onNodeWithTag("walletConfirm").performClick()
+        assertNotNull(runBlocking { db.transactionDao().deleted("recoverable") })
     }
 
     @Test fun databaseRefusalKeepsEditorOpenWithoutSuccessToast() {
@@ -249,7 +306,7 @@ class AccountArchiveTest {
         waitForTag("accountReview")
         rule.onNodeWithTag("accountReview").performClick()
         waitForTag("requestDelete")
-        rule.onNodeWithTag("requestDelete").performScrollTo().performClick()
+        rule.onNodeWithTag("requestDelete").assertIsDisplayed().performClick()
         rule.onNodeWithTag("walletConfirm").assertTextContains("Save recovery backup").performClick()
         rule.waitUntil(8000) { rule.onAllNodesWithText("Delete permanently").fetchSemanticsNodes().size >= 2 }
         rule.onNodeWithTag("walletConfirm").assertTextContains("Delete permanently").performClick()

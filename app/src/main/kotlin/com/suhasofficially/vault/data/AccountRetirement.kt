@@ -12,11 +12,12 @@ import java.security.MessageDigest
 internal data class AccountImpact(
     val account: Account,
     val links: AccountLinks,
-    val activeRules: List<String>,
-    // Bills have no account column. They are assigned a wallet only at payment.
-    val pendingBills: Int
+    val activeRules: List<String>
 ) {
-    val canDelete: Boolean get() = account.balance == 0.0 && links == AccountLinks(0, 0, 0, 0, 0, 0, 0)
+    // Legacy Double arithmetic can leave a residue such as 0.1 + 0.2 - 0.3.
+    // Never treat a genuine fraction of a cent as a zero balance just because it rounds to zero.
+    val zeroBalance get() = kotlin.math.abs(account.balance) < 1e-9
+    val canDelete get() = zeroBalance && links == AccountLinks(0, 0, 0, 0, 0, 0, 0, 0) && activeRules.isEmpty()
 }
 
 internal class AccountChanged : IllegalStateException()
@@ -58,8 +59,8 @@ internal class AccountRetirement(private val db: AppDatabase) {
     private val wallets = db.accountDao()
     private val rules = db.recurringTransactionDao()
 
-    suspend fun inspect(id: String, pendingBills: Int) = AccountImpact(
-        wallets.getById(id) ?: throw AccountChanged(), wallets.links(id), rules.activeForAccount(id), pendingBills
+    suspend fun inspect(id: String) = AccountImpact(
+        wallets.getById(id) ?: throw AccountChanged(), wallets.links(id), rules.activeForAccount(id)
     )
 
     private suspend fun validate(review: AccountImpact) {
@@ -70,7 +71,7 @@ internal class AccountRetirement(private val db: AppDatabase) {
 
     suspend fun archive(review: AccountImpact, keepBalance: Boolean, pauseSchedules: Boolean) = db.withTransaction {
         val account = review.account
-        require(!account.isArchived && (account.balance == 0.0 || keepBalance))
+        require(!account.isArchived && (review.zeroBalance || keepBalance))
         require(review.activeRules.isEmpty() || pauseSchedules)
         validate(review)
         if (review.activeRules.isNotEmpty()) {

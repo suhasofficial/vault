@@ -65,6 +65,8 @@ import com.suhasofficially.vault.ui.theme.AccountIcon
 import com.suhasofficially.vault.ui.theme.CategoryIcon
 import com.suhasofficially.vault.ui.theme.ledgerIcon
 import com.suhasofficially.vault.data.model.isOpening
+import com.suhasofficially.vault.data.model.canSplit
+import com.suhasofficially.vault.data.model.canRecycle
 import com.suhasofficially.vault.ui.theme.LimeGreen
 import com.suhasofficially.vault.ui.theme.RedBalance
 import com.suhasofficially.vault.utils.ReceiptImageManager
@@ -89,7 +91,7 @@ fun TransactionDetailBottomSheet(
     accentColor: Color = LimeGreen,
     onDismiss: () -> Unit,
     onEdit: (VaultTransaction) -> Unit,
-    onDelete: (VaultTransaction) -> Unit,
+    onDelete: (VaultTransaction, List<Debt>?, (Boolean) -> Unit) -> Unit,
     onAttachReceipt: ((VaultTransaction, String) -> Unit)? = null,
     onRemoveReceipt: ((VaultTransaction) -> Unit)? = null,
     onDuplicate: ((VaultTransaction) -> Unit)? = null,
@@ -126,6 +128,11 @@ fun TransactionDetailBottomSheet(
             onDismiss = { saveTemplate = false }, onSaved = { saveTemplate = false })
     }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    val splitDebts = if (transaction.sharedAmount != null && viewModel != null) {
+        val all by viewModel.debts.collectAsState()
+        all.filter { it.linkedTransactionId == transaction.id && it.id.startsWith("split:") }
+    } else emptyList()
     var showFullScreenReceipt by remember { mutableStateOf(false) }
     var showRefundSheet by remember { mutableStateOf(false) }
     var showReimburseSheet by remember { mutableStateOf(false) }
@@ -153,7 +160,8 @@ fun TransactionDetailBottomSheet(
     val linkedDebtFlow = remember(transaction.id, viewModel) {
         viewModel?.getDebtByTransactionId(transaction.id) ?: flowOf(null)
     }
-    val linkedDebt by linkedDebtFlow.collectAsState(initial = null)
+    val firstDebt by linkedDebtFlow.collectAsState(initial = null)
+    val linkedDebt = firstDebt.takeIf { transaction.sharedAmount == null }
 
     // File launcher for attaching/replacing receipt
     val fileLauncher = rememberLauncherForActivityResult(
@@ -187,7 +195,15 @@ fun TransactionDetailBottomSheet(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        vaultText(VaultRes.string.extra_this_also_updates_the_balance_of_1, account?.name ?: vaultText(VaultRes.string.screen_account)),
+                        when {
+                            transaction.sharedAmount != null -> {
+                                val paid = splitDebts.sumOf { it.paidAmount }
+                                if (paid == 0.0) vaultText(VaultRes.string.split_delete_unpaid)
+                                else vaultText(VaultRes.string.split_delete,displayMoney(paid,currencySymbol))
+                            }
+                            transaction.canRecycle -> vaultText(VaultRes.string.bin_info, account?.name ?: vaultText(VaultRes.string.screen_account))
+                            else -> vaultText(VaultRes.string.bin_permanent)
+                        },
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodyMedium,
                         color = secondaryTextColor
@@ -199,7 +215,10 @@ fun TransactionDetailBottomSheet(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         showDeleteDialog = false
-                        onDelete(transaction)
+                        if (!deleting) {
+                            deleting = true
+                            onDelete(transaction, splitDebts.takeIf { transaction.sharedAmount != null }) { deleting = false }
+                        }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RedBalance)
                 ) {
@@ -333,6 +352,58 @@ fun TransactionDetailBottomSheet(
         )
     }
 
+    val transactionActions: @Composable () -> Unit = {
+        if (account?.isArchived == true || linkedArchive) {
+            Text(vaultText(VaultRes.string.wallet_restore_first), style = MaterialTheme.typography.bodyMedium)
+        } else if (transaction.isOpening || linkedDebt != null) {
+            Text(vaultText(VaultRes.string.plan_origin), style = MaterialTheme.typography.bodyMedium)
+        } else Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedButton(
+                enabled = !deleting && (transaction.sharedAmount == null || splitDebts.isNotEmpty()),
+                onClick = {
+                    onDismiss()
+                    onEdit(transaction)
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (transaction.sharedAmount != null) accentColor.copy(alpha = .12f) else Color.Transparent,
+                    contentColor = if (transaction.sharedAmount != null) MaterialTheme.colorScheme.primary else textColor
+                ),
+                border = BorderStroke(1.dp, textColor.copy(alpha = 0.2f))
+            ) {
+                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(vaultText(VaultRes.string.ui_edit), fontWeight = FontWeight.SemiBold)
+            }
+
+            if (transaction.id.startsWith("bill:") || transaction.recurringId != null || refunds.isNotEmpty()) {
+                Text(vaultText(VaultRes.string.bin_linked), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            } else OutlinedButton(
+                enabled = !deleting && (transaction.sharedAmount == null || splitDebts.isNotEmpty()),
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    showDeleteDialog = true
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = RedBalance),
+                border = BorderStroke(1.dp, RedBalance.copy(alpha = 0.5f))
+            ) {
+                Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(vaultText(VaultRes.string.ui_delete), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+
     // FLOATING CARD DIALOG
     Dialog(
         onDismissRequest = onDismiss,
@@ -402,7 +473,7 @@ fun TransactionDetailBottomSheet(
                             CategoryIcon(
                                 iconId = iconId,
                                 categoryColor = categoryColor,
-                                size = 72.dp,
+                                size = if (transaction.sharedAmount != null) 52.dp else 72.dp,
                                 backgroundColors = if (isDarkMode) VaultSurfaceElevated else Color(0xFFECEEF2)
                             )
 
@@ -438,6 +509,12 @@ fun TransactionDetailBottomSheet(
                                 modifier = Modifier.padding(top = 4.dp),
                                 textAlign = TextAlign.Center
                             )
+
+                            if (transaction.sharedAmount != null) {
+                                Spacer(Modifier.height(16.dp))
+                                transactionActions()
+                                SplitSummary(transaction,splitDebts,currencySymbol)
+                            }
 
                             // REFUND STATUS CHIP
                             if (transaction.type == "expense" && totalRefunded > 0) {
@@ -491,7 +568,7 @@ fun TransactionDetailBottomSheet(
 
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            val ordinary = transaction.debtId == null && transaction.loanId == null &&
+                            val ordinary = !transaction.id.startsWith("bill:") && transaction.sharedAmount == null && transaction.debtId == null && transaction.loanId == null &&
                                 transaction.linkedGoalId == null && !transaction.isPassThrough
                             if (!transaction.isOpening) Row(
                                 modifier = Modifier
@@ -500,6 +577,8 @@ fun TransactionDetailBottomSheet(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                if (viewModel != null && transaction.canSplit && linkedDebt == null && refunds.isEmpty() && account?.isArchived == false)
+                                    SplitExpense(viewModel, transaction, currencySymbol, onDismiss)
                                 if (ordinary && transaction.type == "expense" && remainingRefundable > 0) {
                                     FilterChip(
                                         selected = false,
@@ -952,48 +1031,7 @@ fun TransactionDetailBottomSheet(
 
                             Spacer(modifier = Modifier.height(20.dp))
 
-                            if (account?.isArchived == true || linkedArchive) {
-                                Text(vaultText(VaultRes.string.wallet_restore_first), style = MaterialTheme.typography.bodyMedium)
-                            } else if (transaction.isOpening) {
-                                Text(vaultText(VaultRes.string.plan_origin), style = MaterialTheme.typography.bodyMedium)
-                            } else Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        onDismiss()
-                                        onEdit(transaction)
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = textColor),
-                                    border = BorderStroke(1.dp, textColor.copy(alpha = 0.2f))
-                                ) {
-                                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(vaultText(VaultRes.string.ui_edit), fontWeight = FontWeight.SemiBold)
-                                }
-
-                                OutlinedButton(
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        showDeleteDialog = true
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = RedBalance),
-                                    border = BorderStroke(1.dp, RedBalance.copy(alpha = 0.5f))
-                                ) {
-                                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(vaultText(VaultRes.string.ui_delete), fontWeight = FontWeight.SemiBold)
-                                }
-                            }
+                            if (transaction.sharedAmount == null) transactionActions()
                         }
                     }
                 }
