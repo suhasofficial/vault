@@ -1,0 +1,28 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="snapshot_warning">Replace all accounts, history and plans with this backup? Newer entries will disappear. Vault keeps one private copy of your previous data in Backup history until your next restore or reset.</string>
+    <string name="snapshot_previous">Before last restore · This phone</string>
+    <string name="snapshot_history">Local backups and your copy from before the last restore</string>
+    <string name="snapshot_busy">A restore is already in progress.</string>
+    <string name="csv_summary">Ready %1$d · Skipped %2$d</string>
+    <string name="csv_history_only">Only ready entries will be added to history. Wallet balances and plans stay unchanged. Cancel to fix any skipped rows first.</string>
+    <string name="csv_legacy">This older CSV has no refund links or plan details. Refunds can appear as income. Use a full Vault backup for accurate linked history.</string>
+    <string name="csv_nothing">No new entries to import.</string>
+    <string name="csv_line">Line %1$d · %2$s</string>
+    <string name="csv_bad_columns">Invalid fields or quotation marks</string>
+    <string name="csv_bad_date">Invalid date</string>
+    <string name="csv_bad_amount">Invalid amount</string>
+    <string name="csv_bad_type">Unknown transaction type</string>
+    <string name="csv_no_wallet">No unique matching account</string>
+    <string name="csv_archived">Archived account</string>
+    <string name="csv_duplicate">Duplicate or already in Vault</string>
+    <string name="csv_bad_refund">Purchase missing or refund exceeds the available amount</string>
+    <string name="csv_skip">Import ready rows</string>
+    <string name="csv_write_failed">Could not save CSV. Check access and free space, then try again.</string>
+    <string name="csv_open_failed">Could not read this file. Choose a Vault CSV with its original headers, up to 32 MB.</string>
+    <string name="csv_review_again">Nothing imported. Check your accounts and review the file again.</string>
+    <string name="csv_already_imported">These entries are already in Vault.</string>
+    <plurals name="csv_added">
+        <item quantity="one">Added %1$d entry to history</item>
+        <item quantity="other">Added %1$d entries to history</item>
+    </plurals>
+</resources>

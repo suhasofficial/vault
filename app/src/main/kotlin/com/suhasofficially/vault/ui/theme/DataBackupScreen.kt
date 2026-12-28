@@ -1,6 +1,8 @@
 package com.suhasofficially.vault.ui.theme
 
 import com.suhasofficially.vault.ui.elasticScroll
+import com.suhasofficially.vault.data.CsvReview
+import androidx.compose.foundation.lazy.items
 import com.suhasofficially.vault.R as VaultRes
 import com.suhasofficially.vault.worker.backupResult
 import androidx.compose.ui.res.stringResource as vaultText
@@ -60,7 +62,7 @@ fun DataBackupScreen(
     var pendingRestore by rememberSaveable { mutableStateOf<Uri?>(null) }
     var fromDrive by rememberSaveable { mutableStateOf(false) }
     var scheduleOnPick by rememberSaveable { mutableStateOf(false) }
-    var pendingImport by remember { mutableStateOf<Uri?>(null) }
+    var pendingImport by rememberSaveable { mutableStateOf<Uri?>(null) }
     var writingBackup by remember { mutableStateOf(false) }
 
     val backupPrefs = remember { BackupPreferences(context) }
@@ -330,20 +332,21 @@ fun DataBackupScreen(
         )
     }
     pendingImport?.let { uri ->
-        AlertDialog(
-            onDismissRequest = { pendingImport = null },
-            title = { Text(vaultText(VaultRes.string.ui_import_transactions)) },
-            text = {
-                Text(vaultText(VaultRes.string.ui_import_adds_entries_to_your_history_without))
-            },
-            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text(vaultText(VaultRes.string.ui_cancel)) } },
-            confirmButton = {
-                Button(onClick = {
-                    pendingImport = null
-                    viewModel.importFromCsv(uri, context)
-                }) { Text(vaultText(VaultRes.string.ui_import)) }
+        var review by remember(uri) { mutableStateOf<CsvReview?>(null) }
+        LaunchedEffect(uri) {
+            try {
+                review = viewModel.reviewImport(uri)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                pendingImport = null
+                Toast.makeText(context, VaultRes.string.csv_open_failed, Toast.LENGTH_LONG).show()
             }
-        )
+        }
+        CsvReviewDialog(review, onCancel = { pendingImport = null }) {
+            pendingImport = null
+            viewModel.confirmImport(it)
+        }
     }
 
     if (showClearDataDialog) {
@@ -791,7 +794,7 @@ fun DataBackupScreen(
                     BackupSettingItem(
                         icon = Icons.Default.History,
                         title = vaultText(VaultRes.string.ui_backup_history_alt),
-                        subtitle = vaultText(VaultRes.string.ui_view_and_restore_local_backup_files),
+                        subtitle = vaultText(VaultRes.string.snapshot_history),
                         accentColor = currentAccent,
                         onClick = onNavigateToHistory
                     )
@@ -829,11 +832,46 @@ fun DataBackupScreen(
 }
 
 @Composable
+internal fun CsvReviewDialog(review: CsvReview?, onCancel: () -> Unit, onConfirm: (CsvReview) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(vaultText(VaultRes.string.ui_import_transactions)) },
+        text = {
+            if (review == null) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { Text(vaultText(VaultRes.string.csv_summary, review.rows.size, review.issues.size),
+                    style = MaterialTheme.typography.titleMedium) }
+                item { Text(vaultText(VaultRes.string.csv_history_only)) }
+                if (review.legacy) item { Text(vaultText(VaultRes.string.csv_legacy)) }
+                if (review.rows.isEmpty()) item { Text(vaultText(VaultRes.string.csv_nothing)) }
+                items(review.issues) { issue ->
+                    Column {
+                        Text(vaultText(VaultRes.string.csv_line, issue.line, vaultText(issue.reason)),
+                            style = MaterialTheme.typography.bodyMedium)
+                        if (issue.wallet.isNotBlank()) Text(issue.wallet,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                    }
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text(vaultText(VaultRes.string.ui_cancel)) } },
+        confirmButton = {
+            if (review != null && review.rows.isNotEmpty()) {
+                Button(onClick = { onConfirm(review) }, modifier = Modifier.testTag("csvConfirm")) {
+                    Text(vaultText(if (review.issues.isEmpty()) VaultRes.string.ui_import else VaultRes.string.csv_skip))
+                }
+            }
+        }
+    )
+}
+
+@Composable
 internal fun RestoreConfirmation(onCancel: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(vaultText(VaultRes.string.ui_restore_backup)) },
-        text = { Text(com.suhasofficially.vault.ui.reviewText(VaultRes.string.ui_restoring_can_overwrite_current_records_preferences_and)) },
+        text = { Text(vaultText(VaultRes.string.snapshot_warning)) },
         dismissButton = { TextButton(onClick = onCancel) { Text(vaultText(VaultRes.string.ui_cancel)) } },
         confirmButton = { Button(onClick = onConfirm, modifier = Modifier.testTag("confirmRestore")) { Text(vaultText(VaultRes.string.ui_restore)) } }
     )

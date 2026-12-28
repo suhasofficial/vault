@@ -167,6 +167,8 @@ private fun SupportCard(close: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.tip_pay))
             }
+            Text(stringResource(R.string.tip_fallback), style = type.bodySmall,
+                textAlign = TextAlign.Center, color = colors.onSurfaceVariant)
             if (message == R.string.tip_unavailable) {
                 Text(stringResource(message), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = type.bodySmall, color = colors.error, textAlign = TextAlign.Center)

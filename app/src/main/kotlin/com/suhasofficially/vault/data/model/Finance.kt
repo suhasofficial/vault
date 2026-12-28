@@ -53,12 +53,17 @@ internal val VaultTransaction.isOpening: Boolean
 internal val VaultTransaction.cashDelta get() = if (type == "income") amount else -amount
 internal val VaultTransaction.internalMove get() = pairId != null || type == "transfer" ||
     (category == "Transfer" && (name.startsWith("Transfer to ") || name.startsWith("Transfer from ")))
+// Legacy history rows can contain principal metadata unrelated to spending. Only loan
+// payments and the explicitly identified CSV format carry a reporting deduction here.
+internal val VaultTransaction.reportDeduction: Double?
+    get() = principalPaid.takeIf { loanId != null || (historyOnly == true && id.startsWith("csv:")) }
+
 // Use projections only for aggregation. Raw history remains editable at its original cash amount.
 internal fun VaultTransaction.reportEntry(): VaultTransaction? = when {
     deletedAt != null || internalMove || isPassThrough || debtId != null -> null
     refundOfTransactionId != null -> copy(type = "expense", amount = -amount, refundOfTransactionId = null)
-    loanId != null && principalPaid != null -> (amount - principalPaid).takeIf { it > 0.000001 }
-        ?.let { copy(amount = money(it)) }
+    reportDeduction != null -> (amount - requireNotNull(reportDeduction)).takeIf { it > 0.000001 }
+        ?.let { copy(amount = money(it), principalPaid = null) }
     sharedAmount != null -> copy(amount = money(amount - sharedAmount), sharedAmount = null)
     else -> this
 }

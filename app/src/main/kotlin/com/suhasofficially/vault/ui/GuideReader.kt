@@ -37,14 +37,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withContext
 
+internal interface GuidePages : Closeable {
+    val count: Int
+    fun render(index: Int, width: Int): Bitmap
+}
+
 // PdfRenderer owns its descriptor and allows one open page. Keep one renderer for the
 // visible document, serialize rendering and closing on IO, and release pages immediately.
-internal class GuidePdf private constructor(private val renderer: PdfRenderer) : Closeable {
-    val count = renderer.pageCount
+internal class GuidePdf private constructor(private val renderer: PdfRenderer) : GuidePages {
+    override val count = renderer.pageCount
     private var closed = false
 
     @Synchronized
-    fun render(index: Int, width: Int): Bitmap {
+    override fun render(index: Int, width: Int): Bitmap {
         check(!closed)
         return renderer.openPage(index).use { page ->
             val height = width * page.height / page.width
@@ -85,16 +90,20 @@ internal class GuidePdf private constructor(private val renderer: PdfRenderer) :
 }
 
 @Composable
-internal fun GuideReader(sections: List<DocumentSection>, textMode: Boolean, list: LazyListState) {
+internal fun GuideReader(
+    sections: List<DocumentSection>,
+    list: LazyListState,
+    searchTopics: List<DocumentSection> = emptyList(),
+    open: (Context) -> GuidePages = { GuidePdf.open(it) }
+) {
     val context = LocalContext.current
     var indexOpen by rememberSaveable { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
-    val book by key(textMode, attempt) {
-        produceState<Result<GuidePdf>?>(null) {
-            if (textMode) return@produceState
+    val book by key(attempt) {
+        produceState<Result<GuidePages>?>(null) {
             withContext(Dispatchers.IO) {
                 try {
-                    GuidePdf.open(context).use { pdf ->
+                    open(context).use { pdf ->
                         check(pdf.count > 0)
                         value = Result.success(pdf)
                         awaitCancellation()
@@ -108,7 +117,11 @@ internal fun GuideReader(sections: List<DocumentSection>, textMode: Boolean, lis
         }
     }
     val pdf = book?.getOrNull()
-    val count = pdf?.count ?: sections.size
+    if (pdf == null) {
+        if (book == null) CircularProgressIndicator() else GuideFailure { attempt++ }
+        return
+    }
+    val count = pdf.count
     val page = list.firstVisibleItemIndex.coerceIn(0, count - 1)
     fun jump(target: Int) {
         indexOpen = false
@@ -116,7 +129,7 @@ internal fun GuideReader(sections: List<DocumentSection>, textMode: Boolean, lis
     }
     if (indexOpen) {
         BackHandler { indexOpen = false }
-        GuideIndex(sections, count, page, { indexOpen = false }, ::jump)
+        GuideIndex(sections, searchTopics, count, page, { indexOpen = false }, ::jump)
         return
     }
     Column(Modifier.fillMaxSize()) {
@@ -133,12 +146,8 @@ internal fun GuideReader(sections: List<DocumentSection>, textMode: Boolean, lis
                     // Give even a short last topic enough room to scroll to the top.
                     Column(Modifier.widthIn(max = 620.dp).fillMaxWidth()
                         .heightIn(min = if (index == count - 1) viewport else 0.dp)) {
-                        if (textMode) {
-                            if (section != null) Box(Modifier.padding(20.dp)) { GuideTopic(section) }
-                        } else {
-                            key(pdf, width) {
-                                GuideImage(pdf, index, width, label, section, book?.isFailure == true, ::jump) { attempt++ }
-                            }
+                        key(pdf, width) {
+                            GuideImage(pdf, index, width, label, section, ::jump) { attempt++ }
                         }
                         if (index < count - 1) HorizontalDivider()
                     }
@@ -164,11 +173,18 @@ internal fun GuideReader(sections: List<DocumentSection>, textMode: Boolean, lis
 }
 
 @Composable
-private fun GuideImage(pdf: GuidePdf?, index: Int, width: Int, label: String,
-                       section: DocumentSection?, unavailable: Boolean,
+private fun GuideFailure(retry: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(R.string.guide_cannot_open))
+        TextButton(retry) { Text(stringResource(R.string.fr_guide_retry)) }
+    }
+}
+
+@Composable
+private fun GuideImage(pdf: GuidePages, index: Int, width: Int, label: String,
+                       section: DocumentSection?,
                        jump: (Int) -> Unit, retry: () -> Unit) {
     val result by produceState<Result<Bitmap>?>(null) {
-        if (pdf == null) return@produceState
         value = try {
             Result.success(withContext(Dispatchers.IO) { pdf.render(index, width) })
         } catch (cancelled: CancellationException) {
@@ -178,13 +194,8 @@ private fun GuideImage(pdf: GuidePdf?, index: Int, width: Int, label: String,
         }
     }
     val bitmap = result?.getOrNull()
-    if (unavailable || result?.isFailure == true) {
-        Column(Modifier.padding(20.dp)) {
-            Text(stringResource(if (section != null) R.string.extra_showing_text_because_the_pdf_could_not
-                else R.string.ui_couldn_t_open_this_document))
-            TextButton(retry) { Text(stringResource(R.string.fr_guide_retry)) }
-            if (section != null) GuideTopic(section)
-        }
+    if (result?.isFailure == true) {
+        GuideFailure(retry)
         return
     }
     // Reserve the page dimensions while each image loads, so a fling or index jump stays put.
@@ -196,7 +207,7 @@ private fun GuideImage(pdf: GuidePdf?, index: Int, width: Int, label: String,
                     detectTapGestures { point ->
                         val x = point.x * 420f / size.width
                         val y = point.y * 722f / size.height
-                        guideLink(index, pdf?.count ?: return@detectTapGestures, x, y)?.let(jump)
+                        guideLink(index, pdf.count, x, y)?.let(jump)
                     }
                 }, contentScale = ContentScale.Fit)
     }
@@ -220,15 +231,16 @@ internal fun guideLink(page: Int, count: Int, x: Float, y: Float): Int? {
 }
 
 @Composable
-private fun GuideIndex(sections: List<DocumentSection>, count: Int, current: Int,
+private fun GuideIndex(sections: List<DocumentSection>, localized: List<DocumentSection>, count: Int, current: Int,
                        dismiss: () -> Unit, select: (Int) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    val matches = remember(sections, count, query) {
+    val matches = remember(sections, localized, count, query) {
         val term = query.trim()
         (0 until count).filter { index ->
             val topic = sections.getOrNull(index)
             term.isEmpty() || term == (index + 1).toString() ||
-                topic?.title?.contains(term, true) == true || topic?.body?.contains(term, true) == true
+                topic?.title?.contains(term, true) == true || topic?.body?.contains(term, true) == true ||
+                localized.getOrNull(index)?.title?.contains(term, true) == true
         }
     }
     Column(Modifier.fillMaxSize().imePadding().padding(16.dp)) {

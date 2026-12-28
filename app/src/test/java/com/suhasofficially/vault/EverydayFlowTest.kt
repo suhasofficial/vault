@@ -50,6 +50,167 @@ class EverydayFlowTest {
         }
     }
 
+
+    @Test fun paymentsAreVisibleInSettingsAndRestoreOnlyOnce() {
+        val vm = MainViewModel(app)
+        val dao = db.transactionDao()
+        val lender = Debt("d", "Mira", 500.0, "borrowed", purchase.date, "", "", "a", false, "",
+            principalAmount = 500.0, remainingAmount = 500.0)
+        val loan = Loan("l","Motorbike","Bank",2000.0,2000.0,550.0,8.0,
+            "2026-01-01","",15,"Other","a",true,"","borrowed","MANUAL",false)
+        val repayment = purchase.copy(id = "debt", name = "Mira payment", amount = 125.0, debtId = "d", category = "Debt")
+        val emi = purchase.copy(id = "loan", name = "Bike payment", amount = 550.0, loanId = "l",
+            category = "Loan", principalPaid = 500.0)
+        runBlocking {
+            db.accountDao().insert(bank)
+            db.debtDao().insertDebt(lender)
+            db.loanDao().insert(loan)
+            vm.postPlanPayment(repayment, debt = lender)
+            vm.postPlanPayment(emi, loan = loan)
+            assertEquals(4325.0, db.accountDao().getById("a")!!.balance, 0.0)
+        }
+        listOf("debt", "loan").forEach { id -> vm.deleteTransaction(runBlocking { dao.getById(id)!! }) }
+        rule.waitUntil(10000) { runBlocking { dao.trash().first().size == 2 } }
+        runBlocking {
+            assertTrue(dao.getAll().first().isEmpty())
+            assertEquals(5000.0, db.accountDao().getById("a")!!.balance, 0.0)
+            assertEquals(500.0, db.debtDao().getDebtById("d")!!.remainingAmount, 0.0)
+            assertEquals(2000.0, db.loanDao().getById("l")!!.remainingAmount, 0.0)
+        }
+        val reopened = MainViewModel(app)
+        rule.setContent { VaultTheme { androidx.compose.foundation.layout.Column { RecoveryPreference(reopened) } } }
+        rule.onNodeWithText(app.getString(R.string.bin_title)).performClick()
+        waitForText(R.string.bin_restore)
+        listOf("debt", "loan").forEach { id ->
+            val item = hasAnyAncestor(hasTestTag("deleted-" + id))
+            rule.onNode(hasText(app.getString(R.string.bin_restore)) and item).performScrollTo().performClick()
+            rule.waitUntil(8000) { runBlocking { dao.getById(id) != null } }
+            rule.waitForIdle()
+        }
+        waitForText(R.string.bin_empty)
+        runBlocking {
+            reopened.restoreFromBin("debt")
+            reopened.restoreFromBin("loan")
+            assertEquals(2, dao.getAll().first().size)
+            assertEquals(4325.0, db.accountDao().getById("a")!!.balance, 0.0)
+            assertEquals(375.0, db.debtDao().getDebtById("d")!!.remainingAmount, 0.0)
+            assertEquals(1500.0, db.loanDao().getById("l")!!.remainingAmount, 0.0)
+            assertEquals(50.0, dao.getById("loan")!!.spending, 0.0)
+        }
+    }
+
+    @Test fun ordinaryIncomeExpenseAndImportedHistoryAppearWhileTheBinIsOpen() {
+        val vm = MainViewModel(app)
+        val rows = listOf(purchase, purchase.copy(id = "salary", type = "income", name = "Payday"),
+            purchase.copy(id = "old", name = "CSV", historyOnly = true))
+        runBlocking {
+            db.accountDao().insert(bank)
+            rows.forEach { LedgerWriter(db).post(it) }
+        }
+        rule.setContent { VaultTheme { RecycleBin(vm) {} } }
+        waitForText(R.string.bin_empty)
+        for (row in rows) {
+            vm.deleteTransaction(row)
+            rule.waitUntil(8000) { rule.onAllNodesWithText(row.name).fetchSemanticsNodes().isNotEmpty() }
+        }
+        runBlocking {
+            assertEquals(3, db.transactionDao().trash().first().size)
+            assertEquals(5000.0, db.accountDao().getById("a")!!.balance, 0.0)
+            rows.forEach { vm.restoreFromBin(it.id) }
+            assertEquals(5000.0, db.accountDao().getById("a")!!.balance, 0.0)
+        }
+        waitForText(R.string.bin_empty)
+    }
+
+    @Test fun laterSettlementPreventsDoubleCollectionAndPreservesTheBin() = runBlocking<Unit> {
+        val dao = db.transactionDao()
+        val writer = LedgerWriter(db)
+        db.accountDao().insert(bank)
+        writer.saveDebt(Debt("d","Asha",500.0,"lent",purchase.date,"","","a",false,""),true,false)
+        val row = purchase.copy(id = "first", type = "income", debtId = "d", isPassThrough = true)
+        writer.post(row)
+        writer.recycle(row, 10)
+        writer.post(row.copy(id = "second"))
+        assertTrue(runCatching { writer.undo(row.id, 20) }.isFailure)
+        assertTrue(db.debtDao().getDebtById("d")!!.isSettled)
+        assertEquals(5500.0, db.accountDao().getById("a")!!.balance, 0.0)
+        assertEquals("first", dao.trash().first().single().id)
+    }
+
+    @Test fun refundedAndSavedMoneyReverseWithTheSource() = runBlocking<Unit> {
+        val writer = LedgerWriter(db)
+        db.accountDao().insert(bank)
+        val dao = db.savingsGoalDao()
+        val goal = SavingsGoal("target","Trip","plane",500.0,500.0,"","a","",true,purchase.date)
+        dao.insert(goal)
+        val saving = purchase.copy(id = "saving", linkedGoalId = goal.id)
+        val refund = purchase.copy(id = "return", amount = 250.0, type = "income", refundOfTransactionId = purchase.id)
+        listOf(purchase, saving, refund).forEach { writer.post(it) }
+        writer.recycle(saving, 10)
+        writer.recycle(refund, 11)
+        assertFalse(dao.getById(goal.id)!!.isCompleted)
+        assertEquals(0.0, dao.getById(goal.id)!!.currentAmount, 0.0)
+        writer.undo("saving", 12)
+        assertEquals(goal, dao.getById(goal.id))
+        writer.post(refund.copy(id = "new", amount = 500.0))
+        assertTrue(runCatching { writer.undo("return", 13) }.isFailure)
+        assertEquals(4500.0, db.accountDao().getById("a")!!.balance, 0.0)
+        assertEquals("return", db.transactionDao().trash().first().single().id)
+    }
+
+    @Test fun deleteFromAllTransactionsThenRestoreFromSettings() {
+        val vm = MainViewModel(app)
+        runBlocking { db.accountDao().insert(bank); LedgerWriter(db).post(purchase) }
+        val profile = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            VaultTheme {
+                if (profile.value) androidx.compose.foundation.layout.Column { RecoveryPreference(vm) }
+                else TransactionArchiveScreen(vm)
+            }
+        }
+        rule.waitUntil(10000) { rule.onAllNodesWithText(purchase.name).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText(purchase.name).performClick()
+        val delete = app.getString(R.string.ui_delete)
+        waitForText(R.string.ui_delete)
+        rule.onNodeWithText(delete).performClick()
+        waitForText(R.string.ui_delete_transaction)
+        rule.onAllNodesWithText(delete).onLast().performClick()
+        rule.waitUntil(10000) { rule.onAllNodesWithText(purchase.name).fetchSemanticsNodes().isEmpty() }
+        rule.runOnIdle { profile.value = true }
+        val count = app.resources.getQuantityString(R.plurals.bin_available, 1, 1)
+        rule.waitUntil(8000) { rule.onAllNodesWithText(count).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText(app.getString(R.string.bin_title)).performClick()
+        waitForText(R.string.bin_restore)
+        rule.onNodeWithText(purchase.name).assertIsDisplayed()
+        rule.onNodeWithText(app.getString(R.string.bin_restore)).performClick()
+        waitForText(R.string.bin_empty)
+        runBlocking {
+            assertEquals(purchase, db.transactionDao().getAll().first().single())
+            assertEquals(4500.0, db.accountDao().getById(bank.id)!!.balance, 0.0)
+        }
+    }
+
+    @Test fun individualCollectionStaysSeparateFromASubsequentlyDeletedSplit() = runBlocking<Unit> {
+        val writer = LedgerWriter(db)
+        val dao = db.transactionDao()
+        val debts = db.debtDao()
+        db.accountDao().insert(bank)
+        val meal = writer.postSplit(purchase, SplitDraft(500.0, mapOf("Asha" to 20000L), ""))!!
+        val share = debts.linkedShares(meal.id).single()
+        val paid = purchase.copy(id = "paid", type = "income", amount = 100.0, debtId = share.id)
+        writer.post(paid)
+        writer.recycle(paid, 10L)
+        writer.recycle(meal, 20L, debts.linkedShares(meal.id))
+        assertEquals(listOf(meal.id,paid.id), dao.trash().first().map { it.id })
+        assertTrue(runCatching { writer.undo(paid.id, 21L) }.isFailure)
+        assertEquals(5000.0, db.accountDao().getById(bank.id)!!.balance, 0.0)
+        writer.undo(meal.id, 22L)
+        assertEquals(paid.id, dao.trash().first().single().id)
+        writer.undo(paid.id, 23L)
+        assertEquals(4600.0, db.accountDao().getById(bank.id)!!.balance, 0.0)
+        assertEquals(100.0, debts.getDebtById(share.id)!!.remainingAmount, 0.0)
+    }
+
     @Test fun editSplitAfterCollectionAndRestoreGroup() = runBlocking<Unit> {
         val writer = LedgerWriter(db)
         val tx = db.transactionDao()
@@ -120,7 +281,10 @@ class EverydayFlowTest {
             assertTrue(debts.linkedShares(saved.id).isEmpty())
         }
         vm.restoreData(android.net.Uri.fromFile(file),app)
-        rule.waitUntil(8000) { runBlocking { dao.deleted(purchase.id) != null } }
+        rule.waitUntil(8000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            !vm.restoreInProgress.value && runBlocking { dao.deleted(purchase.id) != null }
+        }
         runBlocking {
             assertTrue(debts.getAllDebts().first().isEmpty())
             assertEquals(5000.0,db.accountDao().getById(bank.id)!!.balance,0.0)

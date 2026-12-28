@@ -61,7 +61,7 @@ fun LoanDetailScreen(
     var showDeleteWarning by remember { mutableStateOf(false) }
 
     val loanTransactions = transactions.filter { it.loanId == loan.id && !it.isOpening }.sortedByDescending { it.date.toLongOrNull() ?: 0L }
-    val totalPaid = loanTransactions.sumOf { it.amount }
+    val principalPaid = com.suhasofficially.vault.data.model.money(loan.totalAmount - loan.remainingAmount)
     
     val targetProgress = if (loan.totalAmount > 0) {
         ((loan.totalAmount - loan.remainingAmount) / loan.totalAmount).toFloat().coerceIn(0f, 1f)
@@ -123,8 +123,8 @@ fun LoanDetailScreen(
                                     Text(formatCurrency(loan.remainingAmount, currencySymbol), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = accentColor)
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
-                                    Text(stringResource(R.string.loan_detail_paid_so_far), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                                    Text(formatCurrency(totalPaid, currencySymbol), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                                    Text(stringResource(R.string.plan_principal_paid), style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                    Text(formatCurrency(principalPaid, currencySymbol), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                                 }
                             }
                             

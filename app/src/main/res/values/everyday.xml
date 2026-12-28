@@ -45,13 +45,13 @@
     <string name="desktop_match">Approve only if your browser shows this exact code. Otherwise stop sharing.</string>
     <string name="desktop_yes">Codes match · Allow</string>
     <string name="desktop_live">Connected · Phone approval required</string>
-    <string name="bin_description">Deleted expenses, income, transfers and splits stay here for 30 days. Restoring an entry also restores its effect on your balances.</string>
+    <string name="bin_description">Deleted entries stay here for 30 days. Restoring a payment also updates its account and any linked balance.</string>
     <string name="bin_refresh">Refresh deleted transactions</string>
     <string name="bin_split">Includes all shares and linked repayments</string>
     <string name="bin_transfer">Both sides of this transfer will be restored</string>
     <string name="bin_read_failed">Could not load deleted entries. Tap Refresh to try again.</string>
     <string name="bin_delete_failed">Could not delete this entry. Check linked payments or archived accounts and try again.</string>
-    <string name="bin_restore_failed">Could not restore this entry. Check archived accounts and refresh the list.</string>
+    <string name="bin_restore_failed">Could not restore this entry. Check the account, the original transaction and the remaining balance before retrying.</string>
     <string name="bin_permanent">This linked entry will be permanently deleted and its balance changes reversed. It cannot be restored from Recently deleted.</string>
     <string name="bin_title">Recently deleted</string>
     <string name="bin_hint">Restore transactions and transfers for 30 days</string>

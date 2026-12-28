@@ -52,6 +52,7 @@ import coil.compose.rememberAsyncImagePainter
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.utils.ReceiptImageManager
 import com.suhasofficially.vault.receipt.ReceiptDraft
+import com.suhasofficially.vault.receipt.ReceiptInbox
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import com.suhasofficially.vault.viewmodel.canTransfer
 import java.io.File
@@ -71,10 +72,11 @@ internal fun AddTransactionDialog(
     transaction: VaultTransaction? = null,
     initialDateMillis: Long? = null,
     receiptDraft: ReceiptDraft? = null,
+    receiptInbox: ReceiptInbox? = null,
     saving: Boolean = false,
     onDismiss: () -> Unit,
     onAdd: AddEntry
-) = TransactionForm(viewModel, accounts, initialType, transaction, initialDateMillis, receiptDraft,
+) = TransactionForm(viewModel, accounts, initialType, transaction, initialDateMillis, receiptDraft, receiptInbox,
     saving, onDismiss, onAdd)
 
 @Composable
@@ -94,6 +96,7 @@ private fun TransactionForm(
     transaction: VaultTransaction? = null,
     initialDateMillis: Long? = null,
     receiptDraft: ReceiptDraft? = null,
+    receiptInbox: ReceiptInbox? = null,
     saving: Boolean = false,
     onDismiss: () -> Unit,
     onAdd: AddEntry?
@@ -147,18 +150,26 @@ private fun TransactionForm(
     val selectedCategory = filteredCategories.firstOrNull { it.id == selectedCategoryId }
     
     val debts by viewModel.debts.collectAsState()
-    val activeDebts = remember(debts) { debts.filter { !it.isSettled } }
-    var debtId by rememberSaveable { mutableStateOf<String?>(null) }
-    val selectedDebt = debts.find { it.id == debtId }
-    var debtExpanded by remember { mutableStateOf(false) }
-    var debtTab by remember { mutableIntStateOf(0) } // 0 for I Lent, 1 for I Borrowed
-
     val loans by viewModel.loans.collectAsState()
-    val activeLoans = remember(loans,type) { loans.filter { it.isActive && it.repaymentType == type } }
-    var interest by rememberSaveable { mutableStateOf("") }
+    var pendingBalance by rememberSaveable { mutableStateOf<BalanceDraft?>(null) }
+    val openDebts = remember(debts) { debts.filter { !it.isSettled && it.remainingAmount > 0 } }
+    val openLoans = remember(loans) { loans.filter { it.isActive && it.remainingAmount > 0 } }
+    val activeDebts = remember(openDebts, type) { openDebts.filter { it.repaymentType == type } }
+    val activeLoans = remember(openLoans, type) { openLoans.filter { it.repaymentType == type } }
+    var debtId by rememberSaveable { mutableStateOf<String?>(null) }
     var loanId by rememberSaveable { mutableStateOf<String?>(null) }
-    val selectedLoan = loans.find { it.id == loanId }
-    var loanExpanded by remember { mutableStateOf(false) }
+    var interest by rememberSaveable { mutableStateOf("") }
+    var debtExpanded by rememberSaveable { mutableStateOf(false) }
+    var loanExpanded by rememberSaveable { mutableStateOf(false) }
+    var selectedAccountId by rememberSaveable { mutableStateOf(transaction?.accountId ?: "") }
+    val draft = pendingBalance?.takeIf { it.id == debtId || it.id == loanId }
+    val selectedDebt = draft?.takeIf { it.id == debtId }?.debt(type, selectedAccountId, dateMillis)
+        ?: activeDebts.firstOrNull { it.id == debtId }
+    val selectedLoan = draft?.takeIf { it.id == loanId }?.loan(type, selectedAccountId, dateMillis)
+        ?: activeLoans.firstOrNull { it.id == loanId }
+    val linkName = selectedDebt?.personName ?: selectedLoan?.name
+    val linked = debtId != null || loanId != null
+    val choosingPayment = !editing && type != "transfer" && (loanExpanded || debtExpanded)
 
     // Receipt logic
     var receiptImagePath by rememberSaveable { mutableStateOf(transaction?.receiptImagePath ?: receiptDraft?.attachment?.absolutePath) }
@@ -210,7 +221,6 @@ private fun TransactionForm(
 
     }
 
-    var selectedAccountId by rememberSaveable { mutableStateOf(transaction?.accountId ?: "") }
     var targetAccountId by rememberSaveable { mutableStateOf("") }
 
     val selectableAccounts = remember(accounts) { accounts.filterNot { it.isArchived } }
@@ -288,6 +298,7 @@ private fun TransactionForm(
         selectedAccountId = item.accountId
         targetAccountId = item.destinationId
         selectedCategoryId = item.categoryId.takeIf { it.isNotBlank() }
+        pendingBalance = null
         loanId = null
         debtId = null
         loanExpanded = false
@@ -295,6 +306,20 @@ private fun TransactionForm(
         interest = ""
         dateMillis = initialDateMillis ?: System.currentTimeMillis()
         replaceId = null
+    }
+    fun resetPayment() {
+        if (name == linkName && imported == null) name = ""
+        pendingBalance = null
+        debtId = null
+        loanId = null
+        interest = ""
+    }
+    fun changeDirection(direction: String) {
+        if (direction == type) return
+        resetPayment()
+        type = direction
+        selectedCategoryId = null
+        explicitChoices = false
     }
     fun chooseTemplate(item: TransactionTemplate) {
         showTemplates = false
@@ -311,13 +336,17 @@ private fun TransactionForm(
     val hasCategory = fixedType || (!explicitChoices && (imported == null || filteredCategories.isEmpty()) &&
         selectedCategoryId == null) || type == "transfer" ||
         selectedCategory != null || selectedDebt != null || selectedLoan != null
-    val interestAmount = interest.toDoubleOrNull()
+    val interestAmount = interest.replace(',', '.').toDoubleOrNull()?.takeIf {
+        it.isFinite() && it >= 0 && money(it) == it
+    }
+    val principal = if (selectedLoan == null) null else interestAmount?.let { money(amountVal - it) }
     val validLoan = selectedLoan?.let { loan -> loan.repaymentType == type &&
         interestAmount != null && interestAmount in 0.0..amountVal &&
         money(amountVal - interestAmount) <= loan.remainingAmount } ?: true
     val validDebt = selectedDebt?.let { it.repaymentType == type && amountVal <= it.remainingAmount } ?: true
     val splitValid = split == null || (type == "expense" && debtId == null && loanId == null && split?.total == amountVal)
     val isSaveEnabled = (!editingSplit || (split != null && existingShares.isNotEmpty())) && splitValid && (debtId == null || selectedDebt != null) && (loanId == null || selectedLoan != null) &&
+        (!choosingPayment || (if (debtExpanded) selectedDebt != null else selectedLoan != null)) &&
         validLoan && validDebt && !saving && !updating && name.isNotBlank() && amountVal.isFinite() && amountVal > 0 &&
         hasCategory && selectableAccounts.any { it.id == selectedAccountId } &&
         (editing || type != "transfer" || (canTransfer(selectedAccountId, targetAccountId) &&
@@ -341,7 +370,10 @@ private fun TransactionForm(
     }
     VaultEntryEditor(
         title = vaultText(if (!editing) VaultRes.string.ui_add_transaction else VaultRes.string.ui_edit_transaction),
-        action = vaultText(if (!editing) VaultRes.string.choice_add_transaction else VaultRes.string.choice_update_transaction),
+        action = vaultText(if (linked) VaultRes.string.post_payment else if (!editing) VaultRes.string.choice_add_transaction else VaultRes.string.choice_update_transaction),
+        // Reserve the action's hit area only while this form offers a plan payment.
+        keepFieldsAboveAction = !editing && type != "transfer" && split == null &&
+            (selectableAccounts.isNotEmpty() || linked || choosingPayment),
         extraBottom = if (editingSplit) 12.dp else 0.dp,
         enabled = isSaveEnabled, onDismiss = { if (!updating) onDismiss() },
         headerAction = {
@@ -383,8 +415,33 @@ private fun TransactionForm(
                 onAdd(transactionId, name.ifEmpty { "Transfer" }, description, amountVal, "transfer", "Transfer", "$selectedAccountId->$targetAccountId", dateMillis.toString(), null, null, null, receiptImagePath, null, null)
             } else {
                 val finalCategory = if (selectedDebt != null) "Debt" else if (selectedLoan != null) "Loan" else (selectedCategory?.name ?: "Other")
-                if (selectedDebt != null || selectedLoan != null) {
-                    onAdd(transactionId, name, description, amountVal, type, finalCategory, selectedAccountId, dateMillis.toString(), null, selectedLoan?.id, selectedDebt?.id, receiptImagePath, interestAmount?.let { money(amountVal - it) }, null)
+                if (linked) {
+                    if (!updating && isSaveEnabled && linkName != null) {
+                        val row = VaultTransaction(transactionId, name, description, amountVal, type, finalCategory,
+                            selectedAccountId, dateMillis.toString(), loanId = selectedLoan?.id,
+                            debtId = selectedDebt?.id, receiptImagePath = receiptImagePath, principalPaid = principal)
+                        val createBalance = draft != null
+                        if (receiptDraft != null) {
+                            requireNotNull(receiptInbox).confirm(receiptDraft, row.receiptImagePath) { path ->
+                                viewModel.postPlanPayment(row.copy(receiptImagePath = path), selectedDebt, selectedLoan, createBalance)
+                            }
+                        } else {
+                            updating = true
+                            scope.launch {
+                                try {
+                                    viewModel.postPlanPayment(row, selectedDebt, selectedLoan, createBalance)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    Toast.makeText(context, VaultRes.string.post_failed, Toast.LENGTH_LONG).show()
+                                    return@launch
+                                } finally {
+                                    updating = false
+                                }
+                                onDismiss()
+                            }
+                        }
+                    }
                 } else if (!updating && pending == null) {
                     val merchant = name
                     val memo = description
@@ -400,7 +457,8 @@ private fun TransactionForm(
                     scope.launch {
                         try {
                             val match = viewModel.duplicate(wallet, amountVal, direction, merchant, stamp)
-                            if (allocation == split && merchant == name && memo == description && wallet == selectedAccountId &&
+                            if (debtId == null && loanId == null && !debtExpanded && !loanExpanded &&
+                                allocation == split && merchant == name && memo == description && wallet == selectedAccountId &&
                                 stamp == dateMillis && direction == type && receipt == receiptImagePath &&
                                 calculateAmount(amount)?.toDouble() == amountVal &&
                                 (selectedCategory?.name ?: "Other") == finalCategory) {
@@ -441,13 +499,10 @@ private fun TransactionForm(
                 if (original.internalMove) vaultText(VaultRes.string.screen_transfer) else original.category
             )
         } else TransactionTabs(type, allowTransfer = !editing) {
-            if (type != it) {
-                type = it
-                selectedCategoryId = null
-                explicitChoices = false
-                debtId = null
-                loanId = null
-                interest = ""
+            changeDirection(it)
+            if (it == "transfer") {
+                debtExpanded = false
+                loanExpanded = false
             }
         }
         if (allowTemplates) {
@@ -674,6 +729,16 @@ private fun TransactionForm(
                     }
                 }
             }
+        } else if (linked) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (linkName != null) vaultText(VaultRes.string.plan_payment_heading, linkName)
+                    else vaultText(VaultRes.string.plan_stale), Modifier.weight(1f), color = currentAccent)
+                TextButton(onClick = {
+                    resetPayment()
+                    debtExpanded = false
+                    loanExpanded = false
+                }) { Text(vaultText(VaultRes.string.ui_clear)) }
+            }
         } else if (!fixedType) {
             // CATEGORY CONTAINER CARD
             Surface(
@@ -707,176 +772,102 @@ private fun TransactionForm(
         }
 
         Spacer(Modifier.height(16.dp))
-        if (!editing) splitControls()
+        if (!editing && !linked && !choosingPayment) splitControls()
 
-        if (!editing && type != "transfer") {
-            // DEBT SECTION
-            ExpandableSection(
-                icon = Icons.Default.Handshake,
-                title = vaultText(VaultRes.string.ui_debt),
-                subtitle = selectedDebt?.personName ?: vaultText(VaultRes.string.select_debt),
-                isExpanded = debtExpanded,
-                isDarkMode = isDarkMode,
-                accentColor = currentAccent,
-                onToggle = {
-                    debtExpanded = !debtExpanded
-                    if (debtExpanded) loanExpanded = false
+        if (!editing && type != "transfer" && split == null) {
+            fun choosePlan(debt: Debt?, loan: Loan?, prepared: BalanceDraft? = null) {
+                if (debt?.id == debtId && loan?.id == loanId) return
+                pendingBalance = prepared
+                val title = debt?.personName ?: requireNotNull(loan).name
+                if (name.isBlank() || name == linkName) name = title
+                val source = debt?.accountId ?: loan?.accountId
+                if (!pickedAccount && imported == null && transaction == null && !explicitChoices &&
+                    source != null && selectableAccounts.any { it.id == source }) selectedAccountId = source
+                debtId = debt?.id
+                loanId = loan?.id
+                interest = if (loan?.interestRate == 0.0) "0" else ""
+                // A typed amount (including a shared receipt or a partial payment) is authoritative.
+                if (amount.isBlank()) {
+                    if (loan != null && loan.emiAmount > 0) amount = loan.emiAmount.draftAmount()
+                    if (debt != null) amount = debt.remainingAmount.draftAmount()
                 }
+            }
+            ExpandableSection(
+                icon = Icons.Default.Handshake, title = vaultText(VaultRes.string.ui_debt),
+                subtitle = selectedDebt?.personName ?: vaultText(VaultRes.string.select_debt),
+                isExpanded = debtExpanded, isDarkMode = isDarkMode, accentColor = currentAccent,
+                onToggle = { debtExpanded = !debtExpanded; loanExpanded = false }
             ) {
-                Column {
-                    VaultSegments(listOf(vaultText(VaultRes.string.screen_i_lent),
-                        vaultText(VaultRes.string.screen_i_borrowed)), debtTab) {
-                        debtTab = it
-                        debtId = null
+                PaymentPicker(loan = false, type,
+                    openDebts.count { it.repaymentType == "expense" },
+                    openDebts.count { it.repaymentType == "income" },
+                    ::changeDirection, ::resetPayment, { prepared -> choosePlan(prepared.debt(type, selectedAccountId, dateMillis), null, prepared) }) {
+                    if (draft != null && selectedDebt != null) {
+                        PaymentChoice(draft.name, draft.balance, true, currencySymbol, "preparedDebt", ::resetPayment)
                     }
-                    Spacer(Modifier.height(12.dp))
-
-                    val displayedDebts = activeDebts.filter {
-                        if (debtTab == 0) it.type == "lent" else it.type == "borrowed"
-                    }
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
-                    ) {
-                        displayedDebts.forEach { debt ->
-                            Surface(
-                                onClick = { debtId = debt.id; loanId = null },
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (selectedDebt?.id == debt.id) currentAccent.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
-                                border = BorderStroke(1.dp, if (selectedDebt?.id == debt.id) currentAccent else dividerColor)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(if (debt.isBank) "\ud83c\udfe6" else "\ud83d\udc64", modifier = Modifier.padding(end = 6.dp))
-                                    Text(debt.personName, color = textColor, fontSize = 13.sp)
-                                }
-                            }
-                        }
-                    }
-
-                    if (selectedDebt != null) {
-                        DebtLoanPreview(
-                            title = selectedDebt!!.personName,
-                            isDarkMode = isDarkMode,
-                            details = listOf(
-                                vaultText(VaultRes.string.loan_principal_part, currencySymbol, selectedDebt!!.amount),
-                                vaultText(VaultRes.string.debt_card_paid) + " · " + formatCurrency(selectedDebt!!.paidAmount, currencySymbol).text,
-                                vaultText(VaultRes.string.debt_detail_remaining) + " · " + formatCurrency(selectedDebt!!.remainingAmount, currencySymbol).text
-                            ),
-                            onClear = { debtId = null }
-                        )
-
-                        val debtTypeMatch = when {
-                            selectedDebt!!.type == "lent" && type == "income" -> "repayment"
-                            selectedDebt!!.type == "lent" && type == "expense" -> "warning"
-                            selectedDebt!!.type == "borrowed" && type == "expense" -> "repayment"
-                            selectedDebt!!.type == "borrowed" && type == "income" -> "warning"
-                            else -> null
-                        }
-
-                        if (debtTypeMatch == "repayment" && amountVal > 0) {
-                            Text(
-                                text = vaultText(VaultRes.string.screen_principal_reduction_for, selectedDebt!!.personName, formatCurrency(amountVal,currencySymbol).text),
-                                color = currentAccent,
-                                fontSize = 12.sp,
-                                modifier = Modifier.padding(top = 8.dp, start = 4.dp)
-                            )
-                        } else if (debtTypeMatch == "warning") {
-                            Text(
-                                text = vaultText(VaultRes.string.screen_choose_the_correct_payment_direction),
-                                color = Color.Yellow,
-                                fontSize = 12.sp,
-                                modifier = Modifier.padding(top = 8.dp, start = 4.dp)
-                            )
-                        }
+                    activeDebts.forEach { debt ->
+                        PaymentChoice(debt.personName, debt.remainingAmount, debt.id == debtId,
+                            currencySymbol, "payDebt-" + debt.id) { choosePlan(debt, null) }
                     }
                 }
             }
-
-            if (type != "transfer") {
-                ExpandableSection(
-                    icon = Icons.Default.AccountBalance,
-                    title = vaultText(VaultRes.string.ui_loan),
-                    subtitle = selectedLoan?.name ?: vaultText(VaultRes.string.select_loan),
-                    isExpanded = loanExpanded,
-                    isDarkMode = isDarkMode,
-                    accentColor = currentAccent,
-                    onToggle = {
-                        loanExpanded = !loanExpanded
-                        if (loanExpanded) debtExpanded = false
+            ExpandableSection(
+                icon = Icons.Default.AccountBalance, title = vaultText(VaultRes.string.ui_loan),
+                subtitle = selectedLoan?.name ?: vaultText(VaultRes.string.select_loan),
+                isExpanded = loanExpanded, isDarkMode = isDarkMode, accentColor = currentAccent,
+                onToggle = { loanExpanded = !loanExpanded; debtExpanded = false }
+            ) {
+                PaymentPicker(loan = true, type,
+                    openLoans.count { it.repaymentType == "expense" },
+                    openLoans.count { it.repaymentType == "income" },
+                    ::changeDirection, ::resetPayment, { prepared -> choosePlan(null, prepared.loan(type, selectedAccountId, dateMillis), prepared) }) {
+                    if (draft != null && selectedLoan != null) {
+                        PaymentChoice(draft.name, draft.balance, true, currencySymbol, "preparedLoan", ::resetPayment)
                     }
-                ) {
-                    Column {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
-                        ) {
-                            activeLoans.forEach { loan ->
-                                Surface(
-                                    onClick = {
-                                        loanId = loan.id
-                                        debtId = null
-                                        interest = if (loan.interestRate == 0.0) "0" else ""
-                                        amount = loan.emiAmount.draftAmount()
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = if (selectedLoan?.id == loan.id) currentAccent.copy(alpha = 0.15f) else (if (isDarkMode) VaultSurfaceElevated else Color(0xFFF3F4F6)),
-                                    border = BorderStroke(1.dp, if (selectedLoan?.id == loan.id) currentAccent else dividerColor)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(when (loan.type.lowercase()) {
-                                            "home" -> "\ud83c\udfe0"
-                                            "car" -> "\ud83d\ude97"
-                                            "personal" -> "\ud83d\udc64"
-                                            "education" -> "\ud83c\udf93"
-                                            else -> "\ud83c\udfe6"
-                                        }, modifier = Modifier.padding(end = 6.dp))
-                                        Text(loan.name, color = textColor, fontSize = 13.sp)
-                                    }
-                                }
-                            }
-                        }
-
-                        if (selectedLoan != null) {
-                            DebtLoanPreview(
-                                title = "${selectedLoan!!.name} \u2014 ${selectedLoan!!.bankName}",
-                                isDarkMode = isDarkMode,
-                                details = listOf(
-                                    vaultText(VaultRes.string.loans_card_emi) + " · " + formatCurrency(selectedLoan!!.emiAmount, currencySymbol).text,
-                                    vaultText(VaultRes.string.debt_detail_remaining) + " · " + formatCurrency(selectedLoan!!.remainingAmount, currencySymbol).text
-                                ),
-                                onClear = { loanId = null }
-                            )
-                        }
+                    activeLoans.forEach { loan ->
+                        PaymentChoice(loan.name, loan.remainingAmount, loan.id == loanId,
+                            currencySymbol, "payLoan-" + loan.id) { choosePlan(null, loan) }
                     }
                 }
+            }
+            if (draft != null) {
+                Text(vaultText(VaultRes.string.plan_pending), style = MaterialTheme.typography.bodySmall)
+            }
+            if (selectedLoan != null) {
+                OutlinedTextField(value = interest, onValueChange = { interest = it.replace(',', '.') },
+                    modifier = Modifier.fillMaxWidth().testTag("paymentInterest"), singleLine = true,
+                    label = { Text(vaultText(VaultRes.string.payment_interest)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    isError = !validLoan && interest.isNotBlank(),
+                    supportingText = {
+                        Text(when {
+                            !validLoan || principal == null -> vaultText(VaultRes.string.check_split)
+                            principal == 0.0 && amountVal > 0 -> vaultText(VaultRes.string.plan_only_interest)
+                            else -> vaultText(VaultRes.string.loan_principal_part, currencySymbol, principal)
+                        })
+                    })
+            }
+            val remaining = selectedDebt?.remainingAmount ?: selectedLoan?.remainingAmount
+            if (remaining != null) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (selectedLoan != null) {
+                        AssistChip(onClick = { interest = "0" }, label = { Text(vaultText(VaultRes.string.plan_no_interest)) })
+                    }
+                    AssistChip(onClick = { amount = money(remaining + (interestAmount ?: 0.0)).draftAmount() },
+                        enabled = selectedLoan == null || interestAmount != null,
+                        label = { Text(vaultText(VaultRes.string.plan_full)) })
+                }
+            }
+            if (!validDebt) Text(vaultText(VaultRes.string.plan_too_much), color = MaterialTheme.colorScheme.error)
+            else if (remaining != null && validLoan && amountVal > 0) {
+                val next = money(remaining - (principal ?: amountVal))
+                Text(vaultText(VaultRes.string.plan_after, formatCurrency(next, currencySymbol).text),
+                    modifier = Modifier.padding(vertical = 10.dp).testTag("paymentRemaining"),
+                    color = currentAccent, style = MaterialTheme.typography.titleSmall)
             }
         }
-
         if (!editing) Spacer(modifier = Modifier.height(24.dp))
 
-        selectedLoan?.let { linked ->
-            val split = interest.toDoubleOrNull()
-            val total = amountVal
-            OutlinedTextField(value = interest, onValueChange = { interest = it.replace(',', '.') },
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text(androidx.compose.ui.res.stringResource(com.suhasofficially.vault.R.string.loan_interest_part)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                supportingText = {
-                    Text(if (split == null || split !in 0.0..total || money(total - split) > linked.remainingAmount)
-                        androidx.compose.ui.res.stringResource(com.suhasofficially.vault.R.string.check_split)
-                    else androidx.compose.ui.res.stringResource(com.suhasofficially.vault.R.string.loan_principal_part,
-                        currencySymbol, total - split))
-                })
-        }
         if (legacyMove) return@VaultEntryEditor
         // RECEIPT SECTION
         SectionHeader(vaultText(VaultRes.string.ui_receipt), isDarkMode, color = currentAccent)
@@ -1220,34 +1211,14 @@ fun ExpandableSection(
 }
 
 @Composable
-fun DebtLoanPreview(
-    title: String,
-    isDarkMode: Boolean,
-    details: List<String>,
-    onClear: () -> Unit
-) {
-    val textColor = if (isDarkMode) Color.White else LightTextPrimary
-    val secondaryTextColor = if (isDarkMode) Color.White.copy(alpha = 0.6f) else LightTextSecondary
-    
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (isDarkMode) Color.White.copy(alpha = 0.03f) else Color(0xFFF9FAFB))
-            .border(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.05f) else LightDivider, RoundedCornerShape(16.dp))
-            .padding(16.dp)
-    ) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, color = textColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
-                Spacer(modifier = Modifier.weight(1f))
-                IconButton(onClick = onClear, modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = vaultText(VaultRes.string.ui_clear), tint = secondaryTextColor.copy(alpha = 0.5f), modifier = Modifier.size(16.dp))
-                }
+private fun PaymentChoice(name: String, remaining: Double, selected: Boolean, currency: String,
+                          tag: String, choose: () -> Unit) {
+    FilterChip(selected, choose, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag),
+        label = {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(name, Modifier.weight(1f))
+                Text(formatCurrency(remaining, currency).text, style = MaterialTheme.typography.labelLarge)
             }
-            details.forEach { detail ->
-                Text(detail, color = secondaryTextColor, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-            }
-        }
-    }
+        },
+        leadingIcon = if (selected) ({ Icon(Icons.Default.Check, null, Modifier.size(18.dp)) }) else null)
 }

@@ -89,15 +89,16 @@ private fun DocumentScreen(document: VaultDocument, close: () -> Unit) {
         VaultDocument.CHANGELOG -> VaultRes.string.reading_changes
     })
     val language = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    var textMode by rememberSaveable { mutableStateOf(guide || preview.isNotBlank()) }
     var translated by rememberSaveable(document, language.language) {
         mutableStateOf(preview.isNotBlank() && document == VaultDocument.CHANGELOG)
     }
-    val display = if (translated && (textMode || !guide)) preview else contents
-    val sections = remember(contents, display) {
-        val topics = display?.let(::readSections).orEmpty()
-        if (guide && display != contents) guideWithPreview(contents?.let(::readSections).orEmpty(), topics)
-        else topics
+    val display = if (translated) preview else contents
+    // The guide PDF is the only visible edition. Metadata provides search and TalkBack
+    // descriptions, with the existing locale previews as extra search terms.
+    val sections = remember(display) { display?.let(::readSections).orEmpty() }
+    val searchTopics = remember(sections, preview) {
+        if (guide && preview.isNotBlank()) guideWithPreview(sections, readSections(preview))
+        else emptyList()
     }
     val reader = rememberLazyListState()
 
@@ -111,19 +112,13 @@ private fun DocumentScreen(document: VaultDocument, close: () -> Unit) {
                     }
                 },
                 actions = {
-                    if (guide) {
-                        TextButton(onClick = {
-                            reader.requestScrollToItem(reader.firstVisibleItemIndex)
-                            textMode = !textMode
-                        }) { Text(if (textMode) vaultText(VaultRes.string.choice_pdf) else vaultText(VaultRes.string.choice_text)) }
-                        SaveGuideButton()
-                    }
+                    if (guide) SaveGuideButton()
                 }
             )
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            if (preview.isNotBlank() && (textMode || !guide)) {
+            if (!guide && preview.isNotBlank()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(vaultText(VaultRes.string.extra_translation_preview_check_the_english_original),
                         Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
@@ -134,9 +129,9 @@ private fun DocumentScreen(document: VaultDocument, close: () -> Unit) {
             }
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             when {
+                guide -> GuideReader(sections, reader, searchTopics)
                 contents == null -> CircularProgressIndicator()
                 sections.isEmpty() -> Text(vaultText(VaultRes.string.ui_couldn_t_open_this_document))
-                guide -> GuideReader(sections, textMode, reader)
                 else -> {
                     val subtitle = if (document == VaultDocument.CHANGELOG) {
                         vaultText(VaultRes.string.extra_installed_1_s_build_2_d, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
@@ -196,24 +191,5 @@ private fun SaveGuideButton() {
         }
     }) {
         Icon(Icons.Default.Download, contentDescription = vaultText(VaultRes.string.ui_save_pdf))
-    }
-}
-
-@Composable
-internal fun GuideTopic(section: DocumentSection) {
-    val parts = remember(section) { section.body.split("\n\n").filter { it.isNotBlank() } }
-    SelectionContainer {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(section.title,Modifier.semantics { heading() },style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,color = MaterialTheme.colorScheme.primary)
-            parts.forEachIndexed { index, body ->
-                if (index == 0) Text(body,style = MaterialTheme.typography.bodyLarge)
-                else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(index.toString().padStart(2,'0'),color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold)
-                    Text(body,style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-        }
     }
 }

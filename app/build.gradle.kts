@@ -36,8 +36,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
-            // Sign via Generate Signed APK or a private CI signing step with the existing key.
+            // Keep plain release builds unsigned. Use Generate Signed APK with the original
+            // Vault key, then run tools/verify-release.sh before updating the OTA feed.
         }
     }
     compileOptions {

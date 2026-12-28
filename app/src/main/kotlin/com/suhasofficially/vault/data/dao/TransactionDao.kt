@@ -6,8 +6,13 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TransactionDao {
-    @Query("""SELECT * FROM transactions WHERE deletedAt IS NOT NULL AND debtId IS NULL
-        ORDER BY deletedAt DESC, id""")
+    // Only suppress collections deleted together with their parent split. An independent
+    // repayment (including a single friend's collection) has its own restore action.
+    @Query("""SELECT t.* FROM transactions t WHERE t.deletedAt IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM debts d JOIN transactions parent ON parent.id = d.linkedTransactionId
+        WHERE d.id = t.debtId AND d.id LIKE 'split:%' AND parent.sharedAmount IS NOT NULL
+        AND parent.deletedAt = t.deletedAt)
+        ORDER BY t.deletedAt DESC, t.id""")
     fun trash(): Flow<List<VaultTransaction>>
 
     @Query("SELECT * FROM transactions WHERE deletedAt IS NULL OR deletedAt > :cutoff")
@@ -87,12 +92,14 @@ interface TransactionDao {
     suspend fun hasPairedTransfers(id: String): Boolean
 
 
-    @Query("""SELECT * FROM transactions WHERE deletedAt IS NULL AND historyOnly IS NOT 1
-        AND accountId IN (:ids)""")
-    suspend fun statementRows(ids: List<String>): List<VaultTransaction>
-
     @Query("SELECT * FROM transactions WHERE deletedAt IS NULL")
     fun getAll(): Flow<List<VaultTransaction>>
+
+    @Query("SELECT * FROM transactions WHERE historyOnly = 1 AND id NOT LIKE 'csv:%'")
+    suspend fun legacyImports(): List<VaultTransaction>
+
+    @Query("SELECT id FROM transactions")
+    suspend fun allRecordIds(): List<String>
 
     @Query("SELECT date FROM transactions WHERE deletedAt IS NULL")
     suspend fun getTransactionDates(): List<String>

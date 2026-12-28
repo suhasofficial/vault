@@ -20,11 +20,18 @@ import com.suhasofficially.vault.VaultApplication
 import com.suhasofficially.vault.utils.OnboardingManager
 import com.suhasofficially.vault.utils.ProfilePhotos
 import com.suhasofficially.vault.data.AppDatabase
+import com.suhasofficially.vault.data.CsvReview
+import com.suhasofficially.vault.data.reviewCsv
+import com.suhasofficially.vault.data.commitCsv
+import com.suhasofficially.vault.data.writeVaultCsv
+import com.suhasofficially.vault.data.beforeRestore
+import com.suhasofficially.vault.data.receiptNames
+import com.suhasofficially.vault.data.replaceSnapshot
+import com.suhasofficially.vault.data.restoreLock
+import com.suhasofficially.vault.data.validateSnapshot
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.data.model.Currency
 import com.suhasofficially.vault.ui.BudgetSnapshot
-import com.suhasofficially.vault.ui.cashBook
-import kotlinx.coroutines.flow.flowOn
 import com.suhasofficially.vault.ui.LedgerDate
 import com.suhasofficially.vault.ui.LedgerIndex
 import com.suhasofficially.vault.ui.transactionLocalDate
@@ -178,11 +185,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Reports, history, and net worth keep all accounts. Entry pickers use activeAccounts.
     val accounts = db.accountDao().getAll().uiState(accountsLoaded)
     val activeAccounts by lazy { accounts.map { list -> list.filterNot { it.isArchived } }.uiState() }
-    // Observe only when the user opens or enables the payday estimate.
-    internal val cashBook by lazy {
-        db.invalidationTracker.createFlow("Account","transactions","bills","loans","debts","recurring_transactions")
-            .map { db.cashBook() }.flowOn(Dispatchers.IO)
-    }
     private val retirement = AccountRetirement(db)
     private val transactionRows = db.transactionDao().getAll().homeRows()
     val transactions = transactionRows.uiState()
@@ -516,6 +518,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
+            if (prefs.contains("payday.day")) prefs.edit().apply {
+                for (key in listOf("day", "accounts", "skipped", "buffer", "savings")) remove("payday.$key")
+            }.apply()
             val categories = db.categoryDao()
             if (!categories.hasCategories()) db.withTransaction {
                 // A restore or another ViewModel may have populated the table while we waited.
@@ -706,17 +711,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteTransaction(tx: VaultTransaction, reviewed: List<Debt>? = null, done: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
             try {
-                val recoverable = tx.canRecycle || tx.sharedAmount != null
-                if (recoverable) {
-                    writer.recycle(tx,System.currentTimeMillis(),reviewed)
-                    undoEvents.emit(tx.id)
-                } else {
-                    // A regular purchase must never fall through to hard deletion.
-                    require(!tx.id.startsWith("bill:") && tx.recurringId == null &&
-                        (tx.refundOfTransactionId != null || tx.debtId != null || tx.loanId != null ||
-                            tx.linkedGoalId != null || tx.historyOnly == true))
-                    writer.change(tx.id,null)
-                }
+                // All user deletions follow the same recoverable path. Never silently
+                // fall back to a permanent delete for repayments or imported entries.
+                writer.recycle(tx, System.currentTimeMillis(), reviewed)
+                undoEvents.emit(tx.id)
                 done(true)
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) {
@@ -1017,13 +1015,64 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteDebt(debt: Debt) = writeLedger { writer.removeTracker(debt = debt) }
 
-    fun addDebtPayment(debt: Debt, amount: Double, accountId: String, note: String) = writeLedger {
+    // Both entry points commit the account movement and the selected tracker together.
+    // Reject an outdated preview, but allow a retry of the exact same committed draft.
+    internal suspend fun postPlanPayment(
+        row: VaultTransaction, debt: Debt? = null, loan: Loan? = null, createBalance: Boolean = false
+    ) {
+        require((debt == null) != (loan == null))
+        require(row.debtId == debt?.id && row.loanId == loan?.id)
+        require(row.type == (debt?.repaymentType ?: requireNotNull(loan).repaymentType))
+        require(row.amount.isFinite() && row.amount > 0 && money(row.amount) == row.amount)
+        require(!row.isPassThrough && row.historyOnly != true && row.pairId == null &&
+            row.refundOfTransactionId == null && row.sharedAmount == null && row.linkedGoalId == null)
+        if (debt != null) require(row.principalPaid == null)
+        else require(row.principalPaid != null && row.principalPaid in 0.0..row.amount &&
+            money(row.principalPaid) == row.principalPaid)
+        val payment = row.copy(category = if (loan != null) "Loan" else "Debt",
+            sourceIcon = if (loan != null) "bank" else "handshake")
         val saved = db.withTransaction {
-            require(db.debtDao().getDebtById(debt.id) == debt)
-            writer.post(VaultTransaction(UUID.randomUUID().toString(), debt.personName, note, amount,
-                debt.repaymentType, "Debt", accountId, System.currentTimeMillis().toString(), debtId = debt.id))
+            val existing = db.transactionDao().getById(payment.id)
+            if (existing != null) {
+                require(existing == payment)
+                return@withTransaction null
+            }
+            // A newly linked balance represents money already borrowed or lent.
+            // The payment is the only cash movement in this transaction.
+            if (createBalance) {
+                if (debt != null) {
+                    require(debt.accountId == row.accountId && debt.linkedTransactionId == null &&
+                        debt.amount == debt.remainingAmount && debt.paidAmount == 0.0)
+                    writer.saveDebt(debt, creating = true, record = false)
+                } else {
+                    requireNotNull(loan)
+                    require(loan.accountId == row.accountId && loan.totalAmount == loan.remainingAmount &&
+                        loan.dayOfMonth in 1..31 && loan.emiAmount > 0 && loan.interestRate >= 0)
+                    writer.saveLoan(loan, previous = null, record = false)
+                }
+            } else {
+                if (debt != null) require(db.debtDao().getDebtById(debt.id) == debt)
+                if (loan != null) require(db.loanDao().getById(loan.id) == loan)
+            }
+            requireNotNull(writer.post(payment))
         }
-        saved?.let { _transactionSavedEvent.emit(it) }
+        if (saved != null) {
+            // The write has committed. A failed budget alert must not undo an attachment
+            // or tell the user to submit the same payment again.
+            try {
+                onNewLedgerRow(saved)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // The next budget refresh reads the committed transaction from Room.
+            }
+        }
+    }
+
+    fun addDebtPayment(debt: Debt, amount: Double, accountId: String, note: String) = writeLedger {
+        postPlanPayment(VaultTransaction(UUID.randomUUID().toString(), debt.personName, note, amount,
+            debt.repaymentType, "Debt", accountId, System.currentTimeMillis().toString(), debtId = debt.id),
+            debt = debt)
     }
 
     fun settleDebt(debt: Debt, addTransaction: Boolean, accountId: String) = writeLedger {
@@ -1062,13 +1111,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteLoan(loan: Loan) = writeLedger { writer.removeTracker(loan = loan) }
 
     fun recordLoanPayment(loan: Loan, amount: Double, accountId: String, interest: Double) = writeLedger {
-        val saved = db.withTransaction {
-            require(db.loanDao().getById(loan.id) == loan && interest in 0.0..amount)
-            writer.post(VaultTransaction(UUID.randomUUID().toString(), loan.name, loan.bankName, amount,
-                loan.repaymentType, "Loan", accountId, System.currentTimeMillis().toString(),
-                loanId = loan.id, principalPaid = money(amount - interest)))
-        }
-        saved?.let { _transactionSavedEvent.emit(it) }
+        require(interest in 0.0..amount && money(interest) == interest)
+        postPlanPayment(VaultTransaction(UUID.randomUUID().toString(), loan.name, loan.bankName, amount,
+            loan.repaymentType, "Loan", accountId, System.currentTimeMillis().toString(),
+            loanId = loan.id, principalPaid = money(amount - interest)), loan = loan)
     }
 
     // 📤 BACKUP DATA
@@ -1124,15 +1170,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     put("is_biometric_enabled", _isBiometricEnabled.value)
                     put("theme_mode", _themeMode.value.name)
                     put("search_view_mode", _searchViewMode.value)
-                    if (prefs.contains("payday.day")) {
-                        put("payday", JSONObject().apply {
-                            for (key in listOf("day", "savings", "buffer"))
-                                put(key, prefs.getString("payday.$key", ""))
-                            for (key in listOf("accounts", "skipped"))
-                                put(key, JSONArray(prefs.getStringSet("payday.$key", null).orEmpty().toList()))
-                        })
-                    }
-
                     val curr = _selectedCurrency.value
                     put("selected_currency", JSONObject().apply {
                         put("code", curr.code)
@@ -1298,12 +1335,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun JSONObject.optionalLink(key: String): String? =
         optString(key, "").takeUnless { it.isBlank() || it == "null" }
 
+    private val _restoreInProgress = MutableStateFlow(false)
+    internal val restoreInProgress = _restoreInProgress.asStateFlow()
+
     fun restoreData(uri: Uri, context: Context, temporaryDriveFile: Boolean = false, duringSetup: Boolean = false) {
-        getApplication<VaultApplication>().desktop.stop()
-        if (duringSetup) {
-            if (_setupRestore.value == SetupRestore.WORKING || _setupRestore.value == SetupRestore.COMPLETE) return
-            _setupRestore.value = SetupRestore.WORKING
+        if (duringSetup && _setupRestore.value == SetupRestore.COMPLETE) return
+        if (!restoreLock.tryLock()) {
+            android.widget.Toast.makeText(context, R.string.snapshot_busy, android.widget.Toast.LENGTH_SHORT).show()
+            return
         }
+        var setupComplete = false
+        _restoreInProgress.value = true
+        if (duringSetup) _setupRestore.value = SetupRestore.WORKING
+        getApplication<VaultApplication>().desktop.stop()
         viewModelScope.launch(Dispatchers.IO) {
             val imported = mutableMapOf<String, File>()
             var avatar: File? = null
@@ -1342,12 +1386,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 run {
-                    val version = json.optInt("vault_backup_version", 1)
-
-                    require(version in 1..9 && json.optJSONArray("accounts") != null && json.optJSONArray("transactions") != null)
+                    val version = json.validateSnapshot()
                     val profile = json.optJSONObject("profile")
                     avatar = ProfilePhotos.stage(context, profile)
-                    db.withTransaction {
+                    val previousProfile = ProfilePhotos.snapshot(getApplication())
+                    val referenced = json.receiptNames()
+                    imported.filterKeys { it !in referenced }.values.forEach { it.delete() }
+                    db.replaceSnapshot(context, savePrevious = { stream ->
+                        writeZipBackupToStream(stream, context, getBackupData(previousProfile))
+                    }) {
                     val accArray = json.optJSONArray("accounts") ?: JSONArray()
                     for (i in 0 until accArray.length()) {
                         val obj = accArray.getJSONObject(i)
@@ -1574,20 +1621,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 .putString("theme_mode", _themeMode.value.name)
                                 .putString("search_view_mode", _searchViewMode.value)
                                 .also { editor ->
-                                    // Never apply another ledger's reservations, filters or wallet IDs.
-                                    val keys = listOf("payday.", "last.wallet.", "archive.", "stats.")
+                                    // Never apply another ledger's filters or wallet IDs.
+                                    val keys = listOf("last.wallet.", "archive.", "stats.")
                                     prefs.all.keys.filter { key -> keys.any { key.startsWith(it) } }
                                         .forEach { editor.remove(it) }
-                                    val plan = s.optJSONObject("payday")
-                                    if (plan != null && plan.optInt("day", 0) in 1..31) {
-                                        for (key in listOf("day", "savings", "buffer"))
-                                            editor.putString("payday.$key", plan.optString(key, ""))
-                                        for (key in listOf("accounts", "skipped")) {
-                                            val items = plan.optJSONArray(key) ?: continue
-                                            val values = (0 until items.length()).map { items.optString(it, "") }.toSet()
-                                            editor.putStringSet("payday.$key", values)
-                                        }
-                                    }
                                 }.apply()
                         }
                     }
@@ -1595,7 +1632,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     withContext(Dispatchers.Main) {
                         if (duringSetup) {
                             OnboardingManager.markOnboardingCompleted(context)
-                            _setupRestore.value = SetupRestore.COMPLETE
+                            setupComplete = true
                         }
                         context.backupResult(true, true)
                         android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_data_restored_successfully), android.widget.Toast.LENGTH_SHORT).show()
@@ -1609,7 +1646,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     else -> R.string.ui_select_a_previously_exported_vault_file_to
                 }
                 withContext(Dispatchers.Main) {
-                    if (duringSetup) _setupRestore.value = SetupRestore.FAILED
                     context.backupResult(true, false, context.getString(detail))
                     android.widget.Toast.makeText(context,
                         context.getString(R.string.restore_failure) + "\n" + context.getString(detail),
@@ -1622,6 +1658,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 if (temporaryDriveFile) com.suhasofficially.vault.utils.discardDriveDownload(context, uri)
             }
+        }.invokeOnCompletion {
+            // Publish the result only after cleanup. A retry from FAILED must acquire the lock immediately.
+            restoreLock.unlock()
+            _restoreInProgress.value = false
+            if (duringSetup) _setupRestore.value = if (setupComplete) SetupRestore.COMPLETE else SetupRestore.FAILED
         }
     }
 
@@ -1636,11 +1677,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             totalBytes += bytes.size.toLong()
             zipOut.closeEntry()
 
-            // 2. Add Receipts/Documents folder
+            // Include only this snapshot's attachments, never other ledgers or staged files.
+            val referenced = JSONObject(json).receiptNames()
             val receiptsDir = File(context.filesDir, "receipts")
             if (receiptsDir.exists() && receiptsDir.isDirectory) {
                 receiptsDir.listFiles()?.forEach { file ->
-                    if (file.isFile) {
+                    if (file.isFile && file.name in referenced) {
                         zipOut.putNextEntry(ZipEntry("receipts/${file.name}"))
                         file.inputStream().use { input ->
                             val copied = input.copyTo(zipOut)
@@ -1655,179 +1697,50 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun exportToCsv(uri: Uri, context: Context) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val txList = db.transactionDao().getAll().first()
-                val accountsById = db.accountDao().getAll().first().associateBy { it.id }
-                val csvContent = StringBuilder()
-                csvContent.append("# VAULT_APP_TRANSACTIONS_CSV_V1\n")
-                csvContent.append("Date,Title,Description,Amount,Type,Category,Account\n")
-                txList.forEach { tx ->
-                    val accName = accountsById[tx.accountId]?.name ?: "Unknown"
-                    val cleanTitle = tx.name.replace("\"", "\"\"")
-                    val cleanDesc = tx.description.replace("\"", "\"\"")
-                    val cleanCat = tx.category.replace("\"", "\"\"")
-                    val cleanAcc = accName.replace("\"", "\"\"")
-                    csvContent.append("\"${tx.date}\",\"$cleanTitle\",\"$cleanDesc\",${tx.amount},\"${tx.type}\",\"$cleanCat\",\"$cleanAcc\"\n")
+        val app = context.applicationContext
+        viewModelScope.launch {
+            val message = try {
+                withContext(Dispatchers.IO) {
+                    val (rows, wallets) = db.withTransaction {
+                        db.transactionDao().getAll().first() to db.accountDao().getAll().first()
+                    }
+                    writeVaultCsv(app.contentResolver.openOutputStream(uri, "wt"), rows, wallets)
                 }
-                context.contentResolver.openOutputStream(uri)?.use {
-                    it.write(csvContent.toString().toByteArray())
-                }
-                withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_csv_exported), android.widget.Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) { e.printStackTrace() }
+                R.string.ui_csv_exported
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                R.string.csv_write_failed
+            }
+            android.widget.Toast.makeText(app, message, android.widget.Toast.LENGTH_LONG).show()
         }
     }
 
-    fun importFromCsv(uri: Uri, context: Context) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val inputStream = context.contentResolver.openInputStream(uri)
-                if (inputStream == null) {
-                    withContext(Dispatchers.Main) {
-                        android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_failed_to_open_csv_file), android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                    return@launch
-                }
-                val lines = inputStream.bufferedReader().readLines()
-                inputStream.close()
-
-                if (lines.isEmpty()) {
-                    withContext(Dispatchers.Main) {
-                        android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_csv_file_is_empty), android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                    return@launch
-                }
-
-                // Strict validation: must start with Vault header signature
-                val firstLine = lines.first().trim()
-                if (!firstLine.startsWith("# VAULT_APP_TRANSACTIONS_CSV_V1") && !firstLine.startsWith("# Vault")) {
-                    withContext(Dispatchers.Main) {
-                        android.widget.Toast.makeText(
-                            context,
-                            "Import Failed: Only CSV files exported from Vault app can be imported.",
-                            android.widget.Toast.LENGTH_LONG
-                        ).show()
-                    }
-                    return@launch
-                }
-
-                val dataLines = lines.filter { !it.startsWith("#") && it.isNotBlank() }
-                if (dataLines.size <= 1) {
-                    withContext(Dispatchers.Main) {
-                        android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_no_transaction_records_found_in_csv), android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                    return@launch
-                }
-
-                val accList = db.accountDao().getAll().first()
-                val defaultAccount = accList.firstOrNull { !it.isArchived }
-                if (defaultAccount == null) {
-                    withContext(Dispatchers.Main) {
-                        android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_please_create_an_account_first_before_importing), android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                    return@launch
-                }
-
-                val newTransactions = mutableListOf<VaultTransaction>()
-                val sdf = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-
-                dataLines.drop(1).forEach { line ->
-                    val tokens = parseCsvLine(line)
-                    if (tokens.size >= 4) {
-                        val dateStr = tokens[0]
-                        val title = tokens[1]
-                        val desc = if (tokens.size >= 3) tokens[2] else ""
-                        val amountVal = (if (tokens.size >= 4) tokens[3] else "0").replace("[^0-9.]".toRegex(), "").toDoubleOrNull() ?: 0.0
-                        val typeVal = if (tokens.size >= 5) tokens[4].lowercase() else "expense"
-                        val catVal = if (tokens.size >= 6) tokens[5] else "General"
-                        val accVal = if (tokens.size >= 7) tokens[6] else ""
-
-                        val matchedAccount = accList.find { it.name.equals(accVal, ignoreCase = true) } ?: defaultAccount
-
-                        val dateMillis = try {
-                            sdf.parse(dateStr)?.time?.toString() ?: dateStr.toLongOrNull()?.toString() ?: System.currentTimeMillis().toString()
-                        } catch (e: Exception) {
-                            dateStr.toLongOrNull()?.toString() ?: System.currentTimeMillis().toString()
-                        }
-
-                        if (title.isNotBlank() && amountVal > 0) {
-                            newTransactions.add(
-                                VaultTransaction(
-                                    id = UUID.randomUUID().toString(),
-                                    name = title,
-                                    description = desc,
-                                    amount = amountVal,
-                                    type = if (typeVal.contains("income")) "income" else if (typeVal.contains("transfer")) "transfer" else "expense",
-                                    category = catVal.ifBlank { "General" },
-                                    accountId = matchedAccount.id,
-                                    date = dateMillis, historyOnly = true
-                                )
-                            )
-                        }
-                    }
-                }
-
-                if (newTransactions.isNotEmpty()) {
-                    db.withTransaction {
-                        newTransactions.map { it.accountId }.distinct().forEach {
-                            if (db.accountDao().getById(it)?.isArchived != false) {
-                                throw com.suhasofficially.vault.data.AccountChanged()
-                            }
-                        }
-                        newTransactions.forEach { db.transactionDao().insert(it) }
-                    }
-                    withContext(Dispatchers.Main) {
-                        android.widget.Toast.makeText(
-                            context,
-                            "Successfully imported ${newTransactions.size} transactions from Vault CSV ✓",
-                            android.widget.Toast.LENGTH_LONG
-                        ).show()
-                    }
-                } else {
-                    withContext(Dispatchers.Main) {
-                        android.widget.Toast.makeText(context, context.getString(VaultRes.string.ui_no_valid_transactions_found_in_file), android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                }
-
-            } catch (_: com.suhasofficially.vault.data.AccountChanged) {
-                withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, R.string.wallet_csv_archived, android.widget.Toast.LENGTH_LONG).show()
-                }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(context, "Error importing CSV: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
-                }
-            }
-        }
+    internal suspend fun reviewImport(uri: Uri): CsvReview = withContext(Dispatchers.IO) {
+        requireNotNull(getApplication<Application>().contentResolver.openInputStream(uri)).use { db.reviewCsv(it) }
     }
 
-    private fun parseCsvLine(line: String): List<String> {
-        val result = mutableListOf<String>()
-        val sb = StringBuilder()
-        var inQuotes = false
-        for (i in 0 until line.length) {
-            val c = line[i]
-            if (c == '"') {
-                inQuotes = !inQuotes
-            } else if (c == ',' && !inQuotes) {
-                result.add(sb.toString().trim())
-                sb.clear()
-            } else {
-                sb.append(c)
+    internal fun confirmImport(review: CsvReview) {
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            val result = try {
+                val count = withContext(Dispatchers.IO) { db.commitCsv(review) }
+                if (count == 0) app.getString(R.string.csv_already_imported)
+                else app.resources.getQuantityString(R.plurals.csv_added, count, count)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                app.getString(R.string.csv_review_again)
             }
+            android.widget.Toast.makeText(app, result, android.widget.Toast.LENGTH_LONG).show()
         }
-        result.add(sb.toString().trim())
-        return result
     }
 
     fun clearAllData() {
         getApplication<VaultApplication>().desktop.stop()
         viewModelScope.launch(Dispatchers.IO) {
             db.clearAllTables()
+            getApplication<Application>().beforeRestore.delete()
             ProfilePhotos.discard(getApplication(), _userPhoto.value)
             prefs.edit().clear().apply()
             withContext(Dispatchers.Main) {

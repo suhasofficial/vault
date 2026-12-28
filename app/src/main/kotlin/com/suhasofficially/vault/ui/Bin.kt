@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource as label
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,6 +52,11 @@ internal fun ProfilePage(title: String, close: () -> Unit, actions: @Composable 
     }
 }
 
+// Settings and the full list share expiry and transfer grouping rules.
+internal fun visibleBinGroups(rows: List<VaultTransaction>, now: Long) =
+    rows.filter { (it.deletedAt ?: 0L) > now - BIN_LIFETIME }
+        .groupBy { it.pairId ?: it.id }.values.toList()
+
 @Composable
 internal fun RecycleBin(vm: MainViewModel, close: () -> Unit) {
     val accounts by vm.accounts.collectAsState()
@@ -63,9 +69,12 @@ internal fun RecycleBin(vm: MainViewModel, close: () -> Unit) {
     var busy by remember { mutableStateOf<String?>(null) }
     var confirm by remember { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        now = System.currentTimeMillis()
+        refresh++
+    }
     LaunchedEffect(refresh) {
         failure = null
-        rows = null
         try { vm.recentlyDeleted.collect { rows = it } }
         catch (e: CancellationException) { throw e }
         catch (_: Exception) { failure = R.string.bin_read_failed }
@@ -74,8 +83,7 @@ internal fun RecycleBin(vm: MainViewModel, close: () -> Unit) {
         while (isActive) { delay(60_000); now = System.currentTimeMillis() }
     }
     val groups = remember(rows,now) {
-        rows.orEmpty().filter { (it.deletedAt ?: 0L) > now - BIN_LIFETIME }
-            .groupBy { it.pairId ?: it.id }.values.toList()
+        visibleBinGroups(rows.orEmpty(), now)
     }
     ProfilePage(label(R.string.bin_title),close,actions = {
         IconButton(onClick = { refresh++ },enabled = busy == null) {
@@ -89,20 +97,26 @@ internal fun RecycleBin(vm: MainViewModel, close: () -> Unit) {
                 failure?.let { Text(label(it),color = MaterialTheme.colorScheme.error) }
             }
             if (rows == null && failure == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-            if (rows != null && groups.isEmpty()) item { Text(label(R.string.bin_empty)) }
+            if (rows != null && failure == null && groups.isEmpty()) item { Text(label(R.string.bin_empty)) }
             items(groups,key = { it.first().id }) { group ->
                 val row = group.firstOrNull { it.type == "expense" } ?: group.first()
                 val wallets = group.mapNotNull { leg -> accounts.find { it.id == leg.accountId } }
                 val archived = wallets.any { it.isArchived }
                 val expiry = Instant.ofEpochMilli(requireNotNull(row.deletedAt) + BIN_LIFETIME)
                     .atZone(ZoneId.systemDefault()).toLocalDate()
-                Surface(shape = RoundedCornerShape(20.dp),color = MaterialTheme.colorScheme.surface) {
+                Surface(modifier = Modifier.fillMaxWidth().testTag("deleted-" + row.id),
+                    shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
                     Column(Modifier.padding(16.dp),verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(row.name, style = MaterialTheme.typography.titleMedium,fontWeight = FontWeight.Bold)
                         Text(listOfNotNull(if (visible) displayMoney(row.amount,symbol) else "••••",
                             storedDate(row.date)?.displayDate(), wallets.joinToString(" · ") { it.name })
                             .joinToString("  ·  "))
-                        if (row.sharedAmount != null) Text(label(R.string.bin_split))
+                        when {
+                            row.historyOnly == true -> Text(label(R.string.bin_history_info))
+                            row.debtId != null -> Text(label(R.string.ui_debt))
+                            row.loanId != null -> Text(label(R.string.ui_loan))
+                            row.sharedAmount != null -> Text(label(R.string.bin_split))
+                        }
                         if (row.pairId != null) Text(label(R.string.bin_transfer))
                         if (archived) Text(label(R.string.wallet_restore_first),color = MaterialTheme.colorScheme.error)
                         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -100,7 +100,7 @@ class PlanIntegrationTest {
     private fun balance(id: String = "a") = runBlocking { db.accountDao().getById(id)!!.balance }
     private fun history() = runBlocking { db.transactionDao().getAll().first() }
 
-    @Test fun backupRoundTripKeepsPaydayAndTrialWithoutChargingIt() {
+    @Test fun backupRoundTripIgnoresRetiredPreferencesAndKeepsTrialWithoutChargingIt() {
         val vm = MainViewModel(app)
         val prefs = app.getSharedPreferences("vault_prefs", 0)
         val due = java.time.LocalDate.now().plusDays(7)
@@ -120,12 +120,10 @@ class PlanIntegrationTest {
         // Room restores the rows on IO, then the profile and preferences on the main looper.
         rule.waitUntil(8000) {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-            prefs.contains("payday.day")
+            !vm.restoreInProgress.value && !prefs.contains("archive.account")
         }
         assertEquals("trial",runBlocking { db.recurringTransactionDao().getById(trial.id)?.subscriptionKind })
-        assertEquals("15",prefs.getString("payday.day", null))
-        assertEquals("125.25",prefs.getString("payday.buffer",null))
-        assertEquals(setOf(wallet.id), prefs.getStringSet("payday.accounts",null))
+        assertFalse(prefs.contains("payday.day"))
         assertFalse(prefs.contains("archive.account"))
         assertEquals(wallet.balance,balance(),0.0)
         assertTrue(history().isEmpty())
@@ -150,7 +148,10 @@ class PlanIntegrationTest {
             db.budgetDao().delete(budget)
         }
         vm.restoreData(android.net.Uri.fromFile(file),app)
-        eventually { db.transactionDao().deleted("second") != null }
+        rule.waitUntil(8000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            !vm.restoreInProgress.value && runBlocking { db.transactionDao().deleted("second") != null }
+        }
         runBlocking {
             assertEquals(budget,db.budgetDao().getByCategory("Food"))
             assertEquals(50.0,db.transactionDao().getById("meal")!!.spending,0.0)

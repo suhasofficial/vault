@@ -159,8 +159,11 @@ internal class LedgerWriter(private val db: AppDatabase) {
     private suspend fun moveSplit(tx: VaultTransaction, deletedAt: Long?, reviewed: List<Debt>? = null) {
         val debts = sharesFor(tx)
         if (deletedAt != null) require(debts.toSet() == reviewed?.toSet())
-        val repayments = entries.repayments(debts.map { it.id })
-        require(repayments.all { it.type == "income" && it.deletedAt == tx.deletedAt &&
+        val collections = entries.repayments(debts.map { it.id })
+        // A collection already in the bin belongs to its own deletion, not this group.
+        if (deletedAt != null) require(collections.none { it.deletedAt == deletedAt })
+        val repayments = collections.filter { it.deletedAt == tx.deletedAt }
+        require(repayments.all { it.type == "income" &&
             it.loanId == null && it.pairId == null && it.recurringId == null && it.linkedGoalId == null &&
             it.refundOfTransactionId == null && it.sharedAmount == null && !it.isOpening })
         for (row in listOf(tx) + repayments) {
@@ -182,8 +185,9 @@ internal class LedgerWriter(private val db: AppDatabase) {
         for (row in rows) {
             require(row.canRecycle && row.deletedAt == null && !entries.linkedDebt(row.id))
             require(entries.refunded(row.id, "") == 0.0)
-            adjust(row, -1)
+            applyBinChange(row, -1)
             entries.update(row.copy(deletedAt = now))
+            check(entries.deleted(row.id)?.deletedAt == now)
         }
     }
 
@@ -196,9 +200,34 @@ internal class LedgerWriter(private val db: AppDatabase) {
         for (row in rows) {
             require(row.deletedAt == tx.deletedAt && row.canRecycle)
             val active = row.copy(deletedAt = null)
-            adjust(active, 1)
+            applyBinChange(active, 1)
             entries.update(active)
         }
+    }
+
+    // Called only within recycle/undo's Room transaction. A conflicting newer payment
+    // or an unavailable plan must leave both the bin and all balances unchanged.
+    private suspend fun applyBinChange(row: VaultTransaction, sign: Int) {
+        require(wallets.getById(row.accountId)?.isArchived == false)
+        if (row.historyOnly == true) return
+        row.debtId?.let { id ->
+            val debt = requireNotNull(db.debtDao().getDebtById(id))
+            require(debt.repaymentType == row.type)
+            if (sign > 0) require(!debt.isSettled && row.amount <= debt.remainingAmount)
+        }
+        row.loanId?.let { id ->
+            val loan = requireNotNull(db.loanDao().getById(id))
+            require(loan.repaymentType == row.type)
+            if (sign > 0) require(loan.isActive && (row.principalPaid ?: row.amount) <= loan.remainingAmount)
+        }
+        if (sign > 0) row.refundOfTransactionId?.let { checkRefund(row, it) }
+        row.linkedGoalId?.let { id ->
+            val goal = requireNotNull(db.savingsGoalDao().getById(id))
+            val saved = money(goal.currentAmount + row.amount * sign)
+            require(saved >= 0)
+            db.savingsGoalDao().update(goal.copy(currentAmount = saved, isCompleted = saved >= goal.targetAmount))
+        }
+        adjust(row, sign)
     }
 
     private suspend fun adjust(row: VaultTransaction, sign: Int) {
@@ -277,43 +306,40 @@ internal class LedgerWriter(private val db: AppDatabase) {
 
     suspend fun change(id: String, replacement: VaultTransaction?) = db.withTransaction {
         val old = entries.getById(id) ?: return@withTransaction
+        if (replacement == null) return@withTransaction recycle(old, System.currentTimeMillis())
         require(wallets.getById(old.accountId)?.isArchived == false)
-        if (replacement != null) require(wallets.getById(replacement.accountId)?.isArchived == false)
+        require(wallets.getById(replacement.accountId)?.isArchived == false)
         require(old.sharedAmount == null && !entries.linkedDebt(id))
         require(!old.isOpening) // Managed by the associated plan.
         val other = old.pairId?.let { requireNotNull(entries.partner(it, id)) }
         // Old transfers have no reliable partner key. Never infer one from name, amount or date.
         if (old.internalMove && other == null && old.historyOnly != true) {
-            require(replacement != null && replacement.amount == old.amount &&
+            require(replacement.amount == old.amount &&
                 replacement.accountId == old.accountId && replacement.type == old.type)
             entries.update(old.copy(name = replacement.name, description = replacement.description))
             return@withTransaction
         }
         val refunded = entries.refunded(id, "")
-        if (refunded > 0) require(replacement != null && replacement.amount >= refunded && replacement.type == "expense")
-        if (replacement != null) {
-            require(replacement.amount.isFinite() && replacement.amount > 0)
-            if (old.loanId != null) require(replacement.amount == old.amount)
-            if (other != null) require(replacement.accountId != other.accountId && replacement.type == old.type)
-        }
-        val updated = replacement?.let {
+        if (refunded > 0) require(replacement.amount >= refunded && replacement.type == "expense")
+        require(replacement.amount.isFinite() && replacement.amount > 0)
+        if (old.loanId != null) require(replacement.amount == old.amount)
+        if (other != null) require(replacement.accountId != other.accountId && replacement.type == old.type)
+        val updated = replacement.let {
             old.copy(name = it.name, description = it.description, amount = it.amount, type = it.type,
                 category = if (other == null) it.category else old.category, accountId = it.accountId,
                 date = it.date, receiptImagePath = it.receiptImagePath)
         }
-        updated?.refundOfTransactionId?.let { checkRefund(updated, it) }
+        updated.refundOfTransactionId?.let { checkRefund(updated, it) }
         for (leg in listOfNotNull(old, other)) {
             adjust(leg, -1)
-            if (updated == null) entries.delete(leg) else {
-                val revised = if (leg.id == old.id) updated else leg.copy(amount = updated.amount,
-                    date = updated.date, description = updated.description, name = updated.name)
-                adjust(revised, 1)
-                entries.update(revised)
-            }
+            val revised = if (leg.id == old.id) updated else leg.copy(amount = updated.amount,
+                date = updated.date, description = updated.description, name = updated.name)
+            adjust(revised, 1)
+            entries.update(revised)
         }
         old.linkedGoalId?.let { goalId ->
             db.savingsGoalDao().getById(goalId)?.let { goal ->
-                val amount = (goal.currentAmount - old.amount + (updated?.amount ?: 0.0)).coerceAtLeast(0.0)
+                val amount = (goal.currentAmount - old.amount + updated.amount).coerceAtLeast(0.0)
                 db.savingsGoalDao().update(goal.copy(currentAmount = amount, isCompleted = amount >= goal.targetAmount))
             }
         }

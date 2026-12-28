@@ -4,360 +4,432 @@ Vault for Android · 1.7.0
 
 ## Your first day in Vault
 
-Start with one account and one purchase. Pages 2–4 follow a ₹250 lunch and a cash withdrawal.
+Start fresh or bring your records across.
 
-New here? Choose Try Vault for a practice run or Set up Vault to start your own ledger. Practice entries disappear after the tour.
+Choose Try Vault to practise with sample money. The tour clears these entries when you finish.
 
-Moving phones? Choose Restore from file on the welcome screen. Use your latest .vault backup before entering anything new.
+Tap Set up Vault for a new ledger. Enter your name and choose your currency.
 
-In this guide, scroll down or use the arrows. Tap the page number to search. Switch between Text and PDF, or download a copy. The topic index is on page 36.
+Moving phones? Tap Restore from file instead and select your latest .vault backup.
+
+Tap Index below to jump to any part of this walkthrough. In Vault, tap the page number to search.
 
 ## Add your first account
 
-Create one account for each balance you want to track. Vault relies on the amounts you enter.
+Give your spending a starting balance.
 
-Tap the profile picture on Home. In Manage profile, open Manage accounts and add an account. Choose the bank account type and give it a short name, such as SBI.
+Tap your profile picture on Home. Open Manage accounts and tap the add button.
 
-Enter today’s balance. If SBI shows ₹5,000, enter ₹5,000. Choose a colour and save. Check the new card on Home.
+Choose the account type. Call it Everyday and enter ₹5,000 as the opening balance.
 
-Leave out earlier payments already included in that opening balance. For cash in your pocket, create a separate Cash account.
+Pick a colour and save. Swipe the cards on Home until you see Everyday.
+
+Start with today’s balance. Leave out older payments already included in that number.
 
 ## Log a ₹250 lunch
 
-You just paid for lunch from SBI. Recording the purchase should bring its balance to ₹4,750.
+Follow one purchase from Home to Ledger.
 
-On Home, tap Expense. Type Lunch and enter 250. To add two amounts, open the calculator, enter 180 + 70 and tap Use amount.
+Tap Expense below the cards. Type Lunch in “What is this for?” and enter 250.
 
-Choose SBI and Food. If either is missing, tap the adjacent add control, create it and return to the same draft.
+Choose Everyday and Food. Use + Add if a choice is missing. Check the date and time.
 
-Check the date and time, add a note if useful and save once. Open Ledger and tap today’s date to see Lunch.
+Tap Add transaction. Open Ledger and tap today’s date to find Lunch.
+
+Everyday now holds ₹4,750. To add two menu items, try 180 + 70 in the calculator and tap Use amount.
 
 ## Income or transfer?
 
-A salary brings new money in. An ATM withdrawal moves your own money from one place to another.
+Move ₹500 from Everyday to Cash.
 
-For salary, use Income. Choose the account that received it, enter the amount and date, then save. Skip it if it is already in the opening balance.
+Create a Cash account with a zero balance. On Home, tap Transfer.
 
-To try a withdrawal after lunch, add Cash with a zero balance. Tap Transfer. Move ₹500 from SBI to Cash and save.
+Choose Everyday as the source and Cash as the destination. Enter ₹500 and save.
 
-SBI now has ₹4,250 and Cash has ₹500. Together they still hold ₹4,750. Lunch is your only expense.
+Check both cards. Everyday shows ₹4,250 and Cash shows ₹500.
 
-## Share a payment receipt
+Your accounts still total ₹4,750. For money arriving from outside, such as a salary, use Income.
 
-Send a receipt to Vault to prepare a draft. You choose what to save.
+## Save a shared receipt
 
-In your payment app, open a completed payment, tap Share and choose Vault. You can share text, a receipt image or a PDF.
+Turn a payment confirmation into a draft.
 
-Verify the amount, payment direction, name, date and account against the receipt. Correct any misread digits and choose a category.
+Open a completed payment in your payment app. Tap Share and choose Vault.
 
-If a similar payment appears, compare it before saving. To attach a receipt to an existing entry, open that entry and use Attach receipt instead.
+Check the scanned name, amount, time and account. Fix any misread digits and choose a category.
 
-## Find and fix an entry
+Compare any duplicate warning with Ledger. Save once if this payment is new.
 
-Search by name when you remember the shop. Use Ledger when you remember the date.
+Already logged it? Open that transaction and use Attach receipt. Vault accepts a photo, PDF or shared text.
 
-On Home, search for Lunch. Open the result and check the account, category and time. To fix a typo, tap Edit and save the correction.
+## Find and fix a payment
 
-In Ledger, open All transactions. Use Date range to set From and To. Both dates count. Leave one blank for an open range.
+Correct a saved entry without adding another.
 
-Check active filters if a payment disappears. For an entry linked to a plan, open that plan to review the original action.
+In Ledger, open All transactions and search for Lunch. Clear any old filters first.
 
-## Read Stats and save reports
+Tap Date range and set From and To. Leave one end blank if you only know one date.
 
-Use Stats to see what you spent. A statement shows how money moved through each account.
+Open the result. Tap Edit, correct the details and save. Check the account balance afterwards.
 
-Select a period and account in Stats. Switch between expenses and income. Tap a category to explore where the money went.
+Both dates count. For an opening entry linked to a loan or debt, change the original plan.
 
-In the monthly spending calendar, darker days show higher spending. A check marks a confirmed no-spend day. A dash means no entries.
+## Explore Stats
 
-Scroll to Financial reports and choose a report. Use Account statement for a custom date range or Excel. See pages 29–30 for examples.
+Find out where this month’s money went.
+
+Open Stats. Choose a period and account at the top, then switch between Expense and Income.
+
+Tap a category to inspect its entries. Try Food to find the lunch from page 3.
+
+In the monthly spending calendar, tap a day to see the payments behind its colour.
+
+Darker days mean more spending. A check marks a confirmed no-spend day. See page 29 for reports.
 
 ## Plan until payday
 
-Safe to spend estimates a daily amount through the day before payday. Saving a plan moves no money.
+Try Safe to spend with ten days to go.
 
-Open Safe to spend on Home. Choose your payday and the cash or bank accounts you use. Future income and unused credit stay out.
+Open Safe to spend on Home. Set your monthly payday and choose the cash accounts you can use.
 
-Enter a buffer and savings you still need to set aside. Review upcoming payments. Check for overlaps such as rent listed twice.
+Enter a buffer and any savings still to set aside. Check the upcoming list for duplicate payments.
 
-With ₹4,750 available and ₹750 reserved, ₹4,000 lasts 10 days at ₹400 a day. Update your reserve after moving money into savings.
+Review the daily estimate. With ₹4,750 available and ₹750 reserved, you have ₹400 a day for ten days.
 
-## Reminder or recurring entry?
+Saving this plan moves no money. It excludes unused credit and income that has yet to arrive.
 
-Choose one way to track each payment. A reminder gives you control over the date you record it.
+## Choose how to repeat
 
-For a bill with a changing amount, open Plan and choose Bills & reminders. Check the real charge before marking it paid.
+Match each payment to one tool.
 
-For a fixed amount such as a subscription, use Recurring transactions. Vault records entries when due. Your bank handles any actual payment.
+For a changing amount such as electricity, use Plan → Bills & reminders. Mark it paid after paying.
 
-A template is useful when the date varies. It fills in a draft whenever you choose it. You still tap Save each time.
+For a fixed charge, choose Recurring transactions. Vault will record it on schedule.
 
-## Make Vault yours
+For an occasional bus ride, use a template. Open it only when you travel and review before saving.
 
-Tap the picture on Home to open Manage profile. Choose the profile edit button to update your name or photo.
+Using a bill and a recurring rule for the same charge can lead to duplicate entries. Choose one.
 
-In Appearance and region, open Personalisation. Preview an accent and choose a theme. Currency changes the displayed symbol without converting past amounts.
+## Personalise Vault
 
-Open App language and confirm your choice. Use the offered revert option to switch back. Where a translation is marked as a preview, check the English wording.
+Find your settings from the Home screen.
 
-Under Privacy and backups, turn on App Lock for a device check. Review which details are visible on your home screen and in notifications.
+Tap your profile picture. Use Manage your profile to update your name or picture.
+
+Under Appearance and region, open Personalisation. Preview a theme and accent colour.
+
+Open App language to change or revert a language. Under Privacy and backups, enable App Lock.
+
+Currency changes the display symbol. It does not convert the value of your existing entries.
 
 ## Back up and restore
 
-Keep a .vault file for recovery. Reports and spreadsheets leave out parts of your setup.
+Keep a copy you can recover on another phone.
 
-Open Manage profile, then Privacy and backups and Backup & restore. Save a local copy or choose Google Drive. Confirm the file exists and check the backup time.
+In Manage profile, open Privacy and backups → Backup & restore. Choose Local Backup or Google Drive.
 
-Before restoring, save a separate copy of your current records. Select the intended .vault file and read the replacement warning. Restoring replaces existing records.
+Save a .vault file and check that it appears in the destination. Keep the file private.
 
-Check your profile, balances, latest entries and a receipt afterwards. Review scheduled backups on the new device. See page 32.
+Before restoring, make a separate backup of current records. Choose the right file and confirm.
 
-## When a balance looks wrong
+Restore replaces your current records. Afterwards check your profile, account balances and a receipt.
 
-Pick one account and a date when its balance matched. Check changes after that date in order.
+## Check a balance
 
-Reveal hidden balances. Clear Ledger filters. Compare the opening amount with your bank record, then check dates and accounts for each entry.
+Trace a difference back to its source.
 
-Look for a payment entered manually and again by a recurring rule. Check transfers and refunds before editing anything.
+Reveal the balance on Home. Open Ledger and choose one account and the last date its balance matched.
 
-A statement can show the full bill while Stats shows your personal share. If the numbers still look wrong, save a backup and use Feedback. See page 35.
+Compare later entries with your bank history. Check dates, repeated payments and transfer directions.
 
-## Read Home and search
+If a payment came from a bill or loan, check its Plan history before adding a correction.
 
-Home puts balances, quick entry and recent activity together. Tap a result to open the related screen.
+A split appears in the account at its full value. Stats shows your share. See pages 17–18.
 
-Swipe across the account cards to see each balance. Tap the visibility control to hide amounts when someone else can see your screen.
+## Use Home search
 
-Use Search on Home for a transaction, account, category, bill, person or setting. Try a short part of a name, such as Lun for Lunch.
+Find a payment, person or setting quickly.
 
-Change the graph period for a quick comparison. When entering a familiar shop, check suggested accounts and categories. Turn off Merchant suggestions under Reminders and tools.
+Tap Search on Home. Try the first few letters of Lunch, the name of an account or a setting.
 
-## Organise categories
+Open the result and check the details. Use Ledger if you remember the day instead of the name.
 
-A category describes what a transaction was for. The account says where the money came from or went.
+When entering a familiar shop, review the suggested account and category before you save.
 
-Open Manage profile, then Accounts and categories and Categories. Pick the income or expense group before adding a category.
+To stop suggestions, open Manage profile → Reminders and tools and turn off Merchant suggestions.
 
-Enter a name, choose a colour and search for an icon. For example, use a cup for Coffee. Save and check the category in the entry form.
+## Create a category
 
-Use the same category on similar purchases to keep reports useful. Before deleting a category, review any entries and budgets that rely on it.
+Give coffee purchases their own colour and icon.
 
-## Save a template
+Open Manage profile → Accounts and categories → Categories. Choose the expense group.
 
-For a bus ride you take on different days, save a reusable draft. A template waits for you to use it.
+Tap Add, enter Coffee and search the icon picker for a cup. Pick a colour you can spot in Stats.
 
-Start an expense called Bus. Choose the account and category. Tap the bookmark and use Save as template. Leave the amount blank if the fare changes.
+Save. Open a new expense and select Coffee to check its icon and colour.
 
-Pin it to Add Transaction for faster access. Saving a template alone leaves your balance unchanged.
+Categories describe what you bought. The selected account tells Vault where the money came from.
 
-Choose the template on your next trip. Check the amount and date before saving. Changing the template leaves earlier trips in Ledger untouched.
+## Save a favourite
 
-## Duplicates and refunds
+Make a bus fare a reusable template.
 
-A duplicate is an extra record of one payment. A refund is a real payment back to you.
+Start a Bus expense. Select your account and category. Tap the bookmark and choose Save as template.
 
-If Vault warns about a match, check the account, amount, time and merchant. Cancel a repeat entry. Choose Save anyway only for a separate purchase.
+Enter ₹25 or leave the amount blank if it varies. Pin the template to Add Transaction.
 
-For a returned item, open the original expense and tap Refund. Enter the amount received, check the destination account and confirm.
+On your next ride, choose Bus, check the details and save the transaction.
 
-A ₹100 refund against a ₹600 purchase leaves ₹500 of spending. Review the linked refund on the purchase before adding another.
+Saving a template alone leaves your accounts unchanged. Editing it keeps past trips intact.
 
-## Split a bill with friends
+## Handle a refund
 
-You paid ₹1,200 for four people, including you. Vault records one payment and tracks who owes you.
+Record money returned by a shop.
 
-Start the expense, choose the paying account and open Split expense. Add the other three people by name or choose contacts. You are already included.
+Open the ₹600 purchase in Ledger and choose Refund. For a partial return, enter ₹100.
 
-Choose Equal for four ₹300 shares. With Amount or Percentage, enter each friend’s share. The remaining amount is yours.
+Choose the account that received the money. Confirm and check the linked refund on the purchase.
 
-Review My share before saving. The account drops ₹1,200. Stats counts ₹300 for you and Debt tracker shows ₹900 owed to you.
+For a duplicate entry instead, compare timestamps and remove only the extra copy.
+
+After a ₹100 refund, personal spending is ₹500. A separate income entry would count the return twice.
+
+## Split dinner with friends
+
+Divide a ₹1,200 payment among four people.
+
+Start one expense for ₹1,200. Choose the account you paid from and tap Split expense.
+
+Add three friends by name or contact. You are already included. Choose Equal for ₹300 each.
+
+Review My share and save. Open Plan → Debt tracker to see the ₹900 due back to you.
+
+For Amount or Percentage, enter each friend’s part. Vault assigns the remainder to you.
 
 ## Collect a friend’s share
 
-Use the debt linked to the original payment so repayments reduce what is still owed.
+Record a repayment from the same entry screen.
 
-Open Plan, then Debt tracker. Choose the friend and record what came back and the receiving account. Enter a partial repayment if needed.
+On Home, choose Income and enter ₹300. Select the account that received it.
 
-After one friend pays ₹300 of the ₹900 owed, ₹600 remains. A repayment restores cash. Entering it again as income would count it twice.
+Expand Debt at the bottom and choose the friend who paid. Check the remaining amount.
 
-To change shares, open the purchase and use Edit split. Check repayments already recorded. Review the impact on every share before deleting a split.
+Tap Record payment. Open Plan → Debt tracker to confirm the friend’s balance and history.
 
-## Borrow or lend money
+After one friend pays, ₹600 is still owed. This collection increases cash without adding earned income.
 
-Use Debt tracker for a personal IOU. Choose Loans for a balance with interest or an instalment schedule.
+## Track a personal debt
 
-In Plan, open Debt tracker. Choose borrowed when you received money or lent when you gave it. Add the person, amount, dates and optional contact.
+Create an IOU and record a partial payment.
 
-Turn on Record in account for a new cash movement. Check the plus or minus amount shown. Leave it off if your balance already includes the money.
+Open Plan → Debt tracker. Choose I borrowed for money you received or I lent for money you gave.
 
-Open the debt to record repayments and check what remains. For a single purchase someone owes you for, use Reimburse on the eligible transaction.
+Enter the person and amount. Use Record in account only if the original cash movement is missing.
 
-## Track a loan and EMI
+To repay ₹125 of ₹500, tap Expense on Home. Enter ₹125, choose Debt and the person, then Record payment.
 
-An EMI is a regular instalment. Check the lender’s statement for the exact principal and interest in each payment.
+Plan now shows ₹375 remaining. To collect money you lent, start with Income. Check the link before saving.
 
-Open Plan and Loans. Choose borrowed or lent. Enter the original amount, remaining principal, dates and account. Check Record in account before saving.
+## Pay a loan instalment
 
-Use the method in your agreement. Flat rate uses the original principal. Reducing balance uses the unpaid principal. Use manual payments when needed.
+Separate principal and interest in a ₹550 EMI.
 
-For a ₹550 repayment with ₹50 interest, record ₹550 total and ₹50 interest. Principal falls by ₹500. Check the updated balance and next due date.
+Create the loan in Plan → Loans. Enter the balance and use the interest method in your agreement.
+
+In Expense, enter ₹550 and choose the paying account. Expand Loan, select the loan and enter ₹50 interest.
+
+Check the preview and tap Record payment. Open the loan in Plan to see the payment history.
+
+On a ₹2,000 balance, ₹500 lowers principal to ₹1,500. Only ₹50 counts as spending. For loans you gave, use Income.
 
 ## Use a credit card
 
-Create a Credit Card account. Enter the limit and the amount already owed. Use a positive amount for debt and a negative one for surplus credit.
+Track a purchase and a partial bill payment.
 
-Record purchases as expenses on the card. A ₹2,000 purchase on a clear ₹10,000 card leaves ₹8,000 available.
+Add a Credit Card account. Enter a ₹10,000 limit. Enter any amount already owed as positive.
 
-Open the saved card in Manage accounts. Set the billing day and use Enter issuer statement to check the total, minimum and due date against your statement.
+Log a ₹2,000 expense on the card. In Manage accounts, open the card and use Enter issuer statement.
 
-After paying your bank, use Pay card and choose the funding account. A ₹500 payment leaves ₹1,500 owed in this example. Avoid a second expense.
+Check the total, minimum and due date. After paying ₹500, tap Pay card and choose the funding account.
 
-## Set a budget that rolls over
+With no other charges, ₹1,500 is still owed. The card payment moves cash and leaves spending unchanged.
 
-A budget limits spending in a cycle. It can carry an unused allowance into the next cycle.
+## Roll a budget forward
 
-In Plan, open Budget. Choose the cycle and set a category limit, such as ₹5,000 for Food. Check which dates the current cycle covers.
+Carry unused Food money into the next cycle.
 
-Open the category’s rollover options. Reset starts fresh. Carry unused funds adds what remains. The third option also deducts overspending.
+Open Plan → Budget. Set the cycle and choose a ₹5,000 Food limit.
 
-Spend ₹4,200 and ₹800 carries forward. A ₹500 carry cap makes next cycle’s limit ₹5,500. This changes your allowance, leaving the account balance alone.
+Open the rollover options for Food. Choose Carry unused funds and enter an optional cap of ₹500.
 
-## Bills and reminders
+After spending ₹4,200, you have ₹800 unused. The cap brings just ₹500 into the next cycle.
 
-Use a bill for rent, electricity or another payment you want to confirm yourself.
+The new limit is ₹5,500. The other options reset the allowance or deduct overspending as well.
 
-In Plan, open Bills & reminders and add the name, amount and account. Choose a billing cycle, first due date and reminder timing.
+## Pay a bill
 
-Check the next due date and enable bill notifications. When the actual payment happens, check the amount, then mark the bill paid.
+Follow an electricity bill from due to paid.
 
-Look in Ledger before adding a separate expense. Review the next due date for repeating bills. Edit the schedule when a due date changes.
+In Plan → Bills & reminders, tap +. Enter the bill, amount, account and first due date.
 
-## Recurring transactions
+Choose the billing cycle and reminder time. Save and check the Unpaid list.
 
-Set up a rule for a repeating expense, income or transfer. A transfer needs two different accounts.
+After paying, tap Mark as Paid. Check the amount and account, confirm and look in Ledger.
 
-In Plan, open Recurring transactions. Enter the name and amount, select the accounts or category, then choose the first date and billing cycle.
+Review the next due date. If the payment already appears in Ledger, avoid adding it a second time.
 
-Biweekly repeats every 14 days. For a monthly rule on the 31st, February uses its last day and March returns to the 31st. Weekends stay in place.
+## Schedule a subscription
 
-Choose an end date or leave it open. For an expense, enable Track as a subscription. Start a trial at its first charge date. Pausing entries leaves the service running.
+Let Vault log repeat charges on their due dates.
+
+In Plan → Recurring transactions, add an expense. Enter the name, amount, account and category.
+
+Enable Track as a subscription. For a free trial, set the first occurrence to the first paid date.
+
+Choose a cycle and optional end date. Check Next occurrence before saving. Pause to stop future entries.
+
+A monthly rule on the 31st uses the last day of shorter months. Pausing Vault does not cancel the service.
 
 ## Save for a goal
 
-Set a target and track contributions. Decide whether each one should also lower a Vault account balance.
+Watch a ₹10,000 laptop fund grow.
 
-In Plan, open Savings goals. Add a name such as Laptop, a target, an icon and an optional deadline. Enter what you have saved already.
+Open Plan → Savings goals. Add Laptop, a target, an icon and an optional deadline.
 
-Open the goal and add money. Choose Record savings if the money is already set aside. The opening value and this option leave accounts unchanged.
+Enter any savings already put aside. To add a contribution, open the goal and tap Add Money.
 
-Choose Use account to deduct a contribution. Review the account before saving. On a ₹10,000 goal, ₹2,500 saved means you are a quarter of the way there.
+Choose Record savings for money already moved. Choose Use account only when Vault should deduct it.
 
-## Calendar and streaks
+₹2,500 is 25% of the target. The opening value and Record savings leave your account balances unchanged.
 
-The Ledger calendar lets you compare recorded activity with dates you are planning for.
+## Read the calendar
 
-Open Ledger and select a day in History to review entries. Switch to Upcoming to check bills, recurring items, instalments and goals.
+Compare what happened with what is coming up.
 
-Tap a date to review the items. A planned amount can change. Check History before assuming a payment went through.
+Open Ledger. Select a date in History to see payments already recorded.
 
-Open the streak view to check logging days. Use No spend today on a day you spent nothing. A blank day alone does not confirm that.
+Switch to Upcoming. Choose a date to review bills, recurring entries, loan instalments and goals.
 
-## Control reminders
+Open the streak view to see your logging days. Use No spend today only when you spent nothing.
 
-Use different notification settings for your daily review, bills and backups.
+A scheduled item is a prediction. Look in History before recording a payment you may have logged already.
 
-In Manage profile, open Reminders and tools and choose Notifications & reminders. Allow notifications and set a daily review time.
+## Set quiet reminders
 
-Use No spend today from the daily reminder when appropriate. For a missed alert, check the schedule, then the notification channel in Android settings.
+Keep the alerts you care about.
 
-Choose silent backup notifications to keep status updates quiet. Manage new version alerts separately on the Vault updates screen.
+Open Manage profile → Reminders and tools → Notifications & Reminders. Allow notifications.
 
-## Add a home screen widget
+Choose your daily review time and bill alerts. The No spend today action works from the reminder.
 
-Use a widget to glance at progress or start a transaction without looking for the app icon.
+Choose silent backup notifications. If an alert is missing, check the matching Android channel.
 
-Press and hold an empty area of your Android home screen. Choose Widgets, find Vault and drag a widget into place.
+New version alerts have their own switch in Vault updates. You can change that separately.
 
-Try Overview, Bills, Budget, Goals or Streak. Use the quick transaction widget to open a draft. Check the account and amount before saving.
+## Add a widget
 
-If a label is cut off, long-press and resize the widget where your launcher allows it. Check what it reveals before sharing your screen.
+Open a draft from your Android home screen.
+
+Long-press an empty area of your home screen. Choose Widgets, find Vault and drag a widget into place.
+
+Try the quick transaction widget. Tap Expense to open a draft and check your account before saving.
+
+For a glance at progress, add Overview, Budget, Bills, Goals or Streak. Resize where supported.
+
+Check how much private information appears on your home screen before sharing it.
 
 ## Pick a financial report
 
-Scroll down in Stats to Financial reports. Choose the report that answers your question.
+Choose the view that answers your question.
 
-Monthly summary compares income, spending and savings. Category breakdown shows how a selected group contributes to the total.
+In Stats, scroll down to Financial reports. Try Monthly summary for totals or Category breakdown for detail.
 
-Budget performance checks the current cycle across accounts. Goal progress compares today’s savings with targets.
+Use Budget performance for this cycle and Goal progress for current savings and targets.
 
-Cash flow analysis follows cash and bank movements. It includes card payments, while card purchases appear in spending. Preview and save these reports as PDF.
+Open Cash flow analysis to follow bank and cash movements. Preview a report and save it as a PDF.
 
-## Export an account statement
+Card purchases appear in spending. Payments to the card affect bank cash flow. Use a statement for Excel.
 
-Use a statement to reconcile one account or review multiple accounts over a custom period.
+## Save a statement
 
-Open Stats, scroll to Financial reports and tap Account statement. Choose a period or select custom dates. Set the start and end dates in order.
+Export the right accounts and dates.
 
-Select the accounts and decide whether to include notes. Review the preview. A transfer between two selected accounts appears on both sides.
+In Stats → Financial reports, open Account statement. Choose a period or set From and To.
 
-Choose PDF for a readable copy or Excel for a spreadsheet. Save to a private folder and open the file to check the range and accounts.
+Select the accounts. Decide whether to include notes. Review the range and preview the entries.
 
-## Archive or recover entries
+Choose PDF for reading or Excel for a spreadsheet. Save in a private folder and check the file.
 
-Archive an account you have stopped using. Recently deleted is for transactions you removed.
+A transfer appears on both sides if both accounts are selected. Its two entries offset each other.
 
-In Manage accounts, open the account, review linked plans and choose Archive. Its history and balance remain. Restore it there and review paused schedules.
+## Archive and recover
 
-A zero balance alone cannot clear linked records. Check pending bills, transfers and Recently deleted before considering permanent removal.
+Retire an account or restore a deleted entry.
 
-For a deleted transaction, tap Undo when offered or open Privacy and backups and Recently deleted. Restore within 30 days. Emptying the bin is permanent.
+In Manage accounts, open the old account and choose Archive. Check its balance and linked plans.
 
-## Schedule backups safely
+To use it again, restore the account there and check paused rules. Archived history stays available.
 
-Choose a destination you control. Vault backups can include records, receipts and a profile photo. Treat each file as private.
+For a deleted payment, tap Undo or open Privacy and backups → Recently deleted. Select it and restore.
 
-In Backup & restore, find Automatic backups. Choose a folder and grant access, or connect Drive and check the account and My Drive / Vault path.
+Deleted entries stay recoverable for 30 days. Emptying the bin is permanent. Check linked payments first.
 
-Enable the schedule and set the frequency and time. Run a backup now. Check the destination and the last successful backup after the first scheduled run.
+## Schedule backups
 
-If you change folders, check the schedule again. Reconnect Drive or grant folder access if it expires. Importing Vault CSV adds history without changing balances. Use .vault for recovery.
+Check the destination and test the first run.
 
-## Use Vault Desktop
+In Backup & restore, find Automatic backups. Choose a writable folder or connect Google Drive.
 
-Desktop is a beta feature for a trusted computer on your private Wi-Fi. Keep both devices on the same network.
+Check the account or folder. Set the frequency and time, enable the schedule and run a backup now.
 
-In Manage profile, open Reminders and tools and Vault Desktop. Tap Start sharing. Type the full address shown, including the port, in your browser.
+Check the last successful backup after the next scheduled run. Recheck access if the folder changes.
 
-Enter the PIN on your computer. Compare the codes on both screens before approving. Stop if the codes differ. Guest Wi-Fi can block connections.
+A .vault file can contain receipts and a profile photo. Keep it private. CSV import adds history without changing balances.
 
-Review proposed changes on the phone. Tap Stop sharing in Vault or in the active notification when finished. Locking the phone may leave sharing active.
+## Pair Vault Desktop
 
-## Update Vault
+Use the beta viewer on a trusted private network.
 
-Find Vault updates under About Vault in Manage profile. Make a fresh backup before installing an update.
+Connect both devices to the same Wi-Fi. In Reminders and tools, open Vault Desktop and tap Start sharing.
 
-Tap Check for updates. If you have the latest version, there is nothing else to download. Otherwise, read the release notes.
+On your computer, enter the full address shown, including the port. Type the PIN. Compare both codes.
 
-Tap Download. Vault checks the file, version and signature. Confirm the expected update in Android. If verification fails, keep your current installation.
+Approve only matching codes. Review requested changes on your phone and tap Stop sharing when finished.
 
-Turn on New version alerts here for background checks. After an upgrade, review the installed version and open Changelog for a recap.
+Use the notification to stop a background session. Locking your phone may leave sharing active.
 
-## Get help or support Vault
+## Install an update
 
-In Manage profile, scroll to Support and sharing. You can send feedback or leave an optional tip.
+Check what is changing before installing.
 
-For a bug, open Feedback. Include your Vault version, Android version, steps and what happened. Hide balances, names and receipt details in screenshots.
+Back up Vault. In Manage profile → About Vault, open Vault updates and tap Check for updates.
 
-For a tip, open Support Vault and tap Pay with UPI below the QR. Check the recipient in your payment app, choose an amount and review before confirming.
+Read the release notes. Tap Download when ready. Vault checks the file and signature.
 
-If asked to scan, use Save QR code and select it from Pictures/Vault in your UPI app. You can also copy the UPI ID. Follow warnings and check payment history before retrying.
+Confirm installation in Android. Afterwards, open About Vault and check the installed version.
+
+If verification fails, keep your current installation. Turn on New version alerts here to hear about releases.
+
+## Get help or leave a tip
+
+Open Support and sharing in Manage profile.
+
+Use Feedback to report an issue. Include the app version and steps. Hide private details in screenshots.
+
+To leave an optional tip, open Support Vault. Tap Pay with UPI below the QR. Verify the recipient and amount.
+
+If it fails, check payment history first. If you were not charged, scan the QR or load the saved image.
+
+Follow payment-app warnings. Avoid retrying a pending payment. Save QR code puts the image in Pictures/Vault.
 
 ## Find a topic
 
-In Vault, tap the page number, then type a word or page number. In a saved PDF, use the bookmarks or the links below.
+Tap a row to jump to its first page.
 
-Everyday entry starts on page 2. Find search, categories and templates on pages 13–15. For refunds, splits, loans and credit cards, use pages 16–21.
+For a quick start, use pages 1–4. For receipts, reports, settings and entry tools, visit pages 5–16.
 
-For plans, reminders, streaks and widgets, see pages 22–28. Use pages 29–30 for financial reports and statements.
+Splits and repayments start on page 17. Plans, the calendar and widgets follow on pages 22–28.
 
-For recovery, scheduled backups, Desktop, updates or help, use pages 31–35. Return to page 1 for setup and the first-day walkthrough.
+For reports, recovery, backup schedules and Desktop, see pages 29–33. For updates and help, use pages 34–35.
+
+In Vault, tap the page number to search. In a downloaded copy, open the bookmarks to find any page.

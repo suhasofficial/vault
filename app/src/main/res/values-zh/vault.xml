@@ -1550,7 +1550,6 @@
   <string name="screen_remaining">剩余 : %1$s</string>
   <string name="screen_reorder">重排</string>
   <string name="screen_safe_day">安全/ 日数</string>
-  <string name="screen_safe_to_spend_per_day">安全地花费 %1$s 每日费用</string>
   <string name="screen_save_category">保存分类</string>
   <string name="screen_savings_and_debt">储蓄和债务</string>
   <string name="screen_schedule">时间表</string>

@@ -1,0 +1,30 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="plan_principal_paid">Principal repaid</string>
+    <string name="plan_repay_count">Repay (%1$d)</string>
+    <string name="plan_receive_count">Receive (%1$d)</string>
+    <string name="plan_direction_out">Money you borrowed. A repayment leaves your account.</string>
+    <string name="plan_direction_in">Money you lent. A collection goes into your account.</string>
+    <string name="plan_new_debt">Add existing debt</string>
+    <string name="plan_new_loan">Add existing loan</string>
+    <string name="plan_lent_balance">Money I lent</string>
+    <string name="plan_borrowed_balance">Money I borrowed</string>
+    <string name="plan_balance_hint">Enter what was owed before this payment. Vault will create this balance in Plan when you save. Only the payment will affect your account.</string>
+    <string name="plan_before">Outstanding principal before payment</string>
+    <string name="plan_rate">Annual interest rate (%)</string>
+    <string name="plan_manual_hint">Tracking starts on the payment date. Enter the actual interest paid on each instalment.</string>
+    <string name="plan_use_balance">Use balance</string>
+    <string name="plan_pending">New balance · Saved with this payment</string>
+    <string name="plan_full">Full balance</string>
+    <string name="plan_no_interest">No interest</string>
+    <string name="bin_history_info">This imported entry only affects history. You can restore it for 30 days.</string>
+    <string name="plan_after">Remaining after payment · %1$s</string>
+    <string name="plan_stale">This balance is no longer available. Clear the link and choose another.</string>
+    <string name="plan_too_much">This payment exceeds the remaining balance.</string>
+    <string name="plan_only_interest">Interest only. The principal will stay the same.</string>
+    <string name="plan_payment_heading">Payment for %1$s</string>
+    <string name="guide_cannot_open">Couldn’t display the walkthrough. Try again or save a copy to open in a PDF reader.</string>
+    <plurals name="bin_available">
+        <item quantity="one">%1$d transaction available to restore</item>
+        <item quantity="other">%1$d transactions available to restore</item>
+    </plurals>
+</resources>

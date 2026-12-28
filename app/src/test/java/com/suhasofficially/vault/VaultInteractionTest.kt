@@ -517,7 +517,8 @@ class VaultInteractionTest {
             val dao = app.database.accountDao()
             runBlocking { dao.insert(sample) }
             val actions = mutableListOf<String?>()
-            backupPicker(MainViewModel(app)) { intent ->
+            val vm = MainViewModel(app)
+            backupPicker(vm) { intent ->
                 actions += intent.action
                 assertTrue(intent.hasCategory(Intent.CATEGORY_OPENABLE))
                 val start = intent.getParcelableExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri::class.java)
@@ -537,7 +538,10 @@ class VaultInteractionTest {
             rule.onNodeWithTag("confirmRestore").assertIsDisplayed()
             assertNull(runBlocking { dao.getById(sample.id) })
             rule.onNodeWithTag("confirmRestore").performClick()
-            rule.waitUntil(6000) { runBlocking { dao.getById(sample.id) == sample } }
+            rule.waitUntil(6000) {
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                !vm.restoreInProgress.value && runBlocking { dao.getById(sample.id) == sample }
+            }
             assertEquals(listOf(Intent.ACTION_CREATE_DOCUMENT, Intent.ACTION_OPEN_DOCUMENT), actions)
             assertNull(BackupPreferences(app).backupFolderUri)
         } finally { controller.shutdown() }
@@ -721,10 +725,14 @@ class VaultInteractionTest {
             assertNull(runBlocking { dao.getById(id) })
             chooseFile()
             rule.onNodeWithTag("confirmRestore").performClick()
-            rule.waitUntil(5000) { runBlocking { dao.getById(id) != null } }
+            rule.waitUntil(8000) {
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                !vm.restoreInProgress.value && runBlocking { dao.getById(id) != null }
+            }
             assertEquals(1, opens)
         }
-        assertEquals(sample, runBlocking { dao.getById("a") })
+        // The second backup is an independent snapshot. It must replace the first one.
+        assertNull(runBlocking { dao.getById("a") })
         assertEquals(51.25, runBlocking { dao.getById("b")!!.balance }, 0.0)
         assertFalse(runBlocking { dao.getById("b")!!.isArchived })
         val old = runBlocking { app.database.transactionDao().getById("old-tx")!! }

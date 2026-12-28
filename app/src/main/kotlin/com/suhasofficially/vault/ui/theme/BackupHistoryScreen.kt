@@ -6,6 +6,9 @@ import com.suhasofficially.vault.ui.theme.*
 
 import android.content.Intent
 import android.net.Uri
+import com.suhasofficially.vault.data.beforeRestore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -59,13 +62,19 @@ fun BackupHistoryScreen(
     var backupFiles by remember { mutableStateOf<List<DocumentFile>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
-    LaunchedEffect(folderUri) {
-        if (folderUri != null) {
-            val directory = DocumentFile.fromTreeUri(context, Uri.parse(folderUri))
-            backupFiles = directory?.listFiles()
-                ?.filter { it.name?.endsWith(".vault") == true || it.name?.endsWith(".json") == true }
-                ?.sortedByDescending { it.lastModified() }
-                ?: emptyList()
+    val restoring by viewModel.restoreInProgress.collectAsState()
+    LaunchedEffect(folderUri, restoring) {
+        isLoading = true
+        if (restoring) return@LaunchedEffect
+        backupFiles = withContext(Dispatchers.IO) {
+            val local = context.beforeRestore.takeIf { it.isFile }?.let { DocumentFile.fromFile(it) }
+            // Recovery is private to this installation and independent of Drive or folder access.
+            val scheduled = try {
+                folderUri?.let { DocumentFile.fromTreeUri(context, Uri.parse(it)) }?.listFiles()
+                    .orEmpty().filter { it.name?.endsWith(".vault") == true || it.name?.endsWith(".json") == true }
+                    .sortedByDescending { it.lastModified() }
+            } catch (_: SecurityException) { emptyList() }
+            listOfNotNull(local) + scheduled
         }
         isLoading = false
     }
@@ -112,8 +121,7 @@ fun BackupHistoryScreen(
                         accentColor = accentColor,
                         onRestore = { pendingRestore = file.uri },
                         onDelete = {
-                            file.delete()
-                            backupFiles = backupFiles.filter { it != file }
+                            if (file.delete()) backupFiles = backupFiles.filter { it != file }
                         },
                         onShare = {
                             val intent = Intent(Intent.ACTION_SEND).apply {
@@ -159,7 +167,7 @@ fun BackupHistoryItem(
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(file.name ?: "Unknown", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(if (file.uri.scheme == "file") vaultText(VaultRes.string.snapshot_previous) else file.name.orEmpty(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text("$dateStr • $sizeStr", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
                 }
             }
@@ -176,7 +184,7 @@ fun BackupHistoryItem(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(vaultText(VaultRes.string.ui_restore), fontSize = 12.sp)
                 }
-                OutlinedButton(
+                if (file.uri.scheme != "file") OutlinedButton(
                     onClick = onShare,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(8.dp),

@@ -47,6 +47,7 @@ internal fun ReceiptReview(inbox: ReceiptInbox, viewModel: MainViewModel) {
             viewModel = viewModel,
             accounts = accounts,
             receiptDraft = draft,
+            receiptInbox = inbox,
             initialType = draft.fields.type,
             initialDateMillis = draft.fields.dateMillis,
             saving = inbox.saving,

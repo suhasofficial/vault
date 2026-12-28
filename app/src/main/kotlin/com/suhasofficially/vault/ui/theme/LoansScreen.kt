@@ -48,7 +48,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val accentColor = MaterialTheme.colorScheme.primary
 
     var showAddSheet by remember { mutableStateOf(false) }
-    var selectedLoanForDetail by remember { mutableStateOf<Loan?>(null) }
+    var selectedLoanId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var showConfetti by remember { mutableStateOf(false) }
 
     val activeLoans = loans.filter { it.isActive }
@@ -161,7 +161,7 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                             currencySymbol = currencySymbol,
                             isDarkMode = isDarkMode,
                             accentColor = accentColor,
-                            onClick = { selectedLoanForDetail = loan }
+                            onClick = { selectedLoanId = loan.id }
                         )
                     }
                 }
@@ -177,12 +177,8 @@ fun LoansScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         AddLoanBottomSheet(viewModel) { showAddSheet = false }
     }
 
-    if (selectedLoanForDetail != null) {
-        LoanDetailScreen(
-            loan = loans.find { it.id == selectedLoanForDetail?.id } ?: selectedLoanForDetail!!,
-            viewModel = viewModel,
-            onDismiss = { selectedLoanForDetail = null }
-        )
+    loans.firstOrNull { it.id == selectedLoanId }?.let { current ->
+        LoanDetailScreen(loan = current, viewModel = viewModel, onDismiss = { selectedLoanId = null })
     }
 }
 

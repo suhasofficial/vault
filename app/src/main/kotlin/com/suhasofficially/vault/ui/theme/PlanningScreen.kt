@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.Loan
+import com.suhasofficially.vault.data.model.repaymentType
 import com.suhasofficially.vault.ui.formatCurrency
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlin.math.roundToInt
@@ -89,13 +90,8 @@ fun PlanningScreen(
                 val upcomingBillsCount = budget.unpaidBills.size
                 val activeRecurringCount = remember(recurring) { recurring.count { it.isActive } }
                 val activeGoalsCount = remember(goals) { goals.count { !it.isCompleted } }
-                val activeLoansCount = remember(loans) { loans.count { it.isActive } }
-
-                val netDebt = remember(debts) {
-                    val lent = debts.sumOf { if (!it.isSettled && it.type == "lent") it.remainingAmount else 0.0 }
-                    val borrowed = debts.sumOf { if (!it.isSettled && it.type == "borrowed") it.remainingAmount else 0.0 }
-                    lent - borrowed
-                }
+                val activeLoans = remember(loans) { loans.filter { it.isActive && it.remainingAmount > 0 } }
+                val activeDebts = remember(debts) { debts.filter { !it.isSettled && it.remainingAmount > 0 } }
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp).elasticScroll(),
@@ -165,18 +161,18 @@ fun PlanningScreen(
                             PlanRow(
                                 Icons.Default.Handshake, R.string.planning_card_debt_title,
                                 when {
-                                    debts.none { !it.isSettled } -> vaultText(VaultRes.string.screen_no_open_debts)
+                                    activeDebts.isEmpty() -> vaultText(VaultRes.string.screen_no_open_debts)
                                     !visible -> vaultText(VaultRes.string.screen_balance_hidden)
-                                    netDebt == 0.0 -> vaultText(VaultRes.string.screen_net_balance_is_zero)
-                                    else -> stringResource(
-                                        if (netDebt > 0) R.string.debt_subtitle_they_owe else R.string.debt_subtitle_you_owe,
-                                        currencySymbol, formatCurrency(kotlin.math.abs(netDebt)).text
-                                    )
+                                    else -> paymentSummary(activeDebts, currencySymbol,
+                                        { it.repaymentType }, { it.remainingAmount })
                                 }
                             ) { currentFeature = PlanningFeature.DEBT }
                             PlanRow(
                                 Icons.Default.AccountBalance, R.string.planning_card_loans_title,
-                                stringResource(R.string.planning_active_count, activeLoansCount)
+                                if (!visible || activeLoans.isEmpty()) {
+                                    stringResource(R.string.planning_active_count, activeLoans.size)
+                                } else paymentSummary(activeLoans, currencySymbol,
+                                    { it.repaymentType }, { it.remainingAmount })
                             ) { currentFeature = PlanningFeature.LOANS }
                         }
                     }
@@ -247,6 +243,21 @@ private fun PlanSection(title: String, rows: @Composable ColumnScope.() -> Unit)
         style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground
     )
     VaultPanel(content = rows)
+}
+
+// Equal balances on opposite sides still represent two open commitments.
+@Composable
+private fun <T> paymentSummary(
+    entries: List<T>, currency: String, direction: (T) -> String, remaining: (T) -> Double
+): String {
+    val (borrowed, lent) = remember(entries) {
+        val (outgoing, incoming) = entries.partition { direction(it) == "expense" }
+        outgoing.sumOf(remaining) to incoming.sumOf(remaining)
+    }
+    return buildList {
+        if (borrowed > 0) add(stringResource(R.string.loan_borrowed) + " · " + formatCurrency(borrowed, currency).text)
+        if (lent > 0) add(stringResource(R.string.loan_lent) + " · " + formatCurrency(lent, currency).text)
+    }.joinToString("\n")
 }
 
 @Composable

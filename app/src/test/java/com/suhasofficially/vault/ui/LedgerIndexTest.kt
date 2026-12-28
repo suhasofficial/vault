@@ -22,6 +22,15 @@ class LedgerIndexTest {
             date = day.atStartOfDay(zone).toInstant().toEpochMilli().toString()
         )
 
+    @Test fun ledgerLookupAndCalendarAgreeAcrossLocalMidnight() {
+        val midnight = tx("midnight", 5.0)
+        val previous = midnight.copy(id = "previous", date = (midnight.date.toLong() - 1).toString())
+        val ledger = LedgerIndex(listOf(midnight, previous), date)
+        assertEquals(today, ledger.dateOf(midnight))
+        assertEquals(today.minusDays(1), ledger.dateOf(previous))
+        assertEquals(listOf(previous), ledger.byDay[requireNotNull(ledger.dateOf(previous))])
+    }
+
     @Test fun overviewHasLocalWeekMonthAndYearBoundaries() {
         val ledger = LedgerIndex(listOf(
             tx("old", 30.0, today.minusDays(7)), tx("first", 5.0, today.minusDays(6)),

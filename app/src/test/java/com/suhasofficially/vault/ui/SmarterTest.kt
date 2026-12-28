@@ -14,12 +14,9 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 class SmarterTest {
     private val today = LocalDate.of(2026,1,12)
-    private val bank = Account("b","Cash","Cash",42500.0,"wallet","#ffffff")
-    private val card = bank.copy(id="c",category="Credit Card",balance=-3500.0, billingDate=10,dueDate=27)
     private fun stamp(day: LocalDate) = day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli().toString()
     private val rule = RecurringTransaction("r","Music",999.0,"expense","Fun","b","monthly",14,0,
         "2026-01-14","",true,subscriptionKind = "paid")
-    private val rent = Bill("rent","Rent","",12000.0,"House",20,"08:00",true,true,"",firstDue="2026-01-20")
     private val tx = VaultTransaction("x","Lunch","",1200.0,"expense","Food","b",stamp(today))
 
     @Test fun decimalMathAndOperatorPrecedence() {
@@ -28,45 +25,6 @@ class SmarterTest {
         assertEquals("0.30",calculateAmount("0,1+0.2")?.toPlainString())
         assertEquals("3.33",calculateAmount("10÷3")?.toPlainString())
         listOf("0.123","7/0","2+","2+*3","-5","1e8","1.2.3","1 2","1".repeat(97)).forEach { assertNull(it,calculateAmount(it)) }
-    }
-
-    @Test fun duplicatePlanReservationsRequireAChoice() {
-        val same = rule.copy(name = "rent", amount = rent.amount, startDate = rent.firstDue!!)
-        val book = CashBook(listOf(bank), listOf(rent), listOf(same), emptyList(), emptyList(), emptyList())
-        val plan = book.plan(today,1,setOf(bank.id))!!
-        assertEquals(2,plan.overlaps.size)
-        assertEquals(30500.0,plan.left(0.toBigDecimal(),0.toBigDecimal(),setOf(plan.overlaps.first())).toDouble(),0.0)
-    }
-
-    @Test fun paydayDoesNotSpendCreditOrCountBothTransferSides() {
-        val debt = Debt("d","Loan",5000.0,"borrowed","","2026-01-13","","b",false,"",remainingAmount=5000.0)
-        val book = CashBook(listOf(bank,card, bank.copy(id="z",isArchived=true)),listOf(rent),
-            listOf(rule,rule.copy(id="card",accountId="c"),rule.copy(id="pause",isActive=false),
-                rule.copy(type="income"),rule.copy(type="transfer",destinationId="b")),
-            listOf(debt),emptyList(),emptyList())
-        val plan = book.plan(today,1,setOf("z","b","c"))!!
-        assertEquals(20L,plan.days)
-        val left = plan.left(0.toBigDecimal(),5000.toBigDecimal(),emptySet())
-        assertEquals(16001.0,left.toDouble(),0.0)
-        assertEquals("800.05",plan.daily(left).toPlainString())
-        assertEquals(28001.0,plan.left(0.toBigDecimal(),5000.toBigDecimal(),
-            setOf("bill:rent@2026-01-20")).toDouble(),0.0)
-        assertNull(book.plan(today,1,setOf("c")))
-        assertEquals(LocalDate.of(2026,2,12),book.plan(today,12,setOf("b"))!!.until)
-        assertEquals(LocalDate.of(2026,2,28),book.plan(today.withDayOfMonth(31),31,setOf("b"))!!.until)
-    }
-
-    @Test fun payingReservedBillAndPartialCardPaymentKeepEstimateStable() {
-        fun book(cash: Double, bill: Bill, payment: List<VaultTransaction>) = CashBook(
-            listOf(bank.copy(balance=cash),card.copy(balance=-3500.0 + payment.sumOf { it.amount })),
-            listOf(bill),emptyList(),emptyList(),emptyList(),payment
-        ).plan(today,1,setOf("b"))!!
-        val before = book(42500.0,rent,emptyList())
-        val after = book(29500.0,rent.markCovered(today,stamp(today).toLong()),
-            listOf(tx.copy(type="income",accountId="c",amount=1000.0,pairId="pay")))
-        fun free(plan: CashPlan) = plan.left(0.toBigDecimal(),0.toBigDecimal(),emptySet())
-        assertEquals(free(before),free(after))
-        assertEquals(2500.0, after.items.single().amount.toDouble(),0.0)
     }
 
     @Test fun monthlyReportUsesOnlyPersonalAmounts() {

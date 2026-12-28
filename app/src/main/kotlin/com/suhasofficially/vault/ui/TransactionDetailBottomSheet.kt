@@ -201,8 +201,8 @@ fun TransactionDetailBottomSheet(
                                 if (paid == 0.0) vaultText(VaultRes.string.split_delete_unpaid)
                                 else vaultText(VaultRes.string.split_delete,displayMoney(paid,currencySymbol))
                             }
-                            transaction.canRecycle -> vaultText(VaultRes.string.bin_info, account?.name ?: vaultText(VaultRes.string.screen_account))
-                            else -> vaultText(VaultRes.string.bin_permanent)
+                            transaction.historyOnly == true -> vaultText(VaultRes.string.bin_history_info)
+                            else -> vaultText(VaultRes.string.bin_info, account?.name ?: vaultText(VaultRes.string.screen_account))
                         },
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodyMedium,
@@ -382,7 +382,7 @@ fun TransactionDetailBottomSheet(
                 Text(vaultText(VaultRes.string.ui_edit), fontWeight = FontWeight.SemiBold)
             }
 
-            if (transaction.id.startsWith("bill:") || transaction.recurringId != null || refunds.isNotEmpty()) {
+            if ((transaction.sharedAmount == null && !transaction.canRecycle) || refunds.isNotEmpty()) {
                 Text(vaultText(VaultRes.string.bin_linked), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
             } else OutlinedButton(
                 enabled = !deleting && (transaction.sharedAmount == null || splitDebts.isNotEmpty()),
@@ -510,9 +510,11 @@ fun TransactionDetailBottomSheet(
                                 textAlign = TextAlign.Center
                             )
 
+                            // Keep the actions beside the amount on short screens, even
+                            // when the receipt or repayment history is long.
+                            Spacer(Modifier.height(16.dp))
+                            transactionActions()
                             if (transaction.sharedAmount != null) {
-                                Spacer(Modifier.height(16.dp))
-                                transactionActions()
                                 SplitSummary(transaction,splitDebts,currencySymbol)
                             }
 
@@ -1029,9 +1031,6 @@ fun TransactionDetailBottomSheet(
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(20.dp))
-
-                            if (transaction.sharedAmount == null) transactionActions()
                         }
                     }
                 }

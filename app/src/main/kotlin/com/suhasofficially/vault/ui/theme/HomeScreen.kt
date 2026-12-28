@@ -485,9 +485,6 @@ fun HomeScreen(
                     }
                 }
 
-                if (accounts.any { !it.category.equals("Credit Card", true) }) item(key = "payday") {
-                    com.suhasofficially.vault.ui.PaydayCard(viewModel,ledger.today,currencySymbol,isBalanceVisible)
-                }
                 item {
                     BudgetStatusCard(
                         budgets = budgets,

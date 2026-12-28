@@ -59,6 +59,7 @@ class SmarterUiTest {
         rule.onNodeWithContentDescription(app.getString(R.string.tip_qr_label, name)).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(name).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(id).performScrollTo().assertIsDisplayed()
+        node(R.string.tip_fallback).performScrollTo().assertIsDisplayed()
         node(R.string.tip_pay).performScrollTo().assertIsDisplayed().performClick()
         val intent = org.robolectric.Shadows.shadowOf(app).nextStartedActivity
         assertEquals(android.content.Intent.ACTION_VIEW, intent.action)
@@ -108,25 +109,52 @@ class SmarterUiTest {
         }
     }
 
-    @Test fun guideOpensAsOfflineTextAndMovesBetweenTopics() {
+    @Test fun guideShowsOnlyPdfPagesAndSearchesAllTopics() {
         val guide = VaultDocument.GUIDE
-        val sections = app.assets.open(guide.asset + ".md").bufferedReader().use { readSections(it.readText()) }
-        rule.setContent { VaultTheme { DocumentLink(guide, androidx.compose.material.icons.Icons.Default.MenuBook) } }
-        node(guide.title).performClick()
-        rule.waitUntil(8000) { rule.onAllNodesWithText(sections.first().title).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText(sections.first().title).assertIsDisplayed()
+        val topics = app.assets.open(guide.asset + ".md").bufferedReader().use { readSections(it.readText()) }
+        // Exercise the real UI with a small test bitmap. The instrumented tests open
+        // every page with Android's PdfRenderer, which the JVM does not implement.
+        val page = android.graphics.Bitmap.createBitmap(210, 361, android.graphics.Bitmap.Config.ARGB_8888)
+        val opened = java.util.concurrent.atomic.AtomicInteger()
+        val closed = java.util.concurrent.atomic.AtomicBoolean()
+        val visible = androidx.compose.runtime.mutableStateOf(true)
+        rule.setContent {
+            if (visible.value) VaultTheme {
+                GuideReader(topics, androidx.compose.foundation.lazy.rememberLazyListState()) {
+                    if (opened.incrementAndGet() == 1) throw java.io.IOException()
+                    object : GuidePages {
+                        override val count = topics.size
+                        override fun render(index: Int, width: Int) = page
+                        override fun close() { closed.set(true) }
+                    }
+                }
+            }
+        }
+        waitText(R.string.fr_guide_retry)
+        node(R.string.fr_guide_retry).performClick()
+        fun shown(number: Int) {
+            val tag = "guidePdfPage-$number"
+            rule.waitUntil(10000) { rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithTag(tag).assertIsDisplayed()
+        }
+        shown(1)
+        node(R.string.choice_text).assertDoesNotExist()
         rule.onNodeWithContentDescription(app.getString(R.string.ui_next_page)).performClick()
-        rule.onNodeWithText(sections[1].title).assertIsDisplayed()
-        node(R.string.choice_pdf).assertIsDisplayed()
+        shown(2)
         rule.onNodeWithTag("guidePages").performScrollToIndex(2)
-        rule.onNodeWithText(sections[2].title).assertIsDisplayed()
+        shown(3)
         rule.onNodeWithContentDescription(app.getString(R.string.ui_choose_a_topic)).performClick()
-        rule.onNode(hasSetTextAction()).performTextInput(sections.last().title.take(10))
-        rule.onNodeWithText(sections.last().title).performClick()
-        rule.onNodeWithText(sections.last().title).assertIsDisplayed()
+        rule.onNode(hasSetTextAction()).performTextInput(topics.last().title.take(10))
+        rule.onNodeWithText(topics.last().title).performClick()
+        shown(topics.size)
         rule.onNodeWithContentDescription(app.getString(R.string.ui_next_page)).assertIsNotEnabled()
         rule.onNodeWithContentDescription(app.getString(R.string.ui_previous_page)).performClick()
-        rule.onNodeWithText(sections[sections.lastIndex - 1].title).assertIsDisplayed()
+        shown(topics.size - 1)
+        rule.runOnIdle { visible.value = false }
+        rule.waitForIdle()
+        rule.onNodeWithTag("guidePages").assertDoesNotExist()
+        rule.waitUntil(10000) { closed.get() }
+        assertEquals(2, opened.get())
     }
 
     @Test fun budgetOverspendAndIndividualGoalsDoNotCancelOneAnother() {
@@ -270,43 +298,6 @@ class SmarterUiTest {
         rule.runOnIdle { assertEquals(listOf("accounts","theme","backup","alerts"), tapped) }
     }
 
-    @Test fun safeToSpendSummarisesReservesAndHidesAmountsWithBalances() {
-        runBlocking { app.database.accountDao().insert(bank) }
-        val today = LocalDate.of(2026,12,22)
-        val prefs = app.getSharedPreferences("vault_prefs",0)
-        prefs.edit().putString("payday.day","1").putString("payday.buffer","150")
-            .putString("payday.savings","100").putStringSet("payday.accounts",setOf(bank.id)).commit()
-        val vm = MainViewModel(app)
-        val visible = androidx.compose.runtime.mutableStateOf(true)
-        val daily = app.getString(R.string.safe_today,displayMoney(125.0,"₹"))
-        rule.setContent { VaultTheme { PaydayCard(vm,today,"₹",visible.value) } }
-        rule.waitUntil(10000) { rule.onAllNodesWithText(daily).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText(daily).assertIsDisplayed()
-        node(R.string.safe_extra).assertDoesNotExist()
-        rule.runOnIdle { visible.value = false }
-        waitText(R.string.v_hidden)
-        node(R.string.v_hidden).assertIsDisplayed()
-        rule.onNodeWithText(daily).assertDoesNotExist()
-        assertEquals("150",prefs.getString("payday.buffer",null))
-    }
-
-    @Test fun cashBookOnlyLoadsLiveCardRows() {
-        val vm = MainViewModel(app)
-        runBlocking {
-            val card = bank.copy(id="card", category="Credit Card")
-            val accounts = app.database.accountDao()
-            accounts.insert(bank)
-            accounts.insert(card)
-            val rows = app.database.transactionDao()
-            val live = VaultTransaction("active","Tea","",50.0,"expense","Food",card.id,"1700000000000")
-            rows.insert(live)
-            rows.insert(live.copy(id="bank", accountId=bank.id))
-            rows.insert(live.copy(id="void", deletedAt=1L))
-            rows.insert(live.copy(id="old", historyOnly=true))
-            assertEquals(listOf(live), vm.cashBook.first().history)
-        }
-    }
-
     @Test fun recentWalletHonoursPreferenceAndIgnoresArchivedAccounts() {
         val vm = MainViewModel(app)
         val recent = bank.copy(id="b")
@@ -329,14 +320,10 @@ class SmarterUiTest {
             val plan = RecurringTransaction("x","Streaming",99.0,"expense","Video","bank","monthly",
                 due.dayOfMonth,1,due.toString(),"",true,subscriptionKind="trial")
             app.database.recurringTransactionDao().insert(plan)
-            val book = vm.cashBook.first()
-            assertEquals(plan,book.rules.single())
             app.getSharedPreferences("vault_prefs", 0).edit().putString("payday.day","12")
                 .putStringSet("payday.accounts",setOf(bank.id)).apply()
             val json = org.json.JSONObject(vm.getBackupData())
-            val payday = json.getJSONObject("settings").getJSONObject("payday")
-            assertEquals("12",payday.getString("day"))
-            assertEquals(bank.id,payday.getJSONArray("accounts").getString(0))
+            assertFalse(json.getJSONObject("settings").has("payday"))
             val saved = json.getJSONArray("recurring_transactions")
             assertEquals("trial",saved.getJSONObject(0).getString("subscriptionKind"))
         }

@@ -17,6 +17,8 @@ import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.*
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import java.text.NumberFormat
 import java.time.LocalDate
 
@@ -27,7 +29,13 @@ internal fun displayMoney(amount: Double, symbol: String) = symbol + NumberForma
 @Composable
 internal fun RecoveryPreference(vm: MainViewModel) {
     var showBin by rememberSaveable { mutableStateOf(false) }
-    SettingsDetailItemInGroup(Icons.Default.Restore, label(R.string.bin_title), label(R.string.bin_hint)) { showBin = true }
+    val count by remember(vm, showBin) {
+        vm.recentlyDeleted.map { visibleBinGroups(it, System.currentTimeMillis()).size }
+            .catch { emit(-1) }
+    }.collectAsState(initial = -1)
+    val hint = if (count > 0) androidx.compose.ui.res.pluralStringResource(R.plurals.bin_available, count, count)
+        else label(R.string.bin_hint)
+    SettingsDetailItemInGroup(Icons.Default.Restore, label(R.string.bin_title), hint) { showBin = true }
     if (showBin) RecycleBin(vm) { showBin = false }
 }
 

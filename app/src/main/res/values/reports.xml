@@ -49,22 +49,11 @@
     <string name="fr_income">Income</string>
     <string name="fr_expenses">Expenses</string>
     <string name="fr_sensitive">Save this report in a private location.</string>
-    <string name="fr_guide_copy">Open the offline guide or save a PDF</string>
+    <string name="fr_guide_copy">Follow the illustrated PDF walkthrough offline</string>
     <string name="fr_guide_retry">Try PDF again</string>
     <string name="fr_prev">Previous month</string>
     <string name="fr_next">Next month</string>
-    <string name="safe_today">%1$s a day</string>
-    <string name="safe_until">%1$s left until %2$s</string>
-    <string name="safe_help">Choose a payday to see your daily spending estimate.</string>
-    <string name="safe_explain">How this is calculated</string>
-    <string name="safe_payments">Review payments</string>
-    <string name="safe_extra">Buffer and savings</string>
     <string name="safe_count">%1$d selected</string>
-    <string name="safe_caution">Some due dates are missing. Review the estimate.</string>
-    <string name="safe_short">Set aside unpaid bills, savings and a buffer. The rest is divided over the days before payday.</string>
-    <string name="safe_date">Next payday · %1$s</string>
-    <string name="safe_reset">Remove this plan? Your accounts and payments will stay unchanged.</string>
-    <string name="safe_days">Days before payday</string>
     <string name="fr_date">Date</string>
     <string name="guide_find">Search the guide</string>
 </resources>

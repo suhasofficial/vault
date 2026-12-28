@@ -66,6 +66,7 @@ internal fun VaultEntryEditor(
     onDelete: (() -> Unit)? = null,
     headerAction: (@Composable () -> Unit)? = null,
     extraBottom: Dp = 0.dp,
+    keepFieldsAboveAction: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(
@@ -90,6 +91,7 @@ internal fun VaultEntryEditor(
                     FloatingForm(
                         modifier = Modifier.weight(1f).padding(bottom = extraBottom),
                         overlayAction = true,
+                        keepFieldsAboveAction = keepFieldsAboveAction,
                         action = { FilledSaveAction(action, enabled, onSave) },
                         content = content
                     )
@@ -210,6 +212,7 @@ internal fun FloatingForm(
     horizontal: Dp = 18.dp,
     spacing: Dp = 0.dp,
     overlayAction: Boolean = false,
+    keepFieldsAboveAction: Boolean = false,
     alignment: Alignment.Horizontal = Alignment.Start,
     action: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit
@@ -225,7 +228,8 @@ internal fun FloatingForm(
         val inline = maxHeight < clearance + 80.dp
         // Reserve space for screen readers, but keep the touch viewport edge-to-edge
         // when the keyboard opens. Scroll focused fields above the measured button.
-        val overlay = overlayAction && !inline && !touchExplorationEnabled()
+        // A bottom picker scrolled into view must never share its tap area with Save.
+        val overlay = overlayAction && !keepFieldsAboveAction && !inline && !touchExplorationEnabled()
         val reserve = if (inline || overlay) 0.dp else clearance
         val original = LocalBringIntoViewSpec.current
         val clearancePx = with(density) { clearance.toPx() }

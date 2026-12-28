@@ -143,7 +143,10 @@ class AccountArchiveTest {
             assertTrue(runCatching { vm.deleteAccount(proof) }.isFailure)
         }
         vm.restoreData(uri, app)
-        rule.waitUntil(8000) { runBlocking { db.accountDao().getById(sbi.id)?.isArchived == true } }
+        rule.waitUntil(8000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            !vm.restoreInProgress.value && runBlocking { db.accountDao().getById(sbi.id)?.isArchived == true }
+        }
     }
 
     @Test fun manageAccountsRequiresBothDecisionsThenRestoresInPlace() {

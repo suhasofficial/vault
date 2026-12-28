@@ -20,15 +20,15 @@ class GuideReaderTest {
     private val app get() = InstrumentationRegistry.getInstrumentation().targetContext
     private fun node(id: Int) = rule.onNodeWithText(app.getString(id))
 
-    @Test fun openPdfAndSwitchToAccessibleTextOnSamePage() {
+    @Test fun opensDirectlyInPdfAndVisitsEveryPage() {
         val guide = VaultDocument.GUIDE
         val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
         val sections = assets.open(guide.asset + ".md").bufferedReader().use { readSections(it.readText()) }
         rule.setContent { VaultTheme(darkTheme = true) { DocumentLink(guide, Icons.Default.MenuBook) } }
         rule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(guide.title)).performClick()
-        rule.waitUntil(10_000) { rule.onAllNodesWithText(sections.first().title).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText(sections.first().title).assertIsDisplayed()
-        node(R.string.choice_pdf).performClick()
+        node(R.string.choice_text).assertDoesNotExist()
+        node(R.string.choice_pdf).assertDoesNotExist()
+        rule.onNodeWithContentDescription(app.getString(R.string.ui_save_pdf)).assertIsDisplayed()
         sections.forEachIndexed { index, section ->
             if (index > 0) rule.onNodeWithContentDescription(app.getString(R.string.ui_next_page)).performClick()
             val page = "guidePdfPage-${index + 1}"
@@ -36,13 +36,11 @@ class GuideReaderTest {
             rule.onNodeWithTag(page).assertIsDisplayed().assert(hasContentDescription(section.title, substring = true))
         }
         rule.onNodeWithContentDescription(app.getString(R.string.ui_next_page)).assertIsNotEnabled()
-        node(R.string.choice_text).performClick()
-        rule.onNodeWithText(sections.last().title).assertIsDisplayed()
         rule.onNodeWithContentDescription(app.getString(R.string.ui_back)).performClick()
         rule.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(guide.title)).assertIsDisplayed()
     }
 
-    @Test fun guidePdfScrollsJumpsAndKeepsTheTopicInText() {
+    @Test fun guidePdfScrollsJumpsAndGoesBack() {
         val guide = VaultDocument.GUIDE
         val topics = app.assets.open(guide.asset + ".md").bufferedReader().use { readSections(it.readText()) }
         fun waitPage(page: Int) {
@@ -52,8 +50,6 @@ class GuideReaderTest {
         }
         rule.setContent { VaultTheme { DocumentLink(guide, androidx.compose.material.icons.Icons.Default.MenuBook) } }
         node(guide.title).performClick()
-        rule.waitUntil(10000) { rule.onAllNodesWithText(topics.first().title).fetchSemanticsNodes().isNotEmpty() }
-        node(R.string.choice_pdf).performClick()
         waitPage(1)
         val pages = rule.onNodeWithTag("guidePages")
         pages.performTouchInput { swipeUp(startY = height * .85f, endY = height * .15f, durationMillis = 700) }
@@ -67,10 +63,8 @@ class GuideReaderTest {
         rule.onNodeWithText(topics.last().title).assertHasClickAction().performClick()
         waitPage(topics.size)
         rule.onNodeWithContentDescription(app.getString(R.string.ui_next_page)).assertIsNotEnabled()
-        node(R.string.choice_text).performClick()
-        rule.onNodeWithText(topics.last().title).assertIsDisplayed()
         rule.onNodeWithContentDescription(app.getString(R.string.ui_previous_page)).performClick()
-        rule.onNodeWithText(topics[topics.lastIndex - 1].title).assertIsDisplayed()
+        waitPage(topics.size - 1)
     }
 
     @Test fun guidePageCountMatchesTopicsAndAllPagesRender() {

@@ -1,11 +1,15 @@
 package com.suhasofficially.vault.data.model
 
 internal const val BIN_LIFETIME = 30L * 86_400_000
-internal val VaultTransaction.canRecycle get() = !isOpening && !id.startsWith("bill:") && loanId == null && debtId == null &&
-    linkedGoalId == null && refundOfTransactionId == null && recurringId == null && sharedAmount == null &&
-    historyOnly != true && (pairId != null || (!internalMove && !isPassThrough))
+// A manual repayment, a refund and a goal contribution each have a reversible
+// balance effect. Openings and generated occurrences remain owned by their plans.
+internal val VaultTransaction.canRecycle get() = !isOpening && !id.startsWith("bill:") &&
+    recurringId == null && sharedAmount == null &&
+    (historyOnly == true || pairId != null || !internalMove)
+
 internal val VaultTransaction.canSplit get() = canRecycle && type == "expense" && pairId == null &&
-    deletedAt == null && sourceIcon == null
+    deletedAt == null && sourceIcon == null && !isPassThrough && historyOnly != true &&
+    loanId == null && debtId == null && linkedGoalId == null && refundOfTransactionId == null
 
 internal fun cents(amount: Double) = amount.toBigDecimal().movePointRight(2).longValueExact()
 

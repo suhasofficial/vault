@@ -132,7 +132,7 @@ internal class LedgerIndex(
     }
 
     fun dateOf(tx: VaultTransaction): LocalDate? =
-        tx.date.toLongOrNull()?.let { LocalDate.ofInstant(Instant.ofEpochMilli(it), date.zone) }
+        tx.date.toLongOrNull()?.let { Instant.ofEpochMilli(it).atZone(date.zone).toLocalDate() }
 
     // Reuse the calendar buckets instead of scanning years of unrelated history for every filter.
     internal inline fun forEachInRange(start: LocalDate, end: LocalDate, visit: (LocalDate, VaultTransaction) -> Unit) {

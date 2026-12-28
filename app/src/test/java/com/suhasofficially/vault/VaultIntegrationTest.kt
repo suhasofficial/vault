@@ -147,7 +147,7 @@ class VaultIntegrationTest {
         val deadline = System.nanoTime() + 8_000_000_000L
         while (System.nanoTime() < deadline) {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
-            if (runBlocking { db.recurringTransactionDao().getById(rule.id) } != null) break
+            if (!vm.restoreInProgress.value && runBlocking { db.recurringTransactionDao().getById(rule.id) } != null) break
             Thread.sleep(25)
         }
         runBlocking {

@@ -60,7 +60,7 @@ internal class ReceiptInbox(application: Application) : AndroidViewModel(applica
         readIfReady()
     }
 
-    fun confirm(reviewed: ReceiptDraft, path: String?, add: (String?) -> Unit) {
+    fun confirm(reviewed: ReceiptDraft, path: String?, add: suspend (String?) -> Unit) {
         if (draft !== reviewed || saving) return
         saving = true
         viewModelScope.launch {
@@ -77,8 +77,20 @@ internal class ReceiptInbox(application: Application) : AndroidViewModel(applica
                 Toast.makeText(context, context.getString(VaultRes.string.ui_couldn_t_keep_the_receipt_replace_or), Toast.LENGTH_LONG).show()
                 return@launch
             }
-            add(saved)
-            saving = false
+            try {
+                add(saved)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // A rejected plan payment must leave its receipt available for a retry.
+                if (saved != null && path != null) withContext(Dispatchers.IO) {
+                    File(saved).renameTo(File(path))
+                }
+                Toast.makeText(context, VaultRes.string.post_failed, Toast.LENGTH_LONG).show()
+                return@launch
+            } finally {
+                saving = false
+            }
             dismiss()
         }
     }

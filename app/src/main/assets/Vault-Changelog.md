@@ -10,7 +10,11 @@ Use Safe to spend on Home to choose cash accounts, payday, a buffer and savings.
 
 Open Stats for a spending calendar and comparisons. Scroll down to Financial reports to save a monthly summary, category breakdown, budget review, cash flow analysis or goal progress as a PDF. Choose dates and accounts for a statement in PDF or Excel.
 
-Open the new beginner’s guide from Manage profile. Scroll through every page offline, find a topic by keyword or save the full PDF. To leave an optional tip, open Support Vault and tap Pay with UPI below the QR. You can also scan or save the code or copy the UPI ID.
+Record repayments in Add Transaction. Use Expense for money you borrowed or Income for money you lent. Choose Debt or Loan, select the entry, and check the remaining balance before saving. For loans, enter the interest portion so that only principal reduces the balance in Plan.
+
+Open the illustrated beginner’s guide from Manage profile. Scroll through the PDF offline, tap the page number to search, or save a copy with bookmarks.
+
+To leave an optional tip, open Support Vault and tap Pay with UPI below the QR. If the payment fails, check your payment history before scanning the QR. Avoid retrying a pending payment.
 
 Mark a recurring expense as a subscription. Use the first charge date for a free trial. With bill reminders enabled, Vault can remind you up to three days before a renewal. Stopping tracking in Vault does not cancel a subscription with the provider.
 

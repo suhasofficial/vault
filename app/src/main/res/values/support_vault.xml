@@ -4,6 +4,7 @@
     <string name="tip_intro">Enjoying Vault? A tip helps support development. You choose the amount.</string>
     <string name="tip_qr_label">UPI payment QR code for %1$s</string>
     <string name="tip_pay">Pay with UPI</string>
+    <string name="tip_fallback">If payment fails, check your payment history first. If you weren’t charged, scan the QR code above.</string>
     <string name="tip_unavailable">Couldn’t open a UPI app. Save the QR code or copy the UPI ID to use it manually.</string>
     <string name="tip_copy">Copy UPI ID</string>
     <string name="tip_copied">UPI ID copied</string>
@@ -12,7 +13,7 @@
     <string name="tip_saving">Saving QR code…</string>
     <string name="tip_saved">Saved to Pictures/Vault. Open your UPI scanner and choose the image from your gallery.</string>
     <string name="tip_save_failed">Couldn’t save the QR code. Check available storage or copy the UPI ID.</string>
-    <string name="tip_verify">Check the recipient and amount in your UPI app. If it asks you to scan, choose the saved QR from your gallery. Follow any security warnings.</string>
+    <string name="tip_verify">Check the recipient and amount in your UPI app. Follow any security warnings.</string>
     <string name="tip_overseas">Outside India? Check whether your provider supports transfers to Indian UPI IDs.</string>
     <string name="tip_done">Close</string>
 </resources>
