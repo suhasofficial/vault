@@ -1,7 +1,6 @@
 package com.suhasofficially.vault.ui
 
 import android.app.Activity
-import androidx.compose.ui.graphics.toArgb
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -53,29 +52,86 @@ internal object TransactionExporter {
             }
             val office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
             val sheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
-            fun relation(type: String, path: String) =
-                """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="$office/$type" Target="$path"/></Relationships>"""
+            fun relations(vararg targets: Pair<String, String>) = buildString {
+                append("""<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">""")
+                targets.forEachIndexed { index, (type, path) ->
+                    append("""<Relationship Id="rId${index+1}" Type="$office/$type" Target="$path"/>""")
+                }
+                append("</Relationships>")
+            }
             entry("[Content_Types].xml", """<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
                 <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
                 <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
                 <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+                <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
                 </Types>""")
-            entry("_rels/.rels", relation("officeDocument","xl/workbook.xml"))
+            entry("_rels/.rels", relations("officeDocument" to "xl/workbook.xml"))
             entry("xl/workbook.xml", """<workbook xmlns="$sheet" xmlns:r="$office"><sheets><sheet name="Vault" sheetId="1" r:id="rId1"/></sheets></workbook>""")
-            entry("xl/_rels/workbook.xml.rels", relation("worksheet","worksheets/sheet1.xml"))
+            entry("xl/_rels/workbook.xml.rels", relations("worksheet" to "worksheets/sheet1.xml", "styles" to "styles.xml"))
+            entry("xl/styles.xml", """<styleSheet xmlns="$sheet">
+                <numFmts count="2">
+                  <numFmt numFmtId="164" formatCode="&quot;+&quot;#,##0.00;&quot;-&quot;#,##0.00;0.00"/>
+                  <numFmt numFmtId="165" formatCode="yyyy-mm-dd"/>
+                </numFmts>
+                <fonts count="4">
+                  <font><sz val="11"/><color rgb="FF181B22"/><name val="Calibri"/></font>
+                  <font><b/><sz val="11"/><color rgb="FFC6FF00"/><name val="Calibri"/></font>
+                  <font><b/><sz val="11"/><color rgb="FF006F4A"/><name val="Calibri"/></font>
+                  <font><b/><sz val="11"/><color rgb="FFB72436"/><name val="Calibri"/></font>
+                </fonts>
+                <fills count="3">
+                  <fill><patternFill patternType="none"/></fill>
+                  <fill><patternFill patternType="gray125"/></fill>
+                  <fill><patternFill patternType="solid"><fgColor rgb="FF2A292F"/><bgColor indexed="64"/></patternFill></fill>
+                </fills>
+                <borders count="1"><border/></borders>
+                <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+                <cellXfs count="6">
+                  <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>
+                  <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFill="1" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
+                  <xf numFmtId="164" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/>
+                  <xf numFmtId="164" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/>
+                  <xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+                  <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+                </cellXfs>
+                <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+                </styleSheet>""")
             zip.putNextEntry(ZipEntry("xl/worksheets/sheet1.xml"))
             val writer = zip.bufferedWriter()
-            writer.write("""<worksheet xmlns="$sheet"><cols><col min="1" max="7" width="23" customWidth="1"/></cols><sheetData>""")
+            writer.write("""<worksheet xmlns="$sheet">
+                <sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+                <cols>""")
+            listOf(17,38,26,20,27,25,45).forEachIndexed { i, width ->
+                writer.write("""<col min="${i+1}" max="${i+1}" width="$width" customWidth="1"/>""")
+            }
+            writer.write("</cols><sheetData>")
+            var last = 0
+            var end = 'F'
+            val epoch = java.time.LocalDate.of(1899,12,30)
             rows.forEachIndexed { i, row ->
                 require(i < 1_048_576)
-                writer.write("<row>")
+                last = i + 1
+                if (i == 0) end = 'A' + row.lastIndex
+                writer.write(if (i == 0) """<row r="1" ht="25" customHeight="1">""" else """<row r="$last">""")
                 row.forEachIndexed { column, value ->
-                    if (i > 0 && column == 5) writer.write("<c><v>" + value.toBigDecimal().toPlainString() + "</v></c>")
-                    else writer.write("""<c t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>""")
+                    val ref = "${'A'+column}$last"
+                    val day = if (i > 0 && column == 0) runCatching { java.time.LocalDate.parse(value) }.getOrNull() else null
+                    if (i > 0 && column == 5) {
+                        val amount = value.toBigDecimal()
+                        val style = when (amount.signum()) { 1 -> 2; -1 -> 3; else -> 5 }
+                        writer.write("""<c r="$ref" s="$style"><v>${amount.toPlainString()}</v></c>""")
+                    } else if (day != null && day.year in 1901..9999) {
+                        writer.write("""<c r="$ref" s="4"><v>${day.toEpochDay()-epoch.toEpochDay()}</v></c>""")
+                    } else {
+                        val style = if (i == 0) 1 else 0
+                        writer.write("""<c r="$ref" s="$style" t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>""")
+                    }
                 }
                 writer.write("</row>")
             }
-            writer.write("</sheetData></worksheet>")
+            writer.write("</sheetData>")
+            if (last > 0) writer.write("""<autoFilter ref="A1:$end$last"/>""")
+            writer.write("</worksheet>")
             writer.flush()
             zip.closeEntry()
         }
@@ -87,8 +143,8 @@ private class ExportJob(val write: (OutputStream) -> Unit)
 
 // Keep the exact rows confirmed at launch. Never substitute a newer, less restrictive filter.
 @Composable
-internal fun ReportExportActions(report: FinancialReport?, visible: Boolean) {
-    val accent = com.suhasofficially.vault.ui.theme.readableAccent(MaterialTheme.colorScheme.primary,true).toArgb()
+internal fun ReportExportActions(report: FinancialReport, pages: List<PdfExporter.Page>?,
+                                 format: ExportFormat, visible: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<ExportJob?>(null) }
@@ -113,12 +169,12 @@ internal fun ReportExportActions(report: FinancialReport?, visible: Boolean) {
             finally { busy = false }
         }
     }
-    fun create(format: ExportFormat) {
-        val snapshot = report ?: return
+    fun create() {
+        val snapshot = report
         pending = ExportJob { out ->
             when (format) {
-                ExportFormat.PDF -> PdfExporter.write(context,out,snapshot,accent)
-                ExportFormat.Excel -> TransactionExporter.writeSheet(out,requireNotNull(snapshot.spreadsheet),true)
+                ExportFormat.PDF -> PdfExporter.write(context, out, requireNotNull(pages))
+                ExportFormat.Excel -> TransactionExporter.writeSheet(out,requireNotNull(snapshot.spreadsheet).asSequence(),true)
             }
         }
         val name = "Vault_" + snapshot.kind.name + "_" + java.time.LocalDate.now() + "." + format.extension
@@ -127,15 +183,15 @@ internal fun ReportExportActions(report: FinancialReport?, visible: Boolean) {
                 .setType(format.mime).putExtra(Intent.EXTRA_TITLE,name))
         } catch (_: Exception) { pending = null; message(false) }
     }
-    if (visible && report != null) {
-        val allowed = !busy && pending == null
-        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 8.dp, bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (report.spreadsheet != null) OutlinedButton({ create(ExportFormat.Excel) },
-                Modifier.weight(1f).heightIn(min = 52.dp),enabled = allowed) { Text(stringResource(R.string.fr_excel)) }
-            Button({ create(ExportFormat.PDF) },Modifier.weight(1f).heightIn(min = 52.dp),enabled = allowed) {
-                Text(stringResource(R.string.fr_pdf))
-            }
+    val ready = when (format) {
+        ExportFormat.PDF -> !pages.isNullOrEmpty()
+        ExportFormat.Excel -> report.spreadsheet != null
+    }
+    if (visible && ready) {
+        Button(::create, enabled = !busy && pending == null,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 8.dp, bottom = 16.dp)
+                .heightIn(min = 52.dp)) {
+            Text(stringResource(if (format == ExportFormat.Excel) R.string.fr_excel else R.string.fr_pdf))
         }
     }
 }

@@ -50,11 +50,11 @@ fun BackupHistoryScreen(
     
     var pendingRestore by remember { mutableStateOf<Uri?>(null) }
     pendingRestore?.let { uri ->
-        RestoreConfirmation(
+        RestoreConfirmation(uri,
             onCancel = { pendingRestore = null },
-            onConfirm = {
+            onConfirm = { stream ->
                 pendingRestore = null
-                viewModel.restoreData(uri, context)
+                viewModel.restoreData(uri, context.applicationContext, preview = stream)
             }
         )
     }

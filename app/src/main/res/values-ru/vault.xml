@@ -617,7 +617,6 @@
   <string name="ui_section_title_alt">Название раздела</string>
   <string name="ui_secure_with_biometrics">Безопасно с биометрией</string>
   <string name="ui_see_all_your_past_transactions_and_logs">Посмотрите все ваши прошлые транзакции и журналы</string>
-  <string name="ui_select_a_previously_exported_vault_file_to">Выберите ранее экспортированный файл.vault для восстановления всех данных приложения. Примечание: Это позволит объединить данные с существующими записями.</string>
   <string name="ui_select_account">Выберите аккаунт:</string>
   <string name="ui_select_budget_cycle_start_day">Выберите день начала бюджетного цикла</string>
   <string name="ui_select_category">Выберите категорию</string>

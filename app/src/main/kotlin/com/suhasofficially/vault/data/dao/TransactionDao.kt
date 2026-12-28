@@ -92,6 +92,9 @@ interface TransactionDao {
     suspend fun hasPairedTransfers(id: String): Boolean
 
 
+    @Query("SELECT * FROM transactions WHERE accountId = :id AND deletedAt IS NULL")
+    suspend fun walletActivity(id: String): List<VaultTransaction>
+
     @Query("SELECT * FROM transactions WHERE deletedAt IS NULL")
     fun getAll(): Flow<List<VaultTransaction>>
 

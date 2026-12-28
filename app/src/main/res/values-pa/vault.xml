@@ -617,7 +617,6 @@
   <string name="ui_section_title_alt">ਭਾਗ ਦਾ ਸਿਰਲੇਖ</string>
   <string name="ui_secure_with_biometrics">ਬਾਇਓਮੈਟਰਿਕਸ ਨਾਲ ਸੁਰੱਖਿਅਤ</string>
   <string name="ui_see_all_your_past_transactions_and_logs">ਆਪਣੇ ਪਿਛਲੇ ਸਾਰੇ ਲੈਣ - ਦੇਣ ਅਤੇ ਲੌਗ ਦੇਖੋ</string>
-  <string name="ui_select_a_previously_exported_vault_file_to">ਆਪਣੇ ਸਾਰੇ ਐਪ ਡੇਟਾ ਨੂੰ ਬਹਾਲ ਕਰਨ ਲਈ ਇੱਕ ਪਹਿਲਾਂ ਬਰਾਮਦ ਕੀਤੀ ਗਈ. ਵਾਲਟ ਫਾਇਲ ਚੁਣੋ। ਨੋਟਃ ਇਹ ਮੌਜੂਦਾ ਰਿਕਾਰਡ ਨਾਲ ਡੇਟਾ ਨੂੰ ਮਿਲਾ ਦੇਵੇਗਾ।</string>
   <string name="ui_select_account">ਅਕਾਊਂਟ ਚੁਣੋਃ</string>
   <string name="ui_select_budget_cycle_start_day">ਬਜਟ ਚੱਕਰ ਸ਼ੁਰੂ ਹੋਣ ਦਾ ਦਿਨ ਚੁਣੋ</string>
   <string name="ui_select_category">ਸ਼੍ਰੇਣੀ ਚੁਣੋ</string>

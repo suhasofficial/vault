@@ -72,7 +72,8 @@ class SmarterTest {
                 }
             }
         }
-        assertEquals(5,paths.size)
+        assertEquals(6,paths.size)
+        assertTrue("xl/styles.xml" in paths)
     }
 
     @Test fun searchExcludesDeletedAndBoundsResults() = runBlocking {

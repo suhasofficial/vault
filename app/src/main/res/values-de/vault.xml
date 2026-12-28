@@ -617,7 +617,6 @@
   <string name="ui_section_title_alt">Abschnittstitel</string>
   <string name="ui_secure_with_biometrics">Sicher mit Biometrie</string>
   <string name="ui_see_all_your_past_transactions_and_logs">Sehen Sie alle Ihre vergangenen Transaktionen und Protokolle</string>
-  <string name="ui_select_a_previously_exported_vault_file_to">Wählen Sie eine zuvor exportierte.vault-Datei aus, um alle Ihre App-Daten wiederherzustellen.</string>
   <string name="ui_select_account">Konto auswählen:</string>
   <string name="ui_select_budget_cycle_start_day">Wählen Sie Budget Cycle Start Day</string>
   <string name="ui_select_category">Kategorie auswählen</string>

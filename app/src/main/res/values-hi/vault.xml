@@ -603,7 +603,6 @@
   <string name="ui_section_title_alt">खंड शीर्षक</string>
   <string name="ui_secure_with_biometrics">बायोमेट्रिक्स के साथ सुरक्षित</string>
   <string name="ui_see_all_your_past_transactions_and_logs">अपने सभी पिछले लेनदेन और लॉग देखें</string>
-  <string name="ui_select_a_previously_exported_vault_file_to">अपने सभी ऐप डेटा को पुनर्स्थापित करने के लिए पहले से निर्यात की गई. वॉल्ट फ़ाइल का चयन करें। नोटः यह मौजूदा रिकॉर्ड के साथ डेटा का विलय करेगा।</string>
   <string name="ui_select_account">खाता चुनेंः</string>
   <string name="ui_select_budget_cycle_start_day">बजट चक्र प्रारंभ दिवस चुनें</string>
   <string name="ui_select_category">श्रेणी चुनें</string>

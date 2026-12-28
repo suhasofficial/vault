@@ -10,7 +10,8 @@ import java.util.Locale
 
 internal class MonthReview(
     val month: YearMonth, val through: LocalDate, val entries: Map<LocalDate, List<VaultTransaction>>,
-    val confirmed: Set<LocalDate>, val previous: BigDecimal, val comparable: BigDecimal
+    val confirmed: Set<LocalDate>, val previous: BigDecimal, val comparable: BigDecimal,
+    val changes: List<SpendingChange> = emptyList()
 ) {
     private val all = entries.values.flatten()
     private val spending = all.filter { it.type.equals("expense", true) }
@@ -37,6 +38,8 @@ internal fun LedgerIndex.review(month: YearMonth, account: String?, marks: Set<L
     val end = minOf(today, month.atEndOfMonth())
     val partial = end < month.atEndOfMonth()
     val through = if (partial) minOf(end.dayOfMonth, prior.lengthOfMonth()) else prior.lengthOfMonth()
+    val earlier = mutableListOf<VaultTransaction>()
+    val later = mutableListOf<VaultTransaction>()
     var previous = BigDecimal.ZERO
     var comparable = BigDecimal.ZERO
     val rows = linkedMapOf<LocalDate, MutableList<VaultTransaction>>()
@@ -44,13 +47,49 @@ internal fun LedgerIndex.review(month: YearMonth, account: String?, marks: Set<L
         if (account != null && account != raw.accountId) return@forEachInRange
         val item = raw.reportEntry() ?: return@forEachInRange
         if (day < month.atDay(1)) {
-            if (day.dayOfMonth <= through && item.type.equals("expense", true)) previous += item.amount.toBigDecimal()
+            if (day.dayOfMonth <= through && item.type.equals("expense", true)) {
+                earlier.add(item)
+                previous += item.amount.toBigDecimal()
+            }
         } else {
             rows.getOrPut(day) { mutableListOf() }.add(item)
-            if ((!partial || day.dayOfMonth <= through) && item.type.equals("expense",true))
+            if ((!partial || day.dayOfMonth <= through) && item.type.equals("expense",true)) {
+                later.add(item)
                 comparable += item.amount.toBigDecimal()
+            }
         }
     }
     val confirmed = marks.filterTo(mutableSetOf()) { it in month.atDay(1)..end && it !in expenseDates }
-    return MonthReview(month, end, rows, confirmed, previous, comparable)
+    val old = earlier.groupBy { it.category }
+    val new = later.groupBy { it.category }
+    // No prior sample is different from evidence of zero spending.
+    val changes = if (earlier.isEmpty() || later.isEmpty()) emptyList() else
+        (old.keys + new.keys).map { SpendingChange(it, old[it].orEmpty(), new[it].orEmpty()) }
+            .filter { it.difference.signum() != 0 }.sortedByDescending { it.difference.abs() }
+    return MonthReview(month, end, rows, confirmed, previous, comparable, changes)
+}
+
+internal data class SpendingChange(
+    val category: String,
+    val before: List<VaultTransaction>,
+    val after: List<VaultTransaction>
+) {
+    val prior = before.sumOf { it.amount.toBigDecimal() }
+    val current = after.sumOf { it.amount.toBigDecimal() }
+    val difference = current - prior
+    private fun List<VaultTransaction>.totals() = filter { it.name.isNotBlank() }
+        .groupBy { it.name.trim().lowercase(Locale.ROOT) }
+        .mapValues { (_, rows) -> rows.sumOf { it.amount.toBigDecimal() } }
+
+    // Rank net merchant changes in the same direction, not the largest single payment.
+    val driver = run {
+        val old = before.totals()
+        val new = after.totals()
+        (new.keys + old.keys).map { merchant ->
+            Triple(merchant, old[merchant] ?: BigDecimal.ZERO, new[merchant] ?: BigDecimal.ZERO)
+        }.filter { (_, a, b) -> (b - a).signum() == difference.signum() }
+            .maxByOrNull { (_, a, b) -> (b - a).abs() }?.let { (name, a, b) ->
+                Triple((after + before).first { it.name.trim().lowercase(Locale.ROOT) == name }.name, a, b)
+            }
+    }
 }

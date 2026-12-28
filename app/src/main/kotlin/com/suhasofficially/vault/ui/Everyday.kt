@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource as label
 import androidx.compose.ui.unit.dp
 import com.suhasofficially.vault.R
 import com.suhasofficially.vault.data.model.*
+import com.suhasofficially.vault.data.ruleOffer
 import com.suhasofficially.vault.viewmodel.MainViewModel
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.catch
@@ -66,16 +67,32 @@ internal fun RollControl(vm: MainViewModel, base: Budget, effective: Budget, sym
 
 @Composable
 internal fun MerchantChoices(vm: MainViewModel, query: String, type: String, accounts: List<Account>,
-                             symbol: String, choose: (VaultTransaction) -> Unit) {
+                             symbol: String, categories: List<Category>, allowRule: Boolean,
+                             choose: (VaultTransaction) -> Unit) {
     val enabled by vm.suggest.collectAsState()
     if (!enabled || query.trim().length < 2) return
-    val matches by produceState(emptyList<VaultTransaction>(), query, type, accounts) {
+    val rules by vm.merchantRules.all.collectAsState()
+    val active = rules.firstOrNull { it.matches(query, type) }
+    val current = categories.firstOrNull { it.id == active?.categoryId }
+    val recent by produceState(emptyList<VaultTransaction>(), query, type, accounts) {
         value = emptyList()
         delay(220)
         val valid = accounts.map { it.id }.toSet()
         value = vm.suggestions(query,type).filter { it.accountId in valid && !it.isOpening }
-            .groupBy { Triple(it.name.lowercase(), it.category, it.accountId) }.values
+    }
+    val matches = remember(recent) {
+        recent.groupBy { Triple(it.name.lowercase(), it.category, it.accountId) }.values
             .sortedByDescending { it.size }.take(3).map { it.first() }
+    }
+    if (active != null && current != null && allowRule) {
+        TextButton(onClick = { vm.merchantRules.forget(active) }) { Text(label(R.string.merchant_rule_active, current.name)) }
+    } else if (allowRule) {
+        ruleOffer(query, type, recent, categories)?.let { offer ->
+            val category = categories.first { it.id == offer.categoryId }
+            TextButton(onClick = { vm.merchantRules.remember(offer) }) {
+                Text(label(R.string.merchant_rule_offer, category.name, offer.merchant))
+            }
+        }
     }
     if (matches.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         matches.forEach { item ->
@@ -83,6 +100,33 @@ internal fun MerchantChoices(vm: MainViewModel, query: String, type: String, acc
                 Text(item.name + " · " + item.category + " · " + accounts.find { it.id == item.accountId }?.name.orEmpty() +
                     " · " + displayMoney(item.amount,symbol))
             })
+        }
+    }
+}
+
+@Composable
+internal fun RuleList(vm: MainViewModel, close: () -> Unit) {
+    val rules by vm.merchantRules.all.collectAsState()
+    val enabled by vm.suggest.collectAsState()
+    val categories by vm.categories.collectAsState()
+    ProfilePage(label(R.string.merchant_rule_manage), close, secure = true) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { Text(label(R.string.merchant_rule_help)) }
+            if (!enabled) item { Text(label(R.string.merchant_rule_paused)) }
+            items(rules) { rule ->
+                val category = categories.find { it.id == rule.categoryId }
+                ListItem(headlineContent = { Text(rule.merchant) },
+                    supportingContent = {
+                        val type = label(if (rule.type == "income") R.string.screen_income else R.string.screen_expense)
+                        Text(type + " · " + (category?.name ?: "—"))
+                    },
+                    trailingContent = {
+                        IconButton(onClick = { vm.merchantRules.forget(rule) }) {
+                            Icon(Icons.Default.Delete, label(R.string.merchant_rule_remove, rule.merchant))
+                        }
+                    })
+            }
         }
     }
 }

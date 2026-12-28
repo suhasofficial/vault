@@ -617,7 +617,6 @@
   <string name="ui_section_title_alt">ವಿಭಾಗದ ಶೀರ್ಷಿಕೆ</string>
   <string name="ui_secure_with_biometrics">ಬಯೋಮೆಟ್ರಿಕ್ಸ್ನೊಂದಿಗೆ ಸುರಕ್ಷಿತವಾಗಿದೆ</string>
   <string name="ui_see_all_your_past_transactions_and_logs">ನಿಮ್ಮ ಹಿಂದಿನ ಎಲ್ಲಾ ವಹಿವಾಟುಗಳು ಮತ್ತು ದಾಖಲೆಗಳನ್ನು ನೋಡಿ</string>
-  <string name="ui_select_a_previously_exported_vault_file_to">ನಿಮ್ಮ ಎಲ್ಲಾ ಅಪ್ಲಿಕೇಶನ್ ದತ್ತಾಂಶವನ್ನು ಮರುಸ್ಥಾಪಿಸಲು ಹಿಂದೆ ರಫ್ತು ಮಾಡಲಾದ. ವಾಲ್ಟ್ ಕಡತವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ. ಗಮನಿಸಿಃ ಇದು ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ದಾಖಲೆಗಳೊಂದಿಗೆ ಡೇಟಾವನ್ನು ವಿಲೀನಗೊಳಿಸುತ್ತದೆ.</string>
   <string name="ui_select_account">ಖಾತೆಯನ್ನು ಆಯ್ಕೆ ಮಾಡಿಃ</string>
   <string name="ui_select_budget_cycle_start_day">ಬಜೆಟ್ ಸೈಕಲ್ ಆರಂಭದ ದಿನವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ</string>
   <string name="ui_select_category">ವರ್ಗವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ</string>

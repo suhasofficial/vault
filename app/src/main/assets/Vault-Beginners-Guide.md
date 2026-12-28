@@ -86,17 +86,17 @@ In the monthly spending calendar, tap a day to see the payments behind its colou
 
 Darker days mean more spending. A check marks a confirmed no-spend day. See page 29 for reports.
 
-## Plan until payday
+## Review a CSV import
 
-Try Safe to spend with ten days to go.
+Match each payment to the right wallet.
 
-Open Safe to spend on Home. Set your monthly payday and choose the cash accounts you can use.
+Open Backup & restore. Find CSV files, tap Import transactions and select a CSV that you exported from Vault.
 
-Enter a buffer and any savings still to set aside. Check the upcoming list for duplicate payments.
+Two wallets named Cash? Check the example payment and wallet code. Tap Choose wallet for each match.
 
-Review the daily estimate. With ₹4,750 available and ₹750 reserved, you have ₹400 a day for ten days.
+Review the counts. Save the skipped line numbers to check later, then tap Import ready rows.
 
-Saving this plan moves no money. It excludes unused credit and income that has yet to arrive.
+CSV adds history only. Wallet balances and plans stay the same. To move everything, use a full Vault backup. See page 11.
 
 ## Choose how to repeat
 

@@ -83,6 +83,12 @@ internal fun ProfileSections(vm: MainViewModel, accounts: (() -> Unit)? = null, 
             trailingContent = { Switch(suggest, vm::suggestionsEnabled) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent))
         SettingsDivider()
+        var rules by rememberSaveable { mutableStateOf(false) }
+        SettingsDetailItemInGroup(Icons.Default.Rule, label(R.string.merchant_rule_manage), label(R.string.merchant_rule_hint)) {
+            rules = true
+        }
+        if (rules) com.suhasofficially.vault.ui.RuleList(vm) { rules = false }
+        SettingsDivider()
         SettingsDetailItemInGroup(Icons.Default.Devices, label(R.string.desktop_title),
             label(R.string.desktop_sub)) { vm.showDesktop.value = true }
     }

@@ -617,7 +617,6 @@
   <string name="ui_section_title_alt">节标题</string>
   <string name="ui_secure_with_biometrics">使用生物计量安全</string>
   <string name="ui_see_all_your_past_transactions_and_logs">查看您过去的所有交易和日志</string>
-  <string name="ui_select_a_previously_exported_vault_file_to">选择一个先前导出的. ault 文件以恢复您的应用程序数据。 注意: 这将将数据与已有的记录合并 。</string>
   <string name="ui_select_account">选择账户 :</string>
   <string name="ui_select_budget_cycle_start_day">选择预算周期启动日</string>
   <string name="ui_select_category">选择类别</string>

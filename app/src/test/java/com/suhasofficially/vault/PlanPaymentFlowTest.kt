@@ -104,6 +104,8 @@ class PlanPaymentFlowTest {
         choose(R.string.ui_loan, "payLoan-car", "payLoan-given")
         rule.onNodeWithTag("entrySave").assertIsNotEnabled()
         rule.onNodeWithTag("paymentInterest").performScrollTo().performTextInput("50")
+        rule.onNodeWithTag("paymentWallet").assertTextContains(
+            formatCurrency(4450.0, vm.currencySymbol.value).text, substring = true)
         save()
         waitUntilReady { vm.loans.value.any { it.id == loan.id && it.remainingAmount == 1500.0 } }
         runBlocking {

@@ -49,6 +49,7 @@ internal fun InlineMonth(review: MonthReview, symbol: String) {
             val label = if (review.through < review.month.atEndOfMonth()) R.string.v_comparison else R.string.v_comparison_full
             Text(stringResource(label) + " · " + displayMoney(review.previous.toDouble(),symbol) + " → " +
                 displayMoney(review.comparable.toDouble(),symbol),style = MaterialTheme.typography.bodySmall)
+            SpendingChanges(review, symbol)
             review.largest?.let {
                 ReviewRow(stringResource(R.string.v_largest), it.name + " · " + displayMoney(it.amount,symbol))
             }
@@ -59,10 +60,12 @@ internal fun InlineMonth(review: MonthReview, symbol: String) {
 }
 
 @Composable
-internal fun ReviewRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold,
+internal fun ReviewRow(label: String, value: String,
+                       valueColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, Modifier.weight(1f, fill = false), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(10.dp))
+        Text(value, Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold, color = valueColor,
             textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
 }
@@ -129,5 +132,53 @@ private fun Heatmap(review: MonthReview, symbol: String) {
                     }
                 }
             }, confirmButton = { TextButton({ chosen = null }) { Text(stringResource(R.string.v_done)) } })
+    }
+}
+
+@Composable
+private fun SpendingChanges(review: MonthReview, symbol: String) {
+    if (review.changes.isEmpty()) return
+    var selected by remember(review) { mutableStateOf<SpendingChange?>(null) }
+    Text(stringResource(R.string.monthly_changes), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.monthly_basis), style = MaterialTheme.typography.bodySmall)
+    for (change in review.changes.take(3)) {
+        Surface(onClick = { selected = change }, shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.primary.copy(alpha = .08f)) {
+            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                val title = if (change.difference.signum() > 0) R.string.monthly_more else R.string.monthly_less
+                Text(stringResource(title, displayMoney(change.difference.abs().toDouble(), symbol), change.category),
+                    fontWeight = FontWeight.SemiBold)
+                change.driver?.let { (name, prior, current) ->
+                    Text(stringResource(R.string.monthly_driver, name,
+                        displayMoney(prior.toDouble(), symbol), displayMoney(current.toDouble(), symbol)),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+    selected?.let { change ->
+        val now = review.month
+        val prior = now.minusMonths(1)
+        val partial = review.through < now.atEndOfMonth()
+        val day = minOf(review.through.dayOfMonth, prior.lengthOfMonth())
+        ProfilePage(change.category, { selected = null }, secure = true) {
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for ((month, rows, total) in listOf(Triple(now, change.after, change.current),
+                    Triple(prior, change.before, change.prior))) {
+                    item {
+                        val end = if (partial) month.atDay(day) else month.atEndOfMonth()
+                        Text(stringResource(R.string.monthly_evidence, month.atDay(1).displayDate(),
+                            end.displayDate(), displayMoney(total.toDouble(), symbol)),
+                            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    }
+                    if (rows.isEmpty()) item { Text(stringResource(R.string.monthly_empty)) }
+                    items(rows, key = { it.id }) { row ->
+                        ReviewRow(listOfNotNull(row.name, com.suhasofficially.vault.data.model.storedDate(row.date)?.displayDate())
+                            .joinToString(" · "), displayMoney(row.amount, symbol))
+                    }
+                }
+            }
+        }
     }
 }

@@ -1,10 +1,25 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="snapshot_warning">Replace all accounts, history and plans with this backup? Newer entries will disappear. Vault keeps one private copy of your previous data in Backup history until your next restore or reset.</string>
+    <string name="snapshot_invalid">This is not a complete, supported Vault backup. Your current ledger is unchanged. Choose another backup.</string>
+    <string name="snapshot_storage">Vault could not read the backup or save a recovery copy. Check file access and free space. Your current ledger is unchanged.</string>
+    <string name="snapshot_unchanged">Vault could not restore this backup. Your current ledger is unchanged.</string>
+    <string name="snapshot_partial">The ledger was replaced, but setup did not finish. Check your profile and settings. Your previous ledger may be available in Backup history.</string>
+    <string name="snapshot_review">Review backup</string>
+    <string name="snapshot_preview_note">Open this file to check its date and contents? Your ledger will only be replaced if you confirm Restore on the next screen.</string>
+    <string name="snapshot_details">%1$s\nWallets · %2$d\nTransaction records · %3$d</string>
+    <string name="snapshot_no_date">Backup date unavailable</string>
+    <string name="snapshot_recovery">To go back to the ledger you had before restoring, open Backup history and choose Before last restore.</string>
     <string name="snapshot_previous">Before last restore · This phone</string>
     <string name="snapshot_history">Local backups and your copy from before the last restore</string>
     <string name="snapshot_busy">A restore is already in progress.</string>
     <string name="csv_summary">Ready %1$d · Skipped %2$d</string>
-    <string name="csv_history_only">Only ready entries will be added to history. Wallet balances and plans stay unchanged. Cancel to fix any skipped rows first.</string>
+    <string name="csv_history_only">Only ready entries will be added to history. Wallet balances and plans stay unchanged. Review skipped rows before importing.</string>
+    <string name="csv_counts">Duplicates · %1$d   Other skipped rows · %2$d</string>
+    <string name="csv_map_hint">Match each source to a wallet on this phone. Compare the example transaction with the code shown for duplicate names in Manage accounts. Vault remembers your choices for retries. Leave a row out if you are unsure.</string>
+    <string name="csv_choose_wallet">Choose wallet</string>
+    <string name="csv_source">%1$s · …%2$s · Rows %3$d</string>
+    <string name="csv_leave_out">Leave out</string>
+    <string name="csv_save_report">Save skipped line numbers and reasons</string>
     <string name="csv_legacy">This older CSV has no refund links or plan details. Refunds can appear as income. Use a full Vault backup for accurate linked history.</string>
     <string name="csv_nothing">No new entries to import.</string>
     <string name="csv_line">Line %1$d · %2$s</string>

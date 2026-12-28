@@ -3,6 +3,7 @@ package com.suhasofficially.vault.ui
 import com.suhasofficially.vault.R as VaultRes
 import androidx.compose.ui.res.stringResource as vaultText
 import androidx.activity.compose.BackHandler
+import com.suhasofficially.vault.data.CategoryChange
 import com.suhasofficially.vault.ui.theme.FloatingAction
 import com.suhasofficially.vault.ui.theme.FloatingForm
 import androidx.compose.ui.platform.testTag
@@ -87,35 +88,46 @@ fun CategoriesManagementScreen(
         }
     }
 
-    if (showEditor) {
-        BackHandler {
-            showEditor = false
-            categoryToEdit = null
-        }
+    val writer = rememberFormWriter()
+    var pending by remember { mutableStateOf<CategoryChange?>(null) }
 
+    fun closeEditor(saved: Category? = null) {
+        if (saved != null) selectedTab = if (saved.type.equals("income", true)) "Income" else "Expense"
+        showEditor = false
+        categoryToEdit = null
+        pending = null
+    }
+
+    fun request(before: Category, after: Category?) {
+        writer.submit({ viewModel.reviewCategory(before, after) }) { change ->
+            if (after != null && before.name == after.name && before.type == after.type &&
+                change.blocked == null && change.merge == null) {
+                writer.submit({ viewModel.applyCategory(change) }) { closeEditor(after) }
+            } else pending = change
+        }
+    }
+
+    pending?.let { change ->
+        CategoryConfirmation(change, writer.busy, onCancel = { pending = null }) {
+            pending = null
+            writer.submit({ viewModel.applyCategory(change) }) { closeEditor(change.after) }
+        }
+    }
+
+    if (showEditor) {
+        BackHandler { if (!writer.busy) closeEditor() }
         AddEditCategoryScreen(
             category = categoryToEdit,
             initialType = categoryToEdit?.type?.lowercase()
                 ?: if (selectedTab == "Income") "income" else "expense",
             accentColor = currentAccent,
-            onDismiss = {
-                showEditor = false
-                categoryToEdit = null
-            },
-            onSave = { savedCategory ->
-                if (categoryToEdit == null) {
-                    viewModel.addCategory(
-                        name = savedCategory.name,
-                        icon = savedCategory.icon,
-                        type = savedCategory.type,
-                        color = savedCategory.color
-                    )
-                } else {
-                    viewModel.updateCategory(savedCategory)
-                }
-                selectedTab = if (savedCategory.type.equals("income", ignoreCase = true)) "Income" else "Expense"
-                showEditor = false
-                categoryToEdit = null
+            saving = writer.busy,
+            onDismiss = { if (!writer.busy) closeEditor() },
+            onSave = { saved ->
+                val original = categoryToEdit
+                if (original == null) {
+                    writer.submit({ viewModel.createCategory(saved) }) { closeEditor(saved) }
+                } else request(original, saved)
             }
         )
         return
@@ -272,7 +284,7 @@ fun CategoriesManagementScreen(
                                     tint = textColor.copy(alpha = 0.55f)
                                 )
                             }
-                            IconButton(onClick = { viewModel.deleteCategory(category) }) {
+                            IconButton(enabled = !writer.busy, onClick = { request(category, null) }) {
                                 Icon(
                                     Icons.Default.Delete,
                                     contentDescription = vaultText(VaultRes.string.display_delete, category.name),
@@ -859,4 +871,48 @@ private fun IconGridTile(
             textAlign = TextAlign.Center
         )
     }
+}
+
+@Composable
+internal fun CategoryConfirmation(
+    change: CategoryChange,
+    busy: Boolean,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    val target = change.merge ?: change.after
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = {
+            Text(when {
+                target == null -> vaultText(VaultRes.string.category_remove, change.before.name)
+                change.merge != null -> vaultText(VaultRes.string.category_merge, change.before.name, target.name)
+                else -> vaultText(VaultRes.string.category_change, change.before.name, target.name)
+            })
+        },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(vaultText(VaultRes.string.category_impact, change.entries, change.budgets,
+                    change.bills, change.rules, change.templates))
+                val note = change.blocked ?: when {
+                    change.merge != null -> VaultRes.string.category_merge_note
+                    target != null -> VaultRes.string.category_move_note
+                    else -> null
+                }
+                if (note != null) Text(vaultText(note))
+            }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text(vaultText(VaultRes.string.ui_cancel)) } },
+        confirmButton = {
+            if (change.blocked == null) {
+                Button(onClick = onConfirm, enabled = !busy, modifier = Modifier.testTag("categoryConfirm")) {
+                    Text(vaultText(when {
+                        target == null -> VaultRes.string.ui_delete
+                        change.merge != null -> VaultRes.string.category_merge_action
+                        else -> VaultRes.string.ui_save
+                    }))
+                }
+            }
+        }
+    )
 }

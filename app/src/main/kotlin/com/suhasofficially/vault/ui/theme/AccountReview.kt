@@ -14,6 +14,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.automirrored.filled.FactCheck
+import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -21,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -66,8 +70,12 @@ internal fun ManageWallets(vm: MainViewModel, onBack: () -> Unit) {
     val show by vm.isBalanceVisible.collectAsStateWithLifecycle()
     val symbol by vm.currencySymbol.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    val duplicateNames = remember(accounts) {
+        accounts.groupingBy { it.name.trim().lowercase() }.eachCount().filterValues { it > 1 }.keys
+    }
+    var checking by rememberSaveable { mutableStateOf<String?>(null) }
     WalletScreen(R.string.wallet_manage, false, onBack) {
-        LazyColumn(Modifier.fillMaxSize().elasticScroll(), contentPadding = PaddingValues(18.dp),
+        LazyColumn(Modifier.fillMaxSize().elasticScroll(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 36.dp, top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (accounts.isEmpty()) item { Text(stringResource(R.string.wallet_empty)) }
             for (archived in listOf(false, true)) {
@@ -78,27 +86,76 @@ internal fun ManageWallets(vm: MainViewModel, onBack: () -> Unit) {
                         color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
                 items(group, key = { it.id }) { wallet ->
-                    Surface(onClick = { selected = wallet.id }, modifier = Modifier.fillMaxWidth()
-                        .testTag("manageWallet-" + wallet.id), shape = RoundedCornerShape(20.dp),
+                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant) {
-                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            AccountIcon(wallet.icon, tint = MaterialTheme.colorScheme.primary,
-                                backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = .12f))
-                            Column(Modifier.weight(1f)) {
-                                Text(wallet.name, fontWeight = FontWeight.SemiBold)
-                                Text(formatCurrency(wallet.balance, symbol, isVisible = show),
-                                    style = MaterialTheme.typography.bodyMedium)
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                AccountIcon(wallet.icon, tint = MaterialTheme.colorScheme.primary,
+                                    backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = .12f))
+                                Column(Modifier.weight(1f)) {
+                                    val name = if (wallet.name.trim().lowercase() in duplicateNames) {
+                                        val code = remember(wallet.id) { com.suhasofficially.vault.data.walletCode(wallet.id) }
+                                        "${wallet.name}  ·  …$code"
+                                    } else wallet.name
+                                    Text(name, style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(formatCurrency(wallet.balance, symbol, isVisible = show),
+                                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                                }
                             }
-                            Text(stringResource(if (archived) R.string.wallet_restore_action else R.string.wallet_archive_action),
-                                modifier = Modifier.widthIn(max = 112.dp), color = MaterialTheme.colorScheme.primary)
+                            WalletActions(wallet.id, archived, show,
+                                check = { checking = wallet.id }, manage = { selected = wallet.id })
                         }
                     }
                 }
             }
         }
     }
+    checking?.let { id -> com.suhasofficially.vault.ui.WalletCheck(vm, id) { checking = null } }
     selected?.let { id -> AccountReview(vm, id, { selected = null }, { selected = null }) }
+}
+
+@Composable
+private fun WalletActions(id: String, archived: Boolean, show: Boolean, check: () -> Unit, manage: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    val shape = RoundedCornerShape(16.dp)
+    val padding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+    val action: @Composable (Modifier) -> Unit = { modifier ->
+        OutlinedButton(manage, modifier.heightIn(min = 48.dp).testTag("manageWallet-$id"),
+            shape = shape, contentPadding = padding, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
+            Icon(if (archived) Icons.Default.Unarchive else Icons.Default.Archive, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(if (archived) R.string.wallet_restore_action else R.string.wallet_archive_action))
+        }
+    }
+    if (archived || !show) {
+        action(Modifier.fillMaxWidth())
+        return
+    }
+    val reconcile: @Composable (Modifier) -> Unit = { modifier ->
+        Button(check, modifier.heightIn(min = 48.dp).testTag("reconcile-$id"), shape = shape,
+            contentPadding = padding, colors = ButtonDefaults.buttonColors(
+                containerColor = accent.copy(alpha = .12f), contentColor = accent)) {
+            Icon(Icons.AutoMirrored.Filled.FactCheck, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.reconcile_wallet))
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < 280.dp * LocalDensity.current.fontScale) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                reconcile(Modifier.fillMaxWidth())
+                action(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                reconcile(Modifier.weight(1.15f))
+                action(Modifier.weight(1f))
+            }
+        }
+    }
 }
 
 @Composable
@@ -188,7 +245,10 @@ internal fun AccountReview(vm: MainViewModel, id: String, dismiss: () -> Unit, c
             submit(null) { recovery = vm.saveRecovery(snapshot, uri) }
         }
     }
-    val archived = review?.account?.isArchived == true
+    // The dialog has a separate composition. Use the same review for the title, the
+    // action and its enabled state even when Room finishes loading between frames.
+    val snapshot = review
+    val archived = snapshot?.account?.isArchived == true
     val title = when {
         deleting -> R.string.wallet_remove
         archived -> R.string.wallet_restore
@@ -197,7 +257,6 @@ internal fun AccountReview(vm: MainViewModel, id: String, dismiss: () -> Unit, c
     WalletScreen(title, busy, {
         if (deleting) { deleting = false; recovery = null; error = 0 } else dismiss()
     }) {
-        val snapshot = review
         if (snapshot == null) {
             if (error == 0) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
             else Text(stringResource(error), Modifier.padding(18.dp))

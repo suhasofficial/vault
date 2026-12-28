@@ -617,7 +617,6 @@
   <string name="ui_section_title_alt">セクションタイトル</string>
   <string name="ui_secure_with_biometrics">バイオメトリクスで安全</string>
   <string name="ui_see_all_your_past_transactions_and_logs">過去の取引とログをすべて見る</string>
-  <string name="ui_select_a_previously_exported_vault_file_to">以前にエクスポートした.vault ファイルを選択して、すべてのアプリデータを復元します。注記: これは既存のレコードとデータをマージします。</string>
   <string name="ui_select_account">口座を選択:</string>
   <string name="ui_select_budget_cycle_start_day">予算サイクル開始日を選択</string>
   <string name="ui_select_category">カテゴリを選択</string>

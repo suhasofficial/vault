@@ -6,7 +6,17 @@ Release notes for Vault on Android
 
 Tap Search on Home to find a transaction, account, category, bill, person or setting. New users can go straight to setup or take the interactive tour.
 
-Use Safe to spend on Home to choose cash accounts, payday, a buffer and savings. Check the list of upcoming payments for duplicates. This is an estimate and never moves money.
+Safe to Spend has been removed from Home. Vault clears its payday settings. Your accounts, budgets and transactions are unchanged.
+
+Open Manage accounts and choose Reconcile wallet to compare cleared payments with your bank balance or cash count. Check marks stay on this phone. A confirmed adjustment changes your wallet balance without adding spending or income.
+
+After three matching entries you can ask Vault to remember a merchant category. Review or remove saved choices in Merchant rules. In monthly expense Stats, tap a category change to compare payments from both months.
+
+Renaming a category now updates previous entries, refunds, budgets, bills and recurring rules together. Check the linked record counts before confirming a rename, merge or deletion.
+
+CSV exports include a wallet key. When two wallets have the same name, you can choose the destination during import and save a list of skipped lines. CSV imports add history only.
+
+Review a backup before restoring. Restore replaces the ledger with the selected snapshot. To recover the previous ledger, open Backup history and choose Before last restore.
 
 Open Stats for a spending calendar and comparisons. Scroll down to Financial reports to save a monthly summary, category breakdown, budget review, cash flow analysis or goal progress as a PDF. Choose dates and accounts for a statement in PDF or Excel.
 

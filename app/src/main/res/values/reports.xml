@@ -43,7 +43,7 @@
     <string name="fr_note">Original account movements, including both legs of transfers between selected accounts. History-only entries have no balance effect and are excluded.</string>
     <string name="fr_omitted">%1$d entries with unreadable dates were left out.</string>
     <string name="fr_notes">Include transaction notes</string>
-    <string name="fr_change">Signed amount (%1$s)</string>
+    <string name="fr_change">Amount (%1$s)</string>
     <string name="fr_excel">Save Excel</string>
     <string name="fr_pdf">Save PDF</string>
     <string name="fr_income">Income</string>
@@ -56,4 +56,23 @@
     <string name="safe_count">%1$d selected</string>
     <string name="fr_date">Date</string>
     <string name="guide_find">Search the guide</string>
+    <string name="fr_preview">Preview report</string>
+    <string name="fr_preview_title">Preview</string>
+    <string name="fr_pdf_tab">PDF</string>
+    <string name="fr_excel_tab">Excel</string>
+    <string name="fr_page">Page %1$d of %2$d</string>
+    <string name="fr_zoom_in">Zoom in</string>
+    <string name="fr_zoom_out">Zoom out</string>
+    <string name="fr_notes_header">Notes</string>
+    <string name="fr_metric">Measure</string>
+    <string name="fr_detail">Details</string>
+    <string name="fr_result">Result</string>
+    <string name="fr_share">Transactions and share</string>
+    <string name="fr_budget_used">Spent / limit</string>
+    <string name="fr_progress">Progress</string>
+    <string name="fr_goal">Goal</string>
+    <string name="fr_goal_saved">Saved / target</string>
+    <string name="fr_preview_error">Couldn’t prepare this preview. Go back and try again.</string>
+    <string name="fr_top_category">Top spending category</string>
+    <string name="fr_to_save">%1$s left to save</string>
 </resources>

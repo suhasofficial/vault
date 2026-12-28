@@ -351,7 +351,6 @@
     <string name="ui_section_title_alt">SECTION TITLE</string>
     <string name="ui_secure_with_biometrics">Secure with Biometrics</string>
     <string name="ui_see_all_your_past_transactions_and_logs">See all your past transactions and logs</string>
-    <string name="ui_select_a_previously_exported_vault_file_to">Select a previously exported .vault file to restore all your app data. Note: This will merge data with existing records.</string>
     <string name="ui_select_account">Select Account:</string>
     <string name="ui_select_budget_cycle_start_day">Select Budget Cycle Start Day</string>
     <string name="ui_select_category">SELECT CATEGORY</string>

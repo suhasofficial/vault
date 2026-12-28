@@ -617,7 +617,6 @@
   <string name="ui_section_title_alt">విభాగం శీర్షిక</string>
   <string name="ui_secure_with_biometrics">బయోమెట్రిక్స్ తో సురక్షితం</string>
   <string name="ui_see_all_your_past_transactions_and_logs">మీ గత లావాదేవీలు మరియు లాగ్లను చూడండి</string>
-  <string name="ui_select_a_previously_exported_vault_file_to">మీ యాప్ డేటా మొత్తాన్ని పునరుద్ధరించడానికి గతంలో ఎగుమతి చేసిన. వాల్ట్ ఫైల్ను ఎంచుకోండి. గమనికః ఇది ఇప్పటికే ఉన్న రికార్డులతో డేటాను విలీనం చేస్తుంది.</string>
   <string name="ui_select_account">ఖాతాను ఎంచుకోండిః</string>
   <string name="ui_select_budget_cycle_start_day">బడ్జెట్ చక్రం ప్రారంభ రోజును ఎంచుకోండి</string>
   <string name="ui_select_category">వర్గాన్ని ఎంచుకోండి</string>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="category_remove">Delete %1$s?</string>
+    <string name="category_change">Update %1$s to %2$s?</string>
+    <string name="category_merge">Merge %1$s into %2$s?</string>
+    <string name="category_merge_action">Merge</string>
+    <string name="category_impact">Transactions (including deleted) · %1$d\nBudgets · %2$d\nBills · %3$d\nRecurring entries · %4$d\nTemplates · %5$d</string>
+    <string name="category_move_note">Linked records will follow this category. Wallet balances stay the same.</string>
+    <string name="category_merge_note">Linked records will move to the existing category and use its icon and colour. The old category will be removed. This cannot be undone.</string>
+    <string name="category_in_use">This category is still in use. To move its records, edit its name to match another category of the same type and review the merge.</string>
+    <string name="category_in_use_type">This category has linked records. Keep the original income or expense type.</string>
+    <string name="category_ambiguous">Several categories share this name and type. Vault cannot tell which records to move. No changes were made.</string>
+    <string name="category_budget_conflict">Both names have budgets. Keep one budget before combining these categories.</string>
+    <string name="category_exists">You already have a category with this name and type.</string>
+</resources>

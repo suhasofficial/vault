@@ -228,6 +228,8 @@ class VaultInteractionTest {
         rule.onNodeWithText(app.getString(R.string.ui_i_agree)).performClick()
         assertEquals("New install", vm.userName.value)
         assertFalse(com.suhasofficially.vault.utils.OnboardingManager.isOnboardingCompleted(app))
+        rule.onNodeWithTag("reviewBackup").performClick()
+        rule.waitUntil(8000) { rule.onAllNodesWithTag("confirmRestore").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("confirmRestore").performClick()
         awaitProfile { vm.setupRestore.value != com.suhasofficially.vault.viewmodel.SetupRestore.WORKING }
         assertEquals(com.suhasofficially.vault.viewmodel.SetupRestore.COMPLETE, vm.setupRestore.value)
@@ -535,8 +537,10 @@ class VaultInteractionTest {
             }
             runBlocking { dao.delete(sample) }
             rule.onNodeWithTag(tag + "Restore").performScrollTo().performClick()
-            rule.onNodeWithTag("confirmRestore").assertIsDisplayed()
+            rule.onNodeWithTag("reviewBackup").assertIsDisplayed()
             assertNull(runBlocking { dao.getById(sample.id) })
+            rule.onNodeWithTag("reviewBackup").performClick()
+            rule.waitUntil(8000) { rule.onAllNodesWithTag("confirmRestore").fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithTag("confirmRestore").performClick()
             rule.waitUntil(6000) {
                 shadowOf(android.os.Looper.getMainLooper()).idle()
@@ -719,11 +723,13 @@ class VaultInteractionTest {
                 bytes.inputStream()
             }
             chooseFile()
-            rule.onNodeWithTag("confirmRestore").assertExists()
+            rule.onNodeWithTag("reviewBackup").assertExists()
             rule.onNodeWithText(app.getString(R.string.ui_cancel)).performClick()
             assertEquals(0, opens)
             assertNull(runBlocking { dao.getById(id) })
             chooseFile()
+            rule.onNodeWithTag("reviewBackup").performClick()
+            rule.waitUntil(8000) { rule.onAllNodesWithTag("confirmRestore").fetchSemanticsNodes().isNotEmpty() }
             rule.onNodeWithTag("confirmRestore").performClick()
             rule.waitUntil(8000) {
                 shadowOf(android.os.Looper.getMainLooper()).idle()

@@ -27,6 +27,9 @@ internal class FormWriter(private val scope: CoroutineScope, private val context
                 write()
             } catch (cancel: CancellationException) {
                 throw cancel
+            } catch (_: com.suhasofficially.vault.data.DuplicateCategory) {
+                Toast.makeText(context, R.string.category_exists, Toast.LENGTH_LONG).show()
+                return@launch
             } catch (_: Exception) {
                 Toast.makeText(context, R.string.post_failed, Toast.LENGTH_LONG).show()
                 return@launch

@@ -71,11 +71,11 @@ internal fun FirstRun(vm: MainViewModel, onFinished: () -> Unit) {
                         { confirm = true }, colors.background.luminance() < .5f, colors.primary,
                         colors.onBackground, colors.onSurfaceVariant)
                 }
-                if (confirm) RestoreConfirmation(
+                if (confirm) RestoreConfirmation(file,
                     onCancel = { selected = null },
-                    onConfirm = {
+                    onConfirm = { stream ->
                         selected = null
-                        vm.restoreData(file, context.applicationContext, duringSetup = true)
+                        vm.restoreData(file, context.applicationContext, duringSetup = true, preview = stream)
                     }
                 )
             }

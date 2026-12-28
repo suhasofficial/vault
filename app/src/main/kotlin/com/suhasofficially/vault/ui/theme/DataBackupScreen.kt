@@ -1,7 +1,12 @@
 package com.suhasofficially.vault.ui.theme
 
 import com.suhasofficially.vault.ui.elasticScroll
+import com.suhasofficially.vault.data.RestorePreview
+import com.suhasofficially.vault.data.previewRestore
+import com.suhasofficially.vault.data.restoreProblem
 import com.suhasofficially.vault.data.CsvReview
+import com.suhasofficially.vault.data.CsvWallet
+import com.suhasofficially.vault.data.CsvDestination
 import androidx.compose.foundation.lazy.items
 import com.suhasofficially.vault.R as VaultRes
 import com.suhasofficially.vault.worker.backupResult
@@ -63,6 +68,7 @@ fun DataBackupScreen(
     var fromDrive by rememberSaveable { mutableStateOf(false) }
     var scheduleOnPick by rememberSaveable { mutableStateOf(false) }
     var pendingImport by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val recoveryAvailable by viewModel.recoveryAvailable.collectAsState()
     var writingBackup by remember { mutableStateOf(false) }
 
     val backupPrefs = remember { BackupPreferences(context) }
@@ -320,14 +326,14 @@ fun DataBackupScreen(
     )
 
     pendingRestore?.let { uri ->
-        RestoreConfirmation(
+        RestoreConfirmation(uri,
             onCancel = {
                 if (fromDrive) com.suhasofficially.vault.utils.discardDriveDownload(context, uri)
                 pendingRestore = null
             },
-            onConfirm = {
+            onConfirm = { stream ->
                 pendingRestore = null
-                viewModel.restoreData(uri, context, temporaryDriveFile = fromDrive)
+                viewModel.restoreData(uri, context.applicationContext, temporaryDriveFile = fromDrive, preview = stream)
             }
         )
     }
@@ -343,7 +349,25 @@ fun DataBackupScreen(
                 Toast.makeText(context, VaultRes.string.csv_open_failed, Toast.LENGTH_LONG).show()
             }
         }
-        CsvReviewDialog(review, onCancel = { pendingImport = null }) {
+        var mapping by remember(uri) { mutableStateOf(false) }
+        val reviewScope = rememberCoroutineScope()
+        CsvReviewDialog(review, onCancel = { pendingImport = null }, busy = mapping, onMap = { source, target ->
+            val current = review
+            if (!mapping && current != null) {
+                mapping = true
+                reviewScope.launch {
+                    try {
+                        review = viewModel.mapWallet(current, source, target)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        Toast.makeText(context, VaultRes.string.csv_review_again, Toast.LENGTH_LONG).show()
+                    } finally {
+                        mapping = false
+                    }
+                }
+            }
+        }) {
             pendingImport = null
             viewModel.confirmImport(it)
         }
@@ -422,6 +446,16 @@ fun DataBackupScreen(
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
+            if (recoveryAvailable) item {
+                VaultPanel {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(vaultText(VaultRes.string.snapshot_recovery))
+                        TextButton(onClick = { viewModel.dismissRecovery(); onNavigateToHistory() }) {
+                            Text(vaultText(VaultRes.string.ui_backup_history))
+                        }
+                    }
+                }
+            }
             item {
                 BackupSectionHeader(vaultText(VaultRes.string.screen_google_drive), currentAccent)
                 VaultPanel {
@@ -832,7 +866,37 @@ fun DataBackupScreen(
 }
 
 @Composable
-internal fun CsvReviewDialog(review: CsvReview?, onCancel: () -> Unit, onConfirm: (CsvReview) -> Unit) {
+internal fun CsvReviewDialog(
+    review: CsvReview?,
+    onCancel: () -> Unit,
+    busy: Boolean = false,
+    onMap: (String, String?) -> Unit = { _, _ -> },
+    onConfirm: (CsvReview) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val saveReport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null && review != null) scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { out ->
+                        review.issues.forEach { issue ->
+                            out.appendLine(context.getString(VaultRes.string.csv_line, issue.line,
+                                context.getString(issue.reason)))
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                Toast.makeText(context, VaultRes.string.csv_write_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val choices = remember(review) { review?.sources.orEmpty().filter { it.needsChoice } }
+    val taken = remember(review) {
+        if (review?.input?.keyed == true) review.sources.mapNotNull { it.target }.toSet() else emptySet()
+    }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(vaultText(VaultRes.string.ui_import_transactions)) },
@@ -842,9 +906,24 @@ internal fun CsvReviewDialog(review: CsvReview?, onCancel: () -> Unit, onConfirm
             } else LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { Text(vaultText(VaultRes.string.csv_summary, review.rows.size, review.issues.size),
                     style = MaterialTheme.typography.titleMedium) }
+                item {
+                    Text(vaultText(VaultRes.string.csv_counts, review.duplicates, review.issues.size - review.duplicates),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                if (choices.isNotEmpty()) {
+                    item { Text(vaultText(VaultRes.string.csv_map_hint)) }
+                    items(choices, key = { it.source }) { wallet ->
+                        CsvWalletPicker(wallet, review.wallets, taken, busy, onMap)
+                    }
+                }
                 item { Text(vaultText(VaultRes.string.csv_history_only)) }
                 if (review.legacy) item { Text(vaultText(VaultRes.string.csv_legacy)) }
                 if (review.rows.isEmpty()) item { Text(vaultText(VaultRes.string.csv_nothing)) }
+                if (review.issues.isNotEmpty()) item {
+                    TextButton(onClick = { saveReport.launch("Vault-skipped-lines.txt") }, enabled = !busy) {
+                        Text(vaultText(VaultRes.string.csv_save_report))
+                    }
+                }
                 items(review.issues) { issue ->
                     Column {
                         Text(vaultText(VaultRes.string.csv_line, issue.line, vaultText(issue.reason)),
@@ -858,7 +937,7 @@ internal fun CsvReviewDialog(review: CsvReview?, onCancel: () -> Unit, onConfirm
         dismissButton = { TextButton(onClick = onCancel) { Text(vaultText(VaultRes.string.ui_cancel)) } },
         confirmButton = {
             if (review != null && review.rows.isNotEmpty()) {
-                Button(onClick = { onConfirm(review) }, modifier = Modifier.testTag("csvConfirm")) {
+                Button(onClick = { onConfirm(review) }, enabled = !busy, modifier = Modifier.testTag("csvConfirm")) {
                     Text(vaultText(if (review.issues.isEmpty()) VaultRes.string.ui_import else VaultRes.string.csv_skip))
                 }
             }
@@ -867,13 +946,110 @@ internal fun CsvReviewDialog(review: CsvReview?, onCancel: () -> Unit, onConfirm
 }
 
 @Composable
-internal fun RestoreConfirmation(onCancel: () -> Unit, onConfirm: () -> Unit) {
+private fun CsvWalletPicker(
+    wallet: CsvWallet,
+    accounts: List<CsvDestination>,
+    taken: Set<String>,
+    busy: Boolean,
+    onMap: (String, String?) -> Unit
+) {
+    var expanded by remember(wallet.source) { mutableStateOf(false) }
+    val selected = accounts.firstOrNull { it.id == wallet.target }
+    val label = { account: CsvDestination -> "${account.name} · ${account.type} · …${account.code}" }
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Text(vaultText(VaultRes.string.csv_source, wallet.name, wallet.source.takeLast(6), wallet.count),
+                fontWeight = FontWeight.SemiBold)
+            Text(vaultText(VaultRes.string.csv_line, wallet.line, wallet.example),
+                style = MaterialTheme.typography.bodySmall, maxLines = 2)
+            Box {
+                TextButton(onClick = { expanded = true }, enabled = !busy,
+                    modifier = Modifier.testTag("mapWallet-${wallet.line}")) {
+                    Text(selected?.let(label) ?: vaultText(VaultRes.string.csv_choose_wallet),
+                        modifier = Modifier.weight(1f, fill = false))
+                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                }
+                DropdownMenu(expanded, onDismissRequest = { expanded = false },
+                    modifier = Modifier.heightIn(max = 260.dp)) {
+                    accounts.forEach { account ->
+                        DropdownMenuItem(
+                            text = { Text(label(account)) },
+                            modifier = Modifier.testTag("csvTarget-${account.code}"),
+                            enabled = account.id !in taken || account.id == wallet.target,
+                            onClick = { expanded = false; onMap(wallet.source, account.id) }
+                        )
+                    }
+                    DropdownMenuItem(text = { Text(vaultText(VaultRes.string.csv_leave_out)) },
+                        onClick = { expanded = false; onMap(wallet.source, null) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RestoreConfirmation(uri: Uri, onCancel: () -> Unit, onConfirm: (java.io.InputStream) -> Unit) {
+    val context = LocalContext.current.applicationContext
+    var preview by remember(uri) { mutableStateOf<RestorePreview?>(null) }
+    var error by remember(uri) { mutableStateOf<Int?>(null) }
+    var reviewing by remember(uri) { mutableStateOf(false) }
+    var claimed by remember(uri) { mutableStateOf(false) }
+    if (reviewing) LaunchedEffect(uri) {
+        var opened: RestorePreview? = null
+        try {
+            withContext(Dispatchers.IO) { opened = context.previewRestore(uri) }
+            preview = opened
+            kotlinx.coroutines.awaitCancellation()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            error = restoreProblem(e)
+        } finally {
+            if (!claimed) opened?.stream?.close()
+        }
+    }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(vaultText(VaultRes.string.ui_restore_backup)) },
-        text = { Text(vaultText(VaultRes.string.snapshot_warning)) },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val issue = error
+                val file = preview
+                when {
+                    !reviewing -> item { Text(vaultText(VaultRes.string.snapshot_preview_note)) }
+                    issue != null -> item { Text(vaultText(issue)) }
+                    file == null -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    else -> {
+                        item { Text(vaultText(VaultRes.string.snapshot_warning)) }
+                        item {
+                            val date = file.date?.let {
+                                java.text.DateFormat.getDateTimeInstance().format(Date(it))
+                            } ?: vaultText(VaultRes.string.snapshot_no_date)
+                            Text(vaultText(VaultRes.string.snapshot_details, date, file.wallets, file.entries),
+                                style = MaterialTheme.typography.titleSmall)
+                        }
+                    }
+                }
+            }
+        },
         dismissButton = { TextButton(onClick = onCancel) { Text(vaultText(VaultRes.string.ui_cancel)) } },
-        confirmButton = { Button(onClick = onConfirm, modifier = Modifier.testTag("confirmRestore")) { Text(vaultText(VaultRes.string.ui_restore)) } }
+        confirmButton = {
+            if (!reviewing) {
+                Button(onClick = { reviewing = true }, modifier = Modifier.testTag("reviewBackup")) {
+                    Text(vaultText(VaultRes.string.snapshot_review))
+                }
+            }
+            preview?.let { file ->
+                Button(onClick = {
+                    if (!claimed) {
+                        claimed = true
+                        onConfirm(file.stream)
+                    }
+                }, enabled = !claimed, modifier = Modifier.testTag("confirmRestore")) {
+                    Text(vaultText(VaultRes.string.ui_restore))
+                }
+            }
+        }
     )
 }
 

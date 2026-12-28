@@ -617,7 +617,6 @@
   <string name="ui_section_title_alt">വിഭാഗത്തിന്റെ തലക്കെട്ട്</string>
   <string name="ui_secure_with_biometrics">ബയോമെട്രിക്സ് ഉപയോഗിച്ച് സുരക്ഷിതം</string>
   <string name="ui_see_all_your_past_transactions_and_logs">നിങ്ങളുടെ എല്ലാ മുൻകാല ഇടപാടുകളും രേഖകളും കാണുക</string>
-  <string name="ui_select_a_previously_exported_vault_file_to">നിങ്ങളുടെ എല്ലാ ആപ്ലിക്കേഷൻ ഡാറ്റയും പുനഃസ്ഥാപിക്കാൻ മുമ്പ് എക്സ്പോർട്ട് ചെയ്ത. വോൾട്ട് ഫയൽ തിരഞ്ഞെടുക്കുക. ശ്രദ്ധിക്കുകഃ ഇത് നിലവിലുള്ള റെക്കോർഡുകളുമായി ഡാറ്റ ലയിപ്പിക്കും.</string>
   <string name="ui_select_account">അക്കൌണ്ട് തിരഞ്ഞെടുക്കുകഃ</string>
   <string name="ui_select_budget_cycle_start_day">ബജറ്റ് സൈക്കിൾ ആരംഭ ദിവസം തിരഞ്ഞെടുക്കുക</string>
   <string name="ui_select_category">വിഭാഗം തിരഞ്ഞെടുക്കുക</string>

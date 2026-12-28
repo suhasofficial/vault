@@ -617,7 +617,6 @@
   <string name="ui_section_title_alt">பிரிவின் தலைப்பு</string>
   <string name="ui_secure_with_biometrics">பயோமெட்ரிக்ஸ் மூலம் பாதுகாப்பானது</string>
   <string name="ui_see_all_your_past_transactions_and_logs">உங்கள் கடந்த கால பரிவர்த்தனைகள் மற்றும் பதிவுகள் அனைத்தையும் பார்க்கவும்</string>
-  <string name="ui_select_a_previously_exported_vault_file_to">உங்கள் பயன்பாட்டுத் தரவு முழுவதையும் மீட்டெடுக்க முன்பு ஏற்றுமதி செய்யப்பட்ட. வால்ட் கோப்பைத் தேர்ந்தெடுக்கவும். குறிப்புஃ இது ஏற்கனவே உள்ள பதிவுகளுடன் தரவை இணைக்கும்.</string>
   <string name="ui_select_account">கணக்கைத் தேர்ந்தெடுக்கவும்ஃ</string>
   <string name="ui_select_budget_cycle_start_day">பட்ஜெட் சுழற்சி தொடக்க நாளைத் தேர்ந்தெடுக்கவும்</string>
   <string name="ui_select_category">வகையைத் தேர்ந்தெடுக்கவும்</string>

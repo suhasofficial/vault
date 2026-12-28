@@ -174,3 +174,19 @@ internal fun LoanPanel(loan: Loan, vm: MainViewModel, accounts: List<Account>, s
         vm.recordLoanPayment(loan, amount, id, charge)
     }
 }
+
+// Historical rows explain the deltas that were actually posted. Never present today's
+// wallet balance as the balance at the time of an older payment.
+internal fun repaymentEffect(
+    context: android.content.Context, tx: VaultTransaction, symbol: String, wallet: String
+): String? {
+    if (tx.historyOnly == true || tx.isOpening || (tx.loanId == null && tx.debtId == null)) return null
+    val cash = displayMoney(tx.cashDelta, symbol)
+    val split = when {
+        tx.loanId == null -> context.getString(R.string.payment_principal, displayMoney(tx.amount, symbol))
+        tx.principalPaid == null -> context.getString(R.string.no_split)
+        else -> context.getString(R.string.split_amounts, displayMoney(tx.principalPaid, symbol),
+            displayMoney(money(tx.amount - tx.principalPaid), symbol))
+    }
+    return context.getString(R.string.payment_effect, wallet, cash) + "\n" + split
+}

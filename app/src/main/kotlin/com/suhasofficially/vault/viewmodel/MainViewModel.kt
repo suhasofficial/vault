@@ -20,8 +20,17 @@ import com.suhasofficially.vault.VaultApplication
 import com.suhasofficially.vault.utils.OnboardingManager
 import com.suhasofficially.vault.utils.ProfilePhotos
 import com.suhasofficially.vault.data.AppDatabase
+import com.suhasofficially.vault.data.MerchantRules
+import com.suhasofficially.vault.data.Reconciliation
+import com.suhasofficially.vault.data.finishReconciliation
+import com.suhasofficially.vault.data.CategoryChange
+import com.suhasofficially.vault.data.applyCategory
+import com.suhasofficially.vault.data.createUniqueCategory
+import com.suhasofficially.vault.data.reviewCategory
 import com.suhasofficially.vault.data.CsvReview
 import com.suhasofficially.vault.data.reviewCsv
+import com.suhasofficially.vault.data.CsvInput
+import com.suhasofficially.vault.data.parseVaultCsv
 import com.suhasofficially.vault.data.commitCsv
 import com.suhasofficially.vault.data.writeVaultCsv
 import com.suhasofficially.vault.data.beforeRestore
@@ -68,7 +77,8 @@ import java.io.OutputStream
 import java.util.*
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
+import com.suhasofficially.vault.data.readVaultSnapshot
+import com.suhasofficially.vault.data.restoreProblem
 import java.util.zip.ZipOutputStream
 import kotlin.math.pow
 
@@ -546,19 +556,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { scheduleDailyReminder(false) }
     }
 
-    fun addCategory(name: String, icon: String, type: String, color: String = "#FE752F") {
-        viewModelScope.launch(Dispatchers.IO) {
-            val new = Category(id = System.currentTimeMillis().toString(), name = name, icon = icon, type = type, color = color)
-            db.categoryDao().insert(new)
-        }
+    internal suspend fun reviewCategory(before: Category, after: Category?) = db.reviewCategory(before, after)
+    internal val merchantRules = MerchantRules(prefs)
+
+    internal suspend fun applyCategory(change: CategoryChange) {
+        db.applyCategory(change)
+        merchantRules.categoryChanged(change)
     }
 
-    fun deleteCategory(category: Category) {
-        viewModelScope.launch(Dispatchers.IO) { db.categoryDao().delete(category) }
-    }
-    fun updateCategory(category: Category) {
-        viewModelScope.launch(Dispatchers.IO) { db.categoryDao().insert(category) }
-    }
+    internal fun clearedKeys(id: String) = prefs.getStringSet("cleared.$id", null).orEmpty()
+
+    internal suspend fun reconcileWallet(review: Reconciliation, label: String?, requestId: String) =
+        withContext(Dispatchers.IO) {
+            val cleared = db.finishReconciliation(review, label, requestId)
+            prefs.edit().putStringSet("cleared.${review.wallet.id}", cleared).apply()
+        }
 
     suspend fun addAccount(name: String, type: String, balance: Double, icon: String, color: String, category: String, accountNumber: String?, creditLimit: Double? = null, billingDate: Int? = null, dueDate: Int? = null, cardNumber: String? = null, validThru: String? = null, cardNetwork: String? = null): String {
         val account = Account(
@@ -581,10 +593,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return account.id
     }
 
-    suspend fun createCategory(category: Category): String {
-        db.categoryDao().insert(category)
-        return category.id
-    }
+    suspend fun createCategory(category: Category): String = db.createUniqueCategory(category)
 
     fun updateAccount(account: Account, originalBalance: Double = account.balance) = writeLedger {
         saveAccountEdit(account, originalBalance)
@@ -725,8 +734,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun restoreEntry(id: String) = writeLedger { writer.undo(id, System.currentTimeMillis()) }
-    internal suspend fun restoreFromBin(id: String) = writer.undo(id,System.currentTimeMillis())
+    fun restoreEntry(id: String) = writeLedger { restoreFromBin(id) }
+    internal suspend fun restoreFromBin(id: String) {
+        val restored = db.withTransaction {
+            val row = db.transactionDao().deleted(id) ?: return@withTransaction null
+            writer.undo(id, System.currentTimeMillis())
+            if (row.loanId == null && row.debtId == null) return@withTransaction null
+            val wallet = db.accountDao().getById(row.accountId) ?: return@withTransaction null
+            row to wallet.name
+        } ?: return
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            if (!isBalanceVisible.value) return@launch
+            com.suhasofficially.vault.ui.repaymentEffect(app, restored.first, currencySymbol.value, restored.second)?.let {
+                android.widget.Toast.makeText(app, it, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     private suspend fun purgeBin(cutoff: Long) {
         val paths = db.withTransaction {
             val dao = db.transactionDao()
@@ -1156,6 +1180,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             val backupJson = JSONObject().apply {
                 put("vault_backup_version", 9)
+                put("createdAt", System.currentTimeMillis())
                 put("templates", JSONArray().apply {
                     db.templateDao().getAll().first().forEach { put(it.toJson()) }
                 })
@@ -1338,13 +1363,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _restoreInProgress = MutableStateFlow(false)
     internal val restoreInProgress = _restoreInProgress.asStateFlow()
 
-    fun restoreData(uri: Uri, context: Context, temporaryDriveFile: Boolean = false, duringSetup: Boolean = false) {
-        if (duringSetup && _setupRestore.value == SetupRestore.COMPLETE) return
-        if (!restoreLock.tryLock()) {
+    private val _recoveryAvailable = MutableStateFlow(false)
+    internal val recoveryAvailable = _recoveryAvailable.asStateFlow()
+    internal fun dismissRecovery() { _recoveryAvailable.value = false }
+
+    internal fun restoreData(uri: Uri, context: Context, temporaryDriveFile: Boolean = false,
+                             duringSetup: Boolean = false, preview: java.io.InputStream? = null) {
+        if ((duringSetup && _setupRestore.value == SetupRestore.COMPLETE) || !restoreLock.tryLock()) {
+            preview?.close()
+            if (temporaryDriveFile) com.suhasofficially.vault.utils.discardDriveDownload(context, uri)
             android.widget.Toast.makeText(context, R.string.snapshot_busy, android.widget.Toast.LENGTH_SHORT).show()
             return
         }
         var setupComplete = false
+        dismissRecovery()
         _restoreInProgress.value = true
         if (duringSetup) _setupRestore.value = SetupRestore.WORKING
         getApplication<VaultApplication>().desktop.stop()
@@ -1354,36 +1386,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             var committed = false
             try {
                 val receiptsDir = File(context.filesDir, "receipts")
-                // A content provider can return a pipe or a one-use stream. Sniff the
-                // signature in a buffer and consume that same stream for both formats.
-                val json = requireNotNull(context.contentResolver.openInputStream(uri)).buffered().use { input ->
-                    input.mark(4)
-                    val archive = input.read() == 0x50 && input.read() == 0x4b
-                    input.reset()
-                    if (archive) {
-                        var data: JSONObject? = null
-                        ZipInputStream(input).use { zip ->
-                            while (true) {
-                                val entry = zip.nextEntry ?: break
-                                if (entry.name == "backup_data.json") {
-                                    require(data == null)
-                                    data = JSONObject(zip.readBytes().decodeToString().removePrefix("\uFEFF"))
-                                } else if (!entry.isDirectory && entry.name.startsWith("receipts/")) {
-                                    val fileName = entry.name.substringAfterLast("/")
-                                    require(fileName !in listOf("", ".", "..") && fileName !in imported)
-                                    if (!receiptsDir.exists()) receiptsDir.mkdirs()
-                                    val dest = File(receiptsDir, UUID.randomUUID().toString() + "." +
-                                        fileName.substringAfterLast('.', "bin").takeLast(12))
-                                    imported[fileName] = dest
-                                    dest.outputStream().use { zip.copyTo(it) }
-                                }
-                                zip.closeEntry()
-                            }
-                        }
-                        requireNotNull(data) { "Missing Vault backup data" }
-                    } else {
-                        JSONObject(input.bufferedReader().readText().removePrefix("\uFEFF"))
-                    }
+                val source = preview ?: context.contentResolver.openInputStream(uri) ?: throw java.io.IOException()
+                val json = source.readVaultSnapshot { fileName, zip ->
+                    require(fileName !in listOf("", ".", "..") && fileName !in imported)
+                    if (!receiptsDir.exists()) receiptsDir.mkdirs()
+                    val dest = File(receiptsDir, UUID.randomUUID().toString() + "." +
+                        fileName.substringAfterLast('.', "bin").takeLast(12))
+                    imported[fileName] = dest
+                    dest.outputStream().use { zip.copyTo(it) }
                 }
                 run {
                     val version = json.validateSnapshot()
@@ -1574,6 +1584,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                     }
                     committed = true
+                    _recoveryAvailable.value = !duringSetup && context.beforeRestore.isFile
+                    // Wallet mappings are device-local and must not cross a ledger replacement.
+                    merchantRules.clear()
+                    val mappings = prefs.all.keys.filter { it.startsWith("csv.wallet.") || it.startsWith("cleared.") }
+                    if (mappings.isNotEmpty()) prefs.edit().apply {
+                        mappings.forEach { remove(it) }
+                    }.apply()
                     if (profile != null) {
                         val restoredName = profile.optionalLink("name") ?: _userName.value
                         val restoredPhoto = avatar?.let { Uri.fromFile(it).toString() }
@@ -1641,15 +1658,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
-                val detail = when (e) {
-                    is java.io.IOException, is SecurityException -> R.string.backup_check
-                    else -> R.string.ui_select_a_previously_exported_vault_file_to
-                }
+                val detail = context.getString(restoreProblem(e, committed))
                 withContext(Dispatchers.Main) {
-                    context.backupResult(true, false, context.getString(detail))
-                    android.widget.Toast.makeText(context,
-                        context.getString(R.string.restore_failure) + "\n" + context.getString(detail),
-                        android.widget.Toast.LENGTH_LONG).show()
+                    context.backupResult(true, committed, detail)
+                    android.widget.Toast.makeText(context, detail, android.widget.Toast.LENGTH_LONG).show()
                 }
             } finally {
                 if (!committed) {
@@ -1660,6 +1672,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }.invokeOnCompletion {
             // Publish the result only after cleanup. A retry from FAILED must acquire the lock immediately.
+            runCatching { preview?.close() }
             restoreLock.unlock()
             _restoreInProgress.value = false
             if (duringSetup) _setupRestore.value = if (setupComplete) SetupRestore.COMPLETE else SetupRestore.FAILED
@@ -1716,9 +1729,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun csvChoices(input: CsvInput): Map<String, String> =
+        input.groups.keys.mapNotNull { key ->
+            prefs.getString("csv.wallet.$key", null)?.let { key to it }
+        }.toMap()
+
     internal suspend fun reviewImport(uri: Uri): CsvReview = withContext(Dispatchers.IO) {
-        requireNotNull(getApplication<Application>().contentResolver.openInputStream(uri)).use { db.reviewCsv(it) }
+        val input = requireNotNull(getApplication<Application>().contentResolver.openInputStream(uri))
+            .use { parseVaultCsv(it) }
+        db.reviewCsv(input, csvChoices(input))
     }
+
+    internal suspend fun mapWallet(review: CsvReview, source: String, target: String?): CsvReview =
+        withContext(Dispatchers.IO) {
+            require(review.sources.any { it.source == source && it.needsChoice })
+            require(target == null || review.wallets.any { it.id == target })
+            val choice = target.orEmpty()
+            val next = db.reviewCsv(review.input, csvChoices(review.input) + (source to choice))
+            check(next.sources.single { it.source == source }.target == target)
+            // Retain only opaque identifiers. Never store the CSV, amounts or account names.
+            prefs.edit().putString("csv.wallet.$source", choice).apply()
+            next
+        }
 
     internal fun confirmImport(review: CsvReview) {
         val app = getApplication<Application>()
@@ -1740,8 +1772,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         getApplication<VaultApplication>().desktop.stop()
         viewModelScope.launch(Dispatchers.IO) {
             db.clearAllTables()
+            dismissRecovery()
             getApplication<Application>().beforeRestore.delete()
             ProfilePhotos.discard(getApplication(), _userPhoto.value)
+            merchantRules.clear()
             prefs.edit().clear().apply()
             withContext(Dispatchers.Main) {
                 _userName.value = "User"

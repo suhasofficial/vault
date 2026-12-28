@@ -617,7 +617,6 @@
   <string name="ui_section_title_alt">عنوان الباب</string>
   <string name="ui_secure_with_biometrics">تأمين مع القياسات الأحيائية</string>
   <string name="ui_see_all_your_past_transactions_and_logs">انظر جميع معاملاتك وسجلاتك السابقة</string>
-  <string name="ui_select_a_previously_exported_vault_file_to">(أ) اختيار ملف احتياطي سبق تصديره لاستعادة جميع بيانات تطبيقك.</string>
   <string name="ui_select_account">الحساب المختار:</string>
   <string name="ui_select_budget_cycle_start_day">يوم بدء دورة الميزانية</string>
   <string name="ui_select_category">الفئة المختارة</string>

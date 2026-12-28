@@ -106,7 +106,11 @@ internal fun FinancialReportScreen(
         selected == ReportKind.BUDGET && budget.effective.isEmpty() && budget.summary.totalBudget <= 0 -> R.string.fr_no_budgets
         else -> null
     }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    var inspecting by remember(selected, visible) { mutableStateOf<FinancialReport?>(null) }
+    val back = { if (inspecting != null) inspecting = null else close() }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    Dialog(onDismissRequest = back, properties = DialogProperties(usePlatformDefaultWidth = false,
+        decorFitsSystemWindows = false, securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn)) {
         // Start and observe the calculation in the same window. A fast result must not
         // arrive between creating the dialog and its first composition.
         // Never keep the old preview or its download actions while a new filter is being calculated.
@@ -134,11 +138,16 @@ internal fun FinancialReportScreen(
         val data = preview
         Surface(Modifier.fillMaxSize(),color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().formViewport()) {
+                val snapshot = inspecting
+                if (snapshot != null && visible) {
+                    ReportPreview(snapshot, visible, back)
+                    return@Column
+                }
                 Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(close) { Icon(Icons.AutoMirrored.Filled.ArrowBack,label(R.string.common_back)) }
+                    IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack,label(R.string.common_back)) }
                     Text(label(selected.title),Modifier.weight(1f),style = MaterialTheme.typography.titleLarge)
                 }
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(18.dp,8.dp),
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, contentPadding = PaddingValues(18.dp,8.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     if (visible && selected == ReportKind.MONTH) item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -168,7 +177,7 @@ internal fun FinancialReportScreen(
                                         Text(data.period,style = MaterialTheme.typography.titleMedium)
                                         Text(data.scope,style = MaterialTheme.typography.bodySmall)
                                         HorizontalDivider()
-                                        data.highlights.forEach { ReviewRow(it.label,it.value) }
+                                        data.highlights.forEach { ReportAmountRow(it) }
                                     }
                                 }
                             }
@@ -177,7 +186,7 @@ internal fun FinancialReportScreen(
                             items(data.lines.size) { index ->
                                 val row = data.lines[index]
                                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    ReviewRow(row.label,row.value)
+                                    ReportAmountRow(row)
                                     if (row.detail.isNotEmpty()) Text(row.detail, style = MaterialTheme.typography.bodySmall)
                                     row.progress?.let { LinearProgressIndicator(progress = { it },modifier = Modifier.fillMaxWidth()) }
                                 }
@@ -186,7 +195,14 @@ internal fun FinancialReportScreen(
                         }
                     }
                 }
-                ReportExportActions(data, visible)
+                if (data != null && visible) {
+                    Button({ inspecting = data }, Modifier.fillMaxWidth().padding(horizontal = 18.dp)
+                        .padding(top = 8.dp, bottom = 16.dp).heightIn(min = 52.dp)) {
+                        Icon(Icons.Default.Visibility, null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(label(R.string.fr_preview))
+                    }
+                }
             }
         }
     }
@@ -225,8 +241,10 @@ private fun StatementFilters(range: RangeChoice, choose: (RangeChoice) -> Unit,
             }
             if (expanded) {
                 ReportCheck(label(R.string.extra_all_wallets),all) { select(if (it) accounts.map { a -> a.id } else emptyList()) }
+                val names = remember(accounts) { reportAccountNames(accounts) }
                 accounts.forEach { wallet ->
-                    ReportCheck(if (wallet.isArchived) label(R.string.fr_archived,wallet.name) else wallet.name,
+                    val name = names.getValue(wallet.id)
+                    ReportCheck(if (wallet.isArchived) label(R.string.fr_archived,name) else name,
                         wallet.id in picked) { select(if (it) picked + wallet.id else picked - wallet.id) }
                 }
             }

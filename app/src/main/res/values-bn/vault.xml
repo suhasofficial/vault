@@ -617,7 +617,6 @@
   <string name="ui_section_title_alt">বিভাগের শিরোনাম</string>
   <string name="ui_secure_with_biometrics">বায়োমেট্রিক্স দিয়ে নিরাপদ</string>
   <string name="ui_see_all_your_past_transactions_and_logs">আপনার অতীতের সমস্ত লেনদেন এবং লগ দেখুন</string>
-  <string name="ui_select_a_previously_exported_vault_file_to">আপনার সমস্ত অ্যাপের তথ্য পুনরুদ্ধার করতে পূর্বে রপ্তানি করা. ভল্ট ফাইলটি নির্বাচন করুন। দ্রষ্টব্যঃ এটি বিদ্যমান নথির সাথে তথ্যকে একত্রিত করবে।</string>
   <string name="ui_select_account">অ্যাকাউন্ট নির্বাচন করুনঃ</string>
   <string name="ui_select_budget_cycle_start_day">বাজেট চক্র শুরুর দিন নির্বাচন করুন</string>
   <string name="ui_select_category">বিভাগ নির্বাচন করুন</string>

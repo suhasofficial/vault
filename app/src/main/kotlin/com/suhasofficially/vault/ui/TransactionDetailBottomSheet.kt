@@ -514,6 +514,12 @@ fun TransactionDetailBottomSheet(
                             // when the receipt or repayment history is long.
                             Spacer(Modifier.height(16.dp))
                             transactionActions()
+                            if (account != null && viewModel?.isBalanceVisible?.value != false) {
+                                repaymentEffect(context, transaction, currencySymbol, account.name)?.let {
+                                    Text(it, style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(vertical = 8.dp), color = textColor)
+                                }
+                            }
                             if (transaction.sharedAmount != null) {
                                 SplitSummary(transaction,splitDebts,currencySymbol)
                             }

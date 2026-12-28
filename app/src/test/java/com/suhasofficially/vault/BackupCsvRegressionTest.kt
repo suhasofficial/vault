@@ -82,6 +82,8 @@ class BackupCsvRegressionTest {
         rule.waitUntil(8000) { rule.onAllNodesWithText(recoveryLabel).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText(recoveryLabel).assertIsDisplayed()
         rule.onNodeWithText(app.getString(R.string.ui_restore)).performClick()
+        rule.onNodeWithTag("reviewBackup").performClick()
+        rule.waitUntil(8000) { rule.onAllNodesWithTag("confirmRestore").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText(app.getString(R.string.snapshot_warning)).assertExists()
         rule.onNodeWithTag("confirmRestore").performClick()
         rule.waitUntil(10000) {
@@ -275,5 +277,120 @@ class BackupCsvRegressionTest {
         restore(vm, app.beforeRestore)
         val recovered = runBlocking { db.transactionDao().getById(lunch.id)!! }
         assertEquals("example", File(requireNotNull(recovered.receiptImagePath)).readText())
+    }
+
+    @Test fun exactWalletKeysSeparateSameNamesAndSurviveRenamesAndRetry() = runBlocking {
+        val one = bank.copy(name = "Cash")
+        val two = bank.copy(id = "second", name = " cash ")
+        db.accountDao().insert(one)
+        db.accountDao().insert(two.copy(name = "Cash"))
+        val file = csv(lunch, lunch.copy(id = "tea", accountId = two.id), wallets = listOf(one, two))
+        assertTrue(file.decodeToString().contains("WalletKey"))
+        val review = db.reviewCsv(file.inputStream())
+        assertEquals(listOf(one.id, two.id), review.rows.map { it.accountId })
+        assertTrue(review.sources.none { it.needsChoice })
+        assertEquals(2, db.commitCsv(review))
+        db.accountDao().update(one.copy(name = "Purse"))
+        assertEquals(2, db.reviewCsv(file.inputStream()).duplicates)
+        assertEquals(2, db.transactionDao().getAll().first().size)
+    }
+
+    @Test fun mapTwoCashWalletsIntoNewLedgerAndRetryAfterRestart() = runBlocking {
+        val one = bank.copy(name = "Cash")
+        val two = bank.copy(id = "second", name = "Cash")
+        val a = one.copy(id = "local1")
+        val b = two.copy(id = "local2", name = " cash ")
+        db.accountDao().insert(a)
+        db.accountDao().insert(b)
+        val file = File(app.cacheDir, "cash.csv")
+        file.writeBytes(csv(lunch, lunch.copy(id = "tea", accountId = two.id), wallets = listOf(one, two)))
+        val uri = Uri.fromFile(file)
+        val vm = MainViewModel(app)
+        val initial = vm.reviewImport(uri)
+        assertEquals(2, initial.issues.count { it.reason == R.string.csv_no_wallet })
+        val (first, second) = initial.sources
+        val half = vm.mapWallet(initial, first.source, a.id)
+        assertEquals(1, half.rows.size)
+        assertTrue(runCatching { vm.mapWallet(half, second.source, a.id) }.isFailure)
+        val ready = vm.mapWallet(half, second.source, b.id)
+        val reopened = MainViewModel(app).reviewImport(uri)
+        assertEquals(ready.sources, reopened.sources)
+        assertEquals(listOf(a.id, b.id), reopened.rows.map { it.accountId })
+        assertTrue(db.transactionDao().getAll().first().isEmpty())
+        assertEquals(2, db.commitCsv(reopened))
+        assertEquals(2, vm.reviewImport(uri).duplicates)
+        assertEquals(0, db.commitCsv(ready))
+        assertEquals(a, db.accountDao().getById(a.id))
+        db.accountDao().update(b.copy(isArchived = true))
+        assertNull(vm.reviewImport(uri).sources.last().target)
+    }
+
+    @Test fun v2AndV1AmbiguousNamesCanBeMappedWithoutCombiningRows() = runBlocking {
+        db.accountDao().insert(bank)
+        val other = bank.copy(id = "other")
+        db.accountDao().insert(other)
+        val v2 = csv(lunch.copy(name = "Tea", description = "")).decodeToString()
+            .trimEnd().lines().mapIndexed { index, line ->
+                if (index == 0) line.replace("_V3", "_V2") else line.substringBeforeLast(',')
+            }.joinToString("\n")
+        val old = db.reviewCsv(v2.byteInputStream())
+        assertEquals(R.string.csv_no_wallet, old.issues.single().reason)
+        val mapped = db.reviewCsv(old.input, mapOf(old.sources.single().source to other.id))
+        assertEquals(1, db.commitCsv(mapped))
+        val text = v1 + "1700000000000,Coffee,,25,expense,Food,Everyday\n".repeat(2)
+        val legacy = db.reviewCsv(text.byteInputStream())
+        val assigned = db.reviewCsv(legacy.input, legacy.sources.map { it.source }.zip(listOf(bank.id, other.id)).toMap())
+        assertEquals(listOf(bank.id, other.id), assigned.rows.map { it.accountId })
+        assertEquals(2, db.commitCsv(assigned))
+    }
+
+    @Test fun reviewWalletPickerEnablesImportOnlyAfterUserChooses() {
+        val file = v1 + "1700000000000,Coffee,,25,expense,Food,Everyday"
+        val review = runBlocking {
+            db.accountDao().insert(bank)
+            db.accountDao().insert(bank.copy(id = "two"))
+            db.reviewCsv(file.byteInputStream())
+        }
+        val current = androidx.compose.runtime.mutableStateOf(review)
+        var accepted: CsvReview? = null
+        rule.setContent {
+            VaultTheme {
+                CsvReviewDialog(current.value, {}, onMap = { source, target ->
+                    current.value = runBlocking { db.reviewCsv(review.input, mapOf(source to requireNotNull(target))) }
+                }) { accepted = it }
+            }
+        }
+        rule.onNodeWithTag("csvConfirm").assertDoesNotExist()
+        rule.onNodeWithTag("mapWallet-3").performScrollTo().performClick()
+        val target = review.wallets.last()
+        rule.onNodeWithTag("csvTarget-${target.code}").performClick()
+        rule.onNodeWithTag("csvConfirm").performClick()
+        assertEquals(target.id, accepted!!.rows.single().accountId)
+        assertTrue(runBlocking { db.transactionDao().getAll().first().isEmpty() })
+    }
+
+    @Test fun emptyJsonShowsIntactLedgerErrorBeforeAnyReplacement() {
+        val file = File(app.cacheDir, "empty.json").apply { writeText("{}") }
+        val vm = MainViewModel(app)
+        runBlocking {
+            db.accountDao().insert(bank)
+            LedgerWriter(db).post(lunch)
+        }
+        restore(vm, file)
+        val message = app.getString(R.string.snapshot_invalid)
+        assertEquals(message, org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        assertEquals(R.string.snapshot_partial, restoreProblem(java.io.IOException(), committed = true))
+        rule.setContent {
+            VaultTheme {
+                com.suhasofficially.vault.ui.theme.RestoreConfirmation(Uri.fromFile(file), {}) {
+                    fail("Invalid backup reached the restore action")
+                }
+            }
+        }
+        rule.onNodeWithTag("reviewBackup").performClick()
+        rule.waitUntil(8000) { rule.onAllNodesWithText(message).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("confirmRestore").assertDoesNotExist()
+        assertEquals(lunch, runBlocking { db.transactionDao().getById(lunch.id) })
+        assertEquals(900.0, runBlocking { db.accountDao().getById(bank.id)!!.balance }, 0.0)
     }
 }

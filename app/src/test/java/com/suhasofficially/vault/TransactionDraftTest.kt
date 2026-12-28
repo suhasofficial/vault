@@ -277,7 +277,9 @@ class TransactionDraftTest {
         rule.onNodeWithText("Transfer").assertIsSelected()
         rule.onNodeWithText("200").assertExists()
         // Room can deliver templates before accounts, even when both rows were inserted first.
-        waitFor(hasText("Cash") and isSelected())
+        waitForEditResult {
+            rule.onAllNodes(hasText("Cash") and isSelected()).fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNode(hasText("Cash") and isSelected()).assertExists()
         rule.onNode(hasText("SBI") and isSelected()).assertExists()
         assertTrue(runBlocking { db.transactionDao().getAll().first().isEmpty() })

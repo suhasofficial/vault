@@ -147,7 +147,14 @@ private fun TransactionForm(
     }
     var selectedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var explicitChoices by rememberSaveable { mutableStateOf(false) }
-    val selectedCategory = filteredCategories.firstOrNull { it.id == selectedCategoryId }
+    var pickedCategory by rememberSaveable(type) { mutableStateOf(false) }
+    val rules by viewModel.merchantRules.all.collectAsState()
+    val suggestions by viewModel.suggest.collectAsState()
+    val automatic = if (suggestions && !editing && !explicitChoices && !pickedCategory) {
+        rules.firstOrNull { it.matches(name, type) }?.categoryId
+    } else null
+    val selectedCategory = filteredCategories.firstOrNull { it.id == automatic }
+        ?: filteredCategories.firstOrNull { it.id == selectedCategoryId }
     
     val debts by viewModel.debts.collectAsState()
     val loans by viewModel.loans.collectAsState()
@@ -352,7 +359,6 @@ private fun TransactionForm(
         (editing || type != "transfer" || (canTransfer(selectedAccountId, targetAccountId) &&
             destinations.any { it.id == targetAccountId }))
     var pickedAccount by rememberSaveable { mutableStateOf(false) }
-    var pickedCategory by rememberSaveable { mutableStateOf(false) }
     var warning by remember { mutableStateOf<VaultTransaction?>(null) }
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
     warning?.let { match ->
@@ -546,7 +552,7 @@ private fun TransactionForm(
                 label = { Text(vaultText(VaultRes.string.ui_what_is_this_for)) }
             )
             if (!editing && !explicitChoices && type != "transfer" && loanId == null && debtId == null) {
-                MerchantChoices(viewModel, name, type, selectableAccounts, currencySymbol) { item ->
+                MerchantChoices(viewModel, name, type, selectableAccounts, currencySymbol, filteredCategories, !pickedCategory) { item ->
                     name = item.name
                     if (!pickedAccount && (imported == null || selectedAccountId.isBlank())) selectedAccountId = item.accountId
                     if (!pickedCategory) filteredCategories.firstOrNull { it.name == item.category }?.let { selectedCategoryId = it.id }
@@ -843,7 +849,7 @@ private fun TransactionForm(
                         Text(when {
                             !validLoan || principal == null -> vaultText(VaultRes.string.check_split)
                             principal == 0.0 && amountVal > 0 -> vaultText(VaultRes.string.plan_only_interest)
-                            else -> vaultText(VaultRes.string.loan_principal_part, currencySymbol, principal)
+                            else -> ""
                         })
                     })
             }
@@ -860,6 +866,19 @@ private fun TransactionForm(
             }
             if (!validDebt) Text(vaultText(VaultRes.string.plan_too_much), color = MaterialTheme.colorScheme.error)
             else if (remaining != null && validLoan && amountVal > 0) {
+                val visible by viewModel.isBalanceVisible.collectAsState()
+                val wallet = selectableAccounts.firstOrNull { it.id == selectedAccountId }
+                if (visible && wallet != null && amountVal.isFinite()) {
+                    val delta = if (type == "income") amountVal else -amountVal
+                    val after = (wallet.balance.toBigDecimal() + delta.toBigDecimal()).toDouble()
+                    Text(vaultText(VaultRes.string.payment_wallet_change, wallet.name,
+                        formatCurrency(wallet.balance, currencySymbol).text, formatCurrency(after, currencySymbol).text),
+                        modifier = Modifier.testTag("paymentWallet"), style = MaterialTheme.typography.bodyMedium)
+                    if (principal != null) Text(vaultText(VaultRes.string.split_amounts,
+                        formatCurrency(principal, currencySymbol).text,
+                        formatCurrency(money(amountVal - principal), currencySymbol).text),
+                        style = MaterialTheme.typography.bodySmall)
+                }
                 val next = money(remaining - (principal ?: amountVal))
                 Text(vaultText(VaultRes.string.plan_after, formatCurrency(next, currencySymbol).text),
                     modifier = Modifier.padding(vertical = 10.dp).testTag("paymentRemaining"),
